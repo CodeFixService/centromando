@@ -73,7 +73,7 @@
       let s, rep, lista, uso, vence = [];
       try { [s, rep, lista, uso] = await Promise.all([rpc('admin_resumen'), rpc('admin_reportes'), rpc('admin_barberias'), rpc('admin_uso'), cargarAj()]); } catch (x) { return fallo(z, x); }
       try { vence = await rpc('admin_por_vencer'); } catch (e) { /* base sin la función */ }
-      let bdApp = ''; try { const v = await (await fetch('https://raw.githubusercontent.com/CodeFixService/Barberia/main/version.json', { cache: 'no-store' })).json(); bdApp = String(v.bd || ''); } catch (e) { /* sin red */ }
+      let bdApp = ''; try { const v = await (await fetch('https://raw.githubusercontent.com/CodeFixService/reservaki/main/version.json', { cache: 'no-store' })).json(); bdApp = String(v.bd || ''); } catch (e) { /* sin red */ }
       const top = lista.slice().sort((a, b) => b.ventas - a.ventas), recos = lista.flatMap((b) => recomendaciones(b).slice(0, 2).map((r) => [b, r])).slice(0, 12);
       const tri = regla('descuento_3meses') > 0;
       const cobro = (u) => 'Hola ' + (u.nombre || '').split(' ')[0] + ' 👋 Tu Premium' + (u.rol === 'owner' && u.barberia ? ' de ' + u.barberia : '') + ' vence el ' + fecha(u.premium_until) +
