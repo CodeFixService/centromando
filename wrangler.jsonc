@@ -1,6 +1,6 @@
 // Publicación en Cloudflare (Workers con archivos estáticos). No necesita compilación.
 {
-  "name": "saas",
+  "name": "centromando",
   "compatibility_date": "2026-10-01",
   "assets": { "directory": "./" },
   "previews": {}
