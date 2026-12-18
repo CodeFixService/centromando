@@ -8,7 +8,7 @@
   const RAW = (repo, ruta, rama) => 'https://raw.githubusercontent.com/CodeFixService/' + repo + '/' + (rama || 'main') + '/' + ruta + '?t=' + Date.now();
   // 🧪 Probar: los cambios nuevos se suben primero a la rama fija "pruebas" de cada repo. Cloudflare Workers Builds la publica en
   // https://pruebas-<worker>.<cuenta>.workers.dev (vista previa, con la misma base real). Se prueba ahí y después pasa a main → Liberar.
-  const RAMA_PRUEBAS = 'pruebas', CUENTA_WORKERS = 'juanjosuecastilloloyola.workers.dev';
+  const RAMA_PRUEBAS = 'pruebas', CUENTA_WORKERS = 'codefixservice.workers.dev';
   // G26 · 🧪 Ramas de prueba APAGADAS por ahora (Josué las prende al terminar todas las apps: cambiar a true). Con false no se lee la rama
   // "pruebas" ni aparecen 🧪 Probar / ✅ Confirmar / ↩️ Deshacer. (localStorage cm-ramas='1' las prende solo en ese navegador, para pruebas.)
   const RAMAS_PRUEBA = false;
@@ -29,19 +29,19 @@
 
   // Cómo se lee y se libera la versión en cada app (cada una lo guarda a su manera).
   const APPS = [
-    { id: 'cm', nombre: 'Centro de Mando', ico: 'diana', repo: 'SaaS', propia: true, worker: 'saas', sub: 'cm', admin: 'admin/',
+    { id: 'cm', nombre: 'Centro de Mando', ico: 'diana', repo: 'centromando', propia: true, worker: 'centromando', sub: 'cm', admin: 'admin/',
       bd: { rpc: 'db_version' }, leer: { propia: true },
       liberar: (c, v) => c.rpc('admin_config_guardar', { p_clave: 'version_liberada', p_valor: v, p_motivo: 'Liberar desde Mis aplicaciones' }) },
-    { id: 'billetera', nombre: 'Billetera · Libreta de Cobros', ico: 'billetera', clave: 'lc-auth', repo: 'Emprendedor', cfg: 'js/config.js', worker: 'emprendedor', sub: 'billetera', admin: 'admin/',
+    { id: 'billetera', nombre: 'Billetera · Libreta de Cobros', ico: 'billetera', clave: 'lc-auth', repo: 'billetera', cfg: 'js/config.js', worker: 'billetera', sub: 'billetera', admin: 'admin/',
       bd: { rpc: 'config_publica', campo: 'version_bd' }, leer: { rpc: 'config_publica', campo: 'version_liberada' },
       liberar: (c, v) => c.rpc('admin_guardar_ajustes', { p: { version_liberada: v } }) },
-    { id: 'aplicaciones', nombre: 'Despega Pyme · Tienda, caja y pedidos', ico: 'bolsa', clave: 'cfx-auth', repo: 'Aplicaciones', cfg: 'shared/config.js', worker: 'aplicaciones', sub: 'despega', admin: 'apps/admin/',
+    { id: 'aplicaciones', nombre: 'Despega Pyme · Tienda, caja y pedidos', ico: 'bolsa', clave: 'cfx-auth', repo: 'despegapyme', cfg: 'shared/config.js', worker: 'despegapyme', sub: 'despega', admin: 'apps/admin/',
       bd: { rpc: 'db_version' }, leer: { rpc: 'public_settings', campo: 'version_liberada' },
       liberar: (c, v) => c.rpc('admin_set_setting', { p_key: 'version_liberada', p_value: v }) },
-    { id: 'barberia', nombre: 'Reservaki · Reservas de hora', ico: 'check', clave: 'barb-auth', repo: 'Barberia', cfg: 'shared/config.js', worker: 'barberia', sub: 'barberia', admin: 'admin/',
+    { id: 'barberia', nombre: 'Reservaki · Reservas de hora', ico: 'check', clave: 'barb-auth', repo: 'reservaki', cfg: 'shared/config.js', worker: 'reservaki', sub: 'barberia', admin: 'admin/',
       bd: { rpc: 'db_version' }, leer: { rpc: 'ajustes_publicos', campo: 'version_liberada' },
       liberar: async (c, v) => { const r = await c.rpc('admin_liberar', { p_version: v }); return r.error ? c.rpc('admin_ajuste', { p_key: 'version_liberada', p_value: v }) : r; } },
-    { id: 'bicitaller', nombre: 'BiciTaller', ico: 'bici', clave: 'bt-auth', repo: 'Taller', cfg: 'shared/config.js', worker: 'taller', sub: 'bicitaller', admin: 'admin/',
+    { id: 'bicitaller', nombre: 'BiciTaller', ico: 'bici', clave: 'bt-auth', repo: 'bicitaller', cfg: 'shared/config.js', worker: 'bicitaller', sub: 'bicitaller', admin: 'admin/',
       bd: { rpc: 'db_version' }, leer: { rpc: 'config_publica', campo: 'config.version_liberada' },
       liberar: (c, v) => c.rpc('admin_config_guardar', { p_clave: 'version_liberada', p_valor: v, p_motivo: 'Liberar desde Centro de Mando' }) },
     { id: 'estaciona', nombre: 'Estaciona · Estacionamientos', ico: 'auto', clave: 'est-auth', repo: 'Estacionamiento', cfg: 'js/config.js', worker: 'estacionamiento', sub: 'estaciona', admin: '#/admin',
