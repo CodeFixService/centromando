@@ -180,7 +180,7 @@
           '<div class="btns"><button type="button" class="small ghost" id="puP">🩺 Probar función servidor</button><button type="button" class="small ghost" id="puF">📋 Copiar código de la función</button></div><p class="sub" id="puR"></p></div>';
         z.querySelector('#puP').onclick = async () => { const r = z.querySelector('#puR'); try { const x = await servidor({ accion: 'ping' }); r.textContent = x.servicio ? '✅ Conectado: funciona (versión ' + x.version + ').' : '⚠️ Responde, pero sin clave de servicio.'; } catch (x) { r.textContent = '❌ No responde: créala en Supabase (guía, paso 4).'; } };
         z.querySelector('#puF').onclick = async () => {
-          try { const t = (await (await fetch('https://raw.githubusercontent.com/CodeFixService/Taller/main/supabase/functions/servidor/corto.ts?_=' + Date.now(), { cache: 'no-store' })).text()).trim();
+          try { const t = (await (await fetch('https://raw.githubusercontent.com/CodeFixService/bicitaller/main/supabase/functions/servidor/corto.ts?_=' + Date.now(), { cache: 'no-store' })).text()).trim();
             if (!/import|serve|Deno/.test(t)) throw new Error('no se pudo leer el código'); await navigator.clipboard.writeText(t); toast('📋 Copiado: pégalo en Supabase → Edge Functions → servidor → Code → Deploy'); }
           catch (x) { toast('No se pudo copiar: ' + x.message); }
         };
