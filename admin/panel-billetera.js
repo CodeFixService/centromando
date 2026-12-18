@@ -170,7 +170,7 @@
           '<button type="button" class="small ghost" id="puP">🩺 Probar servidor</button><button type="button" class="small ghost" id="puF">📋 Copiar código de la función "enviar"</button></div><p class="sub" id="puR"></p></div>';
         z.querySelector('#puP').onclick = async () => { const r = z.querySelector('#puR'); try { const x = await funcion({ accion: 'ping' }); r.textContent = '✅ Conectado: función "enviar" v' + x.version + (x.servicio ? '' : ' · falta clave de servicio'); } catch (x) { r.textContent = '❌ ' + x.message; } };
         z.querySelector('#puF').onclick = async () => {
-          try { const t = await (await fetch('https://raw.githubusercontent.com/CodeFixService/Emprendedor/main/supabase/functions/enviar/corto.ts?t=' + Date.now(), { cache: 'no-store' })).text(); if (!/^import /m.test(t)) throw new Error('No se pudo leer corto.ts');
+          try { const t = await (await fetch('https://raw.githubusercontent.com/CodeFixService/billetera/main/supabase/functions/enviar/corto.ts?t=' + Date.now(), { cache: 'no-store' })).text(); if (!/^import /m.test(t)) throw new Error('No se pudo leer corto.ts');
             await navigator.clipboard.writeText(t.split('\n').filter((x) => !x.startsWith('--') && !x.startsWith('//')).join('\n').trim()); toast('📋 Código copiado: pégalo en Edge Functions → enviar → Deploy'); } catch (x) { toast('No se pudo copiar: ' + x.message); }
         };
       } }
