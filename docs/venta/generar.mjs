@@ -7,11 +7,12 @@ import { dirname, join } from 'node:path';
 import { fileURLToPath } from 'node:url';
 import QR from 'qrcode';
 
-const CUENTA = 'juanjosuecastilloloyola.workers.dev';  // = CUENTA_WORKERS de nucleo/ayuda.js
+const CUENTA = 'codefixservice.workers.dev';  // = CUENTA_WORKERS de nucleo/ayuda.js
 const SUBS = { saas: 'cm', aplicaciones: 'despega', barberia: 'barberia', emprendedor: 'billetera', taller: 'bicitaller', estacionamiento: 'estaciona' };  // = SUBS de nucleo/ayuda.js
 const dominio = (process.argv[2] || '').toLowerCase();
 if (dominio && !/^[a-z0-9.-]+\.[a-z]{2,24}$/.test(dominio)) { console.error('Dominio no válido: ' + dominio); process.exit(1); }
-export const url = (app, ruta) => 'https://' + (dominio ? SUBS[app] + '.' + dominio : app + '.' + CUENTA) + '/' + (ruta || '');
+const WK = { saas: 'centromando', aplicaciones: 'despegapyme', barberia: 'reservaki', emprendedor: 'billetera', taller: 'bicitaller' };  // nombres nuevos de los Workers
+export const url = (app, ruta) => 'https://' + (dominio ? SUBS[app] + '.' + dominio : (WK[app] || app) + '.' + CUENTA) + '/' + (ruta || '');
 
 const dir = process.env.VENTA || dirname(fileURLToPath(import.meta.url));
 let total = 0;
