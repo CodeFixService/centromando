@@ -1,0 +1,63 @@
+# ⛓️ CADENA G209 · 🧠 CFX_IA bloques 4, 5 y 6 (6 chats seguidos)
+
+Pedido de Josué (19/12/2026): "sigue con los bloques 4, 5 y 6, directo a main", dividido en 6 chats que se lanzan solos; **el paso 6 sube directo a main**. Ahorrar contexto.
+Estado al empezar: main = G208 (núcleo 4.09; CM 6.39 bd 4.96 · Despega 7.70 bd 6.22 · Barbería 4.31 bd 3.52 · Billetera 1.21.185 bd 103 · BiciTaller 3.111 bd 2.98 · Estaciona 2.99 bd 98).
+Base: `SaaS/nucleo/ia.js` (CFX_IA: acciones, entender, extraer, hacer, foto, abrir; módulo 'ia', categoría 'inteligencia'), stub en `nucleo/ayuda.js` (busca "G208 🧠 CFX_IA"), prueba `pruebas/g208.js`. Formato/lecciones: `docs/CADENA-G205.md`.
+
+## Decisiones ya tomadas (no volver a preguntar)
+- 💸 Todo GRATIS, sin servicios de pago ni cuentas nuevas. Corre en el teléfono (ia.js) o en GitHub Actions (analisis.py, ya existe). **Sin pgvector ni Edge Functions** (no hay en local y obligaría a Josué a desplegar): lo "semántico" es el modelo opcional del teléfono que ya tiene ia.js (`CFX_IA.modelo`).
+- 🧩 Todo dentro del módulo 'ia' (ya existe, llega APAGADO). No hay fichas nuevas. Acceso en SQL SOLO con `cfx_modulo_de('ia', n)`.
+- 🛡️ Nada se guarda solo: el asistente abre, llena y sugiere; la persona guarda. Nada de lo que existe se esconde ni cambia de clave.
+- 🧪 Pasos 1–5: sin navegador. Solo `node --check`, `git diff --check`, sin `<<<<<<<`, y SQL tocado 2 veces en base local. Cada paso deja su `pruebas/g209<letra>.js` (máx. 3 verificaciones que FALLEN con lo viejo) **sin correrlo** (las corre el paso 6 dentro de U5).
+- 🗄️ SQL solo en base local. **NUNCA** en los Supabase de producción.
+- 🔢 Versiones UNA vez, en el paso 5: `python3 SaaS/nucleo/versiones.py <dir> --subir` (las 6) + `bd` en las 6 (Edit puntual de la línea db_version: CM instalar.sql `select 'x'::text`, Despega idem, Barbería idem, BiciTaller schema.sql idem + `node supabase/generar.mjs`, Billetera `('version_bd', 'N')`, Estaciona `values ('version_bd', 'N')`) + version.json (bd + notas).
+- Archivos con el correo de Josué (config.js, instalar.sql, schema.sql): Edit puntual a mano, sin scripts ni diffs.
+- Lo que no cabe en su paso: dejarlo funcionando, anotar en "Pendiente" y seguir.
+
+## Entorno de pruebas (cada chat nuevo)
+- Postgres: si `/var/tmp/pgdata` no existe → seguir INDUCCION §2. Si existe y está apagado: `su postgres -c "/usr/lib/postgresql/16/bin/pg_ctl -D /var/tmp/pgdata -o '-k /var/tmp/pgb -p 54329' -l /var/tmp/pg.log start"`.
+- Base: `SaaS/pruebas/base.sh /home/user/<Repo> <bd>`. Pruebas de navegador (solo paso 6): `cd SaaS/pruebas && npm ci` si falta node_modules.
+
+## Reglas para cada chat (cortas)
+1. Lee SOLO este archivo y lo que necesites de `SaaS/PROMPT.md` con grep. Busca con grep, no leas archivos enteros (ia.js tiene ~400 líneas: lee por partes).
+2. Repos en /home/user: SaaS (centromando), Aplicaciones (despegapyme), Barberia (reservaki), Emprendedor (billetera), Taller (bicitaller), Estacionamiento (estacionamiento). Pasos 1–5 tocan SOLO SaaS (núcleo + pruebas + este archivo). Paso 6 necesita las 6: si falta una, `add_repo` (owner CodeFixService, access push) y `git clone --depth 30` en /home/user/<Nombre>.
+3. Rama: `git fetch origin <RAMA_ANTERIOR> && git checkout -B claude/g209-pasoN FETCH_HEAD` en SaaS. Empuja SOLO a tu rama. **Main SOLO en el paso 6.**
+4. Si un permiso bloquea o algo no se entiende sin preguntar: NO rodearlo; anotar en "Bloqueado" y seguir.
+5. Marca tu paso ✅ aquí abajo con tu rama y 1 línea por cosa hecha. Commit (con las líneas de atribución de la sesión) + push.
+6. Al terminar, lanza el siguiente con `create_session` (mismo entorno, sin source_url), title "CodeFix G209 · Paso N/6", prompt:
+   `Continúa la CADENA G209 (CFX_IA bloques 4-6). Eres el paso N de 6. Rama anterior: <TU_RAMA>. Clona o actualiza CodeFixService/centromando en /home/user/SaaS, haz git fetch origin <TU_RAMA> y checkout, lee docs/CADENA-G209.md y sigue sus reglas.`
+   Si create_session falla, deja ese prompt en tu respuesta final para que Josué lo pegue.
+7. Respuestas cortas, en español. Nada de datos personales de Josué (correo incluido) en commits ni en el repo (es público).
+
+## Pasos
+- ✅ **0 · Plan** · rama `claude/g209-cadena` (solo SaaS): este archivo.
+- ⬜ **1/6 · Bloque 4a 🔎 Busca en tus datos** (núcleo, rama `claude/g209-paso1`):
+  - `nucleo/buscar.js`: `CFX_BUSCAR.fuentes()` → fuentes únicas de las barras montadas (`BARRAS[i].cfg.fuentes`, puede ser función) + `extras.fuentes`, sin la `k: 'ia'`. Nada más cambia.
+  - `nucleo/ia.js`: `CFX_IA.buscar(texto, o)` → palabras útiles (sin paradas ni números; usa `extraer().nombre` si hay) → llama `f.buscar(q, norm)` de cada fuente (respeta `f.min`); si una palabra no trae nada, reintenta con su raíz / sin tildes / sin la última letra → `[{ fuente, t, d, ico, img, ir, accion }]` (máx. 5 por fuente). Con `CFX_IA.modelo.listo` reordena por parecido (como `entender`).
+  - Hoja 🧠 Asistente: bajo las opciones, bloque "En tus datos" (fila tocable → `ir`/`accion`). Stub de ayuda.js: sumar 'buscar' a la lista de funciones que reenvía.
+  - `pruebas/g209a.js` (vm, sin navegador): fuentes falsas → buscar("cuánto me debe Juan") encuentra a Juan; "jaun" (1 letra) también; fuente con min 3 no se llama con "ab".
+- ⬜ **2/6 · Bloque 4b ❓ Preguntas con respuesta** (rama `claude/g209-paso2`):
+  - SQL nuevo `nucleo/sql/ia.sql` (+ en el SQL común de `sincronizar.py`): `cfx_ia_resumen()` (authenticated; negocio con `cfx_analisis_negocio(auth.uid())` vía `to_regprocedure`; null si no hay o `not cfx_modulo_de('ia', n)`) → de `cfx_analisis` del negocio: `resumen`, `semana`, `acaba`, `riesgo`, `quietos`, `calculado`. Re-ejecutable.
+  - `ia.js`: `CFX_IA.responder(texto)` → si `pregunta` y calza un tema (vendí/ventas/gané · se acaba/stock · clientes que no vuelven · semana/próxima semana · quién me debe/cuánto me debe X) → `{ titulo, texto, filas, accion }` con números de `cfx_ia_resumen` (rpc de `CFX_AYUDA_PEND`/el que ya use ayuda.js) y/o de `buscar()` (ej. la fila de Juan dice "Debe $5.000"). Sin datos → "Aún no hay números: se calculan cada noche".
+  - Asistente: si hay respuesta, tarjeta arriba de las opciones. Stub: sumar 'responder'.
+  - `pruebas/g209b.js`: SQL (apagado → null; prendido + fila en cfx_analisis → resumen) + responder() con rpc falso.
+- ⬜ **3/6 · Bloque 5a ☀️ Coach nocturno** (rama `claude/g209-paso3`):
+  - `analisis/analisis.py`: función pura `coach(neg)` sobre lo que ya calcula `analizar_negocios` (riesgo, acaba, quietos, semana, resumen, segmentos) → hasta 5 consejos ordenados por importancia `{k, ico, t, d, accion, tel?, wa?}`: escríbeles a N clientes en riesgo (wa = mensaje listo, sin datos inventados) · repón X (se acaba en N días) · liquida lo quieto (accion 'promos') · tu semana estimada y mejor día · ventas 30 días ↑/↓ vs antes. Se guarda en `out[n]['coach']`. Nada más cambia en la salida.
+  - `pruebas/g209c.js`: corre `python3 -c` importando analisis.py con datos sintéticos → coach trae los consejos esperados; sin ventas → lista vacía sin error.
+- ⬜ **4/6 · Bloque 5b ☀️ Coach en la app** (rama `claude/g209-paso4`):
+  - `ia.sql`: `cfx_ia_coach()` (mismo control que cfx_ia_resumen) → `datos -> 'coach'` + `calculado`.
+  - `ia.js`: `CFX_IA.coach()`; al abrir el asistente sin texto, tarjeta "☀️ Tu día" con los consejos: botón Abrir (`accion` → `entender(accion)` + `hacer`), botón WhatsApp (`https://wa.me/<tel>?text=` con `wa`), "Listo" lo oculta hasta mañana (localStorage, por fecha). Stub: sumar 'coach'.
+  - `pruebas/g209d.js`: SQL apagado/prendido + tarjeta en vm/DOM mínimo (o dejar la parte DOM para U5 del paso 6).
+- ⬜ **5/6 · Bloque 6 💬 Chat + versiones** (rama `claude/g209-paso5`):
+  - `ia.js`: la hoja pasa a conversación (burbujas tú/asistente, historial en la hoja, últimos 20 en sessionStorage). Cada mensaje: `responder` → si no, `entender` + `buscar` → si no, ayuda. Contexto: "y a Pedro también" / "lo mismo mañana" reusa la última intención y cambia solo los datos nuevos. "¿qué puedes hacer?" → lista corta con ejemplos de ESTA app (de `acciones()`). Foto y 🎤 siguen igual. Sin perder nada de G208 (`abrir({ texto })` sigue funcionando).
+  - Versiones y bd en las 6 (ver Decisiones) + `nucleo/nucleo.json` 4.10.
+  - `pruebas/g209e.js`: conversación de 2 turnos con contexto (vm).
+- ⬜ **6/6 · Cierre → MAIN** (rama `claude/g209-paso6`, las 6):
+  - Clonar/actualizar los 6 repos; en cada uno `git checkout -B claude/g209-paso6 origin/main`; en SaaS traer los cambios de `claude/g209-paso5` (si main avanzó, rebase; conflictos de versión → versión mayor +1 a mano).
+  - Sync (`python3 SaaS/nucleo/sincronizar.py /home/user` con los nombres de carpeta de la regla 2; luego `git checkout icons/badge.png` en cada repo). ia.js ya está en OPCIONAL y sw.js.
+  - `node SaaS/pruebas/universales.js g209a.js g209b.js g209c.js g209d.js g209e.js g208.js g207.js` → todo ✓ (si algo falla: arreglar solo eso y repetir esa prueba).
+  - Docs: PROMPT.md (ESTADO, HECHO G209, PENDIENTE DE JOSUÉ), PLAN.md ✅ G209, LANZAMIENTO.md "## G209" (pasos para Josué: Listo en las 6, Actualizar base en las 6, prender 🧠 Asistente IA, probar preguntas/coach/chat; el coach aparece tras la noche del Análisis nocturno), APP.md de los 6.
+  - `git push origin HEAD:main` en los 6 (`-c push.negotiate=true`, hasta 4 reintentos; si main avanzó: rebase, nunca force-push). Verificar remoto = local. Marcar ✅ aquí (en main).
+
+## Pendiente
+## Bloqueado
