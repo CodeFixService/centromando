@@ -16,7 +16,7 @@
     if (p.startsWith('/zones/z1/custom_hostnames/') && m === 'DELETE') { E.ch = E.ch.filter((x) => x.id !== p.split('/').pop()); return r({}); }
     return r({});
   };
-  const base = { token: 't', dominio: 'codefix.cl', app: 'barberia', host: 'www.spacalma.cl', f };
+  const base = { token: 't', dominio: 'codefix.cl', app: 'barberia', host: 'www.spacalma.cl', modo: 'cname', f };  // G209: CNAME = avanzado
   let mal = 0; const ok = (c, t) => { console.log((c ? '✓ ' : '✗ ') + t); if (!c) mal++; };
   const a1 = await dominioNegocio({ ...base, op: 'activar' }); await dominioNegocio({ ...base, op: 'activar' });  // 🔄 Revisar no duplica
   ok(a1.ok && a1.estado === 'pendiente' && a1.cname === 'tiendas.codefix.cl' && E.ch.length === 1 && E.rutas.filter((x) => x.pattern === 'www.spacalma.cl/*' && x.script === 'reservaki').length === 1 && E.rutas.length === 2,

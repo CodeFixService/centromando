@@ -105,12 +105,25 @@ export async function dominio(o: { token: string; dominio: string; tiendas?: str
 // G206 · 🏪 Dominio propio de UN negocio de UNA app (lo pide el dueño en 🌐 Mi dominio; el admin toca ✅ Activar en el CM).
 // En la zona de CodeFix (Cloudflare for SaaS): Custom Hostname <host> + ruta "<host>/*" → Worker de ESA app (así cada dominio llega a su app y no se mezcla).
 // op 'activar' (también sirve para 🔄 Revisar: no duplica nada) · op 'quitar' (saca ruta y Custom Hostname).
-export type NegRes = { ok: boolean; error?: string; estado?: 'activo' | 'pendiente' | 'quitado'; host?: string; cname?: string; detalle?: string; txt?: { nombre: string; valor: string } | null };
+// G209 · 1 · modo 'ns' (de fábrica): el dueño pega 2 servidores DNS UNA vez (NIC Chile no deja crear CNAME). Al ✅ Activar se crea la ZONA del
+// dominio en la cuenta Cloudflare de CodeFix + Workers Custom Domain (raíz y www, o solo el subdominio) → Worker de ESA app; devuelve los 2 ns.
+// modo 'cname' (avanzado, el de G206): sigue igual.
+export type NegRes = { ok: boolean; error?: string; estado?: 'activo' | 'pendiente' | 'quitado'; host?: string; cname?: string; detalle?: string; txt?: { nombre: string; valor: string } | null; modo?: 'ns' | 'cname'; ns?: string[]; zona?: string };
 export function hostNegocio(h: string): string {
   const x = String(h || '').trim().toLowerCase().replace(/^[a-z]+:\/\//, '').replace(/[/?#].*$/, '').replace(/:\d*$/, '').replace(/\.+$/, '');
   return /^([a-z0-9]([a-z0-9-]{0,61}[a-z0-9])?\.)+[a-z]{2,24}$/.test(x) && x.length <= 200 && x.split('.').length >= 3 ? x : '';
 }
-export async function dominioNegocio(o: { token: string; dominio: string; app: string; host: string; op: 'activar' | 'quitar'; f?: typeof fetch }): Promise<NegRes> {
+// Dominio comprado (la zona): minegocio.cl de www.minegocio.cl · minegocio.com.cl de reservas.minegocio.com.cl.
+export function zonaDe(host: string): string {
+  const p = String(host || '').split('.'), dos = p.length >= 3 && /^(com|net|org|gob|gov|co|edu)$/.test(p[p.length - 2]);
+  return p.slice(-(dos ? 3 : 2)).join('.');
+}
+// Direcciones que atiende el Worker: www.x.cl → x.cl y www.x.cl · reservas.x.cl → solo reservas.x.cl.
+export function hostsDe(host: string): string[] {
+  const z = zonaDe(host);
+  return host === 'www.' + z ? [z, host] : [host];
+}
+export async function dominioNegocio(o: { token: string; dominio: string; app: string; host: string; op: 'activar' | 'quitar'; modo?: string; f?: typeof fetch }): Promise<NegRes> {
   const f = o.f || fetch, dom = limpiar(o.dominio), host = hostNegocio(o.host), app = APPS_DOMINIO.find((a) => a.app === o.app);
   if (!o.token) return { ok: false, error: 'Falta el token de Cloudflare (arriba: 🌐 Dominio de CodeFix)' };
   if (!dom) return { ok: false, error: 'Primero arma arriba el dominio de CodeFix' };
@@ -123,6 +136,7 @@ export async function dominioNegocio(o: { token: string; dominio: string; app: s
     if (!j.success) throw new Error(((j.errors || [])[0] || {}).message || 'Cloudflare respondió ' + r.status);
     return j.result;
   };
+  if (o.modo !== 'cname') return await porNs(cf, app.worker, host, o.op);
   try {
     const zona = (await cf('GET', '/zones?name=' + encodeURIComponent(dom)))[0];
     if (!zona) return { ok: false, error: 'El dominio de CodeFix no está en Cloudflare: ármalo arriba' };
@@ -141,6 +155,44 @@ export async function dominioNegocio(o: { token: string; dominio: string; app: s
     const ssl = (c && c.ssl && c.ssl.status) || '', est = (c && c.status) || '';
     const listo = est === 'active' && (!ssl || ssl === 'active');
     const v = c && c.ownership_verification && c.ownership_verification.type === 'txt' && !listo ? { nombre: String(c.ownership_verification.name || ''), valor: String(c.ownership_verification.value || '') } : null;
-    return { ok: true, estado: listo ? 'activo' : 'pendiente', host, cname: TIENDAS + '.' + dom, detalle: 'Cloudflare: ' + (est || '—') + (ssl ? ' · candado ' + ssl : ''), txt: v };
+    return { ok: true, modo: 'cname', estado: listo ? 'activo' : 'pendiente', host, cname: TIENDAS + '.' + dom, detalle: 'Cloudflare: ' + (est || '—') + (ssl ? ' · candado ' + ssl : ''), txt: v };
+  } catch (e) { return { ok: false, error: (e as Error).message }; }
+}
+
+// G209 · 1 · 🌐 Modo servidores DNS. Se puede repetir (🔄 Revisar): no duplica zona ni Custom Domains.
+type CF = (metodo: string, ruta: string, cuerpo?: unknown) => Promise<any>;  // eslint-disable-line @typescript-eslint/no-explicit-any
+async function porNs(cf: CF, worker: string, host: string, op: 'activar' | 'quitar'): Promise<NegRes> {
+  const nz = zonaDe(host), hosts = hostsDe(host);
+  try {
+    const acc = (await cf('GET', '/accounts?per_page=5')) || [], cuenta = (acc[0] || {}).id || '';
+    if (!cuenta) return { ok: false, error: 'El token de Cloudflare no ve la cuenta (Account Settings: Read)' };
+    let zona = ((await cf('GET', '/zones?name=' + encodeURIComponent(nz))) || [])[0];
+    const dominios = async () => (zona ? ((await cf('GET', '/accounts/' + cuenta + '/workers/domains?zone_id=' + zona.id)) || []) : []) as { id: string; hostname: string; service: string }[];
+    if (op === 'quitar') {
+      if (!zona) return { ok: true, modo: 'ns', estado: 'quitado', host };
+      for (const d of await dominios()) if (hosts.includes(d.hostname)) await cf('DELETE', '/accounts/' + cuenta + '/workers/domains/' + d.id);
+      // La zona se borra solo si ya no atiende a nadie más (ej. otro subdominio del mismo dueño en otra app).
+      if (!(await dominios()).length) await cf('DELETE', '/zones/' + zona.id);
+      return { ok: true, modo: 'ns', estado: 'quitado', host, zona: nz };
+    }
+    if (!zona) {
+      zona = await cf('POST', '/zones', { name: nz, account: { id: cuenta }, type: 'full' });
+      // Copia los registros que ya tenía (ej. correo MX) para que nada deje de funcionar al cambiar los servidores DNS.
+      try { await cf('POST', '/zones/' + zona.id + '/dns_records/scan'); } catch { /* si no se puede, igual sigue */ }
+    }
+    const hay = await dominios(), malos: string[] = [];
+    for (const h of hosts) {
+      if (hay.some((d) => d.hostname === h && d.service === worker)) continue;
+      try {
+        // Un A/AAAA/CNAME copiado en esa misma dirección choca con el Custom Domain: se quita (solo en raíz/www o el subdominio pedido).
+        const viejos = ((await cf('GET', '/zones/' + zona.id + '/dns_records?name=' + encodeURIComponent(h))) || []) as { id: string; type: string }[];
+        for (const r of viejos) if (/^(A|AAAA|CNAME)$/.test(r.type)) await cf('DELETE', '/zones/' + zona.id + '/dns_records/' + r.id);
+        await cf('PUT', '/accounts/' + cuenta + '/workers/domains', { hostname: h, service: worker, environment: 'production', zone_id: zona.id });
+      } catch (e) { malos.push(h + ': ' + (e as Error).message); }
+    }
+    if (malos.length) return { ok: false, error: 'Cloudflare: ' + malos.join(' · '), ns: zona.name_servers || [] };
+    const activo = zona.status === 'active';
+    return { ok: true, modo: 'ns', estado: activo ? 'activo' : 'pendiente', host, zona: nz, ns: (zona.name_servers || []).map(String),
+      detalle: activo ? 'Cloudflare: zona activa' : 'Cloudflare: esperando que el dueño cambie los servidores DNS (' + (zona.status || '—') + ')' };
   } catch (e) { return { ok: false, error: (e as Error).message }; }
 }
