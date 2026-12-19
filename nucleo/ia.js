@@ -359,6 +359,65 @@
     return out.map((x) => { delete x._n; delete x._s; return x; });
   }
 
+  // ---------- 4b) ❓ Preguntas con respuesta (G209) ----------
+  // CFX_IA.responder(texto, { rpc?, fuentes?, resumen? }) → { tema, titulo, texto, filas: [{ t, d }], accion } o null (no es pregunta / no calza un tema).
+  // Números de cfx_ia_resumen() (Análisis nocturno) y, para "¿cuánto me debe Juan?", de buscar(). accion = texto para entender() ("Abrir").
+  let RES = null, RES_T = 0;
+  async function resumen(o) {
+    if (o.resumen !== undefined) return o.resumen;
+    const rpc = o.rpc || (window.CFX_AYUDA && window.CFX_AYUDA.rpc);
+    if (!rpc) return null;
+    if (RES && Date.now() - RES_T < 300000) return RES.v;
+    try { RES = { v: await rpc('cfx_ia_resumen') }; RES_T = Date.now(); return RES.v; } catch (e) { return null; }
+  }
+  const TEMAS = [
+    ['debe', /\b(debe|deben|debo|deuda|deudas|fiado|fiados|fie|fiao)\b/],
+    ['acaba', /(se (me )?(acaba|acaban|esta acabando|estan acabando|agota|agotan)|\bstock\b|reponer|queda poco|quedan pocos|por acabarse)/],
+    ['riesgo', /(no (han )?(vuelve|vuelven|vuelto|viene|vienen|regresa|regresan)|dejaron de|en riesgo|perdidos|se fueron)/],
+    ['semana', /(semana|proxima semana|proximos dias|vendere)/],
+    ['ventas', /\b(vendi|vendido|vendimos|venta|ventas|gane|ganado|ganancia|ganancias|facture|facturado|ingresos|cuanto llevo)\b/],
+  ];
+  const fechaC = (c) => { try { return c ? new Date(c).toLocaleDateString('es-CL', { day: 'numeric', month: 'short' }) : ''; } catch (e) { return ''; } };
+  async function responder(texto, o) {
+    o = o || {};
+    const n = norm(texto).replace(/[¿?¡!.,]/g, ' ').replace(/\s+/g, ' ').trim();
+    if (!PREGUNTA.test(n) && !/\?/.test(String(texto)) && !/^(dime|muestrame|mostrar|ver|quiero saber)\b/.test(n)) return null;
+    const T = TEMAS.find((x) => x[1].test(n)); if (!T) return null;
+    const tema = T[0];
+    if (tema === 'debe') {
+      const nombre = extraer(texto).nombre;
+      const L = (await buscar(texto, { fuentes: o.fuentes })).filter((x) => !nombre || norm(x.t).includes(norm(nombre).split(' ')[0]));
+      const conDeuda = L.filter((x) => /deb|fiad|deud|\$/.test(norm(x.d)));
+      const F = (conDeuda.length ? conDeuda : L).slice(0, 5).map((x) => ({ t: x.t, d: x.d, ir: x.ir, accion: x.accion }));
+      return { tema, titulo: nombre ? '💰 ¿Cuánto debe ' + nombre + '?' : '💰 ¿Quién me debe?',
+        texto: F.length ? (nombre && F[0].d ? F[0].t + ': ' + F[0].d : 'Esto encontré en tus datos:') : 'No encontré deudas' + (nombre ? ' de ' + nombre : '') + ' en tus datos.',
+        filas: F, accion: 'fiado cobrar' };
+    }
+    const R = await resumen(o), r = (R && R.resumen) || null;
+    const sin = { tema, titulo: '📊 Tus números', texto: 'Aún no hay números: se calculan cada noche.', filas: [], accion: null };
+    if (!R) return sin;
+    const cuando = fechaC(R.calculado) ? 'Calculado el ' + fechaC(R.calculado) + '.' : '';
+    if (tema === 'acaba') {
+      const A = R.acaba || []; if (!A.length && !r) return sin;
+      return { tema, titulo: '📦 Lo que se te acaba', texto: A.length ? (R.acaba_total || A.length) + ' producto(s) se acaban pronto. ' + cuando : 'Nada se acaba pronto al ritmo actual. ' + cuando,
+        filas: A.map((x) => ({ t: x.nombre, d: 'Quedan ' + x.stock + ' · ~' + x.dias + ' día(s) · vendes ' + x.semana + '/semana' })), accion: 'productos stock' };
+    }
+    if (tema === 'riesgo') {
+      const A = R.riesgo || []; if (!A.length && !r) return sin;
+      return { tema, titulo: '👥 Clientes que no vuelven', texto: A.length ? (R.riesgo_total || A.length) + ' cliente(s) dejaron de venir más de lo normal. ' + cuando : 'Ningún cliente frecuente se ha alejado. ' + cuando,
+        filas: A.map((x) => ({ t: x.nombre, d: 'Hace ' + x.dias + ' días (venía cada ' + x.cada + ')' + (x.total ? ' · ' + pesos(x.total) : ''), tel: x.tel || '' })), accion: 'clientes' };
+    }
+    if (tema === 'semana') {
+      const s = R.semana; if (!s) return sin;
+      return { tema, titulo: '🔮 Tu semana', texto: 'Próximos 7 días: ~' + pesos(s.monto) + ' en ~' + s.pedidos + ' venta(s). Tu mejor día: ' + s.mejor_dia + '. ' + cuando,
+        filas: [{ t: 'Semana pasada', d: pesos(s.pasada) + ' · ' + s.pedidos_pasada + ' venta(s)' }], accion: 'ventas' };
+    }
+    if (!r) return sin;
+    const dif = r.ventas_prev ? Math.round((r.ventas30 - r.ventas_prev) / r.ventas_prev * 100) : null;
+    return { tema, titulo: '💵 Tus ventas', texto: 'Últimos 30 días: ' + pesos(r.ventas30) + ' en ' + r.pedidos30 + ' venta(s)' + (dif == null ? '.' : ' (' + (dif >= 0 ? '↑ ' : '↓ ') + Math.abs(dif) + '% vs los 30 anteriores).') + ' ' + cuando,
+      filas: [{ t: '30 días antes', d: pesos(r.ventas_prev) }, { t: 'Clientes', d: r.clientes + ' (' + r.recurrentes + ' volvieron)' }], accion: 'ventas' };
+  }
+
   function abrir(o) {
     o = o || {};
     const H = window.CFX_MENU && window.CFX_MENU.hoja ? window.CFX_MENU.hoja(IC('🧠 ', 'chispa') + 'Asistente') : null;
@@ -377,7 +436,7 @@
     const q = w.querySelector('#cfxiaQ'), R = w.querySelector('#cfxiaR');
     const estMod = () => { w.querySelector('#cfxiaMs').textContent = EMB ? '· ✅ activa' : MODELO ? '· ⏳ cargando' : '· apagada'; const b = w.querySelector('[data-ia=mod]'); b.textContent = EMB ? 'Apagar' : 'Activar'; b.disabled = !!MODELO && !EMB; };
     estMod();
-    let ult = null, datos = [], turno = 0;
+    let ult = null, datos = [], turno = 0, resp = null;
     const pintar = (r) => {
       ult = r;
       const ops = r.alternativas || [];
@@ -389,6 +448,10 @@
         (Object.keys(r.datos || {}).length ? '<div class="cfxia-btns"><button type="button" data-ia="copiar">' + '📋 Copiar datos</button></div>' : '') +
         (r.avanzada ? '<p class="cfxia-sub">' + IC('🧠 ', 'chispa') + 'Con IA avanzada</p>' : '') + '<div id="cfxiaD"></div></div>';
       datos = []; const yo = ++turno;
+      if (r.texto) responder(r.texto).then((x) => { const Z = R.querySelector('.cfxia-res'); if (yo !== turno || !Z || !x) return; resp = x;
+        Z.insertAdjacentHTML('afterbegin', '<div class="cfxia-res" style="margin:0 0 10px"><p><b>' + esc(x.titulo) + '</b></p><p>' + esc(x.texto) + '</p>' +
+          (x.filas.length ? '<table class="cfxia-tab">' + x.filas.map((f) => '<tr><td>' + esc(f.t) + '</td><td>' + esc(f.d || '') + '</td></tr>').join('') + '</table>' : '') +
+          (x.accion ? '<div class="cfxia-btns"><button type="button" class="si" data-ia="resp">' + IC('➡️ ', 'flecha') + 'Abrir</button></div>' : '') + '</div>'); }, () => {});
       if (r.texto) buscar(r.texto).then((L) => { const Z = R.querySelector('#cfxiaD'); if (yo !== turno || !Z || !L.length) return; datos = L;
         Z.innerHTML = '<p class="cfxia-sub" style="margin-top:10px">' + IC('🔎 ', 'buscar') + 'En tus datos</p>' + L.map((x, i) => '<button type="button" class="cfxia-op" data-dato="' + i + '">' +
           (x.img ? '<img src="' + esc(x.img) + '" alt="" style="width:32px;height:32px;border-radius:8px;object-fit:cover">' : '') + '<span style="flex:1">' + esc(x.t) + (x.d ? '<br><small>' + esc(x.d) + '</small>' : '') + '</span>' +
@@ -414,6 +477,7 @@
       if (b.dataset.uso) { const u = (OYENTES['foto:' + ult.foto.tipo] || [])[+b.dataset.uso]; if (u) { if (H) H.cerrar(); (u.fn || u)(ult.foto); } return; }
       const a = b.dataset.ia;
       if (a === 'ir') return ir();
+      if (a === 'resp' && resp && resp.accion) { try { const e = await entender(resp.accion); if (e.intencion) { if (H) H.cerrar(); await hacer(e.intencion.k, {}, resp.accion); } else pintar(e); } catch (x) { aviso('⚠️ ' + (x.message || x)); } return; }
       if (a === 'voz') { try { const t = await window.CodeFixVoz.escuchar(); if (t) { q.value = t; ir(); } } catch (e) { aviso('🎤 ' + (e.message || 'No se pudo escuchar')); } return; }
       if (a === 'foto') return w.querySelector('#cfxiaF').click();
       if (a === 'copiar' && ult) { const D = ult.foto ? [ult.foto.lineas.map((x) => x.nombre + '\t' + (x.abono ? '-' : '') + (x.monto || x.precio)).join('\n'), ult.foto.total ? 'Total\t' + ult.foto.total : ''].filter(Boolean).join('\n') || ult.foto.texto : Object.entries(ult.datos || {}).map(([k, v]) => k + ': ' + v).join('\n');
@@ -438,6 +502,6 @@
     return { zona: w, cerrar: H ? H.cerrar : () => w.remove() };
   }
 
-  window.CFX_IA = { listo: () => Promise.resolve(window.CFX_IA), registrar, acciones, entender, extraer, buscar, hacer, llenar, foto, leerTexto, al, abrir, modelo, rutOk, norm, version: 1 };
+  window.CFX_IA = { listo: () => Promise.resolve(window.CFX_IA), registrar, acciones, entender, extraer, buscar, responder, hacer, llenar, foto, leerTexto, al, abrir, modelo, rutOk, norm, version: 1 };
   if (quiereModelo()) setTimeout(() => { if (!MODELO) modelo.cargar().catch(() => {}); }, 4000);  // ya la activó antes: se prepara sola (está en caché)
 })();
