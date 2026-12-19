@@ -1885,7 +1885,7 @@
     window.CFX_IA = { _pend: pend, listo, cargador: true,
       registrar(a) { pend.push(['registrar', a]); }, al(ev, fn) { pend.push(['al', ev, fn]); },
       abrir(o) { return listo().then((I) => I.abrir(o)).catch((e) => aviso('⚠️ ' + (e.message || e))); } };
-    ['entender', 'extraer', 'hacer', 'foto', 'acciones'].forEach((f) => { window.CFX_IA[f] = (...a) => listo().then((I) => I[f](...a)); });
+    ['entender', 'extraer', 'buscar', 'hacer', 'foto', 'acciones'].forEach((f) => { window.CFX_IA[f] = (...a) => listo().then((I) => I[f](...a)); });
   }
   // G205 b 🧮 Link para el contador (módulo 'contador'): contador.js se carga recién al abrirlo. La página pública es <raíz>/contador/?t=…
   // Uso: CFX_CONTADOR.panel(zona, { rpc, probar?(k) }).
