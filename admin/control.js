@@ -343,22 +343,74 @@
     r.querySelectorAll('[data-cop]').forEach((b) => { b.onclick = () => navigator.clipboard.writeText(b.dataset.cop).then(() => toast('Copiado: ' + b.dataset.cop)); });
     if (d.tiendas) pintarTiendas(d.tiendas);
   }
-  // 🌐 Dominio de los negocios (G29 · Cloudflare for SaaS). Con el dominio de CodeFix ✅ el CNAME y los Custom Hostnames se arman solos.
-  // G145 a: el dominio de cada tienda lo conecta la tienda en SU app (Despega → Ajustes → 🌐 Mi dominio → función enviar → Cloudflare).
-  // Aquí solo: el token de CodeFix copiado a Despega + la lista para mirar (contraíble). Nada por tienda se configura en el CM.
+  // 🏪 G206 · Dominios de los negocios de TODAS las apps (Gratis y Premium). El dueño lo pide en su app (🌐 Mi dominio) → aviso aquí →
+  // ✅ Activar: la función "servidor" crea en Cloudflare el Custom Hostname y la ruta al Worker de ESA app → el dueño recibe el CNAME →
+  // 🔄 Revisar hasta ✅ activo. 🗑️ Quitar lo saca de Cloudflare. Cada fila vive en la base de su app (nada se mezcla entre apps ni cuentas).
+  const ESTADO_DOM = { pedido: ['⏳ Pedido', 'warn'], activando: ['🔧 Falta el DNS del dueño', 'warn'], activo: ['✅ Activo', 'ok'], rechazado: ['❌ Rechazado', ''], baja: ['🗑️ El dueño lo quitó', 'warn'] };
   async function negociosDominio(dom) {
-    const z = raiz.querySelector('#dbNeg'), dp = despega();
-    if (!dp || !conectada(dp)) { z.innerHTML = '<p class="sub">Dominio de las tiendas: conéctate a Despega Pyme (Apps).</p>'; return; }
-    let d, tok = null;
-    try { [d, tok] = await Promise.all([M().rpcDe(M().cliente(dp), 'cfx_dominio'), M().rpcDe(M().cliente(dp), 'admin_secret_status').then((r) => !!(r || {}).cf_token).catch(() => null)]); }
-    catch (x) { z.innerHTML = '<p class="sub warn">' + esc(nf(x)) + '</p>'; return; }
-    const T = d.tiendas || [];
-    z.innerHTML = '<div class="card"><h2>🏪 Dominio de las tiendas</h2><p class="sub">Cada tienda conecta <b>su</b> dominio en su app (Despega → Ajustes → 🌐 Mi dominio): copia el dato, lo pega en nic.cl y se activa solo. No tienes que hacer nada.</p>' +
-      (tok === false ? '<p class="sub warn">⚠️ Despega aún no tiene el token de Cloudflare: pégalo arriba (Cambiar) y toca 🔄 para que las tiendas se conecten solas.</p>' : '') +
-      (dom ? '' : '<details class="sub"><summary>Avanzado: destino del CNAME</summary><label>Destino del CNAME<input id="doC" inputmode="url" maxlength="80" placeholder="tiendas.codefix.cl" value="' + esc(d.cname || '') + '"></label><button type="button" class="block" id="doG">Guardar</button></details>') +
-      '<details class="sub" id="doT"><summary>Ver tiendas con dominio (' + T.length + ')</summary>' + (T.length ? T.map((t) => '<div class="fila" data-host="www.' + esc(t.dominio) + '"><span class="grow"><b>www.' + esc(t.dominio) + '</b><br><span class="sub">tienda ' + esc(t.slug || '—') + '</span></span>' +
-        (t.activo ? '<span class="pill ok">con módulo</span>' : '<span class="pill warn">sin módulo</span>') + '</div>').join('') : '<p class="empty">Ninguna tienda ha puesto su dominio todavía.</p>') + '</details></div>';
-    if (z.querySelector('#doG')) z.querySelector('#doG').onclick = async () => { try { await M().rpcDe(M().cliente(dp), 'cfx_dominio_guardar', { p_cname: z.querySelector('#doC').value.trim() }); toast('Destino guardado en Despega Pyme'); negociosDominio(dom); } catch (x) { toast(nf(x)); } };
+    const z = raiz.querySelector('#dbNeg');
+    const apps = M().APPS.filter((a) => a.id !== 'cm');
+    z.innerHTML = '<div class="card"><h2>🏪 Dominios de los negocios</h2><p class="sub">Cargando…</p></div>';
+    const filas = [], sinConexion = [], sinFuncion = [];
+    await Promise.all(apps.map(async (a) => {
+      if (!conectada(a)) { sinConexion.push(a.nombre.split(' ·')[0]); return; }
+      try { ((await M().rpcDe(M().cliente(a), 'cfx_dominios_admin')).lista || []).forEach((x) => filas.push(Object.assign(x, { app: a }))); }
+      catch (e) { sinFuncion.push(a.nombre.split(' ·')[0]); }
+    }));
+    const veces = {}; filas.forEach((x) => { veces[x.host] = (veces[x.host] || 0) + 1; });
+    const orden = { pedido: 0, baja: 1, activando: 2, rechazado: 3, activo: 4 };
+    filas.sort((a, b) => (orden[a.estado] - orden[b.estado]) || String(b.actualizado).localeCompare(String(a.actualizado)));
+    const pend = filas.filter((x) => x.estado === 'pedido' || x.estado === 'baja').length;
+    const bots = (x) => {
+      const B = (op, t, cls) => '<button type="button" class="small' + (cls ? ' ' + cls : '') + '" data-dn="' + op + '">' + t + '</button>';
+      if (veces[x.host] > 1 && x.estado !== 'activo') return '<span class="pill warn">⚠️ Otro negocio pidió el mismo dominio: rechaza uno</span>' + B('rechazar', '❌ Rechazar', 'alt');
+      return ({ pedido: B('activar', '✅ Activar') + B('rechazar', '❌ Rechazar', 'alt'), activando: B('activar', '🔄 Revisar') + B('rechazar', '❌ Rechazar', 'alt') + B('quitar', '🗑️ Quitar', 'alt'),
+        activo: B('activar', '🔄 Revisar', 'alt') + B('quitar', '🗑️ Quitar', 'alt'), rechazado: B('activar', '✅ Activar', 'alt') + B('quitar', '🗑️ Borrar', 'alt'), baja: B('quitar', '🗑️ Quitar') })[x.estado] || '';
+    };
+    z.innerHTML = '<div class="card"><h2>🏪 Dominios de los negocios' + (pend ? ' <span class="pill warn">' + pend + ' por hacer</span>' : '') + '</h2>' +
+      '<p class="sub">Los dueños lo piden en su app (🌐 Mi dominio, gratis en todos los planes). Toca <b>✅ Activar</b>: se arma en Cloudflare y al dueño le llega el dato para su DNS. Después <b>🔄 Revisar</b> hasta que quede ✅.</p>' +
+      (dom ? '' : '<p class="sub warn">⚠️ Primero arma arriba el dominio de CodeFix (con Cloudflare for SaaS): ahí vive el destino de los CNAME.</p>') +
+      (sinConexion.length ? '<p class="sub">Sin conexión con: ' + esc(sinConexion.join(', ')) + ' (Apps → conectar).</p>' : '') +
+      (sinFuncion.length ? '<p class="sub warn">Falta ⬆️ Actualizar base en: ' + esc(sinFuncion.join(', ')) + '.</p>' : '') +
+      (filas.length ? filas.map((x, k) => '<div class="fila" data-k="' + k + '" style="flex-wrap:wrap;gap:6px"><span class="grow" style="min-width:180px"><b style="overflow-wrap:anywhere">' + esc(x.host) + '</b><br>' +
+        '<span class="sub">' + esc(x.app.nombre.split(' ·')[0]) + ' · ' + esc(x.nombre || '—') + (x.email ? ' · ' + esc(x.email) : '') + '</span>' +
+        (x.estado === 'rechazado' && x.nota ? '<br><span class="sub">Motivo: ' + esc(x.nota) + '</span>' : '') + '<span class="sub dn-r" style="display:block"></span></span>' +
+        '<span class="pill ' + ((ESTADO_DOM[x.estado] || [])[1] || '') + '">' + esc((ESTADO_DOM[x.estado] || [x.estado])[0]) + '</span><span class="btns" style="flex:none">' + bots(x) + '</span></div>').join('')
+        : '<p class="empty">Ningún negocio ha pedido su dominio todavía.</p>') + '</div>';
+    const cambiar = (x, estado, nota) => M().rpcDe(M().cliente(x.app), 'cfx_dominio_admin', { p_id: x.id, p_estado: estado, p_nota: nota || '' });
+    const nube = async (x, op) => {
+      const { data, error } = await A.sb.functions.invoke('servidor', { body: { accion: 'dominio_negocio', app: x.app.id, host: x.host, op } });
+      if (error || !data) throw new Error('La función "servidor" no responde: actualízala (CM → Apps → Centro de Mando).');
+      if (!data.ok) throw new Error(data.error || 'No se pudo');
+      return data;
+    };
+    z.querySelectorAll('[data-dn]').forEach((b) => {
+      b.onclick = async () => {
+        const fila = b.closest('[data-k]'), x = filas[+fila.dataset.k], r = fila.querySelector('.dn-r'), op = b.dataset.dn;
+        try {
+          if (op === 'rechazar') {
+            const nota = window.CFX_DIALOGO ? await CFX_DIALOGO.pedir('¿Por qué no se activa ' + x.host + '? (lo ve el dueño)', '', { si: 'Rechazar' }) : null;
+            if (!nota || !String(nota).trim()) return;
+            fila.querySelectorAll('button').forEach((y) => { y.disabled = true; });
+            if (x.estado === 'activando') await nube(x, 'quitar');
+            await cambiar(x, 'rechazado', String(nota).trim()); toast('❌ Rechazado: el dueño ya lo sabe');
+          } else if (op === 'quitar') {
+            const pq = '¿Quitar ' + x.host + ' de Cloudflare? Deja de abrir ' + (x.nombre || 'ese negocio') + '.';
+            if (!(await (window.CFX_DIALOGO ? CFX_DIALOGO.confirmar(pq, { si: 'Quitar', peligro: true }) : confirmar(pq, 'Quitar')))) return;
+            fila.querySelectorAll('button').forEach((y) => { y.disabled = true; });
+            if (x.estado !== 'rechazado' && x.estado !== 'pedido') await nube(x, 'quitar');
+            await cambiar(x, 'borrar'); toast('🗑️ Quitado');
+          } else {
+            fila.querySelectorAll('button').forEach((y) => { y.disabled = true; }); r.textContent = 'Armando en Cloudflare…';
+            const d = await nube(x, 'activar'), nuevo = d.estado === 'activo' ? 'activo' : 'activando';
+            if (nuevo !== x.estado) await cambiar(x, nuevo);
+            toast(nuevo === 'activo' ? '✅ ' + x.host + ' ya funciona' : '🔧 Listo en Cloudflare: falta que el dueño ponga el CNAME → ' + (d.cname || ''));
+            if (nuevo !== 'activo') { r.textContent = (d.detalle || '') + (d.txt ? ' · si no avanza, el dueño agrega TXT ' + d.txt.nombre + ' = ' + d.txt.valor : ''); return; }
+          }
+          negociosDominio(dom);
+        } catch (e) { r.textContent = '⚠️ ' + nf(e); fila.querySelectorAll('button').forEach((y) => { y.disabled = false; }); }
+      };
+    });
   }
   function pintarTiendas(L) {
     L.forEach((t) => {

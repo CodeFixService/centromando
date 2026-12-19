@@ -70,3 +70,10 @@ Ahora: app 5.55 · bd 4.67 · función 3.7 · núcleo 3.22 (G114: 🐞 Tablero "
 ## 🧩 G195 CM → Control → 🧩 Módulos
 admin/modulos.js (ModulosCM.render): Fichas · Precios · Ofertas · Cupones · Por negocio (+historial) · Lote · Métricas · Venta (🔀 transición). Apps → 🧩 = ControlApps.ir(app, "modulos"). El CM no tiene módulos.
 - G198 (6.28 · núcleo 4.04): 🤝 días por invitar SOLO en Control → 🎁 Referidos (admin/control.js referidos(); núcleo referidos.sql + gancho cfx_ref_dias_app de Barbería/BiciTaller/Billetera; quitado de panel-barberia/bicitaller/billetera). Núcleo ayuda.js: window.CFX_INVITAR (la app abre su propia invitación). Prueba: pruebas/g198f.js.
+
+## G206 · 🌐 Dominio propio de los negocios (núcleo 4.07 · función servidor 3.9)
+- Para TODOS (Gratis y Premium), en las 5 apps: dueño → Más → Cuenta y ayuda → 🌐 Mi dominio (núcleo `midominio.js`; Despega Ajustes y Reservaki Equipo usan el mismo panel).
+- Flujo: pide → ⏳ pedido (aviso al CM) → CM → Control → 🌐 Dominio → 🏪 Dominios de los negocios → ✅ Activar (servidor `dominio_negocio`: Custom Hostname + ruta `<host>/*` → Worker de ESA app) → 🔧 el dueño pone CNAME `<host>` → `tiendas.<dominio CodeFix>` → 🔄 Revisar → ✅ activo. 🗑️ Quitar saca ruta y hostname.
+- SQL: `nucleo/sql/dominio_negocio.sql` (tabla cfx_dominios en la base de cada app; host y negocio únicos) + gancho `cfx_dominio_negocio_app()` de cada app (Despega t/?s=, Reservaki b/?b=, BiciTaller t/?s=, Billetera app/, Estaciona #/u/<id>) y `cfx_dominio_app_aplicar` (Despega profiles.dominio, Reservaki barberias.dominio).
+- En el dominio: ayuda.js pregunta `cfx_dominio_por_host` (solo ✅ activos), lleva la raíz a la página del negocio y pone marca blanca. Despega además lo hace en su worker.js.
+- Requisito: dominio de CodeFix armado arriba con Cloudflare for SaaS. Pruebas: pruebas/g206.sql (11), g206.js, g206b.js.

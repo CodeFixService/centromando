@@ -101,3 +101,46 @@ export async function dominio(o: { token: string; dominio: string; tiendas?: str
   }
   return { ok: true, dominio: dom, ns, activo, pasos, apps, cname: tiendas, tiendas: lista };
 }
+
+// G206 · 🏪 Dominio propio de UN negocio de UNA app (lo pide el dueño en 🌐 Mi dominio; el admin toca ✅ Activar en el CM).
+// En la zona de CodeFix (Cloudflare for SaaS): Custom Hostname <host> + ruta "<host>/*" → Worker de ESA app (así cada dominio llega a su app y no se mezcla).
+// op 'activar' (también sirve para 🔄 Revisar: no duplica nada) · op 'quitar' (saca ruta y Custom Hostname).
+export type NegRes = { ok: boolean; error?: string; estado?: 'activo' | 'pendiente' | 'quitado'; host?: string; cname?: string; detalle?: string; txt?: { nombre: string; valor: string } | null };
+export function hostNegocio(h: string): string {
+  const x = String(h || '').trim().toLowerCase().replace(/^[a-z]+:\/\//, '').replace(/[/?#].*$/, '').replace(/:\d*$/, '').replace(/\.+$/, '');
+  return /^([a-z0-9]([a-z0-9-]{0,61}[a-z0-9])?\.)+[a-z]{2,24}$/.test(x) && x.length <= 200 && x.split('.').length >= 3 ? x : '';
+}
+export async function dominioNegocio(o: { token: string; dominio: string; app: string; host: string; op: 'activar' | 'quitar'; f?: typeof fetch }): Promise<NegRes> {
+  const f = o.f || fetch, dom = limpiar(o.dominio), host = hostNegocio(o.host), app = APPS_DOMINIO.find((a) => a.app === o.app);
+  if (!o.token) return { ok: false, error: 'Falta el token de Cloudflare (arriba: 🌐 Dominio de CodeFix)' };
+  if (!dom) return { ok: false, error: 'Primero arma arriba el dominio de CodeFix' };
+  if (!host) return { ok: false, error: 'Dominio no válido' };
+  if (!app || app.app === 'cm') return { ok: false, error: 'App no válida' };
+  if (host === dom || host.endsWith('.' + dom)) return { ok: false, error: 'Ese es un dominio de CodeFix' };
+  const cf = async (metodo: string, ruta: string, cuerpo?: unknown) => {
+    const r = await f(API + ruta, { method: metodo, headers: { Authorization: 'Bearer ' + o.token, 'Content-Type': 'application/json' }, body: cuerpo ? JSON.stringify(cuerpo) : undefined });
+    const j = await r.json().catch(() => ({}));
+    if (!j.success) throw new Error(((j.errors || [])[0] || {}).message || 'Cloudflare respondió ' + r.status);
+    return j.result;
+  };
+  try {
+    const zona = (await cf('GET', '/zones?name=' + encodeURIComponent(dom)))[0];
+    if (!zona) return { ok: false, error: 'El dominio de CodeFix no está en Cloudflare: ármalo arriba' };
+    const patron = host + '/*';
+    const rutas = (await cf('GET', '/zones/' + zona.id + '/workers/routes')) || [];
+    const ruta = rutas.find((r: { pattern: string }) => r.pattern === patron);
+    const ch = (await cf('GET', '/zones/' + zona.id + '/custom_hostnames?hostname=' + encodeURIComponent(host)))[0];
+    if (o.op === 'quitar') {
+      if (ruta) await cf('DELETE', '/zones/' + zona.id + '/workers/routes/' + ruta.id);
+      if (ch) await cf('DELETE', '/zones/' + zona.id + '/custom_hostnames/' + ch.id);
+      return { ok: true, estado: 'quitado', host };
+    }
+    if (!ruta) await cf('POST', '/zones/' + zona.id + '/workers/routes', { pattern: patron, script: app.worker });
+    else if (ruta.script !== app.worker) await cf('PUT', '/zones/' + zona.id + '/workers/routes/' + ruta.id, { pattern: patron, script: app.worker });
+    const c = ch || await cf('POST', '/zones/' + zona.id + '/custom_hostnames', { hostname: host, ssl: { method: 'http', type: 'dv', settings: { min_tls_version: '1.2' } } });
+    const ssl = (c && c.ssl && c.ssl.status) || '', est = (c && c.status) || '';
+    const listo = est === 'active' && (!ssl || ssl === 'active');
+    const v = c && c.ownership_verification && c.ownership_verification.type === 'txt' && !listo ? { nombre: String(c.ownership_verification.name || ''), valor: String(c.ownership_verification.value || '') } : null;
+    return { ok: true, estado: listo ? 'activo' : 'pendiente', host, cname: TIENDAS + '.' + dom, detalle: 'Cloudflare: ' + (est || '—') + (ssl ? ' · candado ' + ssl : ''), txt: v };
+  } catch (e) { return { ok: false, error: (e as Error).message }; }
+}

@@ -4,6 +4,7 @@
 //     { accion: 'borrar_mia' }    Cada persona borra su propia cuenta.
 //  3) { accion: 'qr_entrar' }     G32 d: el computador entra con la sesión que aprobó el celular (QR).
 //  4) { accion: 'dominio' }       G33: solo el admin. Arma el dominio de CodeFix en Cloudflare (dominio.ts).
+//     { accion: 'dominio_negocio', app, host, op: 'activar'|'quitar' }  G206: solo el admin. Dominio propio de un negocio (dominio.ts).
 //  5) { accion: 'ping' }          Diagnóstico.
 //  6) { accion: 'restablecer' }   G87 C: solo el admin. Clave temporal + debe crear la suya al entrar.
 //  3) sin acción (cada minuto, pg_cron): envía por push los avisos nuevos de la campanita.
@@ -36,9 +37,9 @@ async function reintentarPush(s: Rpc, preparar: () => Promise<boolean>) {
   }));
   return n;
 }
-import { dominio } from './dominio.ts';
+import { dominio, dominioNegocio } from './dominio.ts';
 
-const VERSION = '3.8';
+const VERSION = '3.9';
 const CORS = {
   'Access-Control-Allow-Origin': '*',
   'Access-Control-Allow-Headers': 'authorization, x-client-info, apikey, content-type',
@@ -151,11 +152,25 @@ async function dominioAdmin(jwt: string, b: { dominio?: string; tiendas?: string
   if (e0 || !who?.user) return { ok: false, error: 'Inicia sesión de nuevo' };
   const { data: adm } = await s.rpc('admin_email');
   if (!adm || String(who.user.email || '').toLowerCase() !== String(adm).toLowerCase()) return { ok: false, error: 'Solo el administrador' };
+  return await dominio({ token: await tokenCF(s), dominio: String(b.dominio || ''), tiendas: Array.isArray(b.tiendas) ? b.tiendas.map(String) : [] });
+}
+async function tokenCF(s: ReturnType<typeof db>): Promise<string> {
   let token = Deno.env.get('CF_API_TOKEN') || '';
   if (!token) { const { data } = await s.from('cfx_secretos').select('valor').eq('clave', 'cloudflare').maybeSingle(); token = data?.valor || '';
     // G112 c1 · 🔒 si el token está en Supabase Vault, la tabla solo tiene la marca 'vault:…' → se abre con la llave de servicio.
     if (token.startsWith('vault:')) { const { data: v } = await s.rpc('cfx_secreto_srv', { p_clave: 'cloudflare' }); token = typeof v === 'string' ? v : ''; } }
-  return await dominio({ token, dominio: String(b.dominio || ''), tiendas: Array.isArray(b.tiendas) ? b.tiendas.map(String) : [] });
+  return token;
+}
+// G206 · 🏪 Dominio de un negocio (CM → Control → 🌐 Dominio → ✅ Activar / 🔄 Revisar / 🗑️ Quitar). Solo el admin.
+// El dominio de CodeFix sale de la base del CM (cfx_sitio), nunca del navegador.
+async function dominioNegocioAdmin(jwt: string, b: { app?: string; host?: string; op?: string }) {
+  const s = db();
+  const { data: who, error: e0 } = await s.auth.getUser(jwt);
+  if (e0 || !who?.user) return { ok: false, error: 'Inicia sesión de nuevo' };
+  const { data: adm } = await s.rpc('admin_email');
+  if (!adm || String(who.user.email || '').toLowerCase() !== String(adm).toLowerCase()) return { ok: false, error: 'Solo el administrador' };
+  const { data: sitio } = await s.rpc('cfx_sitio');
+  return await dominioNegocio({ token: await tokenCF(s), dominio: String((sitio || {}).dominio || ''), app: String(b.app || ''), host: String(b.host || ''), op: b.op === 'quitar' ? 'quitar' : 'activar' });
 }
 
 // G87 C · 🔑 Recuperar la clave desde el CM (solo el admin): clave temporal al azar (la arma el CM) + debe crear la suya al entrar.
@@ -201,6 +216,11 @@ Deno.serve(async (req) => {
     if (body?.accion === 'dominio') {
       const jwt = (req.headers.get('Authorization') || '').replace(/^Bearer\s+/i, '');
       try { return json(await dominioAdmin(jwt, body)); }
+      catch (e) { return json({ ok: false, error: 'Cloudflare: ' + String((e as Error).message || e) }); }
+    }
+    if (body?.accion === 'dominio_negocio') {
+      const jwt = (req.headers.get('Authorization') || '').replace(/^Bearer\s+/i, '');
+      try { return json(await dominioNegocioAdmin(jwt, body)); }
       catch (e) { return json({ ok: false, error: 'Cloudflare: ' + String((e as Error).message || e) }); }
     }
     if (body?.accion === 'restablecer') {
