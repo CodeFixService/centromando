@@ -41,7 +41,12 @@ Base: `SaaS/nucleo/ia.js` (CFX_IA: acciones, entender, extraer, hacer, foto, abr
   - `nucleo/ia.js`: `CFX_IA.buscar(texto, o)` → palabras útiles (sin paradas ni números; usa `extraer().nombre` si hay) → llama `f.buscar(q, norm)` de cada fuente (respeta `f.min`); si una palabra no trae nada, reintenta con su raíz / sin tildes / sin la última letra → `[{ fuente, t, d, ico, img, ir, accion }]` (máx. 5 por fuente). Con `CFX_IA.modelo.listo` reordena por parecido (como `entender`).
   - Hoja 🧠 Asistente: bajo las opciones, bloque "En tus datos" (fila tocable → `ir`/`accion`). Stub de ayuda.js: sumar 'buscar' a la lista de funciones que reenvía.
   - `pruebas/g209a.js` (vm, sin navegador): fuentes falsas → buscar("cuánto me debe Juan") encuentra a Juan; "jaun" (1 letra) también; fuente con min 3 no se llama con "ab".
-- ⬜ **2/6 · Bloque 4b ❓ Preguntas con respuesta** (rama `claude/g209-paso2`):
+- ✅ **2/6 · Bloque 4b ❓ Preguntas con respuesta** · rama `claude/g209-paso2`:
+  - `nucleo/sql/ia.sql` (+ en sincronizar.py): `cfx_ia_resumen()` (null sin negocio / 'ia' apagado / sin fila; sin 'mov'). Probado 2 veces en base local.
+  - ia.js: `CFX_IA.responder(texto, { rpc?, fuentes?, resumen? })` → temas debe · acaba · riesgo · semana · ventas; sin datos → "se calculan cada noche"; `accion` = texto para `entender` (botón Abrir).
+  - Asistente: tarjeta de respuesta arriba de las opciones. ayuda.js: stub reenvía 'responder' y `CFX_AYUDA.rpc(f, a)` (lo usa responder).
+  - `pruebas/g209b.js` (SQL en base g209b + vm, sin correr).
+- Plan original del paso 2:
   - SQL nuevo `nucleo/sql/ia.sql` (+ en el SQL común de `sincronizar.py`): `cfx_ia_resumen()` (authenticated; negocio con `cfx_analisis_negocio(auth.uid())` vía `to_regprocedure`; null si no hay o `not cfx_modulo_de('ia', n)`) → de `cfx_analisis` del negocio: `resumen`, `semana`, `acaba`, `riesgo`, `quietos`, `calculado`. Re-ejecutable.
   - `ia.js`: `CFX_IA.responder(texto)` → si `pregunta` y calza un tema (vendí/ventas/gané · se acaba/stock · clientes que no vuelven · semana/próxima semana · quién me debe/cuánto me debe X) → `{ titulo, texto, filas, accion }` con números de `cfx_ia_resumen` (rpc de `CFX_AYUDA_PEND`/el que ya use ayuda.js) y/o de `buscar()` (ej. la fila de Juan dice "Debe $5.000"). Sin datos → "Aún no hay números: se calculan cada noche".
   - Asistente: si hay respuesta, tarjeta arriba de las opciones. Stub: sumar 'responder'.
