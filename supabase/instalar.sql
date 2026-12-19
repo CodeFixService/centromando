@@ -144,7 +144,7 @@ end $$;
 create or replace function public.admin_email() returns text
 language sql immutable as $$ select 'juanjosuecastilloloyola@gmail.com'::text $$;
 create or replace function public.db_version() returns text
-language sql immutable as $$ select '4.94'::text $$;
+language sql immutable as $$ select '4.95'::text $$;
 create or replace function public.cfg_int(c text) returns int
 language sql stable security definer set search_path = '' as $$
   select (valor #>> '{}')::int from public.config where clave = c
@@ -10483,6 +10483,73 @@ begin
 end $$;
 revoke all on function public.cfx_cf_token_guardar(text), public.cfx_cf_token_hay() from public, anon;
 grant execute on function public.cfx_cf_token_guardar(text), public.cfx_cf_token_hay() to authenticated;
+
+-- 🌐 G206 · punto 2 · Registro central de dominios de negocios: UN dominio vive en UNA sola app.
+-- Lo escribe SOLO la función "servidor" (llave de servicio) al ✅ Activar / 🗑️ Quitar; el admin lo ve en Control → 🌐 Dominio.
+-- La clave es el dominio sin "www." (midominio.cl y www.midominio.cl son el mismo).
+create table if not exists public.cfx_dominios_registro (
+  clave text primary key,
+  host text not null,
+  app text not null,
+  nombre text not null default '',
+  estado text not null default 'activando' check (estado in ('activando', 'activo')),
+  creado timestamptz not null default now(),
+  actualizado timestamptz not null default now()
+);
+alter table public.cfx_dominios_registro enable row level security;
+revoke all on public.cfx_dominios_registro from anon, authenticated;
+
+create or replace function public.cfx_registro_clave(p text) returns text
+language sql immutable set search_path = '' as $$
+  select regexp_replace(regexp_replace(lower(trim(coalesce(p, ''))), '\.+$', ''), '^www\.', '') $$;
+
+create or replace function public.cfx_registro_ver(p_host text) returns jsonb
+language sql stable security definer set search_path = '' as $$
+  select (select jsonb_build_object('host', r.host, 'app', r.app, 'nombre', r.nombre, 'estado', r.estado)
+    from public.cfx_dominios_registro r where r.clave = public.cfx_registro_clave(p_host)) $$;
+
+-- Reclama el dominio para p_app. Si ya es de OTRA app → ok:false + quién lo tiene (no se toca nada).
+create or replace function public.cfx_registro_reclamar(p_host text, p_app text, p_nombre text, p_estado text) returns jsonb
+language plpgsql security definer set search_path = '' as $$
+declare k text := public.cfx_registro_clave(p_host); r public.cfx_dominios_registro;
+begin
+  if k = '' or coalesce(trim(p_app), '') = '' then return jsonb_build_object('ok', false, 'error', 'Dato no válido'); end if;
+  select * into r from public.cfx_dominios_registro where clave = k for update;
+  if found and r.app <> p_app then
+    return jsonb_build_object('ok', false, 'ocupado', jsonb_build_object('app', r.app, 'nombre', r.nombre, 'estado', r.estado));
+  end if;
+  insert into public.cfx_dominios_registro (clave, host, app, nombre, estado)
+  values (k, lower(trim(p_host)), p_app, left(coalesce(p_nombre, ''), 120), case when p_estado = 'activo' then 'activo' else 'activando' end)
+  on conflict (clave) do update set host = excluded.host, nombre = excluded.nombre, estado = excluded.estado, actualizado = now();
+  return jsonb_build_object('ok', true);
+end $$;
+
+-- Suelta el dominio SOLO si es de p_app.
+create or replace function public.cfx_registro_soltar(p_host text, p_app text) returns jsonb
+language plpgsql security definer set search_path = '' as $$
+begin
+  delete from public.cfx_dominios_registro where clave = public.cfx_registro_clave(p_host) and app = p_app;
+  return jsonb_build_object('ok', true, 'soltado', found);
+end $$;
+
+-- Lista para el admin (Control → 🌐 Dominio).
+create or replace function public.cfx_dominios_registro() returns jsonb
+language plpgsql stable security definer set search_path = '' as $$
+begin
+  perform public.super_check();
+  return coalesce((select jsonb_agg(jsonb_build_object('clave', r.clave, 'host', r.host, 'app', r.app, 'nombre', r.nombre, 'estado', r.estado, 'actualizado', r.actualizado)
+    order by r.actualizado desc) from public.cfx_dominios_registro r), '[]'::jsonb);
+end $$;
+
+revoke all on function public.cfx_registro_clave(text), public.cfx_registro_ver(text), public.cfx_registro_reclamar(text, text, text, text),
+  public.cfx_registro_soltar(text, text), public.cfx_dominios_registro() from public, anon, authenticated;
+grant execute on function public.cfx_dominios_registro() to authenticated;
+do $$ begin
+  if exists (select 1 from pg_roles where rolname = 'service_role') then
+    grant execute on function public.cfx_registro_clave(text), public.cfx_registro_ver(text), public.cfx_registro_reclamar(text, text, text, text),
+      public.cfx_registro_soltar(text, text) to service_role;
+  end if;
+end $$;
 
 -- La versión de la app ya no se libera al correr este archivo: se libera desde el panel (Actualizar la app → Liberar).
 

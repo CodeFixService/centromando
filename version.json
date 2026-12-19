@@ -1,6 +1,6 @@
 {
-  "version": "6.37",
-  "bd": "4.94",
-  "funcion": "3.9",
-  "notas": "🗂️ Módulos por categoría: CM → Control → 🧩 Módulos agrupa las fichas y cada ficha elige su categoría."
+  "version": "6.38",
+  "bd": "4.95",
+  "funcion": "3.10",
+  "notas": "🔒 Dominios: un dominio vive en una sola app (registro central en el CM)."
 }

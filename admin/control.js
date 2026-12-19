@@ -357,11 +357,23 @@
       catch (e) { sinFuncion.push(a.nombre.split(' ·')[0]); }
     }));
     const veces = {}; filas.forEach((x) => { veces[x.host] = (veces[x.host] || 0) + 1; });
+    // G206 · punto 2 · 🔒 Registro central (base del CM): un dominio vive en UNA sola app.
+    const clave = (h) => String(h || '').toLowerCase().replace(/^www\./, '');
+    const nomApp = (id) => ((M().APPS.find((a) => a.id === id) || {}).nombre || id || '?').split(' ·')[0];
+    let reg = {}, sinRegistro = false;
+    try { ((await rpcCM('cfx_dominios_registro')) || []).forEach((r) => { reg[r.clave] = r; }); } catch (e) { sinRegistro = true; }
+    if (!sinRegistro) await Promise.all(filas.filter((x) => (x.estado === 'activo' || x.estado === 'activando') && !reg[clave(x.host)]).map(async (x) => {
+      try { const { data } = await A.sb.functions.invoke('servidor', { body: { accion: 'dominio_negocio', app: x.app.id, host: x.host, nombre: x.nombre || '', op: 'registrar', estado: x.estado } });
+        if (data && data.ok) reg[clave(x.host)] = { app: x.app.id, nombre: x.nombre || '' }; else if (data && data.ocupado) reg[clave(x.host)] = data.ocupado; } catch (e) { /* servidor sin actualizar */ }
+    }));
+    filas.forEach((x) => { const r = reg[clave(x.host)]; x.otra = r && r.app !== x.app.id ? r : null; });
     const orden = { pedido: 0, baja: 1, activando: 2, rechazado: 3, activo: 4 };
     filas.sort((a, b) => (orden[a.estado] - orden[b.estado]) || String(b.actualizado).localeCompare(String(a.actualizado)));
     const pend = filas.filter((x) => x.estado === 'pedido' || x.estado === 'baja').length;
     const bots = (x) => {
       const B = (op, t, cls) => '<button type="button" class="small' + (cls ? ' ' + cls : '') + '" data-dn="' + op + '">' + t + '</button>';
+      if (x.otra) return '<span class="pill warn">🔒 Ya está activo en ' + esc(nomApp(x.otra.app)) + (x.otra.nombre ? ' · ' + esc(x.otra.nombre) : '') + '</span>' +
+        (x.estado === 'rechazado' ? B('quitar', '🗑️ Borrar', 'alt') : x.estado === 'baja' ? B('quitar', '🗑️ Quitar') : B('rechazar', '❌ Rechazar', 'alt'));
       if (veces[x.host] > 1 && x.estado !== 'activo') return '<span class="pill warn">⚠️ Otro negocio pidió el mismo dominio: rechaza uno</span>' + B('rechazar', '❌ Rechazar', 'alt');
       return ({ pedido: B('activar', '✅ Activar') + B('rechazar', '❌ Rechazar', 'alt'), activando: B('activar', '🔄 Revisar') + B('rechazar', '❌ Rechazar', 'alt') + B('quitar', '🗑️ Quitar', 'alt'),
         activo: B('activar', '🔄 Revisar', 'alt') + B('quitar', '🗑️ Quitar', 'alt'), rechazado: B('activar', '✅ Activar', 'alt') + B('quitar', '🗑️ Borrar', 'alt'), baja: B('quitar', '🗑️ Quitar') })[x.estado] || '';
@@ -370,6 +382,7 @@
       '<p class="sub">Los dueños lo piden en su app (🌐 Mi dominio, gratis en todos los planes). Toca <b>✅ Activar</b>: se arma en Cloudflare y al dueño le llega el dato para su DNS. Después <b>🔄 Revisar</b> hasta que quede ✅.</p>' +
       (dom ? '' : '<p class="sub warn">⚠️ Primero arma arriba el dominio de CodeFix (con Cloudflare for SaaS): ahí vive el destino de los CNAME.</p>') +
       (sinConexion.length ? '<p class="sub">Sin conexión con: ' + esc(sinConexion.join(', ')) + ' (Apps → conectar).</p>' : '') +
+      (sinRegistro ? '<p class="sub warn">Falta ⬆️ Actualizar base en el Centro de Mando (registro: un dominio en una sola app).</p>' : '') +
       (sinFuncion.length ? '<p class="sub warn">Falta ⬆️ Actualizar base en: ' + esc(sinFuncion.join(', ')) + '.</p>' : '') +
       (filas.length ? filas.map((x, k) => '<div class="fila" data-k="' + k + '" style="flex-wrap:wrap;gap:6px"><span class="grow" style="min-width:180px"><b style="overflow-wrap:anywhere">' + esc(x.host) + '</b><br>' +
         '<span class="sub">' + esc(x.app.nombre.split(' ·')[0]) + ' · ' + esc(x.nombre || '—') + (x.email ? ' · ' + esc(x.email) : '') + '</span>' +
@@ -378,7 +391,7 @@
         : '<p class="empty">Ningún negocio ha pedido su dominio todavía.</p>') + '</div>';
     const cambiar = (x, estado, nota) => M().rpcDe(M().cliente(x.app), 'cfx_dominio_admin', { p_id: x.id, p_estado: estado, p_nota: nota || '' });
     const nube = async (x, op) => {
-      const { data, error } = await A.sb.functions.invoke('servidor', { body: { accion: 'dominio_negocio', app: x.app.id, host: x.host, op } });
+      const { data, error } = await A.sb.functions.invoke('servidor', { body: { accion: 'dominio_negocio', app: x.app.id, host: x.host, nombre: x.nombre || '', op } });
       if (error || !data) throw new Error('La función "servidor" no responde: actualízala (CM → Apps → Centro de Mando).');
       if (!data.ok) throw new Error(data.error || 'No se pudo');
       return data;

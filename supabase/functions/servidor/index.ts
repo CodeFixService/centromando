@@ -4,7 +4,7 @@
 //     { accion: 'borrar_mia' }    Cada persona borra su propia cuenta.
 //  3) { accion: 'qr_entrar' }     G32 d: el computador entra con la sesión que aprobó el celular (QR).
 //  4) { accion: 'dominio' }       G33: solo el admin. Arma el dominio de CodeFix en Cloudflare (dominio.ts).
-//     { accion: 'dominio_negocio', app, host, op: 'activar'|'quitar' }  G206: solo el admin. Dominio propio de un negocio (dominio.ts).
+//     { accion: 'dominio_negocio', app, host, nombre, op: 'activar'|'quitar'|'registrar' }  G206: solo el admin. Dominio propio de un negocio (dominio.ts).
 //  5) { accion: 'ping' }          Diagnóstico.
 //  6) { accion: 'restablecer' }   G87 C: solo el admin. Clave temporal + debe crear la suya al entrar.
 //  3) sin acción (cada minuto, pg_cron): envía por push los avisos nuevos de la campanita.
@@ -37,9 +37,9 @@ async function reintentarPush(s: Rpc, preparar: () => Promise<boolean>) {
   }));
   return n;
 }
-import { dominio, dominioNegocio } from './dominio.ts';
+import { dominio, dominioNegocio, hostNegocio } from './dominio.ts';
 
-const VERSION = '3.9';
+const VERSION = '3.10';
 const CORS = {
   'Access-Control-Allow-Origin': '*',
   'Access-Control-Allow-Headers': 'authorization, x-client-info, apikey, content-type',
@@ -163,14 +163,38 @@ async function tokenCF(s: ReturnType<typeof db>): Promise<string> {
 }
 // G206 · 🏪 Dominio de un negocio (CM → Control → 🌐 Dominio → ✅ Activar / 🔄 Revisar / 🗑️ Quitar). Solo el admin.
 // El dominio de CodeFix sale de la base del CM (cfx_sitio), nunca del navegador.
-async function dominioNegocioAdmin(jwt: string, b: { app?: string; host?: string; op?: string }) {
+// G206 · punto 2 · 🔒 Registro central (base del CM): un dominio vive en UNA sola app. Si ya es de otra app, no se toca Cloudflare.
+async function dominioNegocioAdmin(jwt: string, b: { app?: string; host?: string; op?: string; nombre?: string; estado?: string }) {
   const s = db();
   const { data: who, error: e0 } = await s.auth.getUser(jwt);
   if (e0 || !who?.user) return { ok: false, error: 'Inicia sesión de nuevo' };
   const { data: adm } = await s.rpc('admin_email');
   if (!adm || String(who.user.email || '').toLowerCase() !== String(adm).toLowerCase()) return { ok: false, error: 'Solo el administrador' };
+  const app = String(b.app || ''), host = hostNegocio(String(b.host || '')), nombre = String(b.nombre || '').slice(0, 120);
+  if (!host) return { ok: false, error: 'Dominio no válido' };
+  const { data: reg, error: er } = await s.rpc('cfx_registro_ver', { p_host: host });
+  if (er) return { ok: false, error: 'Falta ⬆️ Actualizar base en el Centro de Mando (registro de dominios)' };
+  const otra = reg && reg.app !== app ? reg : null;
+  const ocupado = (o: { app: string; nombre?: string }) => ({ ok: false, ocupado: o, error: 'Ese dominio ya está en otra app (' + o.app + (o.nombre ? ' · ' + o.nombre : '') + '). Primero quítalo allá.' });
+  if (b.op === 'quitar') {
+    if (otra) return { ok: true, estado: 'quitado', detalle: 'No se tocó Cloudflare: el dominio es de otra app' };
+    const { data: sitio } = await s.rpc('cfx_sitio');
+    const r = await dominioNegocio({ token: await tokenCF(s), dominio: String((sitio || {}).dominio || ''), app, host, op: 'quitar' });
+    if (r.ok) await s.rpc('cfx_registro_soltar', { p_host: host, p_app: app });
+    return r;
+  }
+  if (otra) return ocupado(otra);
+  if (b.op === 'registrar') { // dominios que ya estaban activos antes del registro: solo se anotan (sin Cloudflare)
+    const { data: d } = await s.rpc('cfx_registro_reclamar', { p_host: host, p_app: app, p_nombre: nombre, p_estado: b.estado === 'activo' ? 'activo' : 'activando' });
+    return d && d.ok ? { ok: true, estado: 'registrado' } : ocupado((d && d.ocupado) || { app: '?' });
+  }
   const { data: sitio } = await s.rpc('cfx_sitio');
-  return await dominioNegocio({ token: await tokenCF(s), dominio: String((sitio || {}).dominio || ''), app: String(b.app || ''), host: String(b.host || ''), op: b.op === 'quitar' ? 'quitar' : 'activar' });
+  const r = await dominioNegocio({ token: await tokenCF(s), dominio: String((sitio || {}).dominio || ''), app, host, op: 'activar' });
+  if (r.ok) {
+    const { data: d } = await s.rpc('cfx_registro_reclamar', { p_host: host, p_app: app, p_nombre: nombre, p_estado: r.estado === 'activo' ? 'activo' : 'activando' });
+    if (d && !d.ok) return ocupado(d.ocupado || { app: '?' });
+  }
+  return r;
 }
 
 // G87 C · 🔑 Recuperar la clave desde el CM (solo el admin): clave temporal al azar (la arma el CM) + debe crear la suya al entrar.
