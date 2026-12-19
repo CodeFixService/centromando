@@ -144,7 +144,7 @@ end $$;
 create or replace function public.admin_email() returns text
 language sql immutable as $$ select 'juanjosuecastilloloyola@gmail.com'::text $$;
 create or replace function public.db_version() returns text
-language sql immutable as $$ select '4.95'::text $$;
+language sql immutable as $$ select '4.96'::text $$;
 create or replace function public.cfg_int(c text) returns int
 language sql stable security definer set search_path = '' as $$
   select (valor #>> '{}')::int from public.config where clave = c
@@ -4446,6 +4446,7 @@ language sql immutable as $$
            {"k":"atraer","nombre":"Atraer clientes","ico":"megafono","emoji":"📣","detalle":"Promos, redes, reseñas y contenido"},
            {"k":"operacion","nombre":"Agenda y operación","ico":"calendario","emoji":"📅","detalle":"Reservas, esperas, accesos y visitas"},
            {"k":"analisis","nombre":"Números y reportes","ico":"grafico","emoji":"📊","detalle":"Estadísticas, ganancias y análisis"},
+           {"k":"inteligencia","nombre":"Inteligencia","ico":"chispa","emoji":"🧠","detalle":"Asistente que entiende lo que escribes, dictas o fotografías"},
            {"k":"plan","nombre":"Tu plan","ico":"estrella","emoji":"⭐","detalle":"Plan, módulos e invitaciones"},
            {"k":"otros","nombre":"Más herramientas","ico":"apps","emoji":"🧩","detalle":"Lo demás"}]'::jsonb
 $$;
@@ -4461,6 +4462,7 @@ language sql immutable as $$
     when p_clave in ('promos', 'campanas', 'redes', 'agenda_redes', 'estudio', 'resenas', 'portafolio', 'destacar', 'medicion') then 'atraer'
     when p_clave in ('espera', 'antifalta', 'calendario', 'acceso', 'domicilio', 'avisame', 'reservas') then 'operacion'
     when p_clave in ('analisis', 'estadisticas', 'ganancias') then 'analisis'
+    when p_clave in ('ia') then 'inteligencia'  -- G208 🧠
     else 'otros' end
 $$;
 -- La que manda: la que puso Josué en la ficha (si existe esa categoría) o la de fábrica.
@@ -4723,6 +4725,8 @@ language sql immutable as $$
          -- G164 b: 📱 equipos extra (no es un módulo de la app: se vende por cantidad, 'equipos_N'; núcleo sql/equipos.sql).
          -- G188: 🔀 otro negocio con el mismo correo (Barbería: barbería + spa). Plan y módulos se comparten; se vende aparte (no entra en el pack '*').
          ('otro_negocio', '🔀 Barbería + Spa', 'Abre tu spa (o tu barbería) con el mismo correo: tu Premium y TODOS tus módulos sirven para los dos, sin pagarlos dos veces.'),
+         -- G208 🧠 Asistente IA (las 5 apps con negocios; núcleo ia.js = CFX_IA): corre en el teléfono, sin servicios de pago.
+         ('ia', '🧠 Asistente IA', 'Escribe, dicta o saca una foto (cuaderno de fiados, boleta, patente): entiende qué quieres, te lleva a la opción y llena los datos. Corre en tu teléfono.'),
          ('equipos', '📱 Equipos extra', 'Más celulares, tablets o computadores conectados a la vez con cada cuenta de tu negocio.')
 $$;
 

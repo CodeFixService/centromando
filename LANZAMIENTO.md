@@ -90,6 +90,14 @@ Logo y nombre → WhatsApp → productos con foto → link de pago o ⚡ Mercado
 - Boleta automática (OpenFactura) va como **beta**: prueba 1 boleta real antes de ofrecerla.
 - Mercado Pago automático para tu cobro: falta tu **Access Token de producción**.
 
+## G208 🧠 Asistente IA (núcleo 4.09 · CM 6.39 bd 4.96 · Despega 7.70 bd 6.22 · Barbería 4.31 bd 3.52 · Billetera 1.21.185 bd 103 · BiciTaller 3.111 bd 2.98 · Estaciona 2.99 bd 98; Edge SIN cambio)
+Llega APAGADO: nadie lo ve hasta que tú lo prendas. Corre en el teléfono (gratis, sin servicios de pago).
+1. Cloudflare → las 6 en **Listo**.
+2. En cada app: Ajustes → **⬆️ Actualizar base** (cambió el SQL del núcleo en las 6).
+3. CM → Control → elige la app → 🧩 Módulos → prende **🧠 Asistente IA** (categoría 🧠 Inteligencia) para tu cuenta de prueba.
+4. En esa app, Más → pestaña **Inteligencia** → 🧠 Asistente IA: escribe "cerrar la caja" o "anotar fiado de Juan 5 lucas mañana" → toca la opción: se abre con los datos llenos (revisa y guarda). Prueba 🎤 Dictar y 📸 Foto (un cuaderno de fiados o una boleta).
+5. Opcional: dentro del asistente → **IA avanzada → Activar** (descarga ~120 MB una vez, mejor con wifi). Si falla, sigue funcionando la básica.
+
 ## G207 🗂️ Módulos y menú Más por categoría (núcleo 4.08 · CM 6.37 bd 4.94 · Despega 7.69 bd 6.21 · Barbería 4.30 bd 3.51 · Billetera 1.21.184 bd 102 · BiciTaller 3.110 bd 2.97 · Estaciona 2.98 bd 97; Edge SIN cambio)
 Nada se esconde ni se pierde: solo cambia el título del grupo y el orden. Si alguien había ordenado sus pestañas del Más a mano, vuelve al orden nuevo.
 1. Cloudflare → las 6 en **Listo**.

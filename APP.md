@@ -80,6 +80,10 @@ admin/modulos.js (ModulosCM.render): Fichas · Precios · Ofertas · Cupones · 
 - Punto 1 (CM 6.36): la pantalla vieja de Despega/Reservaki solo PIDE (pasa por cfx_dominio_pedir); el token de Cloudflare ya no se copia a Despega. Prueba g206c.sql.
 - Punto 2 (CM 6.38 · bd 4.95 · función 3.10): 🔒 registro central `cfx_dominios_registro` en la base del CM (clave = dominio sin www). Un dominio vive en UNA sola app: el servidor lo revisa antes de tocar Cloudflare (✅ Activar rechaza si es de otra app; 🗑️ Quitar desde otra app no toca Cloudflare). Lo escribe solo el servidor; los activos de antes se anotan solos al abrir la lista (op `registrar`). Prueba g206d.sql.
 
+## G208 · 🧠 CFX_IA bloques 1-3 (núcleo 4.09)
+- Núcleo: nucleo/ia.js (acciones universales + entender/extraer + foto → datos; IA avanzada opcional) · stub CFX_IA en ayuda.js · ajustes() → sumar() · CFX_MENU.montar suma 🧠 Asistente IA si cfx_modulos().ia === true · SQL: ficha 'ia' (modulos_venta) + categoría 'inteligencia'. Prueba: pruebas/g208.js.
+- Para que un módulo haga más que abrir: CFX_IA.registrar({ k, t, frases, hacer(datos) }) · fotos: CFX_IA.al('foto:cuaderno', fn).
+
 ## G207 · 🗂️ Categorías universales (núcleo 4.08)
 - Núcleo: sql/modulos.sql (cfx_modulos_categorias, cfx_modulo_categoria, cfx_modulo_categoria_de, columna cfx_modulos_registro.categoria) · modulos_venta.sql (tienda: categoria + categorias) · modulos_extras.sql (cfx_modulos_cm: cat + categorias; ficha_guardar acepta categoria) · ayuda.js CFX_CATEGORIAS + CFX_MENU.montar { categorias, nombres } · modulos.js tienda agrupada.
 - CM: admin/modulos.js → Fichas por categoría + 🗂️ Categoría en cada ficha. Prueba: pruebas/g207.js.
