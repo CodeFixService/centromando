@@ -52,15 +52,17 @@
       const L = (D.fichas || []).filter(ok);
       c.innerHTML = '<div class="chips">' + F.map(([k, t]) => '<button type="button" class="chip' + (k === filtro ? ' on' : '') + '" data-f="' + k + '">' + t + '</button>').join('') + '</div>' +
         '<input id="mBus" placeholder="Buscar módulo…" style="margin:6px 0">' +
-        (L.length ? L.map((f) => { const or = f.origenes || {}, tot = Object.values(or).reduce((a, b) => a + b, 0);
+        // G207 🗂️ fichas agrupadas por categoría (la misma del ☰ Más de las apps); se cambia dentro de cada ficha.
+        (L.length ? catDe(L).map(([cat, LL]) => (cat ? '<h3 class="sub" data-cat-t style="margin:12px 0 4px">' + esc((cat.emoji || '') + ' ' + cat.nombre) + ' · ' + LL.length + '</h3>' : '') + LL.map((f) => { const or = f.origenes || {}, tot = Object.values(or).reduce((a, b) => a + b, 0);
           return '<div class="card" data-ficha="' + esc(f.clave) + '" data-txt="' + esc((f.nombre + ' ' + f.clave).toLowerCase()) + '" style="cursor:pointer"><div class="fila" style="gap:8px"><span class="grow" style="min-width:0"><b>' + esc(f.nombre) + '</b>' +
             (f.prendido ? '' : ' <span class="pill">apagado</span>') + (f.premium ? ' <span class="pill info">⭐ Premium</span>' : '') + (f.gratis ? ' <span class="pill ok">🎁 gratis</span>' : '') + (f.nuevo ? ' <span class="pill">✨ nuevo</span>' : '') +
             (f.lanzamiento ? ' <span class="pill">🚀</span>' : '') + (f.precio_prox ? ' <span class="pill">📅 ' + $(f.precio_prox) + ' el ' + dma(f.precio_desde) + '</span>' : '') +
             '<br><span class="sub">' + (f.precio ? $(f.lista) + '/mes' : $(f.lista) + '/mes (general)') + ' · ' + tot + ' activo(s)' + (tot ? ': ' + Object.entries(or).map(([k, n]) => (ORIG[k] || k) + ' ' + n).join(' · ') : '') + '</span>' +
             (f.nota ? '<br><span class="sub">🔜 ' + esc(f.nota) + '</span>' : '') + '</span>' +
             // G198 #12: prender/apagar de UN toque (antes: abrir la ficha → casilla → Guardar; quedaba escondido)
-            '<button type="button" class="small' + (f.prendido ? ' ghost' : '') + '" data-on="' + esc(f.clave) + '" style="flex:none;align-self:center">' + (f.prendido ? 'Apagar' : '🟢 Prender') + '</button><span>›</span></div></div>'; }).join('') : '<p class="empty">Sin módulos con ese filtro.</p>');
-      c.querySelector('#mBus').oninput = (e) => { const q = e.target.value.trim().toLowerCase(); c.querySelectorAll('[data-ficha]').forEach((x) => { x.hidden = q && !x.dataset.txt.includes(q); }); };
+            '<button type="button" class="small' + (f.prendido ? ' ghost' : '') + '" data-on="' + esc(f.clave) + '" style="flex:none;align-self:center">' + (f.prendido ? 'Apagar' : '🟢 Prender') + '</button><span>›</span></div></div>'; }).join('')).join('') : '<p class="empty">Sin módulos con ese filtro.</p>');
+      c.querySelector('#mBus').oninput = (e) => { const q = e.target.value.trim().toLowerCase(); c.querySelectorAll('[data-ficha]').forEach((x) => { x.hidden = q && !x.dataset.txt.includes(q); });
+        c.querySelectorAll('[data-cat-t]').forEach((h) => { let n = h.nextElementSibling, v = false; while (n && n.matches('[data-ficha]')) { if (!n.hidden) v = true; n = n.nextElementSibling; } h.hidden = !v; }); };
       c.onclick = async (ev) => {
         const on = ev.target.closest('[data-on]');
         if (on) {
@@ -75,10 +77,18 @@
         const k = ev.target.closest('[data-ficha]'); if (k) ficha(D.fichas.find((x) => x.clave === k.dataset.ficha));
       };
     }
+    // G207: [[categoría, fichas]] en el orden de D.categorias (base sin categorías: un solo grupo sin título, como antes).
+    function catDe(L) {
+      const C = D.categorias || []; if (!C.length) return [[null, L]];
+      const R = C.map((c) => [c, L.filter((f) => f.cat === c.k)]).filter((x) => x[1].length), sin = L.filter((f) => !C.some((c) => c.k === f.cat));
+      return sin.length ? R.concat([[null, sin]]) : R;
+    }
     function ficha(f) {
       const la = f.lanzamiento || {}, chk = (id, v, t) => '<label class="fila" style="gap:8px;align-items:center;margin:6px 0"><input type="checkbox" id="' + id + '"' + (v ? ' checked' : '') + ' style="width:auto"><span class="grow">' + t + '</span></label>';
       const d = modal('<h2>' + esc(f.nombre) + '</h2><p class="sub">' + esc(f.detalle) + '</p>' +
         chk('fOn', f.prendido, '<b>Prendido</b> (apagado: no se ve ni se vende; los datos quedan)') +
+        ((D.categorias || []).length ? '<label>🗂️ Categoría (agrupa la tienda de módulos)<select id="fCat">' + D.categorias.map((c) => '<option value="' + esc(c.k) + '"' + (c.k === f.cat ? ' selected' : '') + '>' +
+          esc((c.emoji || '') + ' ' + c.nombre) + '</option>').join('') + '</select></label>' : '') +
         '<div class="stats" style="grid-template-columns:repeat(2,minmax(0,1fr))"><label>Precio al mes<input id="fPr" inputmode="numeric" placeholder="' + $(D.config.precio || 990) + ' (general)" value="' + (f.precio || '') + '"></label>' +
         '<label>Días de prueba<input id="fPd" inputmode="numeric" placeholder="' + (D.config.prueba_dias ?? 7) + ' (general)" value="' + (f.prueba_dias ?? '') + '"></label></div>' +
         chk('fPrem', f.premium, '⭐ Incluido en Premium') + chk('fPack', f.en_packs, '📦 Entra en el pack "Completo"') + chk('fRec', f.recomendado, '💡 Recomendado para todos') +
@@ -96,6 +106,7 @@
           rubros: v('fRub').split(',').map((x) => x.trim()).filter(Boolean),
           lanzamiento: n('fLp') ? { precio: n('fLp'), hasta: v('fLh') || '', primeros: v('fLn') || '' } : null,
           precio_prox: n('fPp'), precio_desde: v('fPf') || null };
+        if (d.querySelector('#fCat')) p.categoria = v('fCat');  // G207 (la de fábrica se guarda como vacía)
         try { D = await rpc('cfx_modulo_ficha_guardar', { p_clave: f.clave, p }); d.close(); toast('💾 ' + f.nombre + ' guardado'); pintar(); }
         catch (x) { d.querySelector('#fErr').textContent = nf(x); }
       };

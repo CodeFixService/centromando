@@ -1,6 +1,6 @@
 {
-  "version": "6.36",
-  "bd": "4.93",
+  "version": "6.37",
+  "bd": "4.94",
   "funcion": "3.9",
-  "notas": "🛡️ Dominios: el token de Cloudflare queda solo en el Centro de Mando."
+  "notas": "🗂️ Módulos por categoría: CM → Control → 🧩 Módulos agrupa las fichas y cada ficha elige su categoría."
 }

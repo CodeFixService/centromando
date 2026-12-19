@@ -270,7 +270,8 @@ begin
   return jsonb_build_object('config', v, 'on', public.cfx_venta_on(), 'campana_on', public.cfx_campana() is not null,
     'registro', exists (select 1 from public.cfx_modulos_registro),
     'negocios', (select count(*) from public.cfx_modulos_negocios()),
-    'fichas', coalesce((select jsonb_agg(to_jsonb(r) || jsonb_build_object('lista', public.cfx_modulo_lista(r.clave), 'gratis', public.cfx_modulo_gratis(r.clave),
+    'categorias', public.cfx_modulos_categorias(),  -- G207 🗂️
+    'fichas', coalesce((select jsonb_agg(to_jsonb(r) || jsonb_build_object('lista', public.cfx_modulo_lista(r.clave), 'gratis', public.cfx_modulo_gratis(r.clave), 'cat', public.cfx_modulo_categoria_de(r.clave, r.categoria),
         'nota', public.cfx_modulo_nota(r.clave), 'nuevo', r.creado > now() - interval '30 days' and r.creado > coalesce((select (g.valor ->> 'desde')::timestamptz from public.cfx_config g where g.clave = 'modulos_registro'), now()) + interval '1 minute',
         'origenes', (select coalesce(jsonb_object_agg(origen, c), '{}') from (select m.origen, count(*) c from public.cfx_modulos_negocio m
                      where m.modulo = r.clave and m.hasta > now() group by m.origen) x)) order by r.orden, r.clave) from public.cfx_modulos_registro r), '[]'),
@@ -303,6 +304,7 @@ begin
     if coalesce(la ->> 'primeros', '') <> '' and (la ->> 'primeros') !~ '^\d{1,5}$' then raise exception 'Lanzamiento: N primeros no válido'; end if;
     if coalesce(la ->> 'hasta', '') = '' and coalesce(la ->> 'primeros', '') = '' then raise exception 'Lanzamiento: pon una fecha o los N primeros'; end if;
   else la := null; end if;
+  if p ? 'categoria' and coalesce(p ->> 'categoria', '') <> '' and not exists (select 1 from jsonb_array_elements(public.cfx_modulos_categorias()) c where c ->> 'k' = p ->> 'categoria') then raise exception 'Categoría no válida'; end if;  -- G207
   if p ? 'gratis_hasta' and coalesce(p ->> 'gratis_hasta', '') <> '' and (p ->> 'gratis_hasta') !~ '^\d{4}-\d{2}-\d{2}' then raise exception 'Fecha de gratis no válida'; end if;
   update public.cfx_modulos_registro set
     nombre = case when p ? 'nombre' and nullif(trim(p ->> 'nombre'), '') is not null then left(trim(p ->> 'nombre'), 60) else nombre end,
@@ -321,6 +323,7 @@ begin
     precio_desde = case when p ? 'precio_prox' then case when p ->> 'precio_prox' is null then null else (p ->> 'precio_desde')::date end else precio_desde end,
     precio_avisado = case when p ? 'precio_prox' then null else precio_avisado end,
     recomendado = case when p ? 'recomendado' then coalesce((p ->> 'recomendado')::boolean, false) else recomendado end,
+    categoria = case when p ? 'categoria' then case when coalesce(p ->> 'categoria', '') = '' or p ->> 'categoria' = public.cfx_modulo_categoria(p_clave) then null else p ->> 'categoria' end else categoria end,  -- G207 (vacío o la de fábrica = de fábrica)
     rubros = case when p ? 'rubros' and jsonb_typeof(p -> 'rubros') = 'array' then array(select lower(trim(x)) from jsonb_array_elements_text(p -> 'rubros') x where trim(x) <> '') else rubros end,
     editado = now()
   where clave = p_clave;

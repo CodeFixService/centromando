@@ -77,3 +77,8 @@ admin/modulos.js (ModulosCM.render): Fichas · Precios · Ofertas · Cupones · 
 - SQL: `nucleo/sql/dominio_negocio.sql` (tabla cfx_dominios en la base de cada app; host y negocio únicos) + gancho `cfx_dominio_negocio_app()` de cada app (Despega t/?s=, Reservaki b/?b=, BiciTaller t/?s=, Billetera app/, Estaciona #/u/<id>) y `cfx_dominio_app_aplicar` (Despega profiles.dominio, Reservaki barberias.dominio).
 - En el dominio: ayuda.js pregunta `cfx_dominio_por_host` (solo ✅ activos), lleva la raíz a la página del negocio y pone marca blanca. Despega además lo hace en su worker.js.
 - Requisito: dominio de CodeFix armado arriba con Cloudflare for SaaS. Pruebas: pruebas/g206.sql (11), g206.js, g206b.js.
+
+## G207 · 🗂️ Categorías universales (núcleo 4.08)
+- Núcleo: sql/modulos.sql (cfx_modulos_categorias, cfx_modulo_categoria, cfx_modulo_categoria_de, columna cfx_modulos_registro.categoria) · modulos_venta.sql (tienda: categoria + categorias) · modulos_extras.sql (cfx_modulos_cm: cat + categorias; ficha_guardar acepta categoria) · ayuda.js CFX_CATEGORIAS + CFX_MENU.montar { categorias, nombres } · modulos.js tienda agrupada.
+- CM: admin/modulos.js → Fichas por categoría + 🗂️ Categoría en cada ficha. Prueba: pruebas/g207.js.
+- REGLA: opción nueva del Más o módulo nuevo → su clave en CAT_DE (ayuda.js) y en cfx_modulo_categoria (calzan; g207 lo revisa).

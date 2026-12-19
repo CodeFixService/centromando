@@ -90,6 +90,14 @@ Logo y nombre → WhatsApp → productos con foto → link de pago o ⚡ Mercado
 - Boleta automática (OpenFactura) va como **beta**: prueba 1 boleta real antes de ofrecerla.
 - Mercado Pago automático para tu cobro: falta tu **Access Token de producción**.
 
+## G207 🗂️ Módulos y menú Más por categoría (núcleo 4.08 · CM 6.37 bd 4.94 · Despega 7.69 bd 6.21 · Barbería 4.30 bd 3.51 · Billetera 1.21.184 bd 102 · BiciTaller 3.110 bd 2.97 · Estaciona 2.98 bd 97; Edge SIN cambio)
+Nada se esconde ni se pierde: solo cambia el título del grupo y el orden. Si alguien había ordenado sus pestañas del Más a mano, vuelve al orden nuevo.
+1. Cloudflare → las 6 en **Listo**.
+2. En cada app: Ajustes → **⬆️ Actualizar base** (cambió el SQL del núcleo en las 6).
+3. Con una cuenta de dueño, abre **Más** en cada app: pestañas **Tu negocio** (o Tu tienda / Tu taller / Tu barbería / Tus estacionamientos) · **Ventas y caja** · **Clientes y fidelidad** · **Atraer clientes** · **Agenda y operación** · **Números y reportes** · **Tu plan** · **Ajustes** (solo salen las que tienen algo).
+4. Dueño → Mi plan → 🧩 Módulos: en **Tuyos** y **Disponibles** los módulos salen bajo su categoría.
+5. CM → Control → elige la app → 🧩 Módulos → **Fichas**: agrupadas por categoría. Para mover un módulo: toca la ficha → **🗂️ Categoría** → 💾 Guardar (elegir la de fábrica la deja como venía).
+
 ## G205 🧩 Módulos al núcleo: 🧮 contador · ⭐ reseñas · 🎁 giftcards · 🏷️ cupones en Barbería (CM 6.34 bd 4.92 · Despega 7.66 bd 6.18 · Barbería 4.27 bd 3.48 · Billetera 1.21.181 bd 100 · BiciTaller 3.108 bd 2.95 · Estaciona 2.96 bd 95; Edge SIN cambio)
 Todo llega APAGADO (nadie lo ve hasta que tú lo prendas). Links y datos viejos siguen funcionando.
 1. Cloudflare → las 6 en **Listo**.

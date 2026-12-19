@@ -32,6 +32,46 @@ create table if not exists public.cfx_modulos_registro (
 alter table public.cfx_modulos_registro enable row level security;
 revoke all on public.cfx_modulos_registro from anon, authenticated;
 
+-- G207 🗂️ CATEGORÍAS: cada módulo tiene una categoría (la misma lista que agrupa el ☰ Más de las 5 apps: núcleo ayuda.js CFX_CATEGORIAS).
+-- categoria null = la de fábrica (cfx_modulo_categoria). Josué la cambia en CM → Control → 🧩 Módulos → ficha. Solo se agrega: nada cambia de nombre.
+alter table public.cfx_modulos_registro add column if not exists categoria text;
+do $$ begin
+  alter table public.cfx_modulos_registro add constraint cfx_modulos_registro_categoria_ck check (categoria is null or categoria ~ '^[a-z_]{2,20}$');
+exception when duplicate_object then null; end $$;
+-- Lista ordenada (mismo orden y nombres que CFX_CATEGORIAS de ayuda.js).
+create or replace function public.cfx_modulos_categorias() returns jsonb
+language sql immutable as $$
+  select '[{"k":"negocio","nombre":"Tu negocio","ico":"tienda","emoji":"🏪","detalle":"Tu perfil, equipo, sucursales y dominio"},
+           {"k":"ventas","nombre":"Ventas y caja","ico":"caja","emoji":"💵","detalle":"Cobrar, caja, stock, productos y cuentas"},
+           {"k":"clientes","nombre":"Clientes y fidelidad","ico":"corazon","emoji":"❤️","detalle":"Que tus clientes vuelvan: premios, membresías y avisos"},
+           {"k":"atraer","nombre":"Atraer clientes","ico":"megafono","emoji":"📣","detalle":"Promos, redes, reseñas y contenido"},
+           {"k":"operacion","nombre":"Agenda y operación","ico":"calendario","emoji":"📅","detalle":"Reservas, esperas, accesos y visitas"},
+           {"k":"analisis","nombre":"Números y reportes","ico":"grafico","emoji":"📊","detalle":"Estadísticas, ganancias y análisis"},
+           {"k":"plan","nombre":"Tu plan","ico":"estrella","emoji":"⭐","detalle":"Plan, módulos e invitaciones"},
+           {"k":"otros","nombre":"Más herramientas","ico":"apps","emoji":"🧩","detalle":"Lo demás"}]'::jsonb
+$$;
+-- Categoría de fábrica de cada módulo (clave del registro). Lo que no está aquí → 'otros'.
+create or replace function public.cfx_modulo_categoria(p_clave text) returns text
+language sql immutable as $$
+  select case
+    when p_clave in ('equipo', 'sucursales', 'dominio', 'otro_negocio') then 'negocio'
+    when p_clave in ('cierre_caja', 'contador', 'acuerdo', 'escalonado', 'gastos_fijos', 'cuentas_pagar', 'aviso_vence', 'tarifas', 'descuentos', 'productos', 'stock',
+                     'proveedores', 'presupuesto', 'carrito', 'mercadolibre', 'courier', 'certificadas', 'tradein', 'webhooks') then 'ventas'
+    when p_clave in ('chat', 'calificaciones', 'sellos', 'puntos', 'cupones', 'giftcards', 'membresia', 'suscripciones', 'plan_mant', 'frecuentes', 'recordatorios',
+                     'garantias', 'pasaporte', 'aviso_lista', 'mantencion') then 'clientes'
+    when p_clave in ('promos', 'campanas', 'redes', 'agenda_redes', 'estudio', 'resenas', 'portafolio', 'destacar', 'medicion') then 'atraer'
+    when p_clave in ('espera', 'antifalta', 'calendario', 'acceso', 'domicilio', 'avisame', 'reservas') then 'operacion'
+    when p_clave in ('analisis', 'estadisticas', 'ganancias') then 'analisis'
+    else 'otros' end
+$$;
+-- La que manda: la que puso Josué en la ficha (si existe esa categoría) o la de fábrica.
+create or replace function public.cfx_modulo_categoria_de(p_clave text, p_cat text) returns text
+language sql immutable as $$
+  select case when p_cat is not null and exists (select 1 from jsonb_array_elements(public.cfx_modulos_categorias()) c where c ->> 'k' = p_cat) then p_cat
+              else public.cfx_modulo_categoria(p_clave) end
+$$;
+grant execute on function public.cfx_modulos_categorias(), public.cfx_modulo_categoria(text), public.cfx_modulo_categoria_de(text, text) to anon, authenticated;
+
 -- Registra una ficha (si ya existe, no la toca). Sin nombre/detalle: los toma de la biblioteca cfx_modulos_catalogo().
 -- Migración (la 1.ª vez en esta base): prendido como estaba (cfx_config 'modulos'), su precio de antes, y precio 0 → 🎁 gratis para todos.
 create or replace function public.cfx_modulo_registrar(p jsonb) returns boolean
@@ -108,7 +148,7 @@ language plpgsql stable security definer set search_path = '' as $$
 begin
   perform <CHK>;
   return coalesce((select jsonb_agg(jsonb_build_object('clave', k, 'nombre', coalesce(r.nombre, c.nombre, k), 'detalle', coalesce(r.detalle, c.detalle, ''),
-      'activo', public.cfx_modulo(k), 'precio', public.cfx_venta_precio(k), 'nota', case when to_regprocedure('public.cfx_modulo_nota(text)') is not null then public.cfx_modulo_nota(k) end,
+      'activo', public.cfx_modulo(k), 'precio', public.cfx_venta_precio(k), 'categoria', public.cfx_modulo_categoria_de(k, r.categoria), 'nota', case when to_regprocedure('public.cfx_modulo_nota(text)') is not null then public.cfx_modulo_nota(k) end,
       'negocios', (select count(*) from public.cfx_modulos_negocio m where m.modulo = k and m.hasta > now())) order by o)
     from unnest(public.cfx_modulos_de_app()) with ordinality u(k, o)
     left join public.cfx_modulos_registro r on r.clave = k

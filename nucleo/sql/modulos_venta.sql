@@ -389,6 +389,7 @@ begin
     'cantidad', case when jsonb_typeof(v -> 'cantidad') = 'array' then v -> 'cantidad' else '[]' end,
     'cupones', exists (select 1 from public.cfx_modulos_cupones c where c.activo and (c.hasta is null or c.hasta >= public.cfx_modulos_hoy())),
     'retener', coalesce((v ->> 'retener_meses')::int, 0) > 0,
+    'categorias', public.cfx_modulos_categorias(),  -- G207 🗂️ orden y nombres de las categorías (tienda agrupada)
     'ofertas', coalesce((select jsonb_agg(jsonb_build_object('nombre', o.nombre, 'tipo', o.tipo, 'valor', o.valor, 'hasta', o.hasta, 'items', o.items) order by o.hasta)
       from public.cfx_modulos_ofertas o where o.activo and public.cfx_modulos_hoy() between o.desde and o.hasta and public.cfx_modulo_segmento_ok(o.segmento, o.nuevos_dias, o.negocios, n)), '[]'),
     'modulos', coalesce((select jsonb_agg(jsonb_build_object('clave', k, 'nombre', coalesce(r.nombre, c.nombre, k), 'detalle', coalesce(r.detalle, c.detalle, ''), 'icono', r.icono,
@@ -405,7 +406,8 @@ begin
         'top', k = any(top), 'recomendado', not q.activo and (coalesce(r.recomendado, false) or (rub is not null and lower(rub) = any(coalesce(r.rubros, '{}')))
           or (m.hasta is not null and m.hasta <= now())),
         'nuevo', r.creado > now() - interval '30 days' and r.creado > coalesce((select (g.valor ->> 'desde')::timestamptz from public.cfx_config g where g.clave = 'modulos_registro'), now()) + interval '1 minute',
-        'links', v #> array['links', k], 'nota', public.cfx_modulo_nota(k)) order by u.o)
+        'links', v #> array['links', k], 'nota', public.cfx_modulo_nota(k),
+        'categoria', public.cfx_modulo_categoria_de(k, r.categoria)) order by u.o)  -- G207 🗂️
       from unnest(public.cfx_modulos_de_app()) with ordinality u(k, o)
       left join public.cfx_modulos_registro r on r.clave = k
       left join public.cfx_modulos_catalogo() c on c.clave = k
