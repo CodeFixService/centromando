@@ -2,17 +2,19 @@
 // Con UN token de Cloudflare arma todo solo y se puede repetir (no duplica):
 //  1) crea el dominio en Cloudflare (plan gratis) → entrega los 2 servidores DNS para pegar en nic.cl;
 //  2) cuando Cloudflare lo ve activo: Custom Domain de cada Worker (despega., cm., barberia., …; raíz y www = Despega Pyme);
-//  3) dominios de los negocios (Cloudflare for SaaS): tiendas.<dominio> + ruta */* → aplicaciones + Custom Hostname por tienda.
+//  3) dominios de los negocios (Cloudflare for SaaS): tiendas.<dominio> + ruta */* → Despega (despegapyme) + Custom Hostname por tienda.
+// G206: los Workers se renombraron con los repos (17/12/2026). `worker` = "name" de wrangler.jsonc de cada repo; `app` no cambia (lo lee el CM).
 
 export const APPS_DOMINIO: { sub: string; worker: string; app: string }[] = [
-  { sub: 'despega', worker: 'aplicaciones', app: 'aplicaciones' },
-  { sub: 'cm', worker: 'saas', app: 'cm' },
-  { sub: 'barberia', worker: 'barberia', app: 'barberia' },
-  { sub: 'billetera', worker: 'emprendedor', app: 'billetera' },
-  { sub: 'bicitaller', worker: 'taller', app: 'bicitaller' },
+  { sub: 'despega', worker: 'despegapyme', app: 'aplicaciones' },
+  { sub: 'cm', worker: 'centromando', app: 'cm' },
+  { sub: 'barberia', worker: 'reservaki', app: 'barberia' },
+  { sub: 'billetera', worker: 'billetera', app: 'billetera' },
+  { sub: 'bicitaller', worker: 'bicitaller', app: 'bicitaller' },
   { sub: 'estaciona', worker: 'estacionamiento', app: 'estaciona' },
 ];
 const TIENDAS = 'tiendas';
+const DESPEGA = APPS_DOMINIO[0].worker;  // raíz, www y tiendas de los negocios → Despega Pyme
 const API = 'https://api.cloudflare.com/client/v4';
 
 type Paso = { k: string; t: string; ok: boolean | null; ayuda?: string };
@@ -54,7 +56,7 @@ export async function dominio(o: { token: string; dominio: string; tiendas?: str
   // 3) Custom Domain de cada Worker (+ raíz y www → Despega Pyme)
   const hay = new Map<string, string>(((await cf('GET', '/accounts/' + cuenta + '/workers/domains?zone_id=' + zona.id)) || []).map((x: { hostname: string; service: string }) => [x.hostname, x.service]));
   const quiero = APPS_DOMINIO.map((a) => ({ host: a.sub + '.' + dom, worker: a.worker, app: a.app }))
-    .concat([{ host: dom, worker: 'aplicaciones', app: '' }, { host: 'www.' + dom, worker: 'aplicaciones', app: '' }]);
+    .concat([{ host: dom, worker: DESPEGA, app: '' }, { host: 'www.' + dom, worker: DESPEGA, app: '' }]);
   const malos: string[] = [];
   for (const q of quiero) {
     let ok = hay.get(q.host) === q.worker;
@@ -65,14 +67,16 @@ export async function dominio(o: { token: string; dominio: string; tiendas?: str
     if (q.app) apps[q.app].ok = ok;
   }
   pasos.push({ k: 'apps', t: malos.length ? 'Direcciones de las apps: ' + malos.join(' · ') : 'Direcciones de las apps (despega., cm., barberia., …)', ok: !malos.length });
-  // 4) Dominio propio de los negocios: tiendas.<dom> (AAAA 100:: con nube naranja) como origen + ruta */* → aplicaciones
+  // 4) Dominio propio de los negocios: tiendas.<dom> (AAAA 100:: con nube naranja) como origen + ruta */* → Despega
   const tiendas = TIENDAS + '.' + dom;
   let saas = true, nota = '';
   try {
     const dns = await cf('GET', '/zones/' + zona.id + '/dns_records?name=' + encodeURIComponent(tiendas));
     if (!dns.length) await cf('POST', '/zones/' + zona.id + '/dns_records', { type: 'AAAA', name: tiendas, content: '100::', proxied: true, comment: 'CodeFix: dominios de tiendas' });
     const rutas = await cf('GET', '/zones/' + zona.id + '/workers/routes');
-    if (!rutas.some((r: { pattern: string }) => r.pattern === '*/*')) await cf('POST', '/zones/' + zona.id + '/workers/routes', { pattern: '*/*', script: 'aplicaciones' });
+    const ruta = rutas.find((r: { pattern: string }) => r.pattern === '*/*');
+    if (!ruta) await cf('POST', '/zones/' + zona.id + '/workers/routes', { pattern: '*/*', script: DESPEGA });
+    else if (ruta.script !== DESPEGA) await cf('PUT', '/zones/' + zona.id + '/workers/routes/' + ruta.id, { pattern: '*/*', script: DESPEGA });  // G206: ruta vieja (Worker "aplicaciones") → la corrige
   } catch (e) { saas = false; nota = (e as Error).message; }
   if (saas) {
     try {

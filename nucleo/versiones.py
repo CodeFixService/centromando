@@ -25,11 +25,16 @@ CODIGO = {
 }
 
 
+# G206: los repos se renombraron en GitHub (17/12/2026). Se aceptan los dos nombres (carpeta vieja o symlink, y clon con el nombre nuevo).
+NUEVO = {'saas': 'centromando', 'emprendedor': 'billetera', 'aplicaciones': 'despegapyme', 'barberia': 'reservaki', 'taller': 'bicitaller'}
+
+
 def carpeta(base, repo):
-    """El repo tal cual o con otra mayúscula (saas / SaaS, taller / Taller…)."""
-    for n in os.listdir(base):
-        if n.lower() == repo.lower() and os.path.isdir(os.path.join(base, n)):
-            return os.path.join(base, n)
+    """El repo tal cual, con otra mayúscula (saas / SaaS, taller / Taller…) o con su nombre nuevo de GitHub (centromando, bicitaller…)."""
+    for nombre in (repo, NUEVO.get(repo.lower(), repo)):
+        for n in os.listdir(base):
+            if n.lower() == nombre.lower() and os.path.isdir(os.path.join(base, n)):
+                return os.path.join(base, n)
     return None
 
 

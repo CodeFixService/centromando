@@ -84,7 +84,7 @@ function cloudflare() {
     cf.E.zonas[0].status = 'active'; cf.E.saasHabilitado = false;
     await p.click('#dbG'); await p.waitForTimeout(2500);
     const hosts = cf.E.dominios.map((x) => x.hostname + '>' + x.service).sort().join(' ');
-    ok(['despega.codefix.cl>aplicaciones', 'cm.codefix.cl>saas', 'barberia.codefix.cl>barberia', 'billetera.codefix.cl>emprendedor', 'bicitaller.codefix.cl>taller', 'estaciona.codefix.cl>estacionamiento', 'codefix.cl>aplicaciones', 'www.codefix.cl>aplicaciones']
+    ok(['despega.codefix.cl>despegapyme', 'cm.codefix.cl>centromando', 'barberia.codefix.cl>reservaki', 'billetera.codefix.cl>billetera', 'bicitaller.codefix.cl>bicitaller', 'estaciona.codefix.cl>estacionamiento', 'codefix.cl>despegapyme', 'www.codefix.cl>despegapyme']
       .every((h) => hosts.includes(h)), 'Custom Domains: ' + hosts);
     ok(/Enable Cloudflare for SaaS/.test(await p.locator('#dbR').innerText()), 'SaaS apagado: dice dónde activarlo');
     const s2 = await sitio();
@@ -93,7 +93,7 @@ function cloudflare() {
     // SaaS habilitado + una tienda con dominio (en Despega; aquí la misma base simula la conexión) → Custom Hostname
     cf.E.saasHabilitado = true;
     await p.click('#dbG'); await p.waitForTimeout(2500);
-    ok(cf.E.dns.some((x) => x.name === 'tiendas.codefix.cl' && x.proxied) && cf.E.fallback === 'tiendas.codefix.cl' && cf.E.rutas.some((x) => x.pattern === '*/*' && x.script === 'aplicaciones'), 'tiendas.codefix.cl + ruta */* → Despega');
+    ok(cf.E.dns.some((x) => x.name === 'tiendas.codefix.cl' && x.proxied) && cf.E.fallback === 'tiendas.codefix.cl' && cf.E.rutas.some((x) => x.pattern === '*/*' && x.script === 'despegapyme'), 'tiendas.codefix.cl + ruta */* → Despega');
     const r3 = await p.locator('#dbR').innerText();
     ok(/Dominios de negocios listos/.test(r3) && /Listo/.test(r3) && /Redirect URLs/.test(r3), 'checklist todo ✅ + falta Redirect URLs');
     await t.foto('g33-dominio-listo'); ok(await t.anchoOk(), 'ancho 360 (listo)');
