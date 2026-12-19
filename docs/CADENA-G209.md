@@ -58,7 +58,12 @@ Base: `SaaS/nucleo/ia.js` (CFX_IA: acciones, entender, extraer, hacer, foto, abr
 - Plan original del paso 3:
   - `analisis/analisis.py`: función pura `coach(neg)` sobre lo que ya calcula `analizar_negocios` (riesgo, acaba, quietos, semana, resumen, segmentos) → hasta 5 consejos ordenados por importancia `{k, ico, t, d, accion, tel?, wa?}`: escríbeles a N clientes en riesgo (wa = mensaje listo, sin datos inventados) · repón X (se acaba en N días) · liquida lo quieto (accion 'promos') · tu semana estimada y mejor día · ventas 30 días ↑/↓ vs antes. Se guarda en `out[n]['coach']`. Nada más cambia en la salida.
   - `pruebas/g209c.js`: corre `python3 -c` importando analisis.py con datos sintéticos → coach trae los consejos esperados; sin ventas → lista vacía sin error.
-- ⬜ **4/6 · Bloque 5b ☀️ Coach en la app** (rama `claude/g209-paso4`):
+- ✅ **4/6 · Bloque 5b ☀️ Coach en la app** · rama `claude/g209-paso4`:
+  - ia.sql: `cfx_ia_coach()` → `{ coach (datos.coach o []), calculado }` (mismo control que cfx_ia_resumen). Probado 2 veces en base local.
+  - ia.js: `CFX_IA.coach({ rpc?, datos?, todos? })` → `{ consejos, calculado }` o null; `CFX_IA.coach.listo(k)` oculta ese consejo hasta mañana (localStorage 'cfx-ia-coach' por fecha).
+  - Asistente sin texto: tarjeta "☀️ Tu día" (`#cfxiaC`) con Abrir (`entender(accion)` + `hacer`; si no calza, muestra opciones) · 💬 WhatsApp (`wa.me/<tel>?text=`) · ✔️ Listo. Se limpia al escribir. Stub reenvía 'coach'.
+  - `pruebas/g209d.js` (SQL en base g209d + vm; la tarjeta en DOM real queda para U5 del paso 6).
+- Plan original del paso 4:
   - `ia.sql`: `cfx_ia_coach()` (mismo control que cfx_ia_resumen) → `datos -> 'coach'` + `calculado`.
   - `ia.js`: `CFX_IA.coach()`; al abrir el asistente sin texto, tarjeta "☀️ Tu día" con los consejos: botón Abrir (`accion` → `entender(accion)` + `hacer`), botón WhatsApp (`https://wa.me/<tel>?text=` con `wa`), "Listo" lo oculta hasta mañana (localStorage, por fecha). Stub: sumar 'coach'.
   - `pruebas/g209d.js`: SQL apagado/prendido + tarjeta en vm/DOM mínimo (o dejar la parte DOM para U5 del paso 6).

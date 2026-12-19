@@ -14,3 +14,17 @@ begin
 end $$;
 revoke all on function public.cfx_ia_resumen() from public, anon;
 grant execute on function public.cfx_ia_resumen() to authenticated;
+
+-- G209 ☀️ Coach (módulo 'ia'): consejos del día que deja el Análisis nocturno (analisis.py → datos.coach).
+--   cfx_ia_coach() → { coach: [{k, ico, t, d, accion, tel?, wa?}], calculado } o null (mismo control que cfx_ia_resumen). Re-ejecutable.
+create or replace function public.cfx_ia_coach() returns jsonb
+language plpgsql stable security definer set search_path = '' as $$
+declare n uuid;
+begin
+  if auth.uid() is null or to_regprocedure('public.cfx_analisis_negocio(uuid)') is null or to_regclass('public.cfx_analisis') is null then return null; end if;
+  execute 'select public.cfx_analisis_negocio($1)' into n using auth.uid();
+  if n is null or not coalesce(public.cfx_modulo_de('ia', n), false) then return null; end if;
+  return (select jsonb_build_object('coach', coalesce(datos -> 'coach', '[]'::jsonb), 'calculado', calculado) from public.cfx_analisis where clave = n::text);
+end $$;
+revoke all on function public.cfx_ia_coach() from public, anon;
+grant execute on function public.cfx_ia_coach() to authenticated;

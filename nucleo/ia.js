@@ -13,6 +13,7 @@
         OCR con Tesseract.js en el teléfono (la foto no se sube). Cuaderno de fiados → [{ nombre, monto, abono }] · boleta → total, RUT, folio, fecha ·
         patente · producto → [{ nombre, precio }]. La app puede usar el resultado: CFX_IA.al('foto:cuaderno', (r) => …) → botón "Usar en la app".
    4) 🔎 BUSCAR (G209) · CFX_IA.buscar(texto) → filas de tus datos (clientes, productos…) con las fuentes del 🔎 buscador; tolera 1 letra mal.
+   5) ☀️ COACH (G209) · CFX_IA.coach() → consejos del día (Análisis nocturno, cfx_ia_coach). La hoja los muestra al abrir sin texto: Abrir · WhatsApp · Listo (hasta mañana).
    UI: CFX_IA.abrir({ texto }) → hoja 🧠 Asistente (escribir, 🎤 dictar, 📸 foto). También sale en el 🔎 buscador del inicio y en el ☰ Más (🧠 Inteligencia).
    Eventos: 'cfx-ia-datos' (detail: { k, datos, texto }) al abrir una opción con datos, para que cualquier módulo los use. */
 (function () {
@@ -311,7 +312,7 @@
   css.textContent =
     '.cfxia{display:grid;gap:12px;min-width:0}.cfxia *{box-sizing:border-box}.cfxia p{margin:4px 0}.cfxia .cfxia-sub{color:var(--cfx-texto-2,#5b6472);font-size:13px}' +
     '.cfxia-caja{display:flex;gap:6px;align-items:stretch}.cfxia-caja textarea{flex:1;min-height:52px;resize:vertical;font:inherit;padding:10px 12px;border-radius:12px}' +
-    '.cfxia-btns{display:flex;flex-wrap:wrap;gap:8px}.cfxia-btns button{flex:1 1 120px;min-height:44px}' +
+    '.cfxia-btns{display:flex;flex-wrap:wrap;gap:8px}.cfxia-btns button,.cfxia-btns a{flex:1 1 120px;min-height:44px}.cfxia-btns a{display:flex;align-items:center;justify-content:center;border-radius:10px;border:1px solid var(--cfx-borde,rgba(100,116,139,.3));color:inherit}' +
     '.cfxia-res{border:1px solid var(--cfx-borde,rgba(100,116,139,.3));border-radius:14px;padding:12px;display:grid;gap:8px}' +
     '.cfxia-chips{display:flex;flex-wrap:wrap;gap:6px}.cfxia-chips span{font-size:13px;padding:4px 10px;border-radius:99px;background:var(--cfx-fondo-2,rgba(100,116,139,.12))}' +
     '.cfxia-op{display:flex;gap:8px;align-items:center;justify-content:space-between;width:100%;text-align:left;min-height:48px;padding:8px 12px;border-radius:12px;font:inherit;cursor:pointer;' +
@@ -418,6 +419,23 @@
       filas: [{ t: '30 días antes', d: pesos(r.ventas_prev) }, { t: 'Clientes', d: r.clientes + ' (' + r.recurrentes + ' volvieron)' }], accion: 'ventas' };
   }
 
+  // ---------- 5b) ☀️ Coach en la app (G209) ----------
+  // CFX_IA.coach({ rpc?, datos?, todos? }) → { consejos: [{ k, ico, t, d, accion, tel?, wa? }], calculado } o null (sin datos / módulo apagado).
+  // Consejos de cfx_ia_coach() (Análisis nocturno). Los marcados "Listo" hoy no salen (localStorage, por fecha) salvo { todos: true }.
+  // CFX_IA.coach.listo(k) oculta ese consejo hasta mañana.
+  const hoyS = () => { const d = new Date(); return d.getFullYear() + '-' + String(d.getMonth() + 1).padStart(2, '0') + '-' + String(d.getDate()).padStart(2, '0'); };
+  const ocultos = () => { try { const x = JSON.parse(localStorage.getItem('cfx-ia-coach') || 'null'); return x && x.f === hoyS() && Array.isArray(x.k) ? x.k : []; } catch (e) { return []; } };
+  async function coach(o) {
+    o = o || {};
+    let D = o.datos;
+    if (D === undefined) { const rpc = o.rpc || (window.CFX_AYUDA && window.CFX_AYUDA.rpc); if (!rpc) return null; try { D = await rpc('cfx_ia_coach'); } catch (e) { return null; } }
+    if (!D || !Array.isArray(D.coach)) return null;
+    const fuera = o.todos ? [] : ocultos();
+    return { consejos: D.coach.filter((x) => x && x.t && !fuera.includes(x.k)), calculado: D.calculado || null };
+  }
+  coach.listo = (k) => { const L = ocultos(); if (!L.includes(k)) L.push(k); try { localStorage.setItem('cfx-ia-coach', JSON.stringify({ f: hoyS(), k: L })); } catch (e) { /* sin almacenamiento */ } };
+  const waUrl = (x) => 'https://wa.me/' + String(x.tel || '').replace(/\D/g, '') + (x.wa ? '?text=' + encodeURIComponent(x.wa) : '');
+
   function abrir(o) {
     o = o || {};
     const H = window.CFX_MENU && window.CFX_MENU.hoja ? window.CFX_MENU.hoja(IC('🧠 ', 'chispa') + 'Asistente') : null;
@@ -429,11 +447,20 @@
       '<div class="cfxia-btns"><button type="button" class="si" data-ia="ir">' + IC('✨ ', 'chispa') + 'Entender</button>' +
       (voz ? '<button type="button" data-ia="voz">' + IC('🎤 ', 'microfono') + 'Dictar</button>' : '') +
       '<button type="button" data-ia="foto">' + IC('📸 ', 'camara') + 'Foto</button><input type="file" accept="image/*" capture="environment" hidden id="cfxiaF"></div>' +
-      '<div id="cfxiaR"></div>' +
+      '<div id="cfxiaC"></div><div id="cfxiaR"></div>' +
       '<details class="cfxia-av"><summary>' + IC('🧠 ', 'chispa') + 'IA avanzada <span class="cfxia-sub" id="cfxiaMs"></span></summary>' +
       '<p class="cfxia-sub">Entiende mejor frases distintas. Corre en tu teléfono: se descarga una sola vez (~120 MB, mejor con wifi). Tus datos no salen del teléfono.</p>' +
       '<div class="cfxia-btns"><button type="button" data-ia="mod">Activar</button></div><div id="cfxiaMb"></div></details>';
-    const q = w.querySelector('#cfxiaQ'), R = w.querySelector('#cfxiaR');
+    const q = w.querySelector('#cfxiaQ'), R = w.querySelector('#cfxiaR'), C = w.querySelector('#cfxiaC');
+    let dia = [];
+    const pintarDia = () => {
+      if (!dia.length) { C.innerHTML = ''; return; }
+      C.innerHTML = '<div class="cfxia-res" style="margin-bottom:10px"><p><b>☀️ Tu día</b></p>' + dia.map((x, i) => '<div style="display:grid;gap:4px;padding:6px 0;border-bottom:1px solid var(--cfx-borde,rgba(100,116,139,.2))">' +
+        '<p style="margin:0">' + esc(x.ico || '•') + ' <b>' + esc(x.t) + '</b>' + (x.d ? '<br><small class="cfxia-sub">' + esc(x.d) + '</small>' : '') + '</p><div class="cfxia-btns">' +
+        (x.accion ? '<button type="button" class="si" data-coach="' + i + '">' + IC('➡️ ', 'flecha') + 'Abrir</button>' : '') +
+        (x.tel ? '<a class="btn" style="text-decoration:none" target="_blank" rel="noopener" href="' + esc(waUrl(x)) + '">💬 WhatsApp</a>' : '') +
+        '<button type="button" data-listo="' + i + '">✔️ Listo</button></div></div>').join('') + '</div>';
+    };
     const estMod = () => { w.querySelector('#cfxiaMs').textContent = EMB ? '· ✅ activa' : MODELO ? '· ⏳ cargando' : '· apagada'; const b = w.querySelector('[data-ia=mod]'); b.textContent = EMB ? 'Apagar' : 'Activar'; b.disabled = !!MODELO && !EMB; };
     estMod();
     let ult = null, datos = [], turno = 0, resp = null;
@@ -467,9 +494,12 @@
         '<div class="cfxia-btns">' + usos.map((u, i) => '<button type="button" class="si" data-uso="' + i + '">' + esc(u.t || 'Usar en la app') + '</button>').join('') +
         '<button type="button" data-ia="copiar">' + '📋 Copiar</button><button type="button" data-ia="buscar">' + IC('✨ ', 'chispa') + '¿Dónde lo uso?</button></div></div>';
     };
-    const ir = async () => { const t = q.value.trim(); if (!t) return q.focus(); R.innerHTML = '<p class="cfxia-sub">Pensando…</p>'; try { pintar(await entender(t)); } catch (e) { R.innerHTML = '<p class="cfxia-sub">⚠️ ' + esc(e.message || e) + '</p>'; } };
+    const ir = async () => { const t = q.value.trim(); if (!t) return q.focus(); C.innerHTML = ''; R.innerHTML = '<p class="cfxia-sub">Pensando…</p>'; try { pintar(await entender(t)); } catch (e) { R.innerHTML = '<p class="cfxia-sub">⚠️ ' + esc(e.message || e) + '</p>'; } };
     w.addEventListener('click', async (ev) => {
       const b = ev.target.closest('button'); if (!b || b.disabled) return;
+      if (b.dataset.listo) { const x = dia[+b.dataset.listo]; if (x) { coach.listo(x.k); dia = dia.filter((y) => y !== x); pintarDia(); } return; }
+      if (b.dataset.coach) { const x = dia[+b.dataset.coach]; if (!x || !x.accion) return;
+        try { const e = await entender(x.accion); if (e.intencion) { if (H) H.cerrar(); await hacer(e.intencion.k, {}, x.accion); } else { q.value = x.accion; C.innerHTML = ''; pintar(e); } } catch (z) { aviso('⚠️ ' + (z.message || z)); } return; }
       if (b.dataset.k) { const t = q.value.trim(); if (H) H.cerrar(); try { await hacer(b.dataset.k, ult && ult.datos, t); } catch (e) { aviso('⚠️ ' + (e.message || e)); } return; }
       if (b.dataset.dato) { const x = datos[+b.dataset.dato]; if (!x) return; if (H) H.cerrar();
         if (x.ir) { if (/^#/.test(x.ir)) { if (location.hash === x.ir) window.dispatchEvent(new HashChangeEvent('hashchange')); else location.hash = x.ir; } else location.href = x.ir; }
@@ -497,11 +527,11 @@
       try { pintarFoto(await foto(f, { alAvance: (p) => { const i = R.querySelector('.cfxia-bar i'); if (i) i.style.width = p + '%'; } })); } catch (e) { R.innerHTML = '<p class="cfxia-sub">⚠️ ' + esc(e.message || e) + '</p>'; }
     };
     q.addEventListener('keydown', (e) => { if (e.key === 'Enter' && !e.shiftKey) { e.preventDefault(); ir(); } });
-    if (o.texto) { q.value = o.texto; ir(); } else setTimeout(() => q.focus(), 120);
+    if (o.texto) { q.value = o.texto; ir(); } else { setTimeout(() => q.focus(), 120); coach().then((c) => { if (c && c.consejos.length && !R.innerHTML) { dia = c.consejos; pintarDia(); } }, () => {}); }
     if (quiereModelo() && !MODELO) modelo.cargar().then(estMod, estMod);
     return { zona: w, cerrar: H ? H.cerrar : () => w.remove() };
   }
 
-  window.CFX_IA = { listo: () => Promise.resolve(window.CFX_IA), registrar, acciones, entender, extraer, buscar, responder, hacer, llenar, foto, leerTexto, al, abrir, modelo, rutOk, norm, version: 1 };
+  window.CFX_IA = { listo: () => Promise.resolve(window.CFX_IA), registrar, acciones, entender, extraer, buscar, responder, coach, hacer, llenar, foto, leerTexto, al, abrir, modelo, rutOk, norm, version: 1 };
   if (quiereModelo()) setTimeout(() => { if (!MODELO) modelo.cargar().catch(() => {}); }, 4000);  // ya la activó antes: se prepara sola (está en caché)
 })();
