@@ -80,6 +80,8 @@ admin/modulos.js (ModulosCM.render): Fichas · Precios · Ofertas · Cupones · 
 - Punto 1 (CM 6.36): la pantalla vieja de Despega/Reservaki solo PIDE (pasa por cfx_dominio_pedir); el token de Cloudflare ya no se copia a Despega. Prueba g206c.sql.
 - Punto 2 (CM 6.38 · bd 4.95 · función 3.10): 🔒 registro central `cfx_dominios_registro` en la base del CM (clave = dominio sin www). Un dominio vive en UNA sola app: el servidor lo revisa antes de tocar Cloudflare (✅ Activar rechaza si es de otra app; 🗑️ Quitar desde otra app no toca Cloudflare). Lo escribe solo el servidor; los activos de antes se anotan solos al abrir la lista (op `registrar`). Prueba g206d.sql.
 
+- G209 · 1 (sin versión aún): de fábrica el dueño pega **2 servidores DNS** (modo `ns`): ✅ Activar crea la zona del dominio en Cloudflare + Workers Custom Domain (raíz y www) → Worker de la app; `cfx_dominios.modo/ns`, `cfx_dominio_modo`, `cfx_dominio_ns`; midominio.js detecta el proveedor y muestra sus pasos. CNAME = "avanzado" (filas viejas siguen en cname). Pruebas g209a.js / g209a.sql.
+
 ## G208 · 🧠 CFX_IA bloques 1-3 (núcleo 4.09)
 - Núcleo: nucleo/ia.js (acciones universales + entender/extraer + foto → datos; IA avanzada opcional) · stub CFX_IA en ayuda.js · ajustes() → sumar() · CFX_MENU.montar suma 🧠 Asistente IA si cfx_modulos().ia === true · SQL: ficha 'ia' (modulos_venta) + categoría 'inteligencia'. Prueba: pruebas/g208.js.
 - Para que un módulo haga más que abrir: CFX_IA.registrar({ k, t, frases, hacer(datos) }) · fotos: CFX_IA.al('foto:cuaderno', fn).
