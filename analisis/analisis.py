@@ -150,6 +150,58 @@ def segmentar(por_cli, clientes, hoy):
     return out
 
 
+def plata(m):
+    return '$' + format(round(m or 0), ',').replace(',', '.')
+
+
+def coach(neg):
+    """☀️ G209: hasta 5 consejos del día, ordenados por importancia, con lo que ya calculó analizar_negocios (sin datos inventados).
+    Cada uno: {k, ico, t, d, accion (texto para CFX_IA.entender), tel?, wa? (mensaje listo para WhatsApp)}."""
+    neg = neg or {}
+    c = []
+    acaba = neg.get('acaba') or []
+    if acaba:
+        a = acaba[0]
+        dd = a.get('dias') or 0
+        otros = (neg.get('acaba_total') or len(acaba)) - 1
+        c.append((100 if dd <= 3 else 80, {'k': 'acaba', 'ico': '📦', 't': 'Repón ' + a.get('nombre', 'Producto') + ': se acaba ' +
+                  ('hoy' if dd <= 0 else 'en ' + str(dd) + (' día' if dd == 1 else ' días')),
+                  'd': 'Quedan ' + str(a.get('stock')) + ', vendes ~' + str(a.get('semana')) + ' por semana' +
+                  (' · y ' + str(otros) + ' más por reponer' if otros > 0 else ''), 'accion': 'ver productos'}))
+    riesgo = neg.get('riesgo') or []
+    if riesgo:
+        r = riesgo[0]
+        tot = neg.get('riesgo_total') or len(riesgo)
+        x = {'k': 'riesgo', 'ico': '👋', 't': 'Escríbele a ' + (r.get('nombre', 'Cliente') if tot == 1 else str(tot) + ' clientes que no vuelven'),
+             'd': r.get('nombre', 'Cliente') + ' no compra hace ' + str(r.get('dias')) + ' días (solía cada ' + str(r.get('cada')) + ')',
+             'accion': 'ver clientes'}
+        tel = ''.join(ch for ch in str(r.get('tel') or '') if ch.isdigit())
+        if tel:
+            x['tel'] = tel
+            nom = r.get('nombre') if r.get('nombre') and r.get('nombre') != 'Cliente' else ''
+            x['wa'] = '¡Hola' + (' ' + nom.split()[0] if nom else '') + '! Hace tiempo que no te vemos. ¿Te podemos ayudar con algo?'
+        c.append((90, x))
+    res = neg.get('resumen') or {}
+    v30, vprev = res.get('ventas30') or 0, res.get('ventas_prev') or 0
+    cambio = pct(v30, vprev)
+    if v30 or vprev:
+        baja = cambio is not None and cambio < 0
+        c.append((70 if baja else 40, {'k': 'ventas', 'ico': '📉' if baja else '📈', 't': 'Ventas 30 días: ' + plata(v30) + flecha(cambio),
+                  'd': str(res.get('pedidos30') or 0) + ' pedidos · antes: ' + plata(vprev), 'accion': 'ver ventas'}))
+    quietos = neg.get('quietos') or []
+    if quietos:
+        q = quietos[0]
+        tot = neg.get('quietos_total') or len(quietos)
+        c.append((60, {'k': 'quietos', 'ico': '🏷️', 't': 'Liquida lo quieto: ' + (q.get('nombre', 'Producto') if tot == 1 else str(tot) + ' productos sin moverse'),
+                  'd': q.get('nombre', 'Producto') + ' lleva ' + str(q.get('dias')) + ' días sin venderse · haz una promo', 'accion': 'promos'}))
+    sem = neg.get('semana')
+    if sem:
+        c.append((50, {'k': 'semana', 'ico': '🔮', 't': 'Tu semana estimada: ' + plata(sem.get('monto')),
+                  'd': 'Mejor día: ' + str(sem.get('mejor_dia')) + ' · la semana pasada: ' + plata(sem.get('pasada')), 'accion': 'ver ventas'}))
+    c.sort(key=lambda x: -x[0])
+    return [x for _, x in c[:5]]
+
+
 def analizar_negocios(d, hoy):
     app = d.get('app') or {}
     if 'ventas' not in app or not d.get('modulo', True):
@@ -236,6 +288,7 @@ def analizar_negocios(d, hoy):
                               'pedidos30': len(v30), 'ventas30': round(sum(float(v['m']) for v in v30)),
                               'ventas_prev': round(sum(float(v['m']) for v in vprev))},
                   'mov': mov}
+        out[n]['coach'] = coach(out[n])
     return out
 
 

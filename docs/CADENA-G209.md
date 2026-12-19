@@ -51,7 +51,11 @@ Base: `SaaS/nucleo/ia.js` (CFX_IA: acciones, entender, extraer, hacer, foto, abr
   - `ia.js`: `CFX_IA.responder(texto)` → si `pregunta` y calza un tema (vendí/ventas/gané · se acaba/stock · clientes que no vuelven · semana/próxima semana · quién me debe/cuánto me debe X) → `{ titulo, texto, filas, accion }` con números de `cfx_ia_resumen` (rpc de `CFX_AYUDA_PEND`/el que ya use ayuda.js) y/o de `buscar()` (ej. la fila de Juan dice "Debe $5.000"). Sin datos → "Aún no hay números: se calculan cada noche".
   - Asistente: si hay respuesta, tarjeta arriba de las opciones. Stub: sumar 'responder'.
   - `pruebas/g209b.js`: SQL (apagado → null; prendido + fila en cfx_analisis → resumen) + responder() con rpc falso.
-- ⬜ **3/6 · Bloque 5a ☀️ Coach nocturno** (rama `claude/g209-paso3`):
+- ✅ **3/6 · Bloque 5a ☀️ Coach nocturno** · rama `claude/g209-paso3`:
+  - analisis.py: `coach(neg)` (+ `plata()`) → hasta 5 consejos ordenados: acaba (≤3 días primero) · riesgo (tel solo dígitos + wa con el nombre) · ventas 30d (📉 sube de prioridad) · quietos (accion 'promos') · semana. `out[n]['coach']`; nada más cambia.
+  - acciones usadas: 'ver productos' · 'ver clientes' · 'ver ventas' · 'promos' (el paso 4 las pasa a `entender`).
+  - `pruebas/g209c.js` (python3 con datos sintéticos, sin correr el .js).
+- Plan original del paso 3:
   - `analisis/analisis.py`: función pura `coach(neg)` sobre lo que ya calcula `analizar_negocios` (riesgo, acaba, quietos, semana, resumen, segmentos) → hasta 5 consejos ordenados por importancia `{k, ico, t, d, accion, tel?, wa?}`: escríbeles a N clientes en riesgo (wa = mensaje listo, sin datos inventados) · repón X (se acaba en N días) · liquida lo quieto (accion 'promos') · tu semana estimada y mejor día · ventas 30 días ↑/↓ vs antes. Se guarda en `out[n]['coach']`. Nada más cambia en la salida.
   - `pruebas/g209c.js`: corre `python3 -c` importando analisis.py con datos sintéticos → coach trae los consejos esperados; sin ventas → lista vacía sin error.
 - ⬜ **4/6 · Bloque 5b ☀️ Coach en la app** (rama `claude/g209-paso4`):
