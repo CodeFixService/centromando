@@ -12,6 +12,7 @@
    3) 📸 FOTO → DATOS · CFX_IA.foto(file, { tipo: 'auto'|'cuaderno'|'boleta'|'patente'|'producto', alAvance }) → { tipo, texto, datos, lineas, total }
         OCR con Tesseract.js en el teléfono (la foto no se sube). Cuaderno de fiados → [{ nombre, monto, abono }] · boleta → total, RUT, folio, fecha ·
         patente · producto → [{ nombre, precio }]. La app puede usar el resultado: CFX_IA.al('foto:cuaderno', (r) => …) → botón "Usar en la app".
+   4) 🔎 BUSCAR (G209) · CFX_IA.buscar(texto) → filas de tus datos (clientes, productos…) con las fuentes del 🔎 buscador; tolera 1 letra mal.
    UI: CFX_IA.abrir({ texto }) → hoja 🧠 Asistente (escribir, 🎤 dictar, 📸 foto). También sale en el 🔎 buscador del inicio y en el ☰ Más (🧠 Inteligencia).
    Eventos: 'cfx-ia-datos' (detail: { k, datos, texto }) al abrir una opción con datos, para que cualquier módulo los use. */
 (function () {
@@ -323,6 +324,41 @@
     monto: ['💵', 'billete', pesos], telefono: ['📞', 'telefono', (v) => v], correo: ['✉️', 'correo', (v) => v], rut: ['🪪', 'carnet', (v) => v], patente: ['🚗', 'auto', (v) => v],
     porcentaje: ['％', 'etiqueta', (v) => v + '%'], cantidad: ['#', 'apps', (v) => '× ' + v], nombre: ['👤', 'usuario', (v) => v], folio: ['🧾', 'recibo', (v) => 'N° ' + v] };
   const chips = (D) => { const k = Object.keys(D).filter((x) => DATO[x]); return k.length ? '<div class="cfxia-chips">' + k.map((x) => '<span>' + IC(DATO[x][0] + ' ', DATO[x][1]) + esc(DATO[x][2](D[x])) + '</span>').join('') + '</div>' : ''; };
+  // ---------- 4a) 🔎 Buscar en tus datos (G209) ----------
+  // CFX_IA.buscar(texto, { fuentes?, max? }) → [{ fuente, t, d, ico, img, ir, accion }] usando las MISMAS fuentes del 🔎 buscador (CFX_BUSCAR.fuentes()).
+  // Palabras útiles (sin paradas ni números; si hay nombre, el nombre). Si una no trae nada, reintenta: raíz · sin tildes · sin la última letra · letras cambiadas.
+  const NO_BUSCAR = new Set('busca buscar busco encuentra encontrar encuentrame dato datos'.split(' '));
+  function variantes(w) {
+    const n = norm(w), out = [raiz(n), n, n.slice(0, -1)];
+    for (let i = 0; i < n.length - 1; i++) out.push(n.slice(0, i) + n[i + 1] + n[i] + n.slice(i + 2));  // "jaun" → "juan"
+    return out.filter((v, i) => v && v.length >= 2 && v !== w && out.indexOf(v) === i);
+  }
+  async function buscar(texto, o) {
+    o = o || {};
+    const F = o.fuentes || (window.CFX_BUSCAR && window.CFX_BUSCAR.fuentes ? window.CFX_BUSCAR.fuentes() : []), max = o.max || 5;
+    const nombre = extraer(texto).nombre;
+    let P = norm(texto).replace(/[^a-z0-9ñ ]+/g, ' ').split(/\s+/).filter((w, i, a) => w.length >= 2 && !PARADAS.has(w) && !NO_BUSCAR.has(w) && !/^\d+$/.test(w) && a.indexOf(w) === i);
+    const sinConcepto = P.filter((w) => !SIN[w] && !SIN[raiz(w)]);
+    if (nombre) P = [nombre]; else if (sinConcepto.length) P = sinConcepto;
+    if (!P.length) return [];
+    const nf = (x) => norm(x).replace(/\s+/g, ' ').trim();
+    const una = async (f, q) => { if (q.length < (f.min || 2)) return []; try { return (await f.buscar(q, nf)) || []; } catch (e) { return []; } };
+    const porFuente = await Promise.all(F.filter((f) => f && typeof f.buscar === 'function').map(async (f) => {
+      const L = new Map();
+      for (const w of P) {
+        let R = await una(f, w);
+        if (!R.length) for (const v of variantes(w)) { R = await una(f, v); if (R.length) break; }
+        R.forEach((x) => { if (!x || !x.t) return; const key = nf(x.t + '|' + (x.d || '')); const y = L.get(key); if (y) y._n++; else L.set(key, { fuente: f.t || f.k || '', t: x.t, d: x.d || '', ico: x.ico || f.ico || '', img: x.img || '', ir: x.ir || '', accion: x.accion || null, _n: 1 }); });
+      }
+      return [...L.values()].sort((a, b) => b._n - a._n).slice(0, max);
+    }));
+    let out = [].concat(...porFuente);
+    if (EMB && out.length > 1) {
+      try { const qv = await vec(norm(texto)); for (const x of out) x._s = coseno(qv, await vec(norm(x.t + '. ' + x.d))); out = out.sort((a, b) => b._s - a._s); } catch (e) { /* sigue el orden normal */ }
+    }
+    return out.map((x) => { delete x._n; delete x._s; return x; });
+  }
+
   function abrir(o) {
     o = o || {};
     const H = window.CFX_MENU && window.CFX_MENU.hoja ? window.CFX_MENU.hoja(IC('🧠 ', 'chispa') + 'Asistente') : null;
@@ -341,7 +377,7 @@
     const q = w.querySelector('#cfxiaQ'), R = w.querySelector('#cfxiaR');
     const estMod = () => { w.querySelector('#cfxiaMs').textContent = EMB ? '· ✅ activa' : MODELO ? '· ⏳ cargando' : '· apagada'; const b = w.querySelector('[data-ia=mod]'); b.textContent = EMB ? 'Apagar' : 'Activar'; b.disabled = !!MODELO && !EMB; };
     estMod();
-    let ult = null;
+    let ult = null, datos = [], turno = 0;
     const pintar = (r) => {
       ult = r;
       const ops = r.alternativas || [];
@@ -351,7 +387,12 @@
         ops.map((x, i) => '<button type="button" class="cfxia-op' + (i === 0 && r.intencion ? ' on' : '') + '" data-k="' + esc(x.k) + '"><span>' + esc(x.t) + (x.d ? '<br><small>' + esc(x.d) + '</small>' : '') + '</span>' +
           '<span style="width:56px"><span class="cfxia-bar"><i style="width:' + Math.round(x.score * 100) + '%"></i></span></span></button>').join('') +
         (Object.keys(r.datos || {}).length ? '<div class="cfxia-btns"><button type="button" data-ia="copiar">' + '📋 Copiar datos</button></div>' : '') +
-        (r.avanzada ? '<p class="cfxia-sub">' + IC('🧠 ', 'chispa') + 'Con IA avanzada</p>' : '') + '</div>';
+        (r.avanzada ? '<p class="cfxia-sub">' + IC('🧠 ', 'chispa') + 'Con IA avanzada</p>' : '') + '<div id="cfxiaD"></div></div>';
+      datos = []; const yo = ++turno;
+      if (r.texto) buscar(r.texto).then((L) => { const Z = R.querySelector('#cfxiaD'); if (yo !== turno || !Z || !L.length) return; datos = L;
+        Z.innerHTML = '<p class="cfxia-sub" style="margin-top:10px">' + IC('🔎 ', 'buscar') + 'En tus datos</p>' + L.map((x, i) => '<button type="button" class="cfxia-op" data-dato="' + i + '">' +
+          (x.img ? '<img src="' + esc(x.img) + '" alt="" style="width:32px;height:32px;border-radius:8px;object-fit:cover">' : '') + '<span style="flex:1">' + esc(x.t) + (x.d ? '<br><small>' + esc(x.d) + '</small>' : '') + '</span>' +
+          '<small class="cfxia-sub">' + esc(x.fuente) + '</small></button>').join(''); }, () => {});
     };
     const pintarFoto = (f) => {
       ult = { datos: f.datos, foto: f };
@@ -367,6 +408,9 @@
     w.addEventListener('click', async (ev) => {
       const b = ev.target.closest('button'); if (!b || b.disabled) return;
       if (b.dataset.k) { const t = q.value.trim(); if (H) H.cerrar(); try { await hacer(b.dataset.k, ult && ult.datos, t); } catch (e) { aviso('⚠️ ' + (e.message || e)); } return; }
+      if (b.dataset.dato) { const x = datos[+b.dataset.dato]; if (!x) return; if (H) H.cerrar();
+        if (x.ir) { if (/^#/.test(x.ir)) { if (location.hash === x.ir) window.dispatchEvent(new HashChangeEvent('hashchange')); else location.hash = x.ir; } else location.href = x.ir; }
+        else if (x.accion) x.accion(); return; }
       if (b.dataset.uso) { const u = (OYENTES['foto:' + ult.foto.tipo] || [])[+b.dataset.uso]; if (u) { if (H) H.cerrar(); (u.fn || u)(ult.foto); } return; }
       const a = b.dataset.ia;
       if (a === 'ir') return ir();
@@ -394,6 +438,6 @@
     return { zona: w, cerrar: H ? H.cerrar : () => w.remove() };
   }
 
-  window.CFX_IA = { listo: () => Promise.resolve(window.CFX_IA), registrar, acciones, entender, extraer, hacer, llenar, foto, leerTexto, al, abrir, modelo, rutOk, norm, version: 1 };
+  window.CFX_IA = { listo: () => Promise.resolve(window.CFX_IA), registrar, acciones, entender, extraer, buscar, hacer, llenar, foto, leerTexto, al, abrir, modelo, rutOk, norm, version: 1 };
   if (quiereModelo()) setTimeout(() => { if (!MODELO) modelo.cargar().catch(() => {}); }, 4000);  // ya la activó antes: se prepara sola (está en caché)
 })();

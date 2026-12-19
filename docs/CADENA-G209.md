@@ -31,7 +31,12 @@ Base: `SaaS/nucleo/ia.js` (CFX_IA: acciones, entender, extraer, hacer, foto, abr
 
 ## Pasos
 - ✅ **0 · Plan** · rama `claude/g209-cadena` (solo SaaS): este archivo.
-- ⬜ **1/6 · Bloque 4a 🔎 Busca en tus datos** (núcleo, rama `claude/g209-paso1`):
+- ✅ **1/6 · Bloque 4a 🔎 Busca en tus datos** · rama `claude/g209-paso1`:
+  - buscar.js: `CFX_BUSCAR.fuentes()` (barras montadas + extras, únicas por k, sin 'ia'; `cfg.fuentes` puede ser función).
+  - ia.js: `CFX_IA.buscar(texto, { fuentes?, max? })` (nombre o palabras útiles sin paradas/números/sinónimos de intención; reintento raíz · sin tildes · sin última letra · letras cambiadas; máx. 5 por fuente; reordena con el modelo si está listo).
+  - Hoja 🧠 Asistente: bloque "🔎 En tus datos" bajo las opciones (fila → `ir`/`accion`). Stub ayuda.js reenvía 'buscar'.
+  - `pruebas/g209a.js` (vm, sin correr).
+- Plan original del paso 1:
   - `nucleo/buscar.js`: `CFX_BUSCAR.fuentes()` → fuentes únicas de las barras montadas (`BARRAS[i].cfg.fuentes`, puede ser función) + `extras.fuentes`, sin la `k: 'ia'`. Nada más cambia.
   - `nucleo/ia.js`: `CFX_IA.buscar(texto, o)` → palabras útiles (sin paradas ni números; usa `extraer().nombre` si hay) → llama `f.buscar(q, norm)` de cada fuente (respeta `f.min`); si una palabra no trae nada, reintenta con su raíz / sin tildes / sin la última letra → `[{ fuente, t, d, ico, img, ir, accion }]` (máx. 5 por fuente). Con `CFX_IA.modelo.listo` reordena por parecido (como `entender`).
   - Hoja 🧠 Asistente: bajo las opciones, bloque "En tus datos" (fila tocable → `ir`/`accion`). Stub de ayuda.js: sumar 'buscar' a la lista de funciones que reenvía.
