@@ -315,8 +315,7 @@
       try {
         if (tk) {
           await rpcCM('cfx_cf_token_guardar', { p_token: tk }); $('#dbT').value = '';
-          // G145 a: copia a Despega para que cada tienda conecte su dominio sola (función enviar).
-          if (conectada(despega())) { try { await M().rpcDe(M().cliente(despega()), 'admin_set_secret', { p_name: 'cf_token', p_value: tk }); } catch (e) { toast('Despega: ' + nf(e)); } }
+          // G206: el token queda SOLO en el CM (antes se copiaba a Despega para que cada tienda conectara su dominio sola).
         }
         pintarDominio(await armarDominio(d));
       } catch (x) { r.innerHTML = '<p class="sub warn">' + esc(nf(x)) + '</p>'; }

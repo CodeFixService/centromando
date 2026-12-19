@@ -1,6 +1,6 @@
 {
-  "version": "6.35",
+  "version": "6.36",
   "bd": "4.93",
   "funcion": "3.9",
-  "notas": "🌐 Control → Dominio: los dominios que piden los negocios de todas las apps se activan con un botón (✅ Activar · 🔄 Revisar · 🗑️ Quitar)."
+  "notas": "🛡️ Dominios: el token de Cloudflare queda solo en el Centro de Mando."
 }
