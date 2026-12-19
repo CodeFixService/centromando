@@ -80,3 +80,4 @@ Base: `SaaS/nucleo/ia.js` (CFX_IA: acciones, entender, extraer, hacer, foto, abr
 
 ## Pendiente
 ## Bloqueado
+- Paso 4: el push de `claude/g209-paso4` dio 403 (sin permiso de escritura en esta sesión). El commit quedó local; el paso 5 no se lanzó porque necesita esa rama en GitHub.
