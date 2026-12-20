@@ -44,7 +44,7 @@ q(`set session_replication_role = replica;
 // 2) ↑↓ 📅 🚀 ↩️
 {
   q(como(AD) + `select public.cfx_modulos_plan_aplicar('{}')`);
-  q(`create table if not exists public.g210p2_avisos (k text); create or replace function public.cfx_lanzamiento_aviso(p text) returns void language sql as $$ insert into public.g210p2_avisos values (p) $$;`);
+  q(`create table if not exists public.g210p2_avisos (k text); drop function if exists public.cfx_lanzamiento_aviso(text); create or replace function public.cfx_lanzamiento_aviso(p text) returns void language sql as $$ insert into public.g210p2_avisos values (p) $$;`);
   const o0 = q(`select string_agg(clave, ' ' order by orden_lanzamiento) from public.cfx_modulos_registro where estado = 'espera'`).split(' ');
   q(como(AD) + `select public.cfx_modulos_orden(array['${o0[1]}', '${o0[0]}'])`);
   const o1 = q(`select string_agg(clave, ' ' order by orden_lanzamiento) from public.cfx_modulos_registro where estado = 'espera'`).split(' ');
