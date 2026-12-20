@@ -161,7 +161,7 @@ begin
   if c.tipo = 'pct' then return jsonb_build_object('ok', false, 'tipo', 'pct', 'pct', c.valor, 'codigo', c.codigo); end if;
   perform set_config('cfx.motivo', '🏷️ cupón ' || c.codigo, true);
   foreach k in array public.cfx_venta_modulos(p_item) loop
-    if public.cfx_modulo_nota(k) is not null then continue; end if;
+    if public.cfx_modulo_nota(k) is not null or not public.cfx_modulo_ve(k, n) then continue; end if;  -- G210 🚀 en espera
     insert into public.cfx_modulos_negocio as m (negocio, modulo, hasta, origen, nota) values (n, k, now() + make_interval(months => c.valor), 'cupon', '🏷️ ' || c.codigo)
     on conflict (negocio, modulo) do update set hasta = greatest(m.hasta, now()) + make_interval(months => c.valor),
       origen = case when m.hasta > now() and m.origen = 'pago' then 'pago' else 'cupon' end, nota = excluded.nota, avisado = null
@@ -277,6 +277,10 @@ begin
                      where m.modulo = r.clave and m.hasta > now() group by m.origen) x)) order by r.orden, r.clave) from public.cfx_modulos_registro r), '[]'),
     'ofertas', coalesce((select jsonb_agg(to_jsonb(o) || jsonb_build_object('vigente', o.activo and public.cfx_modulos_hoy() between o.desde and o.hasta) order by o.hasta desc) from public.cfx_modulos_ofertas o where o.hasta > public.cfx_modulos_hoy() - 90), '[]'),
     'cupones', coalesce((select jsonb_agg(to_jsonb(c) order by c.creado desc) from public.cfx_modulos_cupones c), '[]'),
+    'lanzamientos', jsonb_build_object('espera', (select count(*) from public.cfx_modulos_registro where estado = 'espera'),  -- G210 🚀
+      'programados', (select count(*) from public.cfx_modulos_registro where estado = 'espera' and lanzar_el is not null),
+      'lanzados', (select count(*) from public.cfx_modulos_registro where lanzado_at is not null),
+      'gancho', to_regprocedure('public.cfx_modulos_plan_app()') is not null),
     'bajas', coalesce((select jsonb_agg(jsonb_build_object('item', b.item, 'motivo', b.motivo, 'se_quedo', b.se_quedo, 'creado', b.creado) order by b.creado desc)
                from (select * from public.cfx_modulos_bajas order by creado desc limit 30) b), '[]'));
 end $$;
@@ -536,6 +540,43 @@ begin
   return jsonb_build_object('ok', true, 'confirmado', p_confirmar, 'meses', m, 'negocios', neg, 'derechos', tot, 'modulos', cuenta,
     'total', (select count(*) from public.cfx_modulos_negocios()));
 end $$;
+
+-- G210 🚀 CLASIFICACIÓN DE FÁBRICA (propuesta; NO aplica nada). Gancho de cada app en su instalar.sql: cfx_modulos_plan_app() → jsonb
+-- {"free": [...], "premio": [...], "espera": [... en el orden de lanzamiento recomendado], "notas": {"clave": "texto para la ficha"}}.
+-- free = 🎁 gratis para todos · premio = ⭐ incluido en Premium (prendido) · espera = 🚀 se lanza uno a uno. Lo que no está en ninguna lista: queda como está.
+-- Devuelve por módulo la propuesta, cómo está hoy, si cambia algo y CUÁNTOS negocios lo conservan por la 🛡️ regla de oro (si pasa a espera).
+-- La aplica el botón 🧹 de CM → 🧩 Módulos → 🚀 Lanzamientos (parte 2), que muestra la diferencia y respeta lo que Josué editó.
+create or replace function public.cfx_modulos_plan_propuesta() returns jsonb
+language plpgsql stable security definer set search_path = '' as $$
+declare pl jsonb; r record; out jsonb := '[]'; prop text; ol int; cons int; neg uuid[]; cam boolean; ok boolean := false;
+begin
+  perform <CHK>;
+  if to_regprocedure('public.cfx_modulos_plan_app()') is not null then
+    begin execute 'select public.cfx_modulos_plan_app()' into pl; ok := jsonb_typeof(pl) = 'object'; exception when others then pl := null; end;
+  end if;
+  if not ok then return jsonb_build_object('gancho', false, 'modulos', '[]'::jsonb); end if;
+  neg := array(select x from public.cfx_modulos_negocios() x limit 5000);
+  for r in select g.* from public.cfx_modulos_registro g order by g.orden, g.clave loop
+    prop := case when pl -> 'free' ? r.clave then 'free' when pl -> 'premio' ? r.clave then 'premio' when pl -> 'espera' ? r.clave then 'espera' end;
+    ol := case when prop = 'espera' then (select o::int from jsonb_array_elements_text(pl -> 'espera') with ordinality e(k, o) where e.k = r.clave limit 1) end;
+    cons := case when prop = 'espera' then (select count(*) from unnest(neg) n where public.cfx_modulo_derecho(r.clave, n)
+                 or public.cfx_modulo_plan(r.clave, n) or public.cfx_modulo_usado(r.clave, n)) end;
+    cam := case prop when 'free' then not (r.gratis_todos and r.prendido and r.estado = 'activo')
+                     when 'premio' then not (r.premium and r.prendido and r.estado = 'activo' and not r.gratis_todos)
+                     when 'espera' then r.estado <> 'espera' else false end;
+    out := out || jsonb_build_object('clave', r.clave, 'nombre', r.nombre, 'icono', r.icono, 'propuesta', prop, 'orden_lanzamiento', ol,
+      'nota', pl #>> array['notas', r.clave], 'cambia', cam, 'conservan', cons, 'editado', r.editado is not null,
+      'actual', jsonb_build_object('estado', r.estado, 'prendido', r.prendido, 'gratis_todos', r.gratis_todos, 'premium', r.premium,
+                                   'clasificacion', r.clasificacion, 'orden_lanzamiento', r.orden_lanzamiento, 'lanzado_at', r.lanzado_at));
+  end loop;
+  return jsonb_build_object('gancho', true, 'negocios', cardinality(neg), 'modulos', out,
+    'resumen', jsonb_build_object('free', (select count(*) from jsonb_array_elements(out) x where x ->> 'propuesta' = 'free'),
+      'premio', (select count(*) from jsonb_array_elements(out) x where x ->> 'propuesta' = 'premio'),
+      'espera', (select count(*) from jsonb_array_elements(out) x where x ->> 'propuesta' = 'espera'),
+      'cambian', (select count(*) from jsonb_array_elements(out) x where (x ->> 'cambia')::boolean)));
+end $$;
+revoke all on function public.cfx_modulos_plan_propuesta() from public, anon;
+grant execute on function public.cfx_modulos_plan_propuesta() to authenticated;
 
 -- 🔧 Túnel (solo lectura, para Claude con la llave del túnel G155): cómo están los módulos en esta base.
 create or replace function public.cfx_tunel_modulos() returns jsonb

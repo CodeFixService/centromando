@@ -35,10 +35,10 @@ const ADM = `create or replace function public.cfx_es_admin() returns void langu
 
   // 2) CM: ficha con categoría (base de Billetera)
   const q = Q('g207_emprendedor');
-  const cam = q(`begin; ${ADM} select (select f ->> 'cat' from jsonb_array_elements(public.cfx_modulo_ficha_guardar('contador', '{"categoria":"analisis"}') -> 'fichas') f where f ->> 'clave' = 'contador'); commit;`);
-  const fab = q(`begin; ${ADM} select (select f ->> 'cat' from jsonb_array_elements(public.cfx_modulo_ficha_guardar('contador', '{"categoria":"ventas"}') -> 'fichas') f where f ->> 'clave' = 'contador'); commit;`);
-  const col = q(`select coalesce(categoria, 'null') from public.cfx_modulos_registro where clave = 'contador'`);
-  const mala = q(`begin; ${ADM} select public.cfx_modulo_ficha_guardar('contador', '{"categoria":"inventada"}'); rollback;`);
+  const cam = q(`begin; ${ADM} select (select f ->> 'cat' from jsonb_array_elements(public.cfx_modulo_ficha_guardar('acuerdo', '{"categoria":"analisis"}') -> 'fichas') f where f ->> 'clave' = 'acuerdo'); commit;`);
+  const fab = q(`begin; ${ADM} select (select f ->> 'cat' from jsonb_array_elements(public.cfx_modulo_ficha_guardar('acuerdo', '{"categoria":"ventas"}') -> 'fichas') f where f ->> 'clave' = 'acuerdo'); commit;`);
+  const col = q(`select coalesce(categoria, 'null') from public.cfx_modulos_registro where clave = 'acuerdo'`);
+  const mala = q(`begin; ${ADM} select public.cfx_modulo_ficha_guardar('acuerdo', '{"categoria":"inventada"}'); rollback;`);
   ok(cam === 'analisis' && fab === 'ventas' && col === 'null' && /Categoría no válida/.test(mala), '2) 🧩 CM: la ficha cambia de categoría (' + cam + ') y vuelve a la de fábrica (' + fab + ', columna ' + col + ') · inventada → error');
 
   // 3) Billetera: Más agrupado + mapa JS = SQL

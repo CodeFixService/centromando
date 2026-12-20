@@ -248,10 +248,13 @@ $$;
 -- Activa hasta el día "hasta" incluido (hora de Chile): sin cron, se apaga sola al pasar la fecha.
 -- Módulo o pack que NO se puede vender/probar ahora (null = se puede). Un pack se vende si al menos uno de sus módulos funciona.
 create or replace function public.cfx_modulo_pronto(p_item text) returns text
-language sql stable security definer set search_path = '' as $$
-  select case when not exists (select 1 from unnest(public.cfx_venta_modulos(p_item)) k where public.cfx_modulo_nota(k) is null)
-    then (select public.cfx_modulo_nota(k) from unnest(public.cfx_venta_modulos(p_item)) k limit 1) end
-$$;
+language plpgsql stable security definer set search_path = '' as $$  -- G210: plpgsql (usa funciones definidas más abajo)
+begin
+  return (select case when public.cfx_modulo_espera(p_item) and not public.cfx_modulo_ve(p_item, public.cfx_negocio_cuenta(auth.uid()))
+    then '🚀 se lanza pronto'  -- G210: en espera (quien ya lo tiene o lo usó sí puede renovarlo)
+    when not exists (select 1 from unnest(public.cfx_venta_modulos(p_item)) k where public.cfx_modulo_nota(k) is null)
+    then (select public.cfx_modulo_nota(k) from unnest(public.cfx_venta_modulos(p_item)) k limit 1) end);
+end $$;
 create or replace function public.cfx_campana() returns jsonb
 language sql stable security definer set search_path = '' as $$
   select case when public.cfx_venta_on() and jsonb_typeof(c) = 'object' and (c ->> 'hasta') ~ '^\d{4}-\d{2}-\d{2}$'
@@ -307,11 +310,40 @@ language sql stable security definer set search_path = '' as $$
   select exists (select 1 from public.cfx_modulos_negocio m where m.negocio = p_negocio and m.modulo = p_modulo
     and (m.hasta > now() or (m.renovacion_auto and m.hasta > now() - make_interval(days => greatest(0, least(10, coalesce((public.cfx_venta() ->> 'gracia_dias')::int, 3)))))))
 $$;
+-- G210 🚀 ¿Este negocio YA USÓ el módulo? Tuvo alguna vez un derecho (pago, prueba, regalo, cupón, campaña, transición, referido; vigente o no),
+-- o la app dice que tiene datos suyos: gancho opcional cfx_modulo_usado_app(text, uuid) → boolean, o cfx_modulos_usados_app(uuid) → text[]. Nunca lanza error.
+create or replace function public.cfx_modulo_usado(p_modulo text, p_negocio uuid) returns boolean
+language plpgsql stable security definer set search_path = '' as $$
+declare r boolean; a text[];
+begin
+  if p_negocio is null or p_modulo is null then return false; end if;
+  if exists (select 1 from public.cfx_modulos_negocio m where m.negocio = p_negocio and m.modulo = p_modulo)
+     or exists (select 1 from public.cfx_modulos_historial h where h.negocio = p_negocio and h.modulo = p_modulo)
+     or exists (select 1 from public.cfx_modulos_pruebas t where t.negocio = p_negocio and t.item = p_modulo) then return true; end if;
+  if to_regprocedure('public.cfx_modulo_usado_app(text,uuid)') is not null then
+    begin execute 'select public.cfx_modulo_usado_app($1, $2)' into r using p_modulo, p_negocio; exception when others then r := null; end;
+    if coalesce(r, false) then return true; end if;
+  end if;
+  if to_regprocedure('public.cfx_modulos_usados_app(uuid)') is not null then
+    begin execute 'select public.cfx_modulos_usados_app($1)' into a using p_negocio; exception when others then a := null; end;
+    if p_modulo = any(coalesce(a, '{}')) then return true; end if;
+  end if;
+  return false;
+exception when others then return false;
+end $$;
+-- G210 🚀 🛡️ REGLA DE ORO: ¿este negocio VE el módulo? Activo = sí (como siempre). En espera = solo si tiene derecho, su plan lo trae o ya lo usó.
+-- No da nada: solo filtra. El acceso sigue siendo cfx_modulo_de.
+create or replace function public.cfx_modulo_ve(p_modulo text, p_negocio uuid) returns boolean
+language sql stable security definer set search_path = '' as $$
+  select not public.cfx_modulo_espera(p_modulo) or (p_negocio is not null and (public.cfx_modulo_derecho(p_modulo, p_negocio)
+    or public.cfx_modulo_plan(p_modulo, p_negocio) or public.cfx_modulo_usado(p_modulo, p_negocio)))
+$$;
 create or replace function public.cfx_modulo_de(p_modulo text, p_negocio uuid) returns boolean
 language sql stable security definer set search_path = '' as $$
-  select public.cfx_modulo(p_modulo) and (not public.cfx_venta_activa(p_modulo)
+  select public.cfx_modulo(p_modulo) and public.cfx_modulo_ve(p_modulo, p_negocio) and (not public.cfx_venta_activa(p_modulo)  -- G210 🚀 en espera
     or public.cfx_modulo_derecho(p_modulo, p_negocio) or public.cfx_modulo_plan(p_modulo, p_negocio))
 $$;
+revoke all on function public.cfx_modulo_usado(text, uuid), public.cfx_modulo_ve(text, uuid) from public, anon, authenticated;
 create or replace function public.cfx_modulo_mio(p_modulo text) returns boolean
 language sql stable security definer set search_path = '' as $$ select public.cfx_modulo_de(p_modulo, public.cfx_negocio_cuenta(auth.uid())) $$;
 
@@ -338,6 +370,7 @@ begin
   if p_negocio is null or cardinality(public.cfx_venta_modulos(p_item)) = 0 then raise exception 'Módulo no válido'; end if;
   foreach k in array public.cfx_venta_modulos(p_item) loop
     if coalesce(p_dias, 0) <= 0 then delete from public.cfx_modulos_negocio where negocio = p_negocio and modulo = k; continue; end if;
+    if k <> p_item and not public.cfx_modulo_ve(k, p_negocio) then continue; end if;  -- G210 🚀 pack: lo en espera entra al lanzarse
     -- G195: 🔁 si tiene renovación automática viva de este producto, queda marcada (precio congelado + 3 días de gracia).
     insert into public.cfx_modulos_negocio as m (negocio, modulo, hasta, origen, renovacion_auto, precio_congelado)
     select p_negocio, k, case when p_dias >= 36500 then 'infinity'::timestamptz else now() + make_interval(days => p_dias) end, p_origen,
@@ -421,7 +454,7 @@ begin
       left join public.cfx_modulos_negocio m on m.negocio = n and m.modulo = k
       cross join lateral (select public.cfx_modulo_precio_neg(k, n, null) pn, public.cfx_venta_activa(k) vende, public.cfx_modulo_de(k, n) activo,
                                  public.cfx_modulo_plan(k, n) plan, public.cfx_modulo_derecho(k, n) derecho, public.cfx_modulo_oferta_meses(k, n) om) q
-      where public.cfx_modulo(k)), '[]'),
+      where public.cfx_modulo(k) and (q.activo or public.cfx_modulo_ve(k, n))), '[]'),  -- G210 🚀 en espera: solo quien lo tiene o lo usó
     'packs', coalesce((select jsonb_agg(jsonb_build_object('clave', p.key, 'nombre', p.value ->> 'nombre', 'detalle', coalesce(p.value ->> 'detalle', ''),
         'destacado', coalesce((p.value ->> 'destacado')::boolean, false), 'modulos', to_jsonb(public.cfx_venta_modulos(p.key)),
         'precio', (public.cfx_modulo_precio_neg(p.key, n, null) ->> 'precio')::int, 'lista', coalesce((p.value ->> 'precio')::int, 0), 'oferta', public.cfx_modulo_precio_neg(p.key, n, null) -> 'oferta',
@@ -455,7 +488,7 @@ begin
   perform public.cfx_prueba_marcar(auth.uid(), case when pack then 'pack' else p_item end);
   -- La prueba no alarga lo que ya está pagado: solo prende lo que no tiene.
   insert into public.cfx_modulos_negocio as m (negocio, modulo, hasta, origen)
-  select n, k, now() + make_interval(days => dias), 'prueba' from unnest(public.cfx_venta_modulos(p_item)) k where public.cfx_modulo_nota(k) is null
+  select n, k, now() + make_interval(days => dias), 'prueba' from unnest(public.cfx_venta_modulos(p_item)) k where public.cfx_modulo_nota(k) is null and public.cfx_modulo_ve(k, n)  -- G210
   on conflict (negocio, modulo) do update set hasta = greatest(m.hasta, excluded.hasta), origen = case when m.hasta > now() then m.origen else 'prueba' end, avisado = null;
   select max(hasta) into h from public.cfx_modulos_negocio where negocio = n and modulo = any(public.cfx_venta_modulos(p_item));
   perform public.cfx_anotar('módulo', 'prueba ' || p_item || ' · ' || n);
@@ -470,6 +503,7 @@ declare n uuid := public.cfx_negocio_cuenta(auth.uid()); c jsonb := public.cfx_c
 begin
   if n is null or public.cfx_negocio_dueno(n) is distinct from auth.uid() then raise exception 'Solo el dueño del negocio'; end if;
   if public.cfx_modulo_nota(p_modulo) is not null then raise exception '🔜 Todavía no disponible: %', public.cfx_modulo_nota(p_modulo); end if;  -- G163
+  if not public.cfx_modulo_ve(p_modulo, n) then raise exception '🚀 Este módulo se lanza pronto'; end if;  -- G210
   if public.cfx_campana_puede(p_modulo, n) then mes := (c ->> 'meses')::int; marca := 'campana:' || p_modulo; nom := 'campaña';
   else
     o := public.cfx_modulo_oferta_meses(p_modulo, n);

@@ -38,6 +38,27 @@ alter table public.cfx_modulos_registro add column if not exists categoria text;
 do $$ begin
   alter table public.cfx_modulos_registro add constraint cfx_modulos_registro_categoria_ck check (categoria is null or categoria ~ '^[a-z_]{2,20}$');
 exception when duplicate_object then null; end $$;
+-- G210 🚀 LANZAMIENTOS uno a uno: estado 'activo' (como siempre) | 'espera' (no se muestra ni se vende/prueba a quien nunca lo tuvo; 🛡️ quien
+-- ya tiene derecho o ya lo usó lo SIGUE viendo: cfx_modulo_ve). De fábrica 'activo': nada cambia hasta que Josué aprieta 🧹 en CM → 🧩 Módulos → 🚀.
+-- orden_lanzamiento = orden recomendado · lanzar_el = 📅 programado (el cron lo lanza) · lanzado_at = cuándo se lanzó · clasificacion = solo informativa.
+alter table public.cfx_modulos_registro add column if not exists estado text not null default 'activo';
+alter table public.cfx_modulos_registro add column if not exists orden_lanzamiento int;
+alter table public.cfx_modulos_registro add column if not exists lanzar_el timestamptz;
+alter table public.cfx_modulos_registro add column if not exists lanzado_at timestamptz;
+alter table public.cfx_modulos_registro add column if not exists clasificacion text;
+do $$ begin
+  alter table public.cfx_modulos_registro add constraint cfx_modulos_registro_estado_ck check (estado in ('activo', 'espera'));
+exception when duplicate_object then null; end $$;
+do $$ begin
+  alter table public.cfx_modulos_registro add constraint cfx_modulos_registro_clasif_ck check (clasificacion is null or clasificacion in ('free', 'premio', 'espera'));
+exception when duplicate_object then null; end $$;
+-- ¿Está EN ESPERA (todavía no lanzado)? Nunca lanza error.
+create or replace function public.cfx_modulo_espera(p_clave text) returns boolean
+language sql stable security definer set search_path = '' as $$
+  select coalesce((select r.estado = 'espera' from public.cfx_modulos_registro r where r.clave = p_clave), false)
+$$;
+revoke all on function public.cfx_modulo_espera(text) from public, anon, authenticated;
+
 -- Lista ordenada (mismo orden y nombres que CFX_CATEGORIAS de ayuda.js).
 create or replace function public.cfx_modulos_categorias() returns jsonb
 language sql immutable as $$
@@ -56,13 +77,14 @@ create or replace function public.cfx_modulo_categoria(p_clave text) returns tex
 language sql immutable as $$
   select case
     when p_clave in ('equipo', 'sucursales', 'dominio', 'otro_negocio') then 'negocio'
-    when p_clave in ('cierre_caja', 'contador', 'acuerdo', 'escalonado', 'gastos_fijos', 'cuentas_pagar', 'aviso_vence', 'tarifas', 'descuentos', 'productos', 'stock',
-                     'proveedores', 'presupuesto', 'carrito', 'mercadolibre', 'courier', 'certificadas', 'tradein', 'webhooks', 'encargos', 'tallas', 'ofertas') then 'ventas'
-    when p_clave in ('chat', 'calificaciones', 'sellos', 'puntos', 'cupones', 'giftcards', 'membresia', 'suscripciones', 'plan_mant', 'frecuentes', 'recordatorios',
+    when p_clave in ('webhooks') then 'negocio'  -- G210 (antes ventas)
+    when p_clave in ('cierre_caja', 'acuerdo', 'escalonado', 'gastos_fijos', 'cuentas_pagar', 'aviso_vence', 'tarifas', 'descuentos', 'productos', 'stock',
+                     'proveedores', 'presupuesto', 'mercadolibre', 'courier', 'certificadas', 'tradein', 'encargos', 'tallas', 'ofertas') then 'ventas'
+    when p_clave in ('chat', 'calificaciones', 'carrito', 'sellos', 'puntos', 'cupones', 'giftcards', 'membresia', 'suscripciones', 'plan_mant', 'frecuentes', 'recordatorios',
                      'garantias', 'pasaporte', 'aviso_lista', 'mantencion') then 'clientes'
     when p_clave in ('promos', 'campanas', 'redes', 'agenda_redes', 'estudio', 'resenas', 'portafolio', 'destacar', 'medicion') then 'atraer'
     when p_clave in ('espera', 'antifalta', 'calendario', 'acceso', 'domicilio', 'avisame', 'reservas', 'ficha', 'arriendos') then 'operacion'
-    when p_clave in ('analisis', 'estadisticas', 'ganancias') then 'analisis'
+    when p_clave in ('analisis', 'estadisticas', 'ganancias', 'contador') then 'analisis'  -- G210: + contador (antes ventas)
     when p_clave in ('ia') then 'inteligencia'  -- G208 🧠
     else 'otros' end
 $$;
@@ -140,7 +162,8 @@ create or replace function public.cfx_modulos() returns jsonb
 language plpgsql stable security definer set search_path = '' as $$
 declare n uuid := public.cfx_negocio_cuenta(auth.uid());
 begin
-  if n is not null and coalesce((public.cfx_venta() ->> 'activo')::boolean, false) then return public.cfx_modulos_de(n); end if;
+  if n is not null and (coalesce((public.cfx_venta() ->> 'activo')::boolean, false)
+      or exists (select 1 from public.cfx_modulos_registro where estado = 'espera')) then return public.cfx_modulos_de(n); end if;  -- G210 🚀
   return coalesce((select jsonb_object_agg(k, public.cfx_modulo(k)) from unnest(public.cfx_modulos_de_app()) k), '{}');
 end $$;
 
@@ -151,7 +174,8 @@ begin
   perform <CHK>;
   return coalesce((select jsonb_agg(jsonb_build_object('clave', k, 'nombre', coalesce(r.nombre, c.nombre, k), 'detalle', coalesce(r.detalle, c.detalle, ''),
       'activo', public.cfx_modulo(k), 'precio', public.cfx_venta_precio(k), 'categoria', public.cfx_modulo_categoria_de(k, r.categoria), 'nota', case when to_regprocedure('public.cfx_modulo_nota(text)') is not null then public.cfx_modulo_nota(k) end,
-      'negocios', (select count(*) from public.cfx_modulos_negocio m where m.modulo = k and m.hasta > now())) order by o)
+      'negocios', (select count(*) from public.cfx_modulos_negocio m where m.modulo = k and m.hasta > now()),
+      'estado', coalesce(r.estado, 'activo'), 'orden_lanzamiento', r.orden_lanzamiento, 'lanzar_el', r.lanzar_el, 'lanzado_at', r.lanzado_at, 'clasificacion', r.clasificacion) order by o)  -- G210 🚀
     from unnest(public.cfx_modulos_de_app()) with ordinality u(k, o)
     left join public.cfx_modulos_registro r on r.clave = k
     left join public.cfx_modulos_catalogo() c on c.clave = k), '[]');
