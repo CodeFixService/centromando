@@ -310,6 +310,44 @@ language sql stable security definer set search_path = '' as $$
   select exists (select 1 from public.cfx_modulos_negocio m where m.negocio = p_negocio and m.modulo = p_modulo
     and (m.hasta > now() or (m.renovacion_auto and m.hasta > now() - make_interval(days => greatest(0, least(10, coalesce((public.cfx_venta() ->> 'gracia_dias')::int, 3)))))))
 $$;
+-- G210 🚀 (parte 4) ¿Hay filas de este negocio en esta tabla? Barato (exists) y nunca lanza error: sin la tabla o la columna → false.
+-- Lo usan cfx_modulo_usado_nucleo y el gancho cfx_modulo_usado_app(clave, negocio) de cada app. p_col puede ser uuid o text (se compara como texto).
+create or replace function public._cfx_usado_tabla(p_tabla text, p_col text, p_negocio uuid) returns boolean
+language plpgsql stable security definer set search_path = '' as $$
+declare r boolean; ty text;
+begin
+  if p_negocio is null or to_regclass('public.' || p_tabla) is null then return false; end if;
+  select format_type(a.atttypid, a.atttypmod) into ty from pg_attribute a
+    where a.attrelid = ('public.' || p_tabla)::regclass and a.attname = p_col and not a.attisdropped and a.attnum > 0;
+  if ty is null then return false; end if;
+  if ty = 'uuid' then execute format('select exists (select 1 from public.%I where %I = $1)', p_tabla, p_col) into r using p_negocio;
+  else execute format('select exists (select 1 from public.%I where %I::text = $1)', p_tabla, p_col) into r using p_negocio::text; end if;
+  return coalesce(r, false);
+exception when others then return false;
+end $$;
+-- G210 🚀 (parte 4) ¿Tiene datos en las tablas del NÚCLEO de ese módulo? (encargos, garantías, ficha, arriendos, ofertas, tallas, giftcards,
+-- suscripciones, cierre de caja, carrito, estudio, cupones, sellos, promos, reseñas, dominio). Lo propio de cada app va en su cfx_modulo_usado_app.
+create or replace function public.cfx_modulo_usado_nucleo(p_modulo text, p_negocio uuid) returns boolean
+language sql stable security definer set search_path = '' as $$
+  select coalesce(case p_modulo
+    when 'encargos'      then public._cfx_usado_tabla('cfx_encargos', 'negocio', p_negocio)
+    when 'garantias'     then public._cfx_usado_tabla('cfx_garantias', 'negocio', p_negocio)
+    when 'ficha'         then public._cfx_usado_tabla('cfx_fichas', 'negocio', p_negocio) or public._cfx_usado_tabla('cfx_fichas_cfg', 'negocio', p_negocio)
+    when 'arriendos'     then public._cfx_usado_tabla('cfx_arr_items', 'negocio', p_negocio) or public._cfx_usado_tabla('cfx_arriendos', 'negocio', p_negocio)
+    when 'ofertas'       then public._cfx_usado_tabla('cfx_ofertas', 'negocio', p_negocio)
+    when 'tallas'        then public._cfx_usado_tabla('cfx_tallas_cfg', 'negocio', p_negocio)
+    when 'giftcards'     then public._cfx_usado_tabla('cfx_giftcards', 'negocio', p_negocio)
+    when 'suscripciones' then public._cfx_usado_tabla('cfx_recurrentes', 'negocio', p_negocio)
+    when 'cierre_caja'   then public._cfx_usado_tabla('cfx_caja_turnos', 'negocio', p_negocio)
+    when 'carrito'       then public._cfx_usado_tabla('cfx_carritos', 'negocio', p_negocio)
+    when 'estudio'       then public._cfx_usado_tabla('cfx_estudio', 'negocio', p_negocio)
+    when 'cupones'       then public._cfx_usado_tabla('cfx_descuentos', 'owner_id', p_negocio)
+    when 'sellos'        then public._cfx_usado_tabla('cfx_sellos_cfg', 'owner_id', p_negocio)
+    when 'promos'        then public._cfx_usado_tabla('cfx_anuncios', 'negocio', p_negocio)
+    when 'resenas'       then public._cfx_usado_tabla('cfx_resenas', 'negocio', p_negocio)
+    when 'dominio'       then public._cfx_usado_tabla('cfx_dominios', 'negocio', p_negocio)
+  end, false)
+$$;
 -- G210 🚀 ¿Este negocio YA USÓ el módulo? Tuvo alguna vez un derecho (pago, prueba, regalo, cupón, campaña, transición, referido; vigente o no),
 -- o la app dice que tiene datos suyos: gancho opcional cfx_modulo_usado_app(text, uuid) → boolean, o cfx_modulos_usados_app(uuid) → text[]. Nunca lanza error.
 create or replace function public.cfx_modulo_usado(p_modulo text, p_negocio uuid) returns boolean
@@ -320,6 +358,7 @@ begin
   if exists (select 1 from public.cfx_modulos_negocio m where m.negocio = p_negocio and m.modulo = p_modulo)
      or exists (select 1 from public.cfx_modulos_historial h where h.negocio = p_negocio and h.modulo = p_modulo)
      or exists (select 1 from public.cfx_modulos_pruebas t where t.negocio = p_negocio and t.item = p_modulo) then return true; end if;
+  if public.cfx_modulo_usado_nucleo(p_modulo, p_negocio) then return true; end if;  -- G210 parte 4: datos en tablas del núcleo
   if to_regprocedure('public.cfx_modulo_usado_app(text,uuid)') is not null then
     begin execute 'select public.cfx_modulo_usado_app($1, $2)' into r using p_modulo, p_negocio; exception when others then r := null; end;
     if coalesce(r, false) then return true; end if;
@@ -344,6 +383,7 @@ language sql stable security definer set search_path = '' as $$
     or public.cfx_modulo_derecho(p_modulo, p_negocio) or public.cfx_modulo_plan(p_modulo, p_negocio))
 $$;
 revoke all on function public.cfx_modulo_usado(text, uuid), public.cfx_modulo_ve(text, uuid) from public, anon, authenticated;
+revoke all on function public._cfx_usado_tabla(text, text, uuid), public.cfx_modulo_usado_nucleo(text, uuid) from public, anon, authenticated;
 create or replace function public.cfx_modulo_mio(p_modulo text) returns boolean
 language sql stable security definer set search_path = '' as $$ select public.cfx_modulo_de(p_modulo, public.cfx_negocio_cuenta(auth.uid())) $$;
 

@@ -16,6 +16,7 @@
   function render(el, o) {
     const rpc = o.rpc, nf = o.nf || ((x) => x.message);
     let D = null;
+    const nfab = (f) => ((D && D.lanzamientos && D.lanzamientos.notas) || {})[f.clave] || '';  // G210 parte 4: nota de fábrica (gancho de la app)
     const items = () => (D.fichas || []).map((f) => ({ id: f.clave, t: f.nombre, cat: 'Módulos' }))
       .concat(Object.entries((D.config || {}).packs || {}).map(([k, p]) => ({ id: k, t: p.nombre, cat: 'Packs' })));
     const nomItem = (k) => (items().find((x) => x.id === k) || {}).t || k;
@@ -58,7 +59,7 @@
             (f.prendido ? '' : ' <span class="pill">apagado</span>') + (f.estado === 'espera' ? ' <span class="pill">⏳ espera</span>' : '') + (f.premium ? ' <span class="pill info">⭐ Premium</span>' : '') + (f.gratis ? ' <span class="pill ok">🎁 gratis</span>' : '') + (f.nuevo ? ' <span class="pill">✨ nuevo</span>' : '') +
             (f.lanzamiento ? ' <span class="pill">🚀</span>' : '') + (f.precio_prox ? ' <span class="pill">📅 ' + $(f.precio_prox) + ' el ' + dma(f.precio_desde) + '</span>' : '') +
             '<br><span class="sub">' + (f.precio ? $(f.lista) + '/mes' : $(f.lista) + '/mes (general)') + ' · ' + tot + ' activo(s)' + (tot ? ': ' + Object.entries(or).map(([k, n]) => (ORIG[k] || k) + ' ' + n).join(' · ') : '') + '</span>' +
-            (f.nota ? '<br><span class="sub">🔜 ' + esc(f.nota) + '</span>' : '') + '</span>' +
+            (f.nota ? '<br><span class="sub">🔜 ' + esc(f.nota) + '</span>' : '') + (nfab(f) ? '<br><span class="sub">📝 ' + esc(nfab(f)) + '</span>' : '') + '</span>' +
             // G198 #12: prender/apagar de UN toque (antes: abrir la ficha → casilla → Guardar; quedaba escondido)
             '<button type="button" class="small' + (f.prendido ? ' ghost' : '') + '" data-on="' + esc(f.clave) + '" style="flex:none;align-self:center">' + (f.prendido ? 'Apagar' : '🟢 Prender') + '</button><span>›</span></div></div>'; }).join('')).join('') : '<p class="empty">Sin módulos con ese filtro.</p>');
       c.querySelector('#mBus').oninput = (e) => { const q = e.target.value.trim().toLowerCase(); c.querySelectorAll('[data-ficha]').forEach((x) => { x.hidden = q && !x.dataset.txt.includes(q); });
@@ -131,7 +132,7 @@
         '<div class="card"><h3 style="margin-top:0">⏳ En espera · ' + esp.length + '</h3>' + (L.aviso ? '' : '<p class="sub">🔔 El pop-up de lanzamiento en la app llega al actualizar la base.</p>') +
         (esp.length ? esp.map((f, i) => '<div class="fila" style="gap:6px;align-items:center;border-top:1px solid var(--line);padding:6px 0;flex-wrap:wrap"><span class="cfx-num" style="flex:none">' + (i + 1) + '</span>' +
           '<span class="grow" style="min-width:0"><b>' + nom(f) + '</b>' + (f.prendido ? '' : ' <span class="pill">apagado</span>') +
-          (f.lanzar_el ? '<br><span class="sub">📅 ' + esc(fh(f.lanzar_el)) + '</span>' : '') + '</span>' + (socio ? '' :
+          (f.lanzar_el ? '<br><span class="sub">📅 ' + esc(fh(f.lanzar_el)) + '</span>' : '') + (nfab(f) ? '<br><span class="sub">📝 ' + esc(nfab(f)) + '</span>' : '') + '</span>' + (socio ? '' :
           '<span class="btns-s" style="flex:none;margin:0"><button type="button" class="small ghost" data-up="' + i + '"' + (i ? '' : ' disabled') + ' aria-label="Subir">↑</button>' +
           '<button type="button" class="small ghost" data-dn="' + i + '"' + (i < esp.length - 1 ? '' : ' disabled') + ' aria-label="Bajar">↓</button>' +
           '<button type="button" class="small" data-lz="' + esc(f.clave) + '">🚀 Lanzar</button><button type="button" class="small ghost" data-pg="' + esc(f.clave) + '">📅</button>' +

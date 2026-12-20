@@ -119,7 +119,7 @@ create or replace function public.cfx_desc_validar(p_negocio uuid, p_codigo text
 language plpgsql stable security definer set search_path = '' as $$
 declare pct int;
 begin
-  if not public.cfx_modulo('cupones') then raise exception 'Cupón no válido o vencido'; end if;
+  if not public.cfx_modulo('cupones') or not public.cfx_modulo_ve('cupones', p_negocio) then raise exception 'Cupón no válido o vencido'; end if;  -- G210 🚀 en espera
   if not coalesce(public.cfx_fid_cliente(auth.uid(), p_negocio), false) then raise exception 'Sin permiso'; end if;
   pct := public.cfx_desc_pct(p_negocio, p_codigo);
   if pct is null then raise exception 'Cupón no válido o vencido'; end if;

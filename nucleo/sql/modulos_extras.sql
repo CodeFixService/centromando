@@ -262,6 +262,18 @@ begin
 end $$;
 
 -- ---------- CM → Control → 🧩 Módulos ----------
+-- G210 🚀 (parte 4) Notas de fábrica de cada ficha (las del gancho cfx_modulos_plan_app() de la app: {"clave": "texto"}). Se ven en la ficha
+-- y en ⏳ En espera del CM. Sin gancho o si falla: {}. Nunca lanza error.
+create or replace function public.cfx_modulos_plan_notas() returns jsonb
+language plpgsql stable security definer set search_path = '' as $$
+declare pl jsonb;
+begin
+  if to_regprocedure('public.cfx_modulos_plan_app()') is null then return '{}'; end if;
+  execute 'select public.cfx_modulos_plan_app()' into pl;
+  return case when jsonb_typeof(pl -> 'notas') = 'object' then pl -> 'notas' else '{}' end;
+exception when others then return '{}';
+end $$;
+revoke all on function public.cfx_modulos_plan_notas() from public, anon, authenticated;
 create or replace function public.cfx_modulos_cm() returns jsonb
 language plpgsql stable security definer set search_path = '' as $$
 declare v jsonb := public.cfx_venta();
@@ -282,6 +294,7 @@ begin
       'lanzados', (select count(*) from public.cfx_modulos_registro where lanzado_at is not null),
       'gancho', to_regprocedure('public.cfx_modulos_plan_app()') is not null,
       'aviso', to_regprocedure('public.cfx_lanzamiento_aviso(text)') is not null,  -- pop-up (parte 3)
+      'notas', public.cfx_modulos_plan_notas(),  -- G210 parte 4: notas de fábrica por ficha (ej. Billetera: "calza poco con cobranza")
       'respaldo', (select jsonb_build_object('id', b.id, 'creado', b.creado, 'cambios', b.cambios, 'quien', b.quien)
                    from public.cfx_modulos_plan_respaldo b where b.deshecho is null order by b.id desc limit 1)),
     'bajas', coalesce((select jsonb_agg(jsonb_build_object('item', b.item, 'motivo', b.motivo, 'se_quedo', b.se_quedo, 'creado', b.creado) order by b.creado desc)
