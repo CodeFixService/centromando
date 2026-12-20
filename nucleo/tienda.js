@@ -105,7 +105,7 @@
   });
   new MutationObserver(chips).observe(grid, { childList: true }); chips();
   // ---------- Variantes (precio y stock por opción) y ficha del producto con barra "Agregar" ----------
-  // La página llama CFX_FICHA.cargar(idTienda, rpc) y usa CFX_FICHA.con(item, opcion) para el precio en el carrito.
+  // La página llama CFX_VARIANTES.cargar(idTienda, rpc) y usa CFX_VARIANTES.con(item, opcion) para el precio en el carrito.
   const V = {};  // clave → { opción en minúscula: { precio, disponible } }
   const varDe = (k, o) => (V[k] && o ? V[k][String(o).toLowerCase()] : null) || null;
   const plata = (n) => (window.Core && Core.money ? Core.money(n) : '$' + n);
@@ -117,7 +117,7 @@
   if (!grid.children.length) grid.innerHTML = '<div class="item t-sk" aria-hidden="true"><i class="f"></i><i></i><i class="c"></i></div>'.repeat(4);
   const visto = () => { if (!grid.classList.contains('t-visto') && grid.querySelector('.item:not(.t-sk)')) setTimeout(() => grid.classList.add('t-visto'), 700); };
   new MutationObserver(() => { marcar(); visto(); }).observe(grid, { childList: true });
-  window.CFX_FICHA = {
+  window.CFX_VARIANTES = {  // G211: antes CFX_FICHA (chocaba con el cargador de 📋 Ficha técnica de ayuda.js → vitrina sin productos)
     async cargar(negocio, rpc) {
       try { (await rpc('variantes_de', { p_negocio: negocio })).forEach((x) => { (V[x.clave] = V[x.clave] || {})[x.nombre.toLowerCase()] = { precio: x.precio == null ? null : Number(x.precio), disponible: x.disponible }; }); } catch (e) { /* base anterior */ }
       marcar();
@@ -152,11 +152,11 @@
     if (H) { H.d.querySelector('h2').textContent = nombre; H.zona.scrollTop = 0; } else H = CFX_MENU.hoja(esc(nombre));
     const z = H.zona, mas = sugeridos(it), avisa = it.querySelector('[data-avisa]');
     const pintar = () => {
-      const x = varDe(k, op), ag = !add || add.disabled || CFX_FICHA.agotada(k, op), pre = x && x.precio != null ? plata(x.precio) : base;
+      const x = varDe(k, op), ag = !add || add.disabled || CFX_VARIANTES.agotada(k, op), pre = x && x.precio != null ? plata(x.precio) : base;
       z.innerHTML = '<div class="t-ficha">' + (foto ? '<img src="' + esc(foto.src) + '" alt="">' : '') + '<h3>' + esc(nombre) + '</h3><div class="t-p">' + esc(pre) + '</div>' +
         (desc ? '<p class="t-d">' + esc(desc.textContent) + '</p>' : '') + (window.CFX_LINK_PRODUCTO && it.dataset.k ? '<button type="button" class="alt small" data-f-comp style="align-self:flex-start">' + IC('🔗 ', 'compartir') + 'Compartir</button>' : '') +
         (window.CFX_WA_PRODUCTO && it.dataset.k ? '<a class="btn ok small" data-f-wa target="_blank" rel="noopener" style="align-self:flex-start" href="' + esc(window.CFX_WA_PRODUCTO(it.dataset.k, nombre, pre, op)) + '">' + IC('💬 ', 'chat') + 'Pedir por WhatsApp</a>' : '') +
-        (ops.length ? '<b>Elige una opción</b><div class="opc-chips" role="group" aria-label="Opciones">' + ops.map((o) => { const c = window.colorDe(o), a = CFX_FICHA.agotada(k, o);
+        (ops.length ? '<b>Elige una opción</b><div class="opc-chips" role="group" aria-label="Opciones">' + ops.map((o) => { const c = window.colorDe(o), a = CFX_VARIANTES.agotada(k, o);
           return '<button type="button" class="opc-ch' + (c ? ' sw' : '') + (o === op ? ' on' : '') + (a ? ' agot' : '') + '" data-f-op="' + esc(o) + '" title="' + esc(o) + '"' + (c ? ' style="--sw:' + c + '"' : '') + '>' + (c ? '<i></i><span class="sr">' + esc(o) + '</span>' : esc(o)) + '</button>'; }).join('') + '</div>' + (c0(op) ? '<small class="muted">' + esc(op) + '</small>' : '') : '') +
         (ag ? '' : '<div class="t-q"><button type="button" class="alt" data-f-n="-1" aria-label="Uno menos">−</button><b>' + n + '</b><button type="button" class="alt" data-f-n="1" aria-label="Uno más">+</button></div>') +
         (mas.length ? '<b>Te puede gustar</b><div class="t-mas">' + mas.map((x, i) => { const f = x.querySelector('.foto'), p = [...x.querySelectorAll('.p:not(.tachado)')].pop();
@@ -190,7 +190,7 @@
     if (b) { const it = b.closest('.item'), s = it && it.querySelector('select'); if (!s) return; s.value = b.dataset.opcV; s.dispatchEvent(new Event('change', { bubbles: true })); it.querySelectorAll('.opc-ch').forEach((x) => x.classList.toggle('on', x === b)); return; }
     // Agregar sin elegir opción: la fila tiembla un poquito
     const it = e.target.closest('#grid .item'); const s = it && it.querySelector('select');
-    if (s && s.value && window.CFX_FICHA.agotada(s.dataset.opc, s.value) && e.target.closest('.acc>:first-child')) { e.stopPropagation(); e.preventDefault(); if (window.Core) Core.toast('😕 "' + s.value + '" está agotado: elige otra opción'); return; }
+    if (s && s.value && window.CFX_VARIANTES.agotada(s.dataset.opc, s.value) && e.target.closest('.acc>:first-child')) { e.stopPropagation(); e.preventDefault(); if (window.Core) Core.toast('😕 "' + s.value + '" está agotado: elige otra opción'); return; }
     if (s && !s.value && e.target.closest('.acc button,.acc .btn')) { const ch = it.querySelector('.opc-chips'); if (ch) { ch.classList.remove('opc-falta'); void ch.offsetWidth; ch.classList.add('opc-falta'); } }
   }, true);
 })();
