@@ -90,6 +90,17 @@ Logo y nombre → WhatsApp → productos con foto → link de pago o ⚡ Mercado
 - Boleta automática (OpenFactura) va como **beta**: prueba 1 boleta real antes de ofrecerla.
 - Mercado Pago automático para tu cobro: falta tu **Access Token de producción**.
 
+## G209 ⛓️ Dominio automático + módulos universales (núcleo 4.11 · CM 6.41 bd 4.98 función 3.11 · Despega 7.73 bd 6.24 · Barbería 4.33 bd 3.54 · Billetera 1.21.187 bd 105 · BiciTaller 3.113 bd 3.00 · Estaciona 2.101 bd 100)
+Detalle en CADENA.md. Los módulos nuevos llegan APAGADOS: nadie los ve hasta que tú los prendas.
+1. Cloudflare → las 6 en **Listo**.
+2. 🔑 Token de Cloudflare del CM (CM → Control → 🌐 Dominio): que tenga **Zone: Edit** (todas las zonas, puede crear zonas) + **Workers Scripts: Edit** (Custom Domains) + **Account · Turnstile: Edit** (solo si usas captcha). Cloudflare → My Profile → API Tokens → editar el token → agregar esos permisos → guardar.
+3. ⚡ Función servidor del CM: Supabase del CM → Edge Functions → servidor → Code → pega el contenido de `supabase/functions/servidor/corto.ts` (función 3.11) → **Deploy** (Verify JWT APAGADO).
+4. En las 6 apps: Ajustes → **⬆️ Actualizar base** (SQL nuevo del núcleo: dominio por servidores DNS + revisión sola cada 10 min, encargos, garantías, ficha, tallas, arriendos y ofertas).
+5. CM → Control → elige la app → 🧩 Módulos → prende y prueba: 📦 encargos · 🛡️ garantias · 📋 ficha · 📏 tallas · 📅 arriendos · 💬 ofertas (Despega, BiciTaller y Billetera).
+   - 💬 Ofertas: abre la tienda pública (Despega t/, BiciTaller t/ o la ficha de una usada u/, Billetera portal c/) → 💬 Hacer una oferta → en la app: Más → 💬 Ofertas de clientes → 🔁 Contraofertar → en el link del cliente: ✅ Acepto. Sin respuesta en 3 días, vence sola.
+6. 🌐 Dominio de un negocio: el dueño pega su dominio en 🌐 Mi dominio → copia los 2 servidores DNS en su proveedor → tú ✅ Activar en CM → Control → 🌐 Dominio → 🏪 Dominios de los negocios → a los minutos queda activo solo (aviso al dueño y a ti).
+   - Opcional por dominio activo: Supabase de esa app → Authentication → URL Configuration → Redirect URLs → `https://<dominio>/**` (para que los correos de clave vuelvan a su dominio).
+
 ## G209 🧠 Asistente IA: preguntas, Tu día y chat (núcleo 4.10 · CM 6.40 bd 4.97 · Despega 7.72 bd 6.23 · Barbería 4.32 bd 3.53 · Billetera 1.21.186 bd 104 · BiciTaller 3.112 bd 2.99 · Estaciona 2.100 bd 99; Edge SIN cambio)
 Sigue APAGADO para todos salvo quien tenga 🧠 Asistente IA prendido (G208). Gratis: corre en el teléfono y en el Análisis nocturno (GitHub Actions).
 1. Cloudflare → las 6 en **Listo**.

@@ -93,3 +93,6 @@ admin/modulos.js (ModulosCM.render): Fichas · Precios · Ofertas · Cupones · 
 - Núcleo: sql/modulos.sql (cfx_modulos_categorias, cfx_modulo_categoria, cfx_modulo_categoria_de, columna cfx_modulos_registro.categoria) · modulos_venta.sql (tienda: categoria + categorias) · modulos_extras.sql (cfx_modulos_cm: cat + categorias; ficha_guardar acepta categoria) · ayuda.js CFX_CATEGORIAS + CFX_MENU.montar { categorias, nombres } · modulos.js tienda agrupada.
 - CM: admin/modulos.js → Fichas por categoría + 🗂️ Categoría en cada ficha. Prueba: pruebas/g207.js.
 - REGLA: opción nueva del Más o módulo nuevo → su clave en CAT_DE (ayuda.js) y en cfx_modulo_categoria (calzan; g207 lo revisa).
+
+## ⛓️ G209 dominio + módulos universales (6.41 · bd 4.98 · función 3.11, núcleo 4.11)
+- Dominio: servidores DNS (modo ns) + revisión sola + Turnstile (ver G209 · 1/2 arriba); función servidor 3.11 (corto.ts al commit). Núcleo nuevo: encargos.sql/js, garantias.sql/js (+ ayudantes _cfx_loc_*), ficha, tallas, arriendos, ofertas (sql + js). Fichas de catálogo en modulos_venta.sql y categorías en modulos.sql. El CM no lleva módulos. Pruebas g209p1…p6. Detalle: SaaS/CADENA.md. Prueba: SaaS/pruebas/g209p1…p6.
