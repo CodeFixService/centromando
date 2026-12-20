@@ -41,7 +41,7 @@ async function reintentarPush(s: Rpc, preparar: () => Promise<boolean>) {
 }
 import { dominio, dominioNegocio, hostNegocio, estadoNegocio, turnstileDominio, zonaDe } from './dominio.ts';
 
-const VERSION = '3.10';
+const VERSION = '3.11';
 const CORS = {
   'Access-Control-Allow-Origin': '*',
   'Access-Control-Allow-Headers': 'authorization, x-client-info, apikey, content-type',
