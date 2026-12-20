@@ -57,7 +57,7 @@ language sql immutable as $$
   select case
     when p_clave in ('equipo', 'sucursales', 'dominio', 'otro_negocio') then 'negocio'
     when p_clave in ('cierre_caja', 'contador', 'acuerdo', 'escalonado', 'gastos_fijos', 'cuentas_pagar', 'aviso_vence', 'tarifas', 'descuentos', 'productos', 'stock',
-                     'proveedores', 'presupuesto', 'carrito', 'mercadolibre', 'courier', 'certificadas', 'tradein', 'webhooks', 'encargos', 'tallas') then 'ventas'
+                     'proveedores', 'presupuesto', 'carrito', 'mercadolibre', 'courier', 'certificadas', 'tradein', 'webhooks', 'encargos', 'tallas', 'ofertas') then 'ventas'
     when p_clave in ('chat', 'calificaciones', 'sellos', 'puntos', 'cupones', 'giftcards', 'membresia', 'suscripciones', 'plan_mant', 'frecuentes', 'recordatorios',
                      'garantias', 'pasaporte', 'aviso_lista', 'mantencion') then 'clientes'
     when p_clave in ('promos', 'campanas', 'redes', 'agenda_redes', 'estudio', 'resenas', 'portafolio', 'destacar', 'medicion') then 'atraer'
