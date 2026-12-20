@@ -14,7 +14,7 @@ const H = '/home/user';
 const REPOS = ['SaaS', 'Aplicaciones', 'Barberia', 'Emprendedor', 'Taller', 'Estacionamiento'];
 // Funciones del núcleo que deben existir en las 6 bases (sumar aquí las de cada módulo nuevo del núcleo).
 const FUNCIONES = ['cfx_modulo_de', 'cfx_contador_ver', 'cfx_contador_link', 'cfx_contador_estado', 'cfx_resenas_link', 'cfx_resenas_guardar',
-  'cfx_giftcard_crear', 'cfx_giftcard_canjear', 'cfx_giftcard_lista', 'cfx_calificar'];
+  'cfx_giftcard_crear', 'cfx_giftcard_canjear', 'cfx_giftcard_lista', 'cfx_calificar', 'cfx_encargo_guardar', 'cfx_encargo_estado', 'cfx_encargo_pedir'];
 const PSQL = 'psql -h ' + (process.env.PGHOST || '/var/tmp/pgb') + ' -p ' + (process.env.PGPORT || '54329') + ' -U postgres -v ON_ERROR_STOP=1 -q ';
 const args = process.argv.slice(2);
 const pedidas = args.filter((a) => /^U[1-5]$/i.test(a)).map((a) => a.toUpperCase());
