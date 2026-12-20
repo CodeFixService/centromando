@@ -11324,11 +11324,15 @@ begin
 end $$;
 
 -- Pública: ficha de un PRODUCTO en la página del local (solo ref_tipo 'producto'; sin el módulo = null).
+--   p_ref null → {refs: [claves de productos que tienen ficha]} (la tienda muestra "📋 Ficha técnica" solo en esos).
 create or replace function public.cfx_ficha_publica(p_llave text, p_ref text) returns jsonb
 language plpgsql stable security definer set search_path = '' as $$
 declare n uuid := public._cfx_loc_llave(p_llave); f public.cfx_fichas; cs jsonb;
 begin
   if n is null or not public._cfx_loc_mod('ficha', n) then return null; end if;
+  if p_ref is null then
+    return jsonb_build_object('refs', (select coalesce(jsonb_agg(ref_id), '[]') from (select ref_id from public.cfx_fichas where negocio = n and ref_tipo = 'producto' and datos <> '{}' limit 2000) x));
+  end if;
   select * into f from public.cfx_fichas where negocio = n and ref_tipo = 'producto' and ref_id = left(coalesce(p_ref, ''), 64);
   if f.id is null then return null; end if;
   cs := coalesce((select campos from public.cfx_fichas_cfg where negocio = n), '[]'::jsonb);
