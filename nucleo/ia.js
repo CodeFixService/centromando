@@ -372,6 +372,7 @@
     if (o.resumen !== undefined) return o.resumen;
     const rpc = o.rpc || (window.CFX_AYUDA && window.CFX_AYUDA.rpc);
     if (!rpc) return null;
+    if (o.rpc) { try { return await rpc('cfx_ia_resumen'); } catch (e) { return null; } } // rpc propio: sin caché
     if (RES && Date.now() - RES_T < 300000) return RES.v;
     try { RES = { v: await rpc('cfx_ia_resumen') }; RES_T = Date.now(); return RES.v; } catch (e) { return null; }
   }

@@ -90,6 +90,16 @@ Logo y nombre → WhatsApp → productos con foto → link de pago o ⚡ Mercado
 - Boleta automática (OpenFactura) va como **beta**: prueba 1 boleta real antes de ofrecerla.
 - Mercado Pago automático para tu cobro: falta tu **Access Token de producción**.
 
+## G209 🧠 Asistente IA: preguntas, Tu día y chat (núcleo 4.10 · CM 6.40 bd 4.97 · Despega 7.72 bd 6.23 · Barbería 4.32 bd 3.53 · Billetera 1.21.186 bd 104 · BiciTaller 3.112 bd 2.99 · Estaciona 2.100 bd 99; Edge SIN cambio)
+Sigue APAGADO para todos salvo quien tenga 🧠 Asistente IA prendido (G208). Gratis: corre en el teléfono y en el Análisis nocturno (GitHub Actions).
+1. Cloudflare → las 6 en **Listo**.
+2. En cada app: Ajustes → **⬆️ Actualizar base** (SQL nuevo del núcleo: cfx_ia_resumen y cfx_ia_coach).
+3. Con 🧠 Asistente IA prendido (CM → Control → app → 🧩 Módulos), abre Más → Inteligencia → 🧠 Asistente IA y escribe:
+   - "¿cuánto vendí?" · "¿quién me debe?" · "¿cuánto me debe Juan?" · "¿qué se me acaba?" → tarjeta con números (si dice "se calculan cada noche", espera el Análisis nocturno).
+   - Chat: "¿cuánto me debe Juan?" y luego "¿y Pedro?" · "¿qué puedes hacer?" · 🗑️ Nueva conversación.
+4. ☀️ **Tu día**: al día siguiente de la primera noche del Análisis nocturno, abre el asistente sin escribir → consejos (Abrir · 💬 WhatsApp · ✔️ Listo, que lo oculta hasta mañana).
+5. Nada se guarda solo: el asistente abre y llena; tú guardas.
+
 ## G208 🧠 Asistente IA (núcleo 4.09 · CM 6.39 bd 4.96 · Despega 7.70 bd 6.22 · Barbería 4.31 bd 3.52 · Billetera 1.21.185 bd 103 · BiciTaller 3.111 bd 2.98 · Estaciona 2.99 bd 98; Edge SIN cambio)
 Llega APAGADO: nadie lo ve hasta que tú lo prendas. Corre en el teléfono (gratis, sin servicios de pago).
 1. Cloudflare → las 6 en **Listo**.

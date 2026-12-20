@@ -72,7 +72,12 @@ Base: `SaaS/nucleo/ia.js` (CFX_IA: acciones, entender, extraer, hacer, foto, abr
   - Hoja 🧠 Asistente = conversación: burbujas tú/asistente (`#cfxiaH`) sobre la caja, tarjeta del último turno debajo (sin repetir responder/buscar), botón 🗑️ Nueva conversación. Foto, 🎤, coach y `abrir({ texto })` siguen igual. Stub reenvía 'conversar'.
   - Versiones: SOLO CM (6.40, bd 4.97, version.json con notas) + `nucleo/nucleo.json` 4.10. Las otras 5 → paso 6 (ver Pendiente).
   - `pruebas/g209e.js` (vm, sin correr).
-- ⬜ **6/6 · Cierre → MAIN** (rama `claude/g209-paso6`, las 6):
+- ✅ **6/6 · Cierre → MAIN** (rama `claude/g209-paso6`, las 6) · EN MAIN 20/12:
+  - SaaS rebase sobre main (main solo había cambiado CADENA.md/PLAN.md/CADENA-G198.md, sin conflictos). Despega ya estaba en 7.71 → 7.72.
+  - Versiones: Despega 7.72 bd 6.23 · Barbería 4.32 bd 3.53 · Billetera 1.21.186 bd 104 · BiciTaller 3.112 bd 2.99 (generar.mjs) · Estaciona 2.100 bd 99 + version.json (notas del CM). Sync núcleo 4.10 en las 6.
+  - U5 (g209a…e, g208, g207): 1 falla real en g209b → arreglada en ia.js (la caché de 5 min de cfx_ia_resumen ignoraba un `rpc` propio) → todo ✓.
+  - Docs: PROMPT.md, PLAN.md, LANZAMIENTO.md "G209 🧠", APP.md de las 6. Nota: existe otra cadena "G209" en CADENA.md (dominio automático); esta es "G209 🧠".
+- Plan original del paso 6:
   - Clonar/actualizar los 6 repos; en cada uno `git checkout -B claude/g209-paso6 origin/main`; en SaaS traer los cambios de `claude/g209-paso5` (si main avanzó, rebase; conflictos de versión → versión mayor +1 a mano).
   - **Versiones de las 5 apps (el paso 5 no pudo)**: `python3 SaaS/nucleo/versiones.py /home/user --subir Aplicaciones barberia emprendedor taller estacionamiento` + `bd` +1 en esas 5 (ver Decisiones) + version.json (bd + notas como las del CM). CM ya quedó en 6.40 / bd 4.97.
 - Sync (`python3 SaaS/nucleo/sincronizar.py /home/user` con los nombres de carpeta de la regla 2; luego `git checkout icons/badge.png` en cada repo). ia.js ya está en OPCIONAL y sw.js.
