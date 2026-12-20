@@ -1,6 +1,6 @@
 /* Centro de Mando · G195 🧩 MÓDULOS COMERCIALES de cada app (vive en Control → 🧩 Módulos; REGLA G193: un solo lugar).
    ModulosCM.render(caja, { rpc, nombre }) · núcleo modulos.sql / modulos_venta.sql / modulos_extras.sql (cfx_modulos_cm y compañía).
-   Pestañas: 🧩 Fichas (filtros + ficha de cada módulo) · 💲 Precios (general, Premium, packs, cantidad, retención, referidos…) · 📢 Ofertas ·
+   Pestañas: 🧩 Fichas (filtros + ficha de cada módulo) · 🚀 Lanzamientos (G210: 🧹 solo free y premios, en espera ↑↓ 🚀 📅, lanzados) · 💲 Precios (general, Premium, packs, cantidad, retención, referidos…) · 📢 Ofertas ·
    🏷️ Cupones · 🏪 Por negocio (derechos con origen y fecha, regalar/alargar/quitar, historial) · 🎁 Lote · 📊 Métricas · 🔀 Prender venta. */
 (function (global) {
   'use strict';
@@ -10,7 +10,7 @@
   const hoy = (n) => new Date(Date.now() - new Date().getTimezoneOffset() * 60000 + (n || 0) * 864e5).toISOString().slice(0, 10);
   const ORIG = { pago: '✅ pago', prueba: '🎁 prueba', regalo: '🎁 regalo', campana: '📢 oferta', cupon: '🏷️ cupón', transicion: '🔀 bienvenida', referido: '🤝 referido' };
   const SEG = [['todos', 'Todos'], ['free', 'Free'], ['premium', 'Premium'], ['nuevos', 'Nuevos'], ['elegidos', 'Elegidos (correos)']];
-  const TABS = [['fichas', '🧩 Fichas'], ['precios', '💲 Precios'], ['ofertas', '📢 Ofertas'], ['cupones', '🏷️ Cupones'], ['negocio', '🏪 Por negocio'], ['lote', '🎁 Lote'], ['metricas', '📊 Métricas'], ['venta', '🔀 Venta']];
+  const TABS = [['fichas', '🧩 Fichas'], ['lanzar', '🚀 Lanzamientos'], ['precios', '💲 Precios'], ['ofertas', '📢 Ofertas'], ['cupones', '🏷️ Cupones'], ['negocio', '🏪 Por negocio'], ['lote', '🎁 Lote'], ['metricas', '📊 Métricas'], ['venta', '🔀 Venta']];
   let tab = 'fichas', filtro = 'todas';
 
   function render(el, o) {
@@ -35,7 +35,7 @@
         (D.registro ? '' : '<p class="sub warn">Esta base aún no tiene el registro de módulos: se actualiza sola en máx. 10 minutos.</p>') + '</div>' +
         '<div class="chips" style="margin:6px 0">' + TABS.map(([k, t]) => '<button type="button" class="chip' + (k === tab ? ' on' : '') + '" data-t="' + k + '">' + t + '</button>').join('') + '</div><div id="mCuerpo"></div>';
       const c = el.querySelector('#mCuerpo');
-      ({ fichas, precios, ofertas, cupones, negocio, lote, metricas, venta })[tab](c);
+      ({ fichas, lanzar, precios, ofertas, cupones, negocio, lote, metricas, venta })[tab](c);
     }
     el.onclick = async (ev) => {
       const t = ev.target.closest('[data-t]'); if (t && el.contains(t) && !t.closest('#mCuerpo')) { tab = t.dataset.t; pintar(); return; }
@@ -55,7 +55,7 @@
         // G207 🗂️ fichas agrupadas por categoría (la misma del ☰ Más de las apps); se cambia dentro de cada ficha.
         (L.length ? catDe(L).map(([cat, LL]) => (cat ? '<h3 class="sub" data-cat-t style="margin:12px 0 4px">' + esc((cat.emoji || '') + ' ' + cat.nombre) + ' · ' + LL.length + '</h3>' : '') + LL.map((f) => { const or = f.origenes || {}, tot = Object.values(or).reduce((a, b) => a + b, 0);
           return '<div class="card" data-ficha="' + esc(f.clave) + '" data-txt="' + esc((f.nombre + ' ' + f.clave).toLowerCase()) + '" style="cursor:pointer"><div class="fila" style="gap:8px"><span class="grow" style="min-width:0"><b>' + esc(f.nombre) + '</b>' +
-            (f.prendido ? '' : ' <span class="pill">apagado</span>') + (f.premium ? ' <span class="pill info">⭐ Premium</span>' : '') + (f.gratis ? ' <span class="pill ok">🎁 gratis</span>' : '') + (f.nuevo ? ' <span class="pill">✨ nuevo</span>' : '') +
+            (f.prendido ? '' : ' <span class="pill">apagado</span>') + (f.estado === 'espera' ? ' <span class="pill">⏳ espera</span>' : '') + (f.premium ? ' <span class="pill info">⭐ Premium</span>' : '') + (f.gratis ? ' <span class="pill ok">🎁 gratis</span>' : '') + (f.nuevo ? ' <span class="pill">✨ nuevo</span>' : '') +
             (f.lanzamiento ? ' <span class="pill">🚀</span>' : '') + (f.precio_prox ? ' <span class="pill">📅 ' + $(f.precio_prox) + ' el ' + dma(f.precio_desde) + '</span>' : '') +
             '<br><span class="sub">' + (f.precio ? $(f.lista) + '/mes' : $(f.lista) + '/mes (general)') + ' · ' + tot + ' activo(s)' + (tot ? ': ' + Object.entries(or).map(([k, n]) => (ORIG[k] || k) + ' ' + n).join(' · ') : '') + '</span>' +
             (f.nota ? '<br><span class="sub">🔜 ' + esc(f.nota) + '</span>' : '') + '</span>' +
@@ -109,6 +109,88 @@
         if (d.querySelector('#fCat')) p.categoria = v('fCat');  // G207 (la de fábrica se guarda como vacía)
         try { D = await rpc('cfx_modulo_ficha_guardar', { p_clave: f.clave, p }); d.close(); toast('💾 ' + f.nombre + ' guardado'); pintar(); }
         catch (x) { d.querySelector('#fErr').textContent = nf(x); }
+      };
+    }
+
+    // ---------- 🚀 Lanzamientos (G210): 🧹 dejar solo free y premios · en espera (↑↓ 🚀 📅) · lanzados ----------
+    const CLAS = { free: '🎁 Free', premio: '⭐ Premio', espera: '⏳ En espera', igual: 'Dejar como está' };
+    const hoyEs = (a) => a.gratis_todos && a.prendido && a.estado === 'activo' ? 'free' : a.estado === 'espera' ? 'espera' : a.premium && a.prendido ? 'premio' : a.prendido ? 'prendido' : 'apagado';
+    const HOY = { free: '🎁 free', premio: '⭐ premio', espera: '⏳ en espera', prendido: '🟢 prendido (de pago)', apagado: '⚪ apagado' };
+    const fh = (f) => f ? new Date(f).toLocaleString('es-CL', { day: '2-digit', month: '2-digit', year: 'numeric', hour: '2-digit', minute: '2-digit' }) : '';
+    function lanzar(c) {
+      const L = D.lanzamientos || {}, socio = !!global.CM_SOCIO, F = D.fichas || [];
+      const esp = F.filter((f) => f.estado === 'espera').sort((a, b) => (a.orden_lanzamiento ?? 999) - (b.orden_lanzamiento ?? 999) || a.clave.localeCompare(b.clave));
+      const lan = F.filter((f) => f.lanzado_at && f.estado !== 'espera').sort((a, b) => String(b.lanzado_at).localeCompare(String(a.lanzado_at)));
+      const nom = (f) => esc(((f.icono || '') + ' ' + f.nombre).trim()), r = L.respaldo;
+      c.innerHTML = (socio ? '<p class="sub">👀 Solo para mirar: los cambios los hace el administrador.</p>' : '') +
+        '<div class="card"><h3 style="margin-top:0">🧹 Dejar solo free y premios</h3><p class="sub">Free y ⭐ premios quedan prendidos; lo demás pasa a ⏳ espera y lo lanzas uno a uno. ' +
+        '🛡️ Quien ya lo tiene o ya lo usó lo sigue viendo. Nada cambia hasta que confirmas, y se puede deshacer.</p>' +
+        (L.gancho === false ? '<p class="sub warn">Esta base aún no trae su clasificación de fábrica: ⬆️ actualiza la base.</p>' : '') +
+        '<div class="btns">' + (socio ? '' : '<button type="button" id="lzVer">👀 Vista previa</button>') +
+        (r && !socio ? '<button type="button" class="ghost" id="lzUndo">↩️ Deshacer el último (' + esc(fh(r.creado)) + ' · ' + r.cambios + ')</button>' : '') + '</div><div id="lzPrev"></div></div>' +
+        '<div class="card"><h3 style="margin-top:0">⏳ En espera · ' + esp.length + '</h3>' + (L.aviso ? '' : '<p class="sub">🔔 El pop-up de lanzamiento en la app llega al actualizar la base.</p>') +
+        (esp.length ? esp.map((f, i) => '<div class="fila" style="gap:6px;align-items:center;border-top:1px solid var(--line);padding:6px 0;flex-wrap:wrap"><span class="cfx-num" style="flex:none">' + (i + 1) + '</span>' +
+          '<span class="grow" style="min-width:0"><b>' + nom(f) + '</b>' + (f.prendido ? '' : ' <span class="pill">apagado</span>') +
+          (f.lanzar_el ? '<br><span class="sub">📅 ' + esc(fh(f.lanzar_el)) + '</span>' : '') + '</span>' + (socio ? '' :
+          '<span class="btns-s" style="flex:none;margin:0"><button type="button" class="small ghost" data-up="' + i + '"' + (i ? '' : ' disabled') + ' aria-label="Subir">↑</button>' +
+          '<button type="button" class="small ghost" data-dn="' + i + '"' + (i < esp.length - 1 ? '' : ' disabled') + ' aria-label="Bajar">↓</button>' +
+          '<button type="button" class="small" data-lz="' + esc(f.clave) + '">🚀 Lanzar</button><button type="button" class="small ghost" data-pg="' + esc(f.clave) + '">📅</button>' +
+          (f.lanzar_el ? '<button type="button" class="small ghost" data-px="' + esc(f.clave) + '" aria-label="Cancelar programación">✕</button>' : '') + '</span>') + '</div>').join('')
+          : '<p class="empty">Nada en espera.</p>') + '</div>' +
+        '<div class="card"><h3 style="margin-top:0">🚀 Lanzados · ' + lan.length + '</h3>' + (lan.length ? lan.map((f) => '<div class="fila" style="gap:6px;align-items:center;border-top:1px solid var(--line);padding:6px 0">' +
+          '<span class="grow" style="min-width:0"><b>' + nom(f) + '</b><br><span class="sub">' + esc(fh(f.lanzado_at)) + '</span></span>' +
+          (socio ? '' : '<button type="button" class="small ghost" data-ve="' + esc(f.clave) + '" style="flex:none">↩️ A espera</button>') + '</div>').join('') : '<p class="empty">Todavía nada lanzado.</p>') + '</div>';
+      const hacer = async (fn, args, msg) => { try { D = await rpc(fn, args); toast(msg); lanzar(c); } catch (x) { toast(nf(x)); } };
+      c.onclick = async (ev) => {
+        const b = ev.target.closest('button'); if (!b || b.disabled || socio) return;
+        if (b.id === 'lzVer') return vista(c.querySelector('#lzPrev'));
+        if (b.id === 'lzUndo') { if (await confirmar('¿Deshacer el último 🧹? Las ' + r.cambios + ' fichas vuelven a como estaban.', '↩️ Deshacer')) hacer('cfx_modulos_plan_deshacer', {}, '↩️ Deshecho'); return; }
+        if (b.dataset.up || b.dataset.dn) {
+          const i = +(b.dataset.up || b.dataset.dn), j = b.dataset.up ? i - 1 : i + 1, ks = esp.map((f) => f.clave);
+          [ks[i], ks[j]] = [ks[j], ks[i]]; return hacer('cfx_modulos_orden', { p_claves: ks }, '↕️ Orden guardado');
+        }
+        const f = F.find((x) => x.clave === (b.dataset.lz || b.dataset.pg || b.dataset.px || b.dataset.ve)); if (!f) return;
+        if (b.dataset.lz) { if (await confirmar('¿Lanzar ' + f.nombre + ' ahora en ' + (o.nombre || 'la app') + '? Lo ven todos los negocios y les sale el aviso.', '🚀 Lanzar')) hacer('cfx_modulo_lanzar', { p_clave: f.clave }, '🚀 Lanzado: ' + f.nombre); return; }
+        if (b.dataset.px) return hacer('cfx_modulo_programar', { p_clave: f.clave, p_cuando: null }, '✕ Programación cancelada');
+        if (b.dataset.ve) { if (await confirmar('¿Volver ' + f.nombre + ' a espera? Quien ya lo tiene o lo usó lo sigue viendo.', '↩️ A espera')) hacer('cfx_modulo_a_espera', { p_clave: f.clave }, '↩️ ' + f.nombre + ' en espera'); return; }
+        if (b.dataset.pg) {
+          const loc = (d) => new Date(d - d.getTimezoneOffset() * 60000).toISOString().slice(0, 16), ini = f.lanzar_el ? new Date(f.lanzar_el) : new Date(Date.now() + 864e5);
+          const d = modal('<h2>📅 Programar ' + nom(f) + '</h2><p class="sub">Se lanza solo a esa hora (máx. 10 min después). Lo puedes cambiar o cancelar.</p>' +
+            '<label>Fecha y hora<input id="pgF" type="datetime-local" min="' + loc(new Date()) + '" value="' + loc(ini) + '"></label><p class="err" id="pgE"></p>' +
+            '<div class="btns"><button class="ghost" data-cerrar type="button">Cancelar</button><button type="button" id="pgOk">📅 Programar</button></div>');
+          d.querySelector('#pgOk').onclick = async () => {
+            const v = d.querySelector('#pgF').value; if (!v) { d.querySelector('#pgE').textContent = 'Elige fecha y hora'; return; }
+            try { D = await rpc('cfx_modulo_programar', { p_clave: f.clave, p_cuando: new Date(v).toISOString() }); d.close(); toast('📅 ' + f.nombre + ': ' + fh(new Date(v))); lanzar(c); }
+            catch (x) { d.querySelector('#pgE').textContent = nf(x); }
+          };
+        }
+      };
+    }
+    // 🧹 Vista previa: free · premios · pasan a espera (cuántos lo conservan) · fichas que editaste: eliges tú.
+    async function vista(r) {
+      r.innerHTML = '<p class="sub">Cargando…</p>';
+      let P; try { P = await rpc('cfx_modulos_plan_propuesta'); } catch (x) { r.innerHTML = '<p class="sub warn">' + esc(nf(x)) + '</p>'; return; }
+      if (!P.gancho) { r.innerHTML = '<p class="sub warn">Esta base aún no trae su clasificación de fábrica: ⬆️ actualiza la base.</p>'; return; }
+      const M = P.modulos || [], ed = M.filter((m) => m.propuesta && m.cambia && m.editado), sin = M.filter((m) => !m.propuesta || !m.cambia);
+      const lista = (t, LL, extra) => LL.length ? '<p style="margin:10px 0 2px"><b>' + t + ' · ' + LL.length + '</b></p><p class="sub" style="margin:0">' + LL.map((m) => esc(((m.icono || '') + ' ' + m.nombre).trim()) + (extra ? extra(m) : '')).join(' · ') + '</p>' : '';
+      const va = (p) => M.filter((m) => m.propuesta === p && m.cambia && !m.editado);
+      const esp = va('espera').sort((a, b) => (a.orden_lanzamiento || 999) - (b.orden_lanzamiento || 999));
+      r.innerHTML = lista('🎁 Quedan free', va('free')) + lista('⭐ Quedan premios (Premium)', va('premio')) +
+        lista('⏳ Pasan a espera (en este orden)', esp, (m) => (m.conservan ? ' <span class="pill ok">🛡️ ' + m.conservan + ' lo conservan</span>' : '') + (m.nota ? ' <span class="sub">(' + esc(m.nota) + ')</span>' : '')) +
+        (ed.length ? '<p style="margin:10px 0 2px"><b>✏️ Fichas que editaste · ' + ed.length + '</b></p><p class="sub" style="margin:0">Hoy están distinto a la propuesta: elige.</p>' +
+          ed.map((m) => '<label style="margin:6px 0">' + esc(((m.icono || '') + ' ' + m.nombre).trim()) + ' <span class="sub">· hoy ' + esc(HOY[hoyEs(m.actual)]) + (m.conservan ? ' · 🛡️ ' + m.conservan + ' lo conservan' : '') + '</span>' +
+            '<select data-el="' + esc(m.clave) + '">' + ['igual', m.propuesta].concat(['free', 'premio', 'espera'].filter((x) => x !== m.propuesta)).map((x) => '<option value="' + x + '">' + (x === m.propuesta ? 'Propuesta: ' : '') + CLAS[x] + '</option>').join('') + '</select></label>').join('') : '') +
+        '<p class="sub" style="margin-top:10px">Sin cambios: ' + sin.length + ' · ' + P.negocios + ' negocio(s) en esta app.</p>' +
+        (M.some((m) => m.propuesta && m.cambia) ? '<div class="btns"><button type="button" id="lzOk">🧹 Aplicar</button></div>' : '<p class="sub">✅ Ya está todo como la propuesta.</p>');
+      const ok = r.querySelector('#lzOk'); if (!ok) return;
+      ok.onclick = async () => {
+        const el = {}; r.querySelectorAll('[data-el]').forEach((s) => { el[s.dataset.el] = s.value; });
+        const n = M.filter((m) => m.propuesta && m.cambia && (!m.editado || el[m.clave] !== 'igual')).length;
+        if (!(await confirmar('¿Aplicar en ' + (o.nombre || 'esta app') + '? Cambian ' + n + ' ficha(s): ' + va('free').length + ' free, ' + va('premio').length + ' premios y ' + esp.length + ' a espera' +
+          (ed.length ? ' (+ las que editaste, según elegiste)' : '') + '.\n🛡️ Nadie pierde lo que tiene. Se puede deshacer.', '🧹 Aplicar'))) return;
+        ok.disabled = true;
+        try { D = await rpc('cfx_modulos_plan_aplicar', { p_elecciones: el }); toast('🧹 Listo: ' + (D.aplicados || 0) + ' ficha(s)'); pintar(); }
+        catch (x) { ok.disabled = false; toast(nf(x)); }
       };
     }
 
