@@ -1,6 +1,6 @@
 {
-  "version": "6.39",
-  "bd": "4.96",
+  "version": "6.40",
+  "bd": "4.97",
   "funcion": "3.10",
-  "notas": "🧠 Módulo Asistente IA en las 5 apps (CM → Control → 🧩 Módulos; llega apagado). Categoría nueva: Inteligencia. 🔒 Dominios: un dominio vive en una sola app (registro central en el CM)."
+  "notas": "🧠 Asistente IA: busca en tus datos, responde preguntas (¿cuánto vendí?, ¿quién me debe?), ☀️ Tu día con consejos cada mañana y ahora conversa (\"y a Pedro también\", \"¿qué puedes hacer?\"). Toca Actualizar base."
 }

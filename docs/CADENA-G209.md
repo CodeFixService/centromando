@@ -67,16 +67,20 @@ Base: `SaaS/nucleo/ia.js` (CFX_IA: acciones, entender, extraer, hacer, foto, abr
   - `ia.sql`: `cfx_ia_coach()` (mismo control que cfx_ia_resumen) → `datos -> 'coach'` + `calculado`.
   - `ia.js`: `CFX_IA.coach()`; al abrir el asistente sin texto, tarjeta "☀️ Tu día" con los consejos: botón Abrir (`accion` → `entender(accion)` + `hacer`), botón WhatsApp (`https://wa.me/<tel>?text=` con `wa`), "Listo" lo oculta hasta mañana (localStorage, por fecha). Stub: sumar 'coach'.
   - `pruebas/g209d.js`: SQL apagado/prendido + tarjeta en vm/DOM mínimo (o dejar la parte DOM para U5 del paso 6).
-- ⬜ **5/6 · Bloque 6 💬 Chat + versiones** (rama `claude/g209-paso5`):
-  - `ia.js`: la hoja pasa a conversación (burbujas tú/asistente, historial en la hoja, últimos 20 en sessionStorage). Cada mensaje: `responder` → si no, `entender` + `buscar` → si no, ayuda. Contexto: "y a Pedro también" / "lo mismo mañana" reusa la última intención y cambia solo los datos nuevos. "¿qué puedes hacer?" → lista corta con ejemplos de ESTA app (de `acciones()`). Foto y 🎤 siguen igual. Sin perder nada de G208 (`abrir({ texto })` sigue funcionando).
-  - Versiones y bd en las 6 (ver Decisiones) + `nucleo/nucleo.json` 4.10.
-  - `pruebas/g209e.js`: conversación de 2 turnos con contexto (vm).
+- ✅ **5/6 · Bloque 6 💬 Chat + versiones** · rama `claude/g209-paso5` (solo SaaS):
+  - ia.js: `CFX_IA.conversar(texto, o)` → turno con contexto: "¿qué puedes hacer?" (ejemplos de `acciones()`) · seguimiento ("y a Pedro también", "lo mismo mañana", "¿y Pedro?" tras ¿cuánto me debe Juan?) · `responder` → `entender` + `buscar` → ayuda. `CFX_IA.historial()` / `olvidar()`; contexto + últimos 20 en sessionStorage 'cfx-ia-chat'.
+  - Hoja 🧠 Asistente = conversación: burbujas tú/asistente (`#cfxiaH`) sobre la caja, tarjeta del último turno debajo (sin repetir responder/buscar), botón 🗑️ Nueva conversación. Foto, 🎤, coach y `abrir({ texto })` siguen igual. Stub reenvía 'conversar'.
+  - Versiones: SOLO CM (6.40, bd 4.97, version.json con notas) + `nucleo/nucleo.json` 4.10. Las otras 5 → paso 6 (ver Pendiente).
+  - `pruebas/g209e.js` (vm, sin correr).
 - ⬜ **6/6 · Cierre → MAIN** (rama `claude/g209-paso6`, las 6):
   - Clonar/actualizar los 6 repos; en cada uno `git checkout -B claude/g209-paso6 origin/main`; en SaaS traer los cambios de `claude/g209-paso5` (si main avanzó, rebase; conflictos de versión → versión mayor +1 a mano).
-  - Sync (`python3 SaaS/nucleo/sincronizar.py /home/user` con los nombres de carpeta de la regla 2; luego `git checkout icons/badge.png` en cada repo). ia.js ya está en OPCIONAL y sw.js.
+  - **Versiones de las 5 apps (el paso 5 no pudo)**: `python3 SaaS/nucleo/versiones.py /home/user --subir Aplicaciones barberia emprendedor taller estacionamiento` + `bd` +1 en esas 5 (ver Decisiones) + version.json (bd + notas como las del CM). CM ya quedó en 6.40 / bd 4.97.
+- Sync (`python3 SaaS/nucleo/sincronizar.py /home/user` con los nombres de carpeta de la regla 2; luego `git checkout icons/badge.png` en cada repo). ia.js ya está en OPCIONAL y sw.js.
   - `node SaaS/pruebas/universales.js g209a.js g209b.js g209c.js g209d.js g209e.js g208.js g207.js` → todo ✓ (si algo falla: arreglar solo eso y repetir esa prueba).
   - Docs: PROMPT.md (ESTADO, HECHO G209, PENDIENTE DE JOSUÉ), PLAN.md ✅ G209, LANZAMIENTO.md "## G209" (pasos para Josué: Listo en las 6, Actualizar base en las 6, prender 🧠 Asistente IA, probar preguntas/coach/chat; el coach aparece tras la noche del Análisis nocturno), APP.md de los 6.
   - `git push origin HEAD:main` en los 6 (`-c push.negotiate=true`, hasta 4 reintentos; si main avanzó: rebase, nunca force-push). Verificar remoto = local. Marcar ✅ aquí (en main).
 
 ## Pendiente
+- (paso 5) Versiones + bd de Despega, Barbería, Billetera, BiciTaller y Estaciona: quedan para el paso 6 (paso 5 tocó solo SaaS; sin push a reservaki). SQL: solo cambió el literal de db_version del CM (no se corrió en base local).
 ## Bloqueado
+- (paso 5) `add_repo` reservaki (push) denegado por permisos en esta sesión → por eso las versiones de las 5 apps pasan al paso 6.

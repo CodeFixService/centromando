@@ -14,6 +14,8 @@
         patente · producto → [{ nombre, precio }]. La app puede usar el resultado: CFX_IA.al('foto:cuaderno', (r) => …) → botón "Usar en la app".
    4) 🔎 BUSCAR (G209) · CFX_IA.buscar(texto) → filas de tus datos (clientes, productos…) con las fuentes del 🔎 buscador; tolera 1 letra mal.
    5) ☀️ COACH (G209) · CFX_IA.coach() → consejos del día (Análisis nocturno, cfx_ia_coach). La hoja los muestra al abrir sin texto: Abrir · WhatsApp · Listo (hasta mañana).
+   6) 💬 CHAT (G209) · CFX_IA.conversar(texto) → un turno con contexto ("y a Pedro también", "lo mismo mañana", "¿qué puedes hacer?"). La hoja es una conversación
+      (burbujas tú/asistente; últimos 20 en sessionStorage). CFX_IA.historial() · CFX_IA.olvidar().
    UI: CFX_IA.abrir({ texto }) → hoja 🧠 Asistente (escribir, 🎤 dictar, 📸 foto). También sale en el 🔎 buscador del inicio y en el ☰ Más (🧠 Inteligencia).
    Eventos: 'cfx-ia-datos' (detail: { k, datos, texto }) al abrir una opción con datos, para que cualquier módulo los use. */
 (function () {
@@ -319,7 +321,9 @@
     'border:1px solid var(--cfx-borde,rgba(100,116,139,.3));background:var(--cfx-tarjeta,transparent);color:inherit}.cfxia-op small{color:var(--cfx-texto-2,#5b6472)}' +
     '.cfxia-op.on{border-color:var(--brand,#7c3aed);box-shadow:0 0 0 2px rgba(124,58,237,.25)}.cfxia-bar{height:6px;border-radius:9px;background:var(--cfx-fondo-2,rgba(100,116,139,.15));overflow:hidden}' +
     '.cfxia-bar i{display:block;height:100%;background:var(--brand,#7c3aed)}.cfxia-tab{width:100%;border-collapse:collapse;font-size:14px}.cfxia-tab td{padding:6px 4px;border-bottom:1px solid var(--cfx-borde,rgba(100,116,139,.2))}' +
-    '.cfxia-tab td:last-child{text-align:right;white-space:nowrap}.cfxia details summary{cursor:pointer;font-weight:600}';
+    '.cfxia-tab td:last-child{text-align:right;white-space:nowrap}.cfxia details summary{cursor:pointer;font-weight:600}' +
+    '.cfxia-chat{display:flex;flex-direction:column;gap:6px;max-height:40vh;overflow-y:auto}.cfxia-chat:empty{display:none}.cfxia-chat p{max-width:85%;margin:0;padding:8px 12px;border-radius:14px;overflow-wrap:anywhere;white-space:pre-wrap}' +
+    '.cfxia-chat .yo{align-self:flex-end;background:var(--brand,#7c3aed);color:#fff;border-bottom-right-radius:4px}.cfxia-chat .ia{align-self:flex-start;background:var(--cfx-fondo-2,rgba(100,116,139,.14));border-bottom-left-radius:4px}';
   document.head.appendChild(css);
   const DATO = { fecha: ['📅', 'calendario', (v) => new Date(v + 'T12:00').toLocaleDateString('es-CL', { weekday: 'short', day: 'numeric', month: 'short' })], hora: ['🕐', 'reloj', (v) => v],
     monto: ['💵', 'billete', pesos], telefono: ['📞', 'telefono', (v) => v], correo: ['✉️', 'correo', (v) => v], rut: ['🪪', 'carnet', (v) => v], patente: ['🚗', 'auto', (v) => v],
@@ -436,6 +440,55 @@
   coach.listo = (k) => { const L = ocultos(); if (!L.includes(k)) L.push(k); try { localStorage.setItem('cfx-ia-coach', JSON.stringify({ f: hoyS(), k: L })); } catch (e) { /* sin almacenamiento */ } };
   const waUrl = (x) => 'https://wa.me/' + String(x.tel || '').replace(/\D/g, '') + (x.wa ? '?text=' + encodeURIComponent(x.wa) : '');
 
+  // ---------- 6) 💬 Conversación (G209) ----------
+  // CFX_IA.conversar(texto, { acciones?, fuentes?, rpc?, resumen?, hoy? }) → un turno del chat con contexto:
+  //   { tipo: 'respuesta'|'accion'|'opciones'|'datos'|'capacidades'|'ayuda', texto (burbuja), entender?, respuesta?, datos?, filas?, seguido? }
+  //   Orden: "¿qué puedes hacer?" → lista con ejemplos de ESTA app · seguimiento ("y a Pedro también", "lo mismo mañana") → la última intención
+  //   con los datos nuevos encima · responder() → entender() + buscar() → ayuda. Historial (últimos 20) y contexto en sessionStorage 'cfx-ia-chat'.
+  //   CFX_IA.historial() → [{ de: 'yo'|'ia', t }] · CFX_IA.olvidar() borra la conversación.
+  const CHAT_K = 'cfx-ia-chat';
+  let CHAT = null;
+  const chat = () => { if (CHAT) return CHAT; try { CHAT = JSON.parse(sessionStorage.getItem(CHAT_K) || 'null'); } catch (e) { CHAT = null; } if (!CHAT || !Array.isArray(CHAT.h)) CHAT = { h: [], c: null }; return CHAT; };
+  const guardarChat = () => { const c = chat(); c.h = c.h.slice(-20); try { sessionStorage.setItem(CHAT_K, JSON.stringify(c)); } catch (e) { /* sin almacenamiento */ } };
+  const decir = (de, t) => { chat().h.push({ de, t: String(t || '') }); guardarChat(); };
+  const historial = () => chat().h.slice();
+  const olvidar = () => { CHAT = { h: [], c: null }; try { sessionStorage.removeItem(CHAT_K); } catch (e) { /* nada */ } };
+  const CAPAZ = /(que (puedes|sabes|podes) hacer|que haces|para que sirves|como (te uso|funcionas|funciona esto)|^ayuda$|^help$|en que me (puedes )?ayudar)/;
+  const SEGUIR = /^(y|e)\s|^(tambien|lo mismo|igual|otra vez|de nuevo|ahora)\b|\btambien\b|\blo mismo\b|\bigual que\b/;
+  const ejemplo = (a) => (a.frases && a.frases[0]) || a.t.toLowerCase();
+  async function conversar(texto, o) {
+    o = o || {};
+    const t = String(texto == null ? '' : texto).trim(), n = norm(t).replace(/[¿?¡!.,]/g, ' ').replace(/\s+/g, ' ').trim(), C = chat();
+    if (!n) return { tipo: 'ayuda', texto: 'Escríbeme qué necesitas.' };
+    const A = o.acciones || acciones();
+    if (CAPAZ.test(n)) {
+      const L = A.filter((a) => a.origen === 'modulo').concat(A.filter((a) => a.origen !== 'modulo')).slice(0, 6);
+      return { tipo: 'capacidades', texto: 'Abro opciones de esta app con los datos listos (tú guardas), respondo sobre tus números y busco en tus datos. Por ejemplo:',
+        filas: L.map((a) => ({ k: a.k, t: a.t, d: '«' + ejemplo(a) + '»' })).concat([{ t: '¿Cuánto vendí este mes?', d: 'Tus números (se calculan cada noche)' }]) };
+    }
+    const nuevos = extraer(t, o.hoy);
+    if (!nuevos.nombre) { const m = t.match(/^\s*[yYeE]\s+(?:a\s+|al\s+|de\s+)?([A-ZÁÉÍÓÚÑ][a-záéíóúñ]+)/); if (m && !DIAS.includes(norm(m[1])) && !MESES.includes(norm(m[1]))) nuevos.nombre = m[1]; }
+    // Seguimiento de una pregunta: "¿cuánto me debe Juan?" → "¿y Pedro?"
+    if (C.c && C.c.tema === 'debe' && SEGUIR.test(n) && nuevos.nombre) {
+      const x = await responder('¿cuánto me debe ' + nuevos.nombre + '?', o);
+      if (x) { const e = await entender(x.accion || t, Object.assign({}, o, { acciones: A })); return { tipo: 'respuesta', seguido: true, texto: x.titulo + ' ' + x.texto, respuesta: x, entender: Object.assign(e, { texto: t }) }; }
+    }
+    // Seguimiento de una acción: misma intención, solo cambian los datos nuevos
+    if (C.c && C.c.int && SEGUIR.test(n) && Object.keys(nuevos).length && A.some((a) => a.k === C.c.int.k)) {
+      const datos = Object.assign({}, C.c.datos || {}, nuevos);
+      C.c = { int: C.c.int, datos }; guardarChat();
+      return { tipo: 'accion', seguido: true, texto: 'Lo mismo: ' + C.c.int.t + ', con los datos nuevos. Tócala para abrirla con todo listo.',
+        entender: { texto: t, intencion: C.c.int, alternativas: [C.c.int], datos, pregunta: false, avanzada: !!EMB } };
+    }
+    const [x, e, L] = await Promise.all([responder(t, o).catch(() => null), entender(t, Object.assign({}, o, { acciones: A })), buscar(t, o).catch(() => [])]);
+    if (x) { C.c = { tema: x.tema }; guardarChat(); return { tipo: 'respuesta', texto: x.titulo + ' ' + x.texto, respuesta: x, entender: e, datos: L }; }
+    if (e.intencion) { C.c = { int: e.intencion, datos: e.datos }; guardarChat(); return { tipo: 'accion', texto: 'Entendí: ' + e.intencion.t + '. Tócala para abrirla con los datos listos.', entender: e, datos: L }; }
+    if (L.length) return { tipo: 'datos', texto: 'Esto encontré en tus datos:', entender: e, datos: L };
+    if (e.alternativas.length) return { tipo: 'opciones', texto: '¿Es alguna de estas?', entender: e, datos: L };
+    const ej = A.slice(0, 3).map((a) => '«' + ejemplo(a) + '»').join(', ');
+    return { tipo: 'ayuda', texto: 'No te entendí.' + (ej ? ' Prueba con ' + ej + ' o' : '') + ' escribe "¿qué puedes hacer?".', entender: e, datos: [] };
+  }
+
   function abrir(o) {
     o = o || {};
     const H = window.CFX_MENU && window.CFX_MENU.hoja ? window.CFX_MENU.hoja(IC('🧠 ', 'chispa') + 'Asistente') : null;
@@ -443,15 +496,20 @@
     const w = document.createElement('div'); w.className = 'cfxia'; z.prepend(w);
     const voz = !!(window.CodeFixVoz && window.CodeFixVoz.escuchar);
     w.innerHTML = '<p class="cfxia-sub">Escribe o dicta lo que necesitas, o saca una foto. Te llevo a la opción con los datos listos (tú revisas y guardas).</p>' +
+      '<div class="cfxia-chat" id="cfxiaH" aria-live="polite"></div>' +
       '<div class="cfxia-caja"><textarea id="cfxiaQ" data-sin-voz rows="2" placeholder="Ej.: anotar fiado de Juan 5 lucas · reservar mañana a las 5 · abrir caja"></textarea></div>' +
       '<div class="cfxia-btns"><button type="button" class="si" data-ia="ir">' + IC('✨ ', 'chispa') + 'Entender</button>' +
       (voz ? '<button type="button" data-ia="voz">' + IC('🎤 ', 'microfono') + 'Dictar</button>' : '') +
       '<button type="button" data-ia="foto">' + IC('📸 ', 'camara') + 'Foto</button><input type="file" accept="image/*" capture="environment" hidden id="cfxiaF"></div>' +
+      '<div class="cfxia-btns" id="cfxiaHb" hidden><button type="button" data-ia="olvidar">🗑️ Nueva conversación</button></div>' +
       '<div id="cfxiaC"></div><div id="cfxiaR"></div>' +
       '<details class="cfxia-av"><summary>' + IC('🧠 ', 'chispa') + 'IA avanzada <span class="cfxia-sub" id="cfxiaMs"></span></summary>' +
       '<p class="cfxia-sub">Entiende mejor frases distintas. Corre en tu teléfono: se descarga una sola vez (~120 MB, mejor con wifi). Tus datos no salen del teléfono.</p>' +
       '<div class="cfxia-btns"><button type="button" data-ia="mod">Activar</button></div><div id="cfxiaMb"></div></details>';
-    const q = w.querySelector('#cfxiaQ'), R = w.querySelector('#cfxiaR'), C = w.querySelector('#cfxiaC');
+    const q = w.querySelector('#cfxiaQ'), R = w.querySelector('#cfxiaR'), C = w.querySelector('#cfxiaC'), HL = w.querySelector('#cfxiaH');
+    const burbujas = () => { HL.innerHTML = historial().map((m) => '<p class="' + (m.de === 'yo' ? 'yo' : 'ia') + '">' + esc(m.t) + '</p>').join(''); w.querySelector('#cfxiaHb').hidden = !HL.innerHTML; HL.scrollTop = HL.scrollHeight; };
+    burbujas();
+    let ultT = '';
     let dia = [];
     const pintarDia = () => {
       if (!dia.length) { C.innerHTML = ''; return; }
@@ -464,7 +522,7 @@
     const estMod = () => { w.querySelector('#cfxiaMs').textContent = EMB ? '· ✅ activa' : MODELO ? '· ⏳ cargando' : '· apagada'; const b = w.querySelector('[data-ia=mod]'); b.textContent = EMB ? 'Apagar' : 'Activar'; b.disabled = !!MODELO && !EMB; };
     estMod();
     let ult = null, datos = [], turno = 0, resp = null;
-    const pintar = (r) => {
+    const pintar = (r, pre) => {
       ult = r;
       const ops = r.alternativas || [];
       R.innerHTML = '<div class="cfxia-res">' + (r.intencion ? '<p>' + IC('✅ ', 'ok', 'verde') + 'Entendí: <b>' + esc(r.intencion.t) + '</b>' + (r.intencion.g ? ' <small class="cfxia-sub">· ' + esc(r.intencion.g) + '</small>' : '') + '</p>'
@@ -475,14 +533,18 @@
         (Object.keys(r.datos || {}).length ? '<div class="cfxia-btns"><button type="button" data-ia="copiar">' + '📋 Copiar datos</button></div>' : '') +
         (r.avanzada ? '<p class="cfxia-sub">' + IC('🧠 ', 'chispa') + 'Con IA avanzada</p>' : '') + '<div id="cfxiaD"></div></div>';
       datos = []; const yo = ++turno;
-      if (r.texto) responder(r.texto).then((x) => { const Z = R.querySelector('.cfxia-res'); if (yo !== turno || !Z || !x) return; resp = x;
+      const conResp = (x) => { const Z = R.querySelector('.cfxia-res'); if (yo !== turno || !Z || !x) return; resp = x;
         Z.insertAdjacentHTML('afterbegin', '<div class="cfxia-res" style="margin:0 0 10px"><p><b>' + esc(x.titulo) + '</b></p><p>' + esc(x.texto) + '</p>' +
           (x.filas.length ? '<table class="cfxia-tab">' + x.filas.map((f) => '<tr><td>' + esc(f.t) + '</td><td>' + esc(f.d || '') + '</td></tr>').join('') + '</table>' : '') +
-          (x.accion ? '<div class="cfxia-btns"><button type="button" class="si" data-ia="resp">' + IC('➡️ ', 'flecha') + 'Abrir</button></div>' : '') + '</div>'); }, () => {});
-      if (r.texto) buscar(r.texto).then((L) => { const Z = R.querySelector('#cfxiaD'); if (yo !== turno || !Z || !L.length) return; datos = L;
+          (x.accion ? '<div class="cfxia-btns"><button type="button" class="si" data-ia="resp">' + IC('➡️ ', 'flecha') + 'Abrir</button></div>' : '') + '</div>'); };
+      const conDatos = (L) => { const Z = R.querySelector('#cfxiaD'); if (yo !== turno || !Z || !L || !L.length) return; datos = L;
         Z.innerHTML = '<p class="cfxia-sub" style="margin-top:10px">' + IC('🔎 ', 'buscar') + 'En tus datos</p>' + L.map((x, i) => '<button type="button" class="cfxia-op" data-dato="' + i + '">' +
           (x.img ? '<img src="' + esc(x.img) + '" alt="" style="width:32px;height:32px;border-radius:8px;object-fit:cover">' : '') + '<span style="flex:1">' + esc(x.t) + (x.d ? '<br><small>' + esc(x.d) + '</small>' : '') + '</span>' +
-          '<small class="cfxia-sub">' + esc(x.fuente) + '</small></button>').join(''); }, () => {});
+          '<small class="cfxia-sub">' + esc(x.fuente) + '</small></button>').join(''); };
+      resp = null;
+      if (pre) { conResp(pre.respuesta); conDatos(pre.datos); return; }
+      if (r.texto) responder(r.texto).then(conResp, () => {});
+      if (r.texto) buscar(r.texto).then(conDatos, () => {});
     };
     const pintarFoto = (f) => {
       ult = { datos: f.datos, foto: f };
@@ -494,19 +556,32 @@
         '<div class="cfxia-btns">' + usos.map((u, i) => '<button type="button" class="si" data-uso="' + i + '">' + esc(u.t || 'Usar en la app') + '</button>').join('') +
         '<button type="button" data-ia="copiar">' + '📋 Copiar</button><button type="button" data-ia="buscar">' + IC('✨ ', 'chispa') + '¿Dónde lo uso?</button></div></div>';
     };
-    const ir = async () => { const t = q.value.trim(); if (!t) return q.focus(); C.innerHTML = ''; R.innerHTML = '<p class="cfxia-sub">Pensando…</p>'; try { pintar(await entender(t)); } catch (e) { R.innerHTML = '<p class="cfxia-sub">⚠️ ' + esc(e.message || e) + '</p>'; } };
+    const pintarCap = (c) => { ult = { datos: {} }; R.innerHTML = '<div class="cfxia-res">' + c.filas.map((f) => '<button type="button" class="cfxia-op" ' + (f.k ? 'data-k="' + esc(f.k) + '"' : 'data-ej="' + esc(f.t) + '"') + '><span>' + esc(f.t) + '<br><small>' + esc(f.d) + '</small></span></button>').join('') + '</div>'; };
+    // Cada mensaje es un turno de conversación (CFX_IA.conversar): burbuja tuya → burbuja del asistente → tarjeta con lo que se puede hacer.
+    const ir = async () => {
+      const t = q.value.trim(); if (!t) return q.focus();
+      ultT = t; q.value = ''; C.innerHTML = ''; decir('yo', t); burbujas(); R.innerHTML = '<p class="cfxia-sub">Pensando…</p>';
+      try {
+        const c = await conversar(t); decir('ia', c.texto); burbujas();
+        if (c.tipo === 'capacidades') pintarCap(c);
+        else if (c.tipo === 'ayuda') R.innerHTML = '';
+        else pintar(c.entender, c);
+      } catch (e) { R.innerHTML = '<p class="cfxia-sub">⚠️ ' + esc(e.message || e) + '</p>'; }
+    };
     w.addEventListener('click', async (ev) => {
       const b = ev.target.closest('button'); if (!b || b.disabled) return;
       if (b.dataset.listo) { const x = dia[+b.dataset.listo]; if (x) { coach.listo(x.k); dia = dia.filter((y) => y !== x); pintarDia(); } return; }
       if (b.dataset.coach) { const x = dia[+b.dataset.coach]; if (!x || !x.accion) return;
         try { const e = await entender(x.accion); if (e.intencion) { if (H) H.cerrar(); await hacer(e.intencion.k, {}, x.accion); } else { q.value = x.accion; C.innerHTML = ''; pintar(e); } } catch (z) { aviso('⚠️ ' + (z.message || z)); } return; }
-      if (b.dataset.k) { const t = q.value.trim(); if (H) H.cerrar(); try { await hacer(b.dataset.k, ult && ult.datos, t); } catch (e) { aviso('⚠️ ' + (e.message || e)); } return; }
+      if (b.dataset.ej) { q.value = b.dataset.ej; return ir(); }
+      if (b.dataset.k) { const t = ultT || q.value.trim(); if (H) H.cerrar(); try { await hacer(b.dataset.k, ult && ult.datos, t); } catch (e) { aviso('⚠️ ' + (e.message || e)); } return; }
       if (b.dataset.dato) { const x = datos[+b.dataset.dato]; if (!x) return; if (H) H.cerrar();
         if (x.ir) { if (/^#/.test(x.ir)) { if (location.hash === x.ir) window.dispatchEvent(new HashChangeEvent('hashchange')); else location.hash = x.ir; } else location.href = x.ir; }
         else if (x.accion) x.accion(); return; }
       if (b.dataset.uso) { const u = (OYENTES['foto:' + ult.foto.tipo] || [])[+b.dataset.uso]; if (u) { if (H) H.cerrar(); (u.fn || u)(ult.foto); } return; }
       const a = b.dataset.ia;
       if (a === 'ir') return ir();
+      if (a === 'olvidar') { olvidar(); burbujas(); R.innerHTML = ''; return q.focus(); }
       if (a === 'resp' && resp && resp.accion) { try { const e = await entender(resp.accion); if (e.intencion) { if (H) H.cerrar(); await hacer(e.intencion.k, {}, resp.accion); } else pintar(e); } catch (x) { aviso('⚠️ ' + (x.message || x)); } return; }
       if (a === 'voz') { try { const t = await window.CodeFixVoz.escuchar(); if (t) { q.value = t; ir(); } } catch (e) { aviso('🎤 ' + (e.message || 'No se pudo escuchar')); } return; }
       if (a === 'foto') return w.querySelector('#cfxiaF').click();
@@ -532,6 +607,6 @@
     return { zona: w, cerrar: H ? H.cerrar : () => w.remove() };
   }
 
-  window.CFX_IA = { listo: () => Promise.resolve(window.CFX_IA), registrar, acciones, entender, extraer, buscar, responder, coach, hacer, llenar, foto, leerTexto, al, abrir, modelo, rutOk, norm, version: 1 };
+  window.CFX_IA = { listo: () => Promise.resolve(window.CFX_IA), registrar, acciones, entender, extraer, buscar, responder, coach, conversar, historial, olvidar, hacer, llenar, foto, leerTexto, al, abrir, modelo, rutOk, norm, version: 1 };
   if (quiereModelo()) setTimeout(() => { if (!MODELO) modelo.cargar().catch(() => {}); }, 4000);  // ya la activó antes: se prepara sola (está en caché)
 })();
