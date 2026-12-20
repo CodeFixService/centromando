@@ -96,3 +96,6 @@ admin/modulos.js (ModulosCM.render): Fichas · Precios · Ofertas · Cupones · 
 
 ## ⛓️ G209 dominio + módulos universales (6.41 · bd 4.98 · función 3.11, núcleo 4.11)
 - Dominio: servidores DNS (modo ns) + revisión sola + Turnstile (ver G209 · 1/2 arriba); función servidor 3.11 (corto.ts al commit). Núcleo nuevo: encargos.sql/js, garantias.sql/js (+ ayudantes _cfx_loc_*), ficha, tallas, arriendos, ofertas (sql + js). Fichas de catálogo en modulos_venta.sql y categorías en modulos.sql. El CM no lleva módulos. Pruebas g209p1…p6. Detalle: SaaS/CADENA.md. Prueba: SaaS/pruebas/g209p1…p6.
+
+## ⛓️ G210 🚀 lanzamiento de módulos uno a uno (6.42 · bd 4.99, núcleo 4.12)
+- Núcleo: estado espera + regla de oro (modulos.sql, modulos_venta.sql), propuesta/🧹 aplicar/deshacer/lanzar/programar (modulos_extras.sql), nucleo/sql/lanzamientos.sql (historial, vistos, pop-up, métricas, cron cfx-lanzamientos), pop-up en ayuda.js. CM: admin/modulos.js → pestaña 🚀 Lanzamientos. Pruebas g210p1…p5. Detalle: docs/CADENA-G210.md.

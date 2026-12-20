@@ -63,7 +63,10 @@ Vive en el gancho `cfx_modulos_plan_app()` del instalar.sql de cada app (BiciTal
   - ✅ LANZAMIENTO.md "G210 🚀": pasos de Josué en el teléfono (Listo → ⬆️ Actualizar base → 🧹 Vista previa → Aplicar en las 5 → lanzar el 1.º → pop-up → 📊 a los 7 días).
   - Decidido: el "aviso al CM" vive en 🚀 Lanzamientos de cada app (tarjeta + 📊 en la pestaña), sin push ni correo (el CM lee cada base por separado) · compras = negocios con derecho 'pago' en la ventana (packs incluidos, porque `cfx_modulos_dar` deja el derecho por módulo) · las métricas se calculan al vuelo (sin tabla nueva).
   - Pruebas: `pruebas/g210p5.js` (3 ✓; falla con lo viejo) · g210p1–p4 y g207 OK · `universales.js` suma `cfx_lanzamientos_metricas`/`cfx_lanzamiento_revisado` · 5 universales OK.
-- ⬜ **6/6 · CIERRE como en G209**: rebase sobre origin/main en los 6 · TODAS las pruebas g210* + g207 + g195 si existe + 5 universales · `versiones.py --subir` en las apps tocadas + bd + nucleo.json · APP.md/PLAN.md/PROMPT.md al día · `git push origin HEAD:main` en los 6 (nunca force-push) · mensaje final a Josué, corto: qué quedó, sus pasos uno por uno (Cloudflare Listo, ⬆️ Actualizar base en las 6, CM → 🧩 Módulos → 🚀 Lanzamientos → 🧹 Dejar solo free y premios en cada app, lanzar el 1.º) y lo pendiente.
+- ✅ **6/6 · CIERRE** · rama `claude/g210-parte6` (en los 6) → **main en los 6**
+  - ✅ main no avanzó (sin rebase) · TODAS las pruebas OK: g210p1…p5 (.js), g210p1.sql (0 fallas, base Estaciona), g207.js · g195 = las mismas 7 fallas de siempre (conteos viejos, regalo para siempre, métricas, CM sin red) · 5 universales OK (U5 = g210p1…p5).
+  - ✅ Versiones (`versiones.py --subir` + bd a mano + núcleo): núcleo 4.12 · CM 6.42 (bd 4.99) · Despega 7.74 (bd 6.25) · Barbería 4.34 (bd 3.55) · Billetera 1.21.188 (bd 106) · BiciTaller 3.114 (bd 3.01, generar.mjs) · Estaciona 2.102 (bd 101). Funciones de servidor sin cambios.
+  - ✅ APP.md (los 6), PLAN.md, PROMPT.md (ESTADO/HECHO/PENDIENTE) al día · copia de esta cadena en `docs/CADENA-G210.md`.
 
 ## Bloqueado
 (nada)
