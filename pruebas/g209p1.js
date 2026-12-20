@@ -1,6 +1,6 @@
 // G209 a · 🌐 Dominio por SERVIDORES DNS (G206 punto 3): al ✅ Activar (modo 'ns', de fábrica) se crea la ZONA del dominio en Cloudflare (simulado)
 // + Workers Custom Domain raíz y www → Worker de ESA app, y vuelven los 2 nameservers. Quitar borra todo. El camino CNAME (avanzado) sigue.
-// node --experimental-strip-types g209a.js   (falla con el dominio.ts/midominio.js viejos: no hay zona ni ns ni detección de proveedor)
+// node --experimental-strip-types g209p1.js   (falla con el dominio.ts/midominio.js viejos: no hay zona ni ns ni detección de proveedor)
 const { readFileSync } = require('node:fs');
 const { join } = require('node:path');
 (async () => {

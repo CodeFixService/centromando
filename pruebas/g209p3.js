@@ -4,7 +4,7 @@
 //   2) Barbería: el dueño anota un encargo con abono → caja · encargado → llegó (avisa a la cuenta del cliente) → entregado cobrando el saldo → caja;
 //      otro encargo anulado devuelve el abono y el barbero (no dueño) no puede anular;
 //   3) página pública: con el link (código de la barbería) y sin cuenta pide un encargo → token → el cliente lo ve sin teléfono; sin el módulo, cerrado.
-// Uso: node g209c.js
+// Uso: node g209p3.js
 const { execSync } = require('child_process');
 const fs = require('fs');
 const PSQL = 'psql -h /var/tmp/pgb -p 54329 -U postgres -tA -v ON_ERROR_STOP=1 -q -d ';

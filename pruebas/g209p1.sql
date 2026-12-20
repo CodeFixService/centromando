@@ -1,4 +1,4 @@
--- G209 a · 🌐 Dominio por servidores DNS (núcleo dominio_negocio.sql): psql -d p_estacionamiento -f g209a.sql  (falla con el SQL viejo: sin modo/ns)
+-- G209 a · 🌐 Dominio por servidores DNS (núcleo dominio_negocio.sql): psql -d p_estacionamiento -f g209p1.sql  (falla con el SQL viejo: sin modo/ns)
 \set ON_ERROR_STOP 1
 set client_min_messages = warning;
 insert into auth.users (id, email) values ('00000000-0000-0000-0000-0000000000a1', 'duenoa@x.cl'), ('00000000-0000-0000-0000-0000000000ad', 'admin@x.cl') on conflict do nothing;

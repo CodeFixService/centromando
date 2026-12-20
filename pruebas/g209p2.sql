@@ -1,4 +1,4 @@
--- G209 b · 🔄 Revisión sola de dominios (núcleo cfx_dominio_revisar + cron): psql -d p_estacionamiento -f g209b.sql
+-- G209 b · 🔄 Revisión sola de dominios (núcleo cfx_dominio_revisar + cron): psql -d p_estacionamiento -f g209p2.sql
 -- (falla con el SQL viejo: no existe cfx_dominio_revisar ni el cron 'cfx-dominios'). pg_net simulado (net.http_post / net._http_response).
 \set ON_ERROR_STOP 1
 set client_min_messages = warning;

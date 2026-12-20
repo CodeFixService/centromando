@@ -1,4 +1,4 @@
-// G209 b · 🔄 Revisión sola + 🤖 captcha (dominio.ts con Cloudflare simulado + index.ts): node --experimental-strip-types g209b.js
+// G209 b · 🔄 Revisión sola + 🤖 captcha (dominio.ts con Cloudflare simulado + index.ts): node --experimental-strip-types g209p2.js
 // (falla con lo viejo: no hay estadoNegocio / turnstileDominio ni accion 'dominio_estado').
 const { readFileSync } = require('node:fs');
 const { join } = require('node:path');

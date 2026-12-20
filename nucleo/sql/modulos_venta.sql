@@ -116,7 +116,9 @@ language sql immutable as $$
          ('tradein', '🔄 Parte de pago', 'Calculadora: cuánto ofrecer por la bici usada del cliente para que se lleve una nueva o un arreglo.'),
          ('pasaporte', '🪪 Pasaporte de la bici', 'Sticker QR para el cuadro: historial de mantenciones, dueño y aviso de robo. Quien la escanea sabe si es robada.'),
          ('domicilio', '🚐 Mecánico a domicilio', 'El cliente reserva con su dirección (+ recargo de visita); armas la ruta del día y le avisas “Voy en camino”.'),
-         ('garantias', '🛡️ Garantías', 'Garantía del trabajo, repuestos o bici usada, con vencimiento: el cliente la ve en su link y la usa en 1 toque.'),
+         ('garantias', '🛡️ Garantías', 'Garantía de lo que vendes o del trabajo, con vencimiento: el cliente la ve en su link y la usa en 1 toque.'),
+         ('ficha', '📋 Ficha técnica', 'Tus propios campos para lo que atiendes (e-bike: motor, batería, km · auto: patente, modelo…) en cada orden, reserva o producto.'),
+         ('tallas', '📏 Guía de tallas', 'Tu cliente pone sus medidas y ve su talla: bici (altura y entrepierna), ropa y zapatos.'),
          ('plan_mant', '🔁 Plan de mantención', 'Tus clientes pagan al mes y tienen visitas incluidas y descuento: plata segura cada mes y vuelven siempre.'),
          -- G94: módulos de cobranza (Billetera primero).
          ('acuerdo', '📝 Acuerdo de pago firmado', 'Armas un plan de pago y el cliente lo acepta desde su link con su nombre: queda firmado, con fecha y calendario.'),
