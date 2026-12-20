@@ -379,7 +379,7 @@
         activo: B('activar', '🔄 Revisar', 'alt') + B('quitar', '🗑️ Quitar', 'alt'), rechazado: B('activar', '✅ Activar', 'alt') + B('quitar', '🗑️ Borrar', 'alt'), baja: B('quitar', '🗑️ Quitar') })[x.estado] || '';
     };
     z.innerHTML = '<div class="card"><h2>🏪 Dominios de los negocios' + (pend ? ' <span class="pill warn">' + pend + ' por hacer</span>' : '') + '</h2>' +
-      '<p class="sub">Los dueños lo piden en su app (🌐 Mi dominio, gratis en todos los planes). Toca <b>✅ Activar</b>: se arma en Cloudflare (zona propia del dominio) y al dueño le llegan los 2 servidores DNS para pegar UNA vez. Después <b>🔄 Revisar</b> hasta que quede ✅.</p>' +
+      '<p class="sub">Los dueños lo piden en su app (🌐 Mi dominio, gratis en todos los planes). Toca <b>✅ Activar</b>: se arma en Cloudflare (zona propia del dominio) y al dueño le llegan los 2 servidores DNS para pegar UNA vez. Se revisa solo cada 10 min y queda ✅ (aviso al dueño y aquí); <b>🔄 Revisar</b> lo hace al tiro.</p>' +
       (dom ? '' : '<p class="sub warn">⚠️ Primero arma arriba el dominio de CodeFix (con Cloudflare for SaaS): ahí vive el destino de los CNAME.</p>') +
       (sinConexion.length ? '<p class="sub">Sin conexión con: ' + esc(sinConexion.join(', ')) + ' (Apps → conectar).</p>' : '') +
       (sinRegistro ? '<p class="sub warn">Falta ⬆️ Actualizar base en el Centro de Mando (registro: un dominio en una sola app).</p>' : '') +
@@ -387,6 +387,9 @@
       (filas.length ? filas.map((x, k) => '<div class="fila" data-k="' + k + '" style="flex-wrap:wrap;gap:6px"><span class="grow" style="min-width:180px"><b style="overflow-wrap:anywhere">' + esc(x.host) + '</b><br>' +
         '<span class="sub">' + esc(x.app.nombre.split(' ·')[0]) + ' · ' + esc(x.nombre || '—') + (x.email ? ' · ' + esc(x.email) : '') + '</span>' +
         (x.estado === 'rechazado' && x.nota ? '<br><span class="sub">Motivo: ' + esc(x.nota) + '</span>' : '') +
+        // G209 · 2 · 📧 correos de clave/enlace: vuelven al dominio propio solo si está en Redirect URLs del Supabase de esa app (si no, a la dirección de CodeFix).
+        (x.estado === 'activo' ? '<br><span class="sub">📧 Opcional: Supabase de ' + esc(x.app.nombre.split(' ·')[0]) + ' → Authentication → URL Configuration → Redirect URLs → <code>https://' + esc(x.host) + '/**</code></span>' : '') +
+        (x.estado === 'activando' ? '<br><span class="sub">🔄 Se revisa solo cada 10 min.</span>' : '') +
         '<br><span class="sub">' + (x.modo === 'ns' ? '🌐 Servidores DNS' + ((x.ns || []).length ? ': ' + esc(x.ns.join(' · ')) : '') : '🔗 CNAME (avanzado)') + '</span>' + '<span class="sub dn-r" style="display:block"></span></span>' +
         '<span class="pill ' + ((ESTADO_DOM[x.estado] || [])[1] || '') + '">' + esc((ESTADO_DOM[x.estado] || [x.estado])[0]) + '</span><span class="btns" style="flex:none">' + bots(x) + '</span></div>').join('')
         : '<p class="empty">Ningún negocio ha pedido su dominio todavía.</p>') + '</div>';
@@ -419,6 +422,8 @@
             const d = await nube(x, 'activar'), nuevo = d.estado === 'activo' ? 'activo' : 'activando';
             if (d.modo === 'ns' && (d.ns || []).length && (d.ns || []).join() !== (x.ns || []).join()) await M().rpcDe(M().cliente(x.app), 'cfx_dominio_ns', { p_id: x.id, p_ns: d.ns });
             if (nuevo !== x.estado) await cambiar(x, nuevo);
+            // G209 · 2 · 🤖 captcha: el servidor sumó el dominio al widget de Turnstile (o avisa qué falta).
+            if (d.captcha && !d.captcha.ok) { r.textContent = '⚠️ ' + (d.captcha.nota || 'Turnstile: no se pudo sumar el dominio'); toast('✅ ' + x.host + ' ya funciona · ⚠️ falta sumarlo al captcha'); return; }
             toast(nuevo === 'activo' ? '✅ ' + x.host + ' ya funciona' : d.modo === 'ns' ? '🔧 Zona lista en Cloudflare: falta que el dueño pegue los 2 servidores DNS' : '🔧 Listo en Cloudflare: falta que el dueño ponga el CNAME → ' + (d.cname || ''));
             if (nuevo !== 'activo') { r.textContent = (d.detalle || '') + (d.txt ? ' · si no avanza, el dueño agrega TXT ' + d.txt.nombre + ' = ' + d.txt.valor : ''); return; }
           }
