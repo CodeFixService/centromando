@@ -196,3 +196,55 @@ async function porNs(cf: CF, worker: string, host: string, op: 'activar' | 'quit
       detalle: activo ? 'Cloudflare: zona activa' : 'Cloudflare: esperando que el dueño cambie los servidores DNS (' + (zona.status || '—') + ')' };
   } catch (e) { return { ok: false, error: (e as Error).message }; }
 }
+
+// G209 · 2 · 🔄 Revisión sola: ¿ya funciona el dominio de un negocio? Solo PREGUNTA a Cloudflare (no crea ni borra nada).
+// 'ns' → la zona del dominio quedó activa (el dueño ya pegó los 2 servidores DNS) · 'cname' → Custom Hostname activo y con candado.
+export async function estadoNegocio(o: { token: string; dominio: string; host: string; modo?: string; f?: typeof fetch }): Promise<{ estado: 'activo' | 'pendiente' | 'error'; detalle: string }> {
+  const f = o.f || fetch, host = hostNegocio(o.host);
+  if (!o.token || !host) return { estado: 'error', detalle: !o.token ? 'Falta el token de Cloudflare' : 'Dominio no válido' };
+  const cf = async (ruta: string) => {
+    const r = await f(API + ruta, { method: 'GET', headers: { Authorization: 'Bearer ' + o.token, 'Content-Type': 'application/json' } });
+    const j = await r.json().catch(() => ({}));
+    if (!j.success) throw new Error(((j.errors || [])[0] || {}).message || 'Cloudflare respondió ' + r.status);
+    return j.result;
+  };
+  try {
+    if (o.modo === 'cname') {
+      const dom = limpiar(o.dominio), zona = dom ? ((await cf('/zones?name=' + encodeURIComponent(dom))) || [])[0] : null;
+      if (!zona) return { estado: 'error', detalle: 'El dominio de CodeFix no está en Cloudflare' };
+      const c = ((await cf('/zones/' + zona.id + '/custom_hostnames?hostname=' + encodeURIComponent(host))) || [])[0];
+      const ok = !!c && c.status === 'active' && (!c.ssl || c.ssl.status === 'active');
+      return { estado: ok ? 'activo' : 'pendiente', detalle: 'Cloudflare: ' + ((c && c.status) || 'sin registro') };
+    }
+    const z = ((await cf('/zones?name=' + encodeURIComponent(zonaDe(host)))) || [])[0];
+    if (!z) return { estado: 'error', detalle: 'La zona no existe en Cloudflare (toca ✅ Activar de nuevo)' };
+    return { estado: z.status === 'active' ? 'activo' : 'pendiente', detalle: 'Cloudflare: zona ' + (z.status || '—') };
+  } catch (e) { return { estado: 'error', detalle: (e as Error).message }; }
+}
+
+// G209 · 2 · 🤖 Turnstile (captcha) en dominios propios: suma (o quita) el dominio comprado a la lista de dominios del widget de CodeFix
+// (la site key de CM → Control → Humano). Un dominio en la lista cubre también sus subdominios (www., reservas., …).
+// Sin site key (captcha apagado) no hace nada. Si el token no tiene permiso (Account · Turnstile: Edit) devuelve ok:false con la nota.
+export async function turnstileDominio(o: { token: string; sitekey: string; zona: string; op: 'sumar' | 'quitar'; f?: typeof fetch }): Promise<{ ok: boolean; estado: 'sumado' | 'quitado' | 'apagado' | 'error'; nota?: string }> {
+  const f = o.f || fetch, zona = limpiar(o.zona);
+  if (!o.sitekey) return { ok: true, estado: 'apagado' };
+  if (!o.token || !zona) return { ok: false, estado: 'error', nota: !o.token ? 'Falta el token de Cloudflare' : 'Dominio no válido' };
+  const cf = async (metodo: string, ruta: string, cuerpo?: unknown) => {
+    const r = await f(API + ruta, { method: metodo, headers: { Authorization: 'Bearer ' + o.token, 'Content-Type': 'application/json' }, body: cuerpo ? JSON.stringify(cuerpo) : undefined });
+    const j = await r.json().catch(() => ({}));
+    if (!j.success) throw new Error(((j.errors || [])[0] || {}).message || 'Cloudflare respondió ' + r.status);
+    return j.result;
+  };
+  try {
+    const cuenta = (((await cf('GET', '/accounts?per_page=5')) || [])[0] || {}).id || '';
+    if (!cuenta) return { ok: false, estado: 'error', nota: 'El token no ve la cuenta' };
+    const ruta = '/accounts/' + cuenta + '/challenges/widgets/' + encodeURIComponent(o.sitekey);
+    const w = await cf('GET', ruta), antes: string[] = (w.domains || []).map(String);
+    const despues = o.op === 'sumar' ? (antes.includes(zona) ? antes : antes.concat(zona)) : antes.filter((d) => d !== zona);
+    if (despues.length !== antes.length) {
+      if (!despues.length) return { ok: true, estado: 'quitado', nota: 'Se dejó en el widget: Turnstile no acepta una lista vacía' };
+      await cf('PUT', ruta, { name: w.name, domains: despues, mode: w.mode || 'managed', bot_fight_mode: !!w.bot_fight_mode, region: w.region || 'world' });
+    }
+    return { ok: true, estado: o.op === 'sumar' ? 'sumado' : 'quitado' };
+  } catch (e) { return { ok: false, estado: 'error', nota: 'Turnstile: ' + (e as Error).message + ' (el token necesita Account · Turnstile: Edit; o súmalo a mano en Cloudflare → Turnstile → el sitio → Dominios)' }; }
+}

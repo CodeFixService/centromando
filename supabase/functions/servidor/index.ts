@@ -5,6 +5,8 @@
 //  3) { accion: 'qr_entrar' }     G32 d: el computador entra con la sesión que aprobó el celular (QR).
 //  4) { accion: 'dominio' }       G33: solo el admin. Arma el dominio de CodeFix en Cloudflare (dominio.ts).
 //     { accion: 'dominio_negocio', app, host, nombre, op: 'activar'|'quitar'|'registrar', modo: 'ns'|'cname' }  G206/G209: solo el admin. Dominio propio de un negocio (dominio.ts; 'ns' = zona propia + Workers Custom Domain).
+//     { accion: 'dominio_estado', app, secreto, hosts: [{ host, modo }] }  G209 · 2: la BASE de cada app (cron cada 10 min, clave del puente) pregunta si sus
+//       dominios "activando" ya funcionan. Solo pregunta a Cloudflare; al quedar activo: registro central + aviso al CM + dominio al captcha (Turnstile).
 //  5) { accion: 'ping' }          Diagnóstico.
 //  6) { accion: 'restablecer' }   G87 C: solo el admin. Clave temporal + debe crear la suya al entrar.
 //  3) sin acción (cada minuto, pg_cron): envía por push los avisos nuevos de la campanita.
@@ -37,7 +39,7 @@ async function reintentarPush(s: Rpc, preparar: () => Promise<boolean>) {
   }));
   return n;
 }
-import { dominio, dominioNegocio, hostNegocio } from './dominio.ts';
+import { dominio, dominioNegocio, hostNegocio, estadoNegocio, turnstileDominio, zonaDe } from './dominio.ts';
 
 const VERSION = '3.10';
 const CORS = {
@@ -180,8 +182,14 @@ async function dominioNegocioAdmin(jwt: string, b: { app?: string; host?: string
   if (b.op === 'quitar') {
     if (otra) return { ok: true, estado: 'quitado', detalle: 'No se tocó Cloudflare: el dominio es de otra app' };
     const { data: sitio } = await s.rpc('cfx_sitio');
-    const r = await dominioNegocio({ token: await tokenCF(s), dominio: String((sitio || {}).dominio || ''), app, host, op: 'quitar', modo });
-    if (r.ok) await s.rpc('cfx_registro_soltar', { p_host: host, p_app: app });
+    const token = await tokenCF(s);
+    const r = await dominioNegocio({ token, dominio: String((sitio || {}).dominio || ''), app, host, op: 'quitar', modo });
+    if (r.ok) {
+      await s.rpc('cfx_registro_soltar', { p_host: host, p_app: app });
+      // G209 · 2: el dominio sale del captcha solo si ya no queda otro host suyo en el registro (ej. reservas. en otra app).
+      const z = zonaDe(host), { data: quedan } = await s.from('cfx_dominios_registro').select('clave').or('clave.eq.' + z + ',clave.like.%.' + z).limit(1);
+      if (!(quedan || []).length) return { ...r, captcha: await captcha(s, token, host, 'quitar') };
+    }
     return r;
   }
   if (otra) return ocupado(otra);
@@ -190,12 +198,47 @@ async function dominioNegocioAdmin(jwt: string, b: { app?: string; host?: string
     return d && d.ok ? { ok: true, estado: 'registrado' } : ocupado((d && d.ocupado) || { app: '?' });
   }
   const { data: sitio } = await s.rpc('cfx_sitio');
-  const r = await dominioNegocio({ token: await tokenCF(s), dominio: String((sitio || {}).dominio || ''), app, host, op: 'activar', modo });
+  const token = await tokenCF(s);
+  const r = await dominioNegocio({ token, dominio: String((sitio || {}).dominio || ''), app, host, op: 'activar', modo });
   if (r.ok) {
     const { data: d } = await s.rpc('cfx_registro_reclamar', { p_host: host, p_app: app, p_nombre: nombre, p_estado: r.estado === 'activo' ? 'activo' : 'activando' });
     if (d && !d.ok) return ocupado(d.ocupado || { app: '?' });
+    if (r.estado === 'activo') return { ...r, captcha: await captcha(s, token, host, 'sumar') };  // G209 · 2
   }
   return r;
+}
+
+// G209 · 2 · 🤖 Turnstile: el dominio comprado entra (o sale) de la lista del widget de CodeFix. Nunca hace fallar lo demás.
+async function captcha(s: ReturnType<typeof db>, token: string, host: string, op: 'sumar' | 'quitar') {
+  try {
+    const { data: c } = await s.from('cfx_config').select('valor').eq('clave', 'humano').maybeSingle();
+    return await turnstileDominio({ token, sitekey: String((c?.valor || {}).site_key || ''), zona: zonaDe(host), op });
+  } catch (e) { return { ok: false, estado: 'error', nota: String((e as Error).message || e) }; }
+}
+
+// G209 · 2 · 🔄 Revisión sola (la llama la BASE de cada app con pg_net cada 10 min; ver nucleo/sql/dominio_negocio.sql cfx_dominio_revisar).
+// Se identifica con la clave del puente (cm_puentes, la misma de los avisos al CM). Solo dominios de ESA app en el registro central.
+async function dominioEstado(b: { app?: string; secreto?: string; hosts?: { host?: string; modo?: string }[] }) {
+  const s = db(), app = String(b.app || '');
+  if (!/^[a-z]{2,20}$/.test(app) || !b.secreto) return { ok: false, error: 'Dato no válido' };
+  const { data: p } = await s.from('cm_puentes').select('secreto').eq('app', app).maybeSingle();
+  if (!p || p.secreto !== String(b.secreto)) return { ok: false, error: 'Clave del puente no válida' };
+  const { data: sitio } = await s.rpc('cfx_sitio');
+  const token = await tokenCF(s), dominioCfx = String((sitio || {}).dominio || '');
+  const hosts: Record<string, { estado: string; detalle?: string; captcha?: unknown }> = {};
+  for (const x of (Array.isArray(b.hosts) ? b.hosts : []).slice(0, 25)) {
+    const host = hostNegocio(String(x?.host || ''));
+    if (!host || hosts[host]) continue;
+    const { data: reg } = await s.rpc('cfx_registro_ver', { p_host: host });
+    if (!reg || reg.app !== app) { hosts[host] = { estado: 'ajeno', detalle: 'No está en el registro central para esta app' }; continue; }
+    const e = await estadoNegocio({ token, dominio: dominioCfx, host, modo: x?.modo === 'cname' ? 'cname' : 'ns' });
+    hosts[host] = { estado: e.estado, detalle: e.detalle };
+    if (e.estado === 'activo') {
+      const { data: nuevo } = await s.rpc('cfx_registro_activo', { p_host: host, p_app: app });  // true = recién activo (avisa al CM)
+      if (nuevo) hosts[host].captcha = await captcha(s, token, host, 'sumar');
+    }
+  }
+  return { ok: true, hosts };
 }
 
 // G87 C · 🔑 Recuperar la clave desde el CM (solo el admin): clave temporal al azar (la arma el CM) + debe crear la suya al entrar.
@@ -246,6 +289,10 @@ Deno.serve(async (req) => {
     if (body?.accion === 'dominio_negocio') {
       const jwt = (req.headers.get('Authorization') || '').replace(/^Bearer\s+/i, '');
       try { return json(await dominioNegocioAdmin(jwt, body)); }
+      catch (e) { return json({ ok: false, error: 'Cloudflare: ' + String((e as Error).message || e) }); }
+    }
+    if (body?.accion === 'dominio_estado') {
+      try { return json(await dominioEstado(body)); }
       catch (e) { return json({ ok: false, error: 'Cloudflare: ' + String((e as Error).message || e) }); }
     }
     if (body?.accion === 'restablecer') {
