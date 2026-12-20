@@ -34,7 +34,7 @@
         (D.on ? 'Cada negocio (Free o Premium) paga los suyos. Premium: −' + (cfg.descuento_premium ?? 20) + '% y sus módulos ⭐ incluidos.' : 'Apagada: todos usan lo prendido, como antes (interruptor de seguridad).') +
         '</span></span>' + (D.on ? '<button type="button" class="small ghost" id="mVOff">Apagar</button>' : '<button type="button" class="small" data-t="venta">🔀 Prender</button>') + '</div>' +
         (D.registro ? '' : '<p class="sub warn">Esta base aún no tiene el registro de módulos: se actualiza sola en máx. 10 minutos.</p>') + '</div>' +
-        '<div class="chips" style="margin:6px 0">' + TABS.map(([k, t]) => '<button type="button" class="chip' + (k === tab ? ' on' : '') + '" data-t="' + k + '">' + t + '</button>').join('') + '</div><div id="mCuerpo"></div>';
+        '<div class="chips" style="margin:6px 0">' + TABS.map(([k, t]) => '<button type="button" class="chip' + (k === tab ? ' on' : '') + '" data-t="' + k + '">' + t + (k === 'lanzar' && ((((D.lanzamientos || {}).metricas || {}).avisos) || []).length ? ' <span class="cfx-num">📊 ' + D.lanzamientos.metricas.avisos.length + '</span>' : '') + '</button>').join('') + '</div><div id="mCuerpo"></div>';
       const c = el.querySelector('#mCuerpo');
       ({ fichas, lanzar, precios, ofertas, cupones, negocio, lote, metricas, venta })[tab](c);
     }
@@ -123,7 +123,16 @@
       const esp = F.filter((f) => f.estado === 'espera').sort((a, b) => (a.orden_lanzamiento ?? 999) - (b.orden_lanzamiento ?? 999) || a.clave.localeCompare(b.clave));
       const lan = F.filter((f) => f.lanzado_at && f.estado !== 'espera').sort((a, b) => String(b.lanzado_at).localeCompare(String(a.lanzado_at)));
       const nom = (f) => esc(((f.icono || '') + ' ' + f.nombre).trim()), r = L.respaldo;
+      // 📊 G210 parte 5: métricas por lanzamiento + aviso a los 7 días ("¿lanzas el siguiente?") hasta ✓ Visto.
+      const M5 = L.metricas || {}, met = M5.lista || [], sig = M5.siguiente;
+      const metLz = (m) => !m ? '' : '<br><span class="sub">📊 ' + m.dias + ' día(s) · 👀 ' + m.vieron + ' vieron (' + m.vistas + ' vistas) · 👉 ' + m.clics + ' Ver · 🚫 ' + m.no_mas + ' no más' +
+        ' · 🎁 pruebas ' + m.pruebas_7 + ' (7 d) / ' + m.pruebas_30 + ' (30 d) · 💳 compras ' + m.compras_7 + ' (7 d) / ' + m.compras_30 + ' (30 d)' + (m.compras_popup ? ' · ' + m.compras_popup + ' desde el pop-up' : '') + '</span>';
+      const avisosLz = () => (M5.avisos || []).map((m) => '<div class="card" style="border-left:4px solid var(--brand)"><b>📊 ' + esc(((m.icono || '') + ' ' + m.nombre).trim()) + ' en ' + esc(o.nombre || 'la app') + ': resultados · ¿lanzas el siguiente?</b>' +
+        metLz(m) + '<p class="sub" style="margin:6px 0 0">' + (sig ? 'Siguiente en la lista: <b>' + esc(((sig.icono || '') + ' ' + sig.nombre).trim()) + '</b>' + (sig.lanzar_el ? ' (📅 ' + esc(fh(sig.lanzar_el)) + ')' : '') : 'No queda nada en espera.') + '</p>' +
+        (socio ? '' : '<div class="btns">' + (sig ? '<button type="button" class="small" data-lz="' + esc(sig.clave) + '">🚀 Lanzar ' + esc(sig.nombre) + '</button>' : '') +
+          '<button type="button" class="small ghost" data-rv="' + esc(String(m.id)) + '">✓ Visto</button></div>') + '</div>').join('');
       c.innerHTML = (socio ? '<p class="sub">👀 Solo para mirar: los cambios los hace el administrador.</p>' : '') +
+        avisosLz() +
         '<div class="card"><h3 style="margin-top:0">🧹 Dejar solo free y premios</h3><p class="sub">Free y ⭐ premios quedan prendidos; lo demás pasa a ⏳ espera y lo lanzas uno a uno. ' +
         '🛡️ Quien ya lo tiene o ya lo usó lo sigue viendo. Nada cambia hasta que confirmas, y se puede deshacer.</p>' +
         (L.gancho === false ? '<p class="sub warn">Esta base aún no trae su clasificación de fábrica: ⬆️ actualiza la base.</p>' : '') +
@@ -139,13 +148,14 @@
           (f.lanzar_el ? '<button type="button" class="small ghost" data-px="' + esc(f.clave) + '" aria-label="Cancelar programación">✕</button>' : '') + '</span>') + '</div>').join('')
           : '<p class="empty">Nada en espera.</p>') + '</div>' +
         '<div class="card"><h3 style="margin-top:0">🚀 Lanzados · ' + lan.length + '</h3>' + (lan.length ? lan.map((f) => '<div class="fila" style="gap:6px;align-items:center;border-top:1px solid var(--line);padding:6px 0">' +
-          '<span class="grow" style="min-width:0"><b>' + nom(f) + '</b><br><span class="sub">' + esc(fh(f.lanzado_at)) + '</span></span>' +
+          '<span class="grow" style="min-width:0"><b>' + nom(f) + '</b><br><span class="sub">' + esc(fh(f.lanzado_at)) + '</span>' + metLz(met.find((m) => m.modulo === f.clave && m.vigente)) + '</span>' +
           (socio ? '' : '<button type="button" class="small ghost" data-ve="' + esc(f.clave) + '" style="flex:none">↩️ A espera</button>') + '</div>').join('') : '<p class="empty">Todavía nada lanzado.</p>') + '</div>';
       const hacer = async (fn, args, msg) => { try { D = await rpc(fn, args); toast(msg); lanzar(c); } catch (x) { toast(nf(x)); } };
       c.onclick = async (ev) => {
         const b = ev.target.closest('button'); if (!b || b.disabled || socio) return;
         if (b.id === 'lzVer') return vista(c.querySelector('#lzPrev'));
         if (b.id === 'lzUndo') { if (await confirmar('¿Deshacer el último 🧹? Las ' + r.cambios + ' fichas vuelven a como estaban.', '↩️ Deshacer')) hacer('cfx_modulos_plan_deshacer', {}, '↩️ Deshecho'); return; }
+        if (b.dataset.rv) return hacer('cfx_lanzamiento_revisado', { p_id: +b.dataset.rv }, '✓ Visto');
         if (b.dataset.up || b.dataset.dn) {
           const i = +(b.dataset.up || b.dataset.dn), j = b.dataset.up ? i - 1 : i + 1, ks = esp.map((f) => f.clave);
           [ks[i], ks[j]] = [ks[j], ks[i]]; return hacer('cfx_modulos_orden', { p_claves: ks }, '↕️ Orden guardado');

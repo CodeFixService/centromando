@@ -274,6 +274,17 @@ begin
 exception when others then return '{}';
 end $$;
 revoke all on function public.cfx_modulos_plan_notas() from public, anon, authenticated;
+-- G210 parte 5: 📊 métricas de lanzamientos (viven en lanzamientos.sql, que corre después; sin ellas → null, nunca error).
+create or replace function public.cfx_modulos_lz_metricas() returns jsonb
+language plpgsql stable security definer set search_path = '' as $$
+declare r jsonb;
+begin
+  if to_regprocedure('public.cfx_lanzamientos_metricas()') is null then return null; end if;
+  execute 'select public.cfx_lanzamientos_metricas()' into r;
+  return r;
+exception when others then return null;
+end $$;
+revoke all on function public.cfx_modulos_lz_metricas() from public, anon, authenticated;
 create or replace function public.cfx_modulos_cm() returns jsonb
 language plpgsql stable security definer set search_path = '' as $$
 declare v jsonb := public.cfx_venta();
@@ -295,6 +306,7 @@ begin
       'gancho', to_regprocedure('public.cfx_modulos_plan_app()') is not null,
       'aviso', to_regprocedure('public.cfx_lanzamiento_aviso(text)') is not null,  -- pop-up (parte 3)
       'notas', public.cfx_modulos_plan_notas(),  -- G210 parte 4: notas de fábrica por ficha (ej. Billetera: "calza poco con cobranza")
+      'metricas', public.cfx_modulos_lz_metricas(),  -- G210 parte 5: 📊 por lanzamiento + aviso a los 7 días (lanzamientos.sql)
       'respaldo', (select jsonb_build_object('id', b.id, 'creado', b.creado, 'cambios', b.cambios, 'quien', b.quien)
                    from public.cfx_modulos_plan_respaldo b where b.deshecho is null order by b.id desc limit 1)),
     'bajas', coalesce((select jsonb_agg(jsonb_build_object('item', b.item, 'motivo', b.motivo, 'se_quedo', b.se_quedo, 'creado', b.creado) order by b.creado desc)

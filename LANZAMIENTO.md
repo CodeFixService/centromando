@@ -90,6 +90,15 @@ Logo y nombre → WhatsApp → productos con foto → link de pago o ⚡ Mercado
 - Boleta automática (OpenFactura) va como **beta**: prueba 1 boleta real antes de ofrecerla.
 - Mercado Pago automático para tu cobro: falta tu **Access Token de producción**.
 
+## G210 🚀 Lanzar módulos uno a uno (free y premios prendidos; lo demás en espera)
+Detalle en CADENA.md. 🛡️ Nadie pierde nada: quien ya tiene o ya usó un módulo lo sigue viendo. Nada cambia hasta el paso 3, y se puede deshacer. Todo desde el teléfono:
+1. Cloudflare → las 6 en **Listo**.
+2. En las 6 apps: Ajustes → **⬆️ Actualizar base** (SQL nuevo del núcleo: en espera, pop-up de lanzamiento y 📊 métricas).
+3. CM → Control → elige la app → 🧩 Módulos → pestaña **🚀 Lanzamientos** → tarjeta **🧹 Dejar solo free y premios** → **👀 Vista previa** (mira free, ⭐ premios y lo que pasa a ⏳ espera con "🛡️ N lo conservan"; en "✏️ Fichas que editaste" elige o deja "Dejar como está") → **🧹 Aplicar** → confirmar. Repite en las 5 apps (Despega, Reservaki, BiciTaller, Billetera, Estaciona). Si algo no te gusta: **↩️ Deshacer el último**.
+4. Lanzar el 1.º de cada app: en **⏳ En espera** el número 1 → **🚀 Lanzar** → confirmar (o **📅** para elegir fecha y hora; se lanza solo). El orden lo cambias con ↑ ↓.
+5. Los dueños y su equipo de esa app ven el pop-up "🚀 Nuevo en …" al abrirla (máx. 3 días distintos; deja de salir con **Ver módulo** o **No mostrar más**). Los clientes nunca.
+6. 📊 A los 7 días sale arriba en 🚀 Lanzamientos (y un 📊 en la pestaña): "📊 <módulo> en <app>: resultados · ¿lanzas el siguiente?" con vieron, Ver, No mostrar más, pruebas y compras a 7 y 30 días → **🚀 Lanzar <siguiente>** o **✓ Visto**. Las métricas quedan en **🚀 Lanzados**.
+
 ## G209 ⛓️ Dominio automático + módulos universales (núcleo 4.11 · CM 6.41 bd 4.98 función 3.11 · Despega 7.73 bd 6.24 · Barbería 4.33 bd 3.54 · Billetera 1.21.187 bd 105 · BiciTaller 3.113 bd 3.00 · Estaciona 2.101 bd 100)
 Detalle en CADENA.md. Los módulos nuevos llegan APAGADOS: nadie los ve hasta que tú los prendas.
 1. Cloudflare → las 6 en **Listo**.

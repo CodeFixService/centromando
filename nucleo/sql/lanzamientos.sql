@@ -91,3 +91,57 @@ begin
 exception when others then
   raise notice 'Lanzamientos programados sin cron (%).', sqlerrm;
 end $$;
+
+-- ═══════════ G210 📊 MÉTRICAS POR LANZAMIENTO (parte 5) ═══════════
+-- Por cada lanzamiento (cfx_lanzamientos): cuántas cuentas vieron el pop-up, cuántas vistas, "Ver módulo", "No mostrar más", y negocios
+-- que lo probaron / compraron a 7 y 30 días (cfx_modulos_historial: origen 'prueba' / 'pago'). A los 7 días queda un aviso en el CM
+-- (CM → Control → 🧩 Módulos → 🚀 Lanzamientos): "📊 <módulo> en <app>: resultados · ¿lanzas el siguiente?" hasta que Josué toca ✓ Visto.
+alter table public.cfx_lanzamientos add column if not exists revisado timestamptz;  -- ✓ Visto (aviso de los 7 días)
+create or replace function public.cfx_lanzamientos_metricas() returns jsonb
+language plpgsql stable security definer set search_path = '' as $$
+declare r jsonb;
+begin
+  perform <CHK>;
+  select jsonb_build_object(
+      'lista', coalesce(jsonb_agg(x order by x.lanzado_at desc), '[]'),
+      'avisos', coalesce(jsonb_agg(x order by x.lanzado_at) filter (where x.dias >= 7 and x.revisado is null), '[]'),
+      'siguiente', (select jsonb_build_object('clave', g.clave, 'nombre', coalesce(g.nombre, g.clave), 'icono', g.icono, 'lanzar_el', g.lanzar_el)
+                    from public.cfx_modulos_registro g where g.estado = 'espera'
+                    order by g.orden_lanzamiento nulls last, g.clave limit 1))
+    into r
+  from (
+    select l.id, l.modulo, coalesce(g.nombre, l.modulo) nombre, g.icono, l.lanzado_at, l.revisado,
+      floor(extract(epoch from now() - l.lanzado_at) / 86400)::int dias,
+      (g.estado = 'activo' and g.lanzado_at = l.lanzado_at) vigente,
+      coalesce(v.vieron, 0) vieron, coalesce(v.vistas, 0) vistas, coalesce(v.clics, 0) clics, coalesce(v.no_mas, 0) no_mas,
+      coalesce(h.pruebas_7, 0) pruebas_7, coalesce(h.pruebas_30, 0) pruebas_30, coalesce(h.compras_7, 0) compras_7, coalesce(h.compras_30, 0) compras_30,
+      coalesce(h.compras_popup, 0) compras_popup
+    from (select * from public.cfx_lanzamientos order by lanzado_at desc limit 30) l
+    left join public.cfx_modulos_registro g on g.clave = l.modulo
+    left join lateral (select count(*) vieron, sum(t.veces) vistas, count(t.clic) clics, count(t.no_mas) no_mas
+                       from public.cfx_lanzamiento_vistos t where t.modulo = l.modulo and t.lanzado_at = l.lanzado_at) v on true
+    left join lateral (select
+        count(distinct m.negocio) filter (where m.origen = 'prueba' and m.creado < l.lanzado_at + interval '7 days') pruebas_7,
+        count(distinct m.negocio) filter (where m.origen = 'prueba') pruebas_30,
+        count(distinct m.negocio) filter (where m.origen = 'pago' and m.creado < l.lanzado_at + interval '7 days') compras_7,
+        count(distinct m.negocio) filter (where m.origen = 'pago') compras_30,
+        count(distinct m.negocio) filter (where m.origen = 'pago' and exists (select 1 from public.cfx_lanzamiento_vistos t
+          where t.modulo = l.modulo and t.lanzado_at = l.lanzado_at and t.negocio = m.negocio and t.clic is not null)) compras_popup
+      from public.cfx_modulos_historial m
+      where m.modulo = l.modulo and m.accion in ('alta', 'cambio')
+        and m.creado >= l.lanzado_at and m.creado < l.lanzado_at + interval '30 days') h on true
+  ) x;
+  return r;
+end $$;
+revoke all on function public.cfx_lanzamientos_metricas() from public, anon;
+grant execute on function public.cfx_lanzamientos_metricas() to authenticated;
+-- ✓ Visto: el aviso de los 7 días deja de salir (las métricas quedan en 🚀 Lanzados).
+create or replace function public.cfx_lanzamiento_revisado(p_id bigint) returns jsonb
+language plpgsql security definer set search_path = '' as $$
+begin
+  perform <CHK>;
+  update public.cfx_lanzamientos set revisado = now() where id = p_id and revisado is null;
+  return public.cfx_modulos_cm();
+end $$;
+revoke all on function public.cfx_lanzamiento_revisado(bigint) from public, anon;
+grant execute on function public.cfx_lanzamiento_revisado(bigint) to authenticated;
