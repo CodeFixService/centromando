@@ -61,7 +61,7 @@ language sql immutable as $$
     when p_clave in ('chat', 'calificaciones', 'sellos', 'puntos', 'cupones', 'giftcards', 'membresia', 'suscripciones', 'plan_mant', 'frecuentes', 'recordatorios',
                      'garantias', 'pasaporte', 'aviso_lista', 'mantencion') then 'clientes'
     when p_clave in ('promos', 'campanas', 'redes', 'agenda_redes', 'estudio', 'resenas', 'portafolio', 'destacar', 'medicion') then 'atraer'
-    when p_clave in ('espera', 'antifalta', 'calendario', 'acceso', 'domicilio', 'avisame', 'reservas', 'ficha') then 'operacion'
+    when p_clave in ('espera', 'antifalta', 'calendario', 'acceso', 'domicilio', 'avisame', 'reservas', 'ficha', 'arriendos') then 'operacion'
     when p_clave in ('analisis', 'estadisticas', 'ganancias') then 'analisis'
     when p_clave in ('ia') then 'inteligencia'  -- G208 🧠
     else 'otros' end

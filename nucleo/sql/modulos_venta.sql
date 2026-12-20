@@ -119,6 +119,7 @@ language sql immutable as $$
          ('garantias', '🛡️ Garantías', 'Garantía de lo que vendes o del trabajo, con vencimiento: el cliente la ve en su link y la usa en 1 toque.'),
          ('ficha', '📋 Ficha técnica', 'Tus propios campos para lo que atiendes (e-bike: motor, batería, km · auto: patente, modelo…) en cada orden, reserva o producto.'),
          ('tallas', '📏 Guía de tallas', 'Tu cliente pone sus medidas y ve su talla: bici (altura y entrepierna), ropa y zapatos.'),
+         ('arriendos', '📅 Arriendos', 'Arrienda equipos, ropa, bicis, salas o estacionamientos por hora, día o mes: calendario sin choques, depósito, contrato firmado con el dedo, fotos y recargo por atraso.'),
          ('plan_mant', '🔁 Plan de mantención', 'Tus clientes pagan al mes y tienen visitas incluidas y descuento: plata segura cada mes y vuelven siempre.'),
          -- G94: módulos de cobranza (Billetera primero).
          ('acuerdo', '📝 Acuerdo de pago firmado', 'Armas un plan de pago y el cliente lo acepta desde su link con su nombre: queda firmado, con fecha y calendario.'),
