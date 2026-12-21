@@ -18,9 +18,9 @@ const PAG = ['Aplicaciones/apps/legal/index.html', 'Barberia/legal.html', 'Empre
     await p.goto('about:blank');
     await p.setContent('<!doctype html><html><head></head><body></body></html>');
     if (empresa) await p.evaluate((e) => { window.CFX_EMPRESA = Object.freeze(Object.assign({}, e, { lista: () => true, texto: () => e.razon + ', RUT ' + e.rut + ', con domicilio en ' + e.domicilio + ' (correo: ' + e.correo + ')' })); }, empresa);
-    for (const s of ['seguro.js', 'iconos.js', 'ui.js', 'empresa.js', 'ayuda.js']) await p.addScriptTag({ path: R + 'Barberia/shared/' + s }).catch((err) => malos.push(s + ': ' + err.message.slice(0, 80)));
+    for (const s of ['seguro.js', 'iconos.js', 'ui.js', 'empresa.js', 'ayuda.js', 'ayuda-mas.js']) await p.addScriptTag({ path: R + 'Barberia/shared/' + s }).catch((err) => malos.push(s + ': ' + err.message.slice(0, 80)));
     await p.waitForTimeout(300);
-    return p.evaluate(() => { window.CFX_LEGAL.terminos('barberia'); const a = document.body.innerText; window.CFX_LEGAL.privacidad('barberia'); return [window.CFX_LEGAL.version, a, document.body.innerText]; });
+    return p.evaluate(async () => { await window.CFX_LEGAL.terminos('barberia'); const a = document.body.innerText; await window.CFX_LEGAL.privacidad('barberia'); return [window.CFX_LEGAL.version, a, document.body.innerText]; });
   }
   let [v, t, pr] = await terminos(null);
   if (v !== 3) malos.push('CFX_LEGAL.version = ' + v);

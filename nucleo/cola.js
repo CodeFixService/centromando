@@ -298,7 +298,7 @@
   w.addEventListener('offline', () => { avisar(); });
   d.addEventListener('visibilitychange', () => { if (d.visibilityState === 'visible') enviar(); });
   setInterval(() => { if (ultimo.pendientes && enLinea()) enviar(); }, CADA);
-  if (d.readyState === 'loading') d.addEventListener('DOMContentLoaded', () => avisar()); else avisar();
+  if (window.CFX_LISTO) CFX_LISTO(() => avisar()); else if (d.readyState === 'loading') d.addEventListener('DOMContentLoaded', () => avisar()); else avisar();
 
   // La app marca respuestas que en verdad son un rechazo: CFX_COLA.revisar('mi_rpc', (data, op) => data.ok === false ? 'motivo' : null)
   function revisar(rpc, fn) { if (typeof fn === 'function') revisores[String(rpc)] = fn; else delete revisores[String(rpc)]; }

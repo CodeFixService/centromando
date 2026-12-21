@@ -57,7 +57,7 @@ const APPS = {
         if (r.length !== 1 || r[0].version !== 3) malos.push('no quedó guardado en cfx_legal: ' + JSON.stringify(r));
         await p.evaluate(() => localStorage.clear()); await p.reload(); await p.waitForTimeout(4000);
         if (await ley.count()) malos.push('volvió a salir después de aceptar');
-        const pv = await p.evaluate(() => { CFX_LEGAL.privacidad(); const d = document.querySelector('dialog.cfx-ayuda[open]'); return d ? d.innerText : ''; });
+        const pv = await p.evaluate(async () => { await CFX_LEGAL.privacidad(); const d = document.querySelector('dialog.cfx-ayuda[open]'); return d ? d.innerText : ''; });
         if (!/Agencia de Protección de Datos/.test(pv) || !/portabilidad/.test(pv)) malos.push('Política de privacidad incompleta');
       }
       const e = t.errores.filter((x) => !/404|Failed to load resource|net::/.test(x)); if (e.length) malos.push('errores: ' + e.join(' | ').slice(0, 300));

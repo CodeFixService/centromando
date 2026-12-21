@@ -191,7 +191,7 @@
   window.CodeFixTiras = { ajustar: (raiz) => (raiz || document).querySelectorAll(TIRA).forEach(mostrarActivo) };
   new MutationObserver((ms) => { for (const m of ms) m.addedNodes.forEach((n) => { if (n.nodeType === 1) revisarTiras(n); }); })
     .observe(document.documentElement, { childList: true, subtree: true });
-  if (document.readyState !== 'loading') revisarTiras(); else document.addEventListener('DOMContentLoaded', () => revisarTiras());
+  if (window.CFX_LISTO) CFX_LISTO(() => revisarTiras()); else if (document.readyState !== 'loading') revisarTiras(); else document.addEventListener('DOMContentLoaded', () => revisarTiras());
 
   // ---------- Listas que se apilan al bajar (celular y tablet) ----------
   // Una lista con 4 o más tarjetas cortas iguales (pedidos, reservas, pagos, días…) se apila: cada tarjeta queda pegada arriba
@@ -453,7 +453,7 @@
     if (bar && bar.getClientRects().length && visibles(bar).length >= 3) pista('pantallas', zona, 'Desliza para cambiar de pantalla', 'lado', () => pzClase(zona, 'cfx-pz-pan'));
   }
   const pzIniciar = () => { setTimeout(pistas, 2500); setInterval(pistas, 3000); addEventListener('hashchange', () => setTimeout(pistas, 900)); };
-  if (document.readyState === 'loading') document.addEventListener('DOMContentLoaded', pzIniciar); else pzIniciar();
+  if (window.CFX_LISTO) CFX_LISTO(pzIniciar); else if (document.readyState === 'loading') document.addEventListener('DOMContentLoaded', pzIniciar); else pzIniciar();
 
   // ---------- G140 🎨 Barra a tu gusto: tipo, tamaño y nombre de cada botón (lo guarda ayuda.js → CFX_PERSONAL) ----------
   // Tipos: clasica (de fábrica) · flotante (tarjeta redondeada) · iconos (sin texto) · etiquetas (texto grande) · pildora (flotante + botón activo en píldora).
@@ -506,7 +506,7 @@
   const personal = { TIPOS: BT_TIPOS, TAMS: BT_TAMS, pintar: btPintar, botones: () => btBotones().map(({ k, t0, ico }) => ({ k, t0, ico })), cfg: () => btCfg, candidatos: btCandidatos };
   window.CodeFixBarra = { montar, ver: verBarra, ocultar: ocultarBarra, pasar, pista, personal };
   const iniciar = () => setTimeout(() => { montar(); setTimeout(() => document.documentElement.classList.add('cfx-barra-lista'), 1200); }, 0);
-  if (document.readyState === 'loading') document.addEventListener('DOMContentLoaded', iniciar); else iniciar();
+  if (window.CFX_LISTO) CFX_LISTO(iniciar); else if (document.readyState === 'loading') document.addEventListener('DOMContentLoaded', iniciar); else iniciar();
   // Barras que la app dibuja después (al iniciar sesión, o llena con botones cuando llegan los datos).
   // G78: se mira TODA la página (no solo los hijos de <body>): antes, si la app llenaba su <nav> tarde (recarga con caché), el menú quedaba
   // "crudo" (abajo en el computador) hasta tocar + o ⚙️. El observador corre antes de pintar, así el menú nunca se ve en el lugar equivocado.

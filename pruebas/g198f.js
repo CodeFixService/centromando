@@ -8,7 +8,7 @@ const L = (p) => fs.readFileSync('/home/user/' + p, 'utf8');
 (async () => {
   // ---------- 🗺️ Estaciona #1: mapa ----------
   const idx = L('Estacionamiento/index.html'), mapa = L('Estacionamiento/js/mapa.js'), sw = L('Estacionamiento/sw.js'), cfg = L('Estacionamiento/js/config.js');
-  ok(!/<script src="vendor\/maplibre-gl\.js">/.test(idx), 'Estaciona: el motor del mapa (800 KB) ya no frena la apertura de la app');
+  ok(!/<script[^>]*src="vendor\/maplibre-gl\.js"/.test(idx), 'Estaciona: el motor del mapa (800 KB) ya no frena la apertura de la app');
   ok(/function cargarMotor\(\)/.test(mapa) && /Promise\.all\(\[cargarMotor\(\), estiloLimpio\(\)\]\)/.test(mapa), 'Estaciona: motor y estilo se piden juntos, solo al abrir un mapa');
   ok(/est:estilo2:/.test(mapa) && /localStorage\.setItem\(k/.test(mapa), 'Estaciona: el estilo queda guardado en el teléfono (abre al tiro la próxima vez)');
   ok(/styles\/liberty/.test(cfg) && /ESTILO_OSCURO/.test(cfg), 'Estaciona: colores tipo Google Maps (OpenFreeMap liberty, gratis) + versión oscura');

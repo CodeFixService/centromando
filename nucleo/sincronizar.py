@@ -9,6 +9,7 @@ Hace en cada repositorio:
      no se editan. Necesita node; la 1.ª vez instala solo esbuild (nucleo/node_modules). Si no se puede reducir, se detiene SIN copiar nada.
      ¿Error en ui.js:12:340 de una app? node nucleo/minificar.mjs --donde ui.js:12:340 → su línea en nucleo/ui.js.
   2. Enlaza Bootstrap (solo utilidades, antes del CSS propio) y tema.css en cada página (después del CSS propio) y los scripts al final del <body>, si faltan.
+     G213 🪶: todos los <script src> quedan con defer, y los escritos dentro de la página en su mismo lugar de la fila (ver diferir).
   3. Agrega los archivos a la lista del service worker (para que funcionen sin internet).
   3b. Pone nucleo/sw-errores.js (G214 🛟 fallas del service worker) al final del sw.js, entre las marcas SW_INI y SW_FIN.
   4. Crea icons/badge.png (ícono chico de las notificaciones de Android, insignia.py) si falta o cambió el ícono.
@@ -50,6 +51,7 @@ INI, FIN = '-- >>> CFX núcleo (no editar aquí: se copia de saas/nucleo/sql con
 TABLA = re.compile(r'create table (?:if not exists )?((?:public|privado)\.[a-z_]+)', re.I)
 CABEZA = ('seguro.js', 'humano.js', 'equipos.js', 'carga.js', 'cola.js', 'errores.js')  # G214: errores.js (🛟 capturador) al final de la lista = queda PRIMERO en la página  # G199: cola.js (📴 bandeja de salida sin internet) · van primero en el <head> (antes de que la app cree su conexión a Supabase)
 JS = ('iconos.js', 'instalar.js', 'barra.js', 'ui.js', 'auto.js', 'fotos.js', 'voz.js', 'respaldo.js', 'pagos.js', 'verificar.js', 'premium.js', 'empresa.js', 'ayuda.js', 'datos.js', 'vitrina.js', 'filtro.js', 'limpiar.js', 'buscar.js')
+A_PEDIDO = ('ayuda-mas.js',)  # G213 🪶: va a todas las apps y a la lista del service worker, pero NO se enlaza: ayuda.js la carga al abrir una de sus ventanas
 # Módulos de JS opcionales: se copian solo a las apps que los usan (la app los enlaza donde corresponde; no van en todas las páginas).
 OPCIONAL = {'Aplicaciones': ('estudio.js', 'recurrente.js', 'cierre.js', 'est-motor.js', 'est-importador.js', 'est-links.js', 'tienda.js', 'despacho.js', 'modulos.js', 'qr.js', 'comprobante.js', 'impresora.js', 'tap.js', 'contador.js', 'resenas.js', 'giftcards.js', 'cupones.js', 'midominio.js', 'ia.js', 'encargos.js', 'garantias.js', 'ficha.js', 'tallas.js', 'arriendos.js', 'ofertas.js'), 'saas': ('est-motor.js', 'est-importador.js', 'est-links.js', 'qr.js', 'comprobante.js', 'impresora.js'), 'barberia': ('estudio.js', 'recurrente.js', 'cierre.js', 'est-motor.js', 'est-importador.js', 'est-links.js', 'qr.js', 'modulos.js', 'comprobante.js', 'impresora.js', 'boleta.js', 'contador.js', 'resenas.js', 'giftcards.js', 'cupones.js', 'midominio.js', 'ia.js', 'encargos.js', 'garantias.js', 'ficha.js', 'arriendos.js'),  # G37: comprobante + impresora · G39: módulos
             'emprendedor': ('estudio.js', 'recurrente.js', 'cierre.js', 'est-motor.js', 'est-importador.js', 'est-links.js', 'modulos.js', 'qr.js', 'comprobante.js', 'contador.js', 'midominio.js', 'ia.js', 'encargos.js', 'garantias.js', 'ficha.js', 'tallas.js', 'arriendos.js', 'ofertas.js'), 'taller': ('estudio.js', 'recurrente.js', 'cierre.js', 'est-motor.js', 'est-importador.js', 'est-links.js', 'modulos.js', 'qr.js', 'comprobante.js', 'boleta.js', 'tap.js', 'catalogo.js', 'ingreso.js', 'contador.js', 'resenas.js', 'giftcards.js', 'cupones.js', 'midominio.js', 'ia.js', 'encargos.js', 'garantias.js', 'ficha.js', 'tallas.js', 'arriendos.js', 'ofertas.js'), 'estacionamiento': ('estudio.js', 'recurrente.js', 'cierre.js', 'est-motor.js', 'est-importador.js', 'est-links.js', 'modulos.js', 'qr.js', 'comprobante.js', 'contador.js', 'midominio.js', 'ia.js', 'ficha.js', 'arriendos.js')}  # G35 · G90: 🧾 comprobante del pago ⚡ MP (pagos.js lo carga al tocarlo)
@@ -57,6 +59,8 @@ OPCIONAL = {'Aplicaciones': ('estudio.js', 'recurrente.js', 'cierre.js', 'est-mo
 # Va en <css>/vendor/ y se enlaza ANTES de la hoja propia de la app, así core.css y tema.css siguen mandando.
 VENDOR_CSS = ('vendor/bootstrap-utilities.min.css',)
 LETRAS = tuple('vendor/letras/' + n + '.woff2' for n in ('inter', 'roboto', 'open-sans', 'montserrat', 'nunito'))  # G143 🔤 letras comunes (tema.css las usa)
+# G213 🪶 Primera línea de script de cada página: junta lo que falla antes de que corra errores.js (con defer corre al terminar de leer la página).
+ANTENA = '<script>window.CFX_ANTES=[];["error","unhandledrejection"].forEach(function(t){addEventListener(t,CFX_ANTES[t]=function(e){CFX_ANTES.push([t,e])},true)})</script>'
 SALTAR = re.compile(r'(^docs/|guia|legal|actualizar\.html|^contador/)')  # contador/: link público de solo lectura (Billetera G94), sin el núcleo
 
 
@@ -65,12 +69,29 @@ def paginas(repo):
     return [f for f in out if not SALTAR.search(f)]
 
 
+def diferir(s):
+    """G213 🪶 Todos los <script src> con defer: se bajan sin frenar la página y corren EN ORDEN al terminar de leerla.
+    Un <script> escrito dentro de la página que viene después de un archivo usa lo de ese archivo → type="module": corre en su mismo lugar de la fila
+    (es estricto y con sus propias variables: lo que otro archivo necesite va en window). En el <head> (tema, CFX_BARRA) queda igual: corre al tiro.
+    Lo que corre al partir y necesita TODO cargado → CFX_LISTO(f) (errores.js), nunca mirar document.readyState."""
+    corte = s.index('</head>') if '</head>' in s else 0
+    visto = [False]
+
+    def uno(m):
+        attrs, cuerpo = m.group(1), m.group(2)
+        if re.search(r'\bsrc=', attrs):
+            visto[0] = True
+            return m.group(0) if re.search(r'\b(defer|async|type)\b', attrs) else '<script defer' + attrs + '>' + cuerpo + '</script>'
+        return '<script type="module">' + cuerpo + '</script>' if not attrs and visto[0] and m.start() > corte else m.group(0)
+    return re.sub(r'<script\b([^>]*)>([\s\S]*?)</script>', uno, s)
+
+
 def enlazar(repo, js, css):
     for f in paginas(repo):
         p = os.path.join(repo, f)
         s = open(p, encoding='utf-8').read()
         rel = '../' * f.count('/')
-        nuevo = s
+        nuevo = s.replace(ANTENA + '\n', '')
         for v in VENDOR_CSS:
             if v not in nuevo and '</head>' in nuevo:
                 link = '<link rel="stylesheet" href="' + rel + css + '/' + v + '">'
@@ -88,11 +109,15 @@ def enlazar(repo, js, css):
             if nombre not in nuevo and '</head>' in nuevo:
                 cab = nuevo[:nuevo.index('</head>')]
                 k = cab.find('<script')
-                etiqueta = '<script src="' + rel + js + '/' + nombre + '"></script>\n'
+                etiqueta = '<script defer src="' + rel + js + '/' + nombre + '"></script>\n'
                 nuevo = (nuevo[:k] + etiqueta + nuevo[k:]) if k >= 0 else nuevo.replace('</head>', etiqueta + '</head>', 1)
         for nombre in JS:
             if nombre not in nuevo and '</body>' in nuevo:
-                nuevo = nuevo.replace('</body>', '<script src="' + rel + js + '/' + nombre + '"></script>\n</body>', 1)
+                nuevo = nuevo.replace('</body>', '<script defer src="' + rel + js + '/' + nombre + '"></script>\n</body>', 1)
+        nuevo = diferir(nuevo)
+        k = nuevo.find('<script')
+        if 0 <= k < nuevo.find('</head>'):
+            nuevo = nuevo[:k] + ANTENA + '\n' + nuevo[k:]
         if nuevo != s:
             open(p, 'w', encoding='utf-8').write(nuevo)
 
@@ -116,7 +141,7 @@ def cachear(repo, js, css, sw):
     if not os.path.exists(p):
         return
     s = open(p, encoding='utf-8').read()
-    falta = [x for x in [js + '/' + n for n in CABEZA + JS] + [css + '/tema.css'] + [css + '/' + v for v in VENDOR_CSS + LETRAS] if "'" + x + "'" not in s]
+    falta = [x for x in [js + '/' + n for n in CABEZA + JS + A_PEDIDO] + [css + '/tema.css'] + [css + '/' + v for v in VENDOR_CSS + LETRAS] if "'" + x + "'" not in s]
     if not falta:
         return
     # Se agregan junto al primer archivo de esa carpeta que ya esté en la lista.
@@ -175,7 +200,7 @@ def copiar(listos):
             continue
         os.makedirs(os.path.join(r, js), exist_ok=True)
         os.makedirs(os.path.join(r, css), exist_ok=True)
-        for nombre in CABEZA + JS:
+        for nombre in CABEZA + JS + A_PEDIDO:
             shutil.copyfile(os.path.join(listos, nombre), os.path.join(r, js, nombre))
         for nombre in OPCIONAL.get(repo, ()):
             shutil.copyfile(os.path.join(listos, nombre), os.path.join(r, js, nombre))
