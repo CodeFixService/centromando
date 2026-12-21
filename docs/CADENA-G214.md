@@ -77,7 +77,20 @@ Dicho a Josué con franqueza: "nunca se cae" no se puede garantizar (Supabase ca
   - ✅ Prueba `pruebas/g214p5.js` (falla con lo viejo).
   - 🧭 DECIDE JOSUÉ (no hecho): IA automática con API. Faltaría una función Edge y una llave con saldo. Estimado por error (~1.500 fichas de entrada y ~1.500 de salida, precios dic 2026): ~US$0,001 con Haiku 5.5 · ~US$0,02 con Sonnet 5.6. Recomendado: seguir gratis hasta ver cuántos errores raros llegan.
   - Para la parte 6: "✅ Resuelto" usa la versión publicada si ya se abrió 🚀 Apps en esa sesión; si no, cuenta desde ese momento · tocar el aviso abre CM → Control (no directo en 🩺 Salud) · con las 6 prendidas llegaría 1 resumen por app: juntar en uno si molesta.
-- ⬜ **6/6 · Probar y publicar** · todos los errores juntos en Estaciona · las 6 apps sin daño (U1-U5) · rebase sobre main (¿G212 ya publicó?) · versión del núcleo + `versiones.py --subir` + bd en las 6 · PROMPT/PLAN/APP/LANZAMIENTO al día · main en los 6 · entregar a Josué los pasos de prueba (Cloudflare Listo → ⬆️ Actualizar base → prender SOLO Estaciona → qué provocar y qué debería ver) y cómo apagarlo.
+- ✅ **6/6 · Probar y publicar** · rama `claude/g214-parte6` → main en los 6
+  - ✅ Rebase sobre main con G212 ya publicada (núcleo 4.16): solo chocaron `tallas.js` (quedan las dos cosas) y el instalador generado de BiciTaller (se generó de nuevo). `ia.js` de Despega ya viene del núcleo.
+  - 🐞 Encontrado y arreglado (`nucleo/errores.js`): con la sesión abierta casi nunca se detectaba la pantalla en blanco, porque la campana flotante contaba como contenido. Ahora lo que flota y es chico no cuenta.
+  - 🐞 Y si un botón fallaba y vaciaba la pantalla sin cambiar de página, nadie miraba. Ahora se mira tras cada error y al volver a la app.
+  - ✅ Las 6 recorridas a 320 px con el capturador prendido y un error en cada pestaña: sin recargas ni avisos falsos; vaciadas a propósito, las 6 vuelven con 1 recarga.
+  - ✅ Prueba `pruebas/g214p6.js` (falla con lo viejo): interruptor en las 6 · todo junto · service worker de verdad con un archivo dañado. U1-U4, g214p1…p5 y lecturas pasan.
+  - ✅ CIERRE: núcleo 4.17 · CM 6.47 bd 5.02 · Despega 7.82 bd 6.28 enviar 3.10 · Reservaki 4.39 bd 3.58 enviar 1.6 · BiciTaller 3.119 bd 3.04 · Billetera 1.21.193 bd 109 enviar 1.4.4 · Estaciona 2.107 bd 104 enviar 1.6. Pasos de Josué: LANZAMIENTO "G214 🛟".
+  - Para saber: un teléfono sabe que está prendido desde la primera vez que abre la app; antes de eso anota, pero no se arregla solo · si la pantalla se vacía sin ningún error, se mira al cambiar de pantalla o al volver a la app.
+
+## Lo que falta
+1. 🧪 Josué prueba en Estaciona (LANZAMIENTO "G214 🛟"). Si anda bien unos días → prender las otras de a una; Billetera al final (cobranzas).
+2. ⬜ Funciones `servidor` de CM y BiciTaller: sumar `anotarFalla`/`anotarPushFallido` (parte 4).
+3. ⬜ `CFX_ERRORES.falla` en los catch propios de Despega, Barbería, Billetera, BiciTaller y CM (parte 4).
+4. 🧭 Decide Josué: IA automática con API (parte 5).
 
 ## Bloqueado
 (nada aún)

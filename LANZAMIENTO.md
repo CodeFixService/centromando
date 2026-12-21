@@ -90,6 +90,26 @@ Logo y nombre → WhatsApp → productos con foto → link de pago o ⚡ Mercado
 - Boleta automática (OpenFactura) va como **beta**: prueba 1 boleta real antes de ofrecerla.
 - Mercado Pago automático para tu cobro: falta tu **Access Token de producción**.
 
+## G214 🛟 Capturador de errores (núcleo 4.17 · CM 6.47 bd 5.02 · Despega 7.82 bd 6.28 · Reservaki 4.39 bd 3.58 · Billetera 1.21.193 bd 109 · BiciTaller 3.119 bd 3.04 · Estaciona 2.107 bd 104)
+Llega APAGADO en las 6: hasta que lo prendas, todo sigue como hoy.
+1. Cloudflare → las 6 en **Listo**.
+2. CM → **Apps** → ⬆️ **Actualizar base** en las 6 → 🚀 **Liberar**.
+3. ⚡ Funciones `enviar` (Supabase de cada app → Edge Functions → enviar → Code → borra todo, pega la línea → **Deploy**, Verify JWT APAGADO). Para probar basta la de Estaciona:
+   - Estaciona (1.6): `import 'https://raw.githubusercontent.com/CodeFixService/Estacionamiento/52240083415f4b01e05833a5560c40daa0c5da33/supabase/functions/enviar/index.ts';`
+   - Despega (3.10): `import 'https://raw.githubusercontent.com/CodeFixService/despegapyme/6b4c68eb4bac6e3354366a18a5b089b101981c05/supabase/functions/enviar/index.ts';`
+   - Barbería (1.6): `import 'https://raw.githubusercontent.com/CodeFixService/reservaki/697b2c4781193e513166c12759a3117cc12607e1/supabase/functions/enviar/index.ts';`
+   - Billetera (1.4.4): `import 'https://raw.githubusercontent.com/CodeFixService/billetera/3f70322ea4797d8f1bc74394fc7e72342ae5e6e0/supabase/functions/enviar/index.ts';`
+4. CM → **Control** → elige **Estaciona** → 🩺 **Salud** → 🛟 Capturador → **Prender en Estaciona**. Solo ahí.
+5. Abre Estaciona en tu teléfono, ciérrala y vuelve a abrirla: debe andar igual que siempre.
+6. Probar el aviso (teléfono): Supabase de Estaciona → SQL Editor → pega y **Run**:
+   `select public.cfx_error_lote('[{"t":"base","m":"500 · PRUEBA de Josué","d":"POST rest/rpc/cfx_op","p":"/"}]');`
+   → CM → Control → Estaciona → 🩺 Salud: sale arriba, grave y de dinero, con qué pasó y cómo se arregla. En hasta 15 minutos te llega el aviso 🚨. Después tócale **✅ Resuelto**.
+7. Probar que se recupera (en un computador, con Estaciona abierta): F12 → Console → pega y Enter:
+   `setTimeout(() => { document.body.innerHTML = ''; throw new Error('prueba'); }, 0)`
+   → la pantalla queda vacía y en unos 15 segundos vuelve sola. En 🩺 Salud (filtro Todos) sale "La pantalla quedó en blanco".
+8. **Apagarlo**: mismo lugar → 🛟 Capturador → **Apagar**. Vuelve todo a como era.
+9. Si anda bien unos días, prende las otras de a una. Billetera al final.
+
 ## G211 🛠️ Arreglos de la revisión (núcleo 4.14 · CM 6.44 bd 5.00 función 3.12 · Despega 7.76 bd 6.26 · Reservaki 4.36 bd 3.56 · Billetera 1.21.190 bd 107 función 1.4.3 · BiciTaller 3.116 bd 3.02 función 2.5 · Estaciona 2.104 bd 102 función 1.5)
 Detalle en docs/CADENA-G211.md. Todo desde el teléfono, en este orden (si te saltas uno no se rompe nada: base vieja o función vieja siguen andando como antes):
 1. Cloudflare → las 6 en **Listo**.
