@@ -6,7 +6,7 @@
   const A = global.App, { esc, toast, modal, confirmar } = A;
   const M = () => global.MisApps;
   let raiz = null, actual = 'cm', seccion = 'negocios', pend = null;
-  const SECC = [['panel', '🧭 Panel'], ['modulos', '🧩 Módulos'], ['negocios', '🏪 Negocios'], ['avisar', '📣 Avisar'], ['anuncios', '📢 Anuncios'], ['planes', '🧩 Planes'], ['textos', '✏️ Textos'], ['keys', '🔑 Keys'], ['pruebas', '🎁 Pruebas'], ['cupones', '🏷️ Cupones'], ['verif', '🪪 Verificaciones'], ['humano', '🤖 Humano'], ['equipos', '📱 Equipos'], ['dominio', '🌐 Dominio'], ['push', '🔔 Notificaciones'], ['correo', '✉️ Correo'], ['ml', '🛒 Mercado Libre'], ['referidos', '🎁 Referidos'], ['socios', '🤝 Socios'], ['datos', '🔒 Datos'], ['seguridad', '🛡️ Seguridad'], ['salud', '🩺 Salud'], ['optimizar', '⚡ Optimizar'], ['registro', '📜 Registro']];
+  const SECC = [['panel', '🧭 Panel'], ['modulos', '🧩 Módulos'], ['negocios', '🏪 Negocios'], ['avisar', '📣 Avisar'], ['anuncios', '📢 Anuncios'], ['planes', '📋 Planes'], ['textos', '✏️ Textos'], ['keys', '🔑 Keys'], ['pruebas', '🎁 Pruebas'], ['cupones', '🏷️ Cupones'], ['verif', '🪪 Verificaciones'], ['humano', '🤖 Humano'], ['equipos', '📱 Equipos'], ['dominio', '🌐 Dominio'], ['push', '🔔 Notificaciones'], ['correo', '✉️ Correo'], ['ml', '🛒 Mercado Libre'], ['referidos', '🎁 Referidos'], ['socios', '🤝 Socios'], ['datos', '🔒 Datos'], ['seguridad', '🛡️ Seguridad'], ['salud', '🩺 Salud'], ['optimizar', '⚡ Optimizar'], ['registro', '📜 Registro']];
   // Nombres legibles de las claves de los planes (las demás se muestran tal cual).
   const NOMBRE = { productos: 'Productos', clientes: 'Clientes', fichas: 'Diseños publicados', equipo: 'Equipo', pedidos_mes: 'Pedidos al mes', respuestas: 'Respuestas rápidas',
     contactos: 'Contactos', favoritos: 'Favoritos', mensajes_seguidos: 'Mensajes seguidos', barberos: 'Barberos', servicios: 'Servicios', ofertas: 'Ofertas',
@@ -176,13 +176,18 @@
   async function cupones() {
     let L = [];
     try { L = await rpc('cfx_cupones_lista'); } catch (x) { caja().innerHTML = '<p class="sub warn">' + esc(nf(x)) + '</p>'; return; }
-    caja().innerHTML = '<div class="card"><h2>Cupón de descuento</h2><p class="sub">Descuenta el precio del plan al pagar Premium (no aplica a "otro monto").</p>' +
+    caja().innerHTML = '<div class="card"><h2>Cupón de descuento</h2><p class="sub">Descuenta el precio del plan al pagar Premium (no aplica a "otro monto"). Los de módulos, más abajo.</p>' +
       '<div class="grid2"><label>Código<input id="cC" maxlength="20" placeholder="FERIA20" autocapitalize="characters"></label><label>% descuento<input id="cP" type="number" value="20" min="1" max="100"></label>' +
       '<label>Usos máximos<input id="cU" type="number" placeholder="sin límite"></label><label>Vence<input id="cV" type="date"></label></div>' +
       '<label class="fila" style="gap:8px"><input type="checkbox" id="cTodas" style="width:auto" checked> Guardar en las 7 apps</label><button type="button" class="block" id="cG">Guardar cupón</button><div id="cR"></div></div>' +
-      '<div class="card"><h2>Cupones de ' + esc(app().nombre) + '</h2>' + (L.map((x) => '<div class="fila" style="padding:4px 0;border-top:1px solid var(--line)"><span class="grow"><b>' + esc(x.codigo) + '</b> · ' + x.pct + '%' +
+      '<div class="card"><h2>⭐ Cupones de Premium de ' + esc(app().nombre) + '</h2>' + (L.map((x) => '<div class="fila" style="padding:4px 0;border-top:1px solid var(--line)"><span class="grow"><b>' + esc(x.codigo) + '</b> · ' + x.pct + '%' +
         '<br><span class="sub">' + x.usos + (x.usos_max ? ' de ' + x.usos_max : '') + ' usos' + (x.vence ? ' · vence ' + A.fCorta(x.vence) : '') + (x.activo ? '' : ' · pausado') + '</span></span>' +
-        '<button type="button" class="small ghost" data-b="' + esc(x.codigo) + '">Borrar</button></div>').join('') || '<p class="empty">Sin cupones</p>') + '</div>';
+        '<button type="button" class="small ghost" data-b="' + esc(x.codigo) + '">Borrar</button></div>').join('') || '<p class="empty">Sin cupones</p>') + '</div>' +
+      // G212 (REGLA G145): los cupones de módulos viven aquí también (antes en 🧩 Módulos → 🏷️ Cupones): UN solo lugar para cupones.
+      '<div class="card" id="cMod"><h2>🧩 Cupones de módulos</h2><div id="cModC"></div></div>';
+    const cMod = raiz.querySelector('#cModC');
+    if (global.ModulosCM) global.ModulosCM.render(cMod, { rpc, nf, nombre: app().nombre.split(' ·')[0], solo: 'cupones' });
+    else cMod.innerHTML = '<p class="sub warn">Falta admin/modulos.js: recarga el Centro de Mando.</p>';
     raiz.querySelector('#cG').onclick = async () => {
       const apps = raiz.querySelector('#cTodas').checked ? M().APPS.filter(conectada) : [app()], res = [];
       const args = { p_codigo: raiz.querySelector('#cC').value.trim().toUpperCase(), p_pct: +raiz.querySelector('#cP').value, p_usos_max: raiz.querySelector('#cU').value ? +raiz.querySelector('#cU').value : null,
@@ -721,13 +726,17 @@
     caja().innerHTML = '<div class="card"><h3 style="margin-top:0">Premio automático</h3><p class="sub">Cuando un invitado paga su primer Premium, quien lo invitó recibe estos días (0 = apagado).' +
         ((r.config || {}).propio ? ' 🤝 Un solo lugar: vale también para la invitación propia de ' + esc(app().nombre.split(' ·')[0]) + ' (antes se cambiaba en su 🧭 Panel).' : '') + '</p>' +
         '<div class="fila"><input id="rfDias" type="number" inputmode="numeric" min="0" max="365" style="max-width:110px" value="' + ((r.config || {}).dias_auto || 0) + '"><button type="button" class="small" id="rfGuardar">Guardar</button></div>' +
-        (r.modulo_dias != null ? '<p class="sub">🧩 Aparte, al primer pago de un módulo ambos ganan ' + (+r.modulo_dias || 0) + ' días de ese módulo: se cambia en 🧩 Módulos → 💲 Precios.</p>' : '') + '</div>' +
+        // G212 (REGLA G145): días de regalo por referido en módulos, aquí (antes en 🧩 Módulos → 💲 Precios).
+        (r.modulo_dias != null ? '<p class="sub">🧩 Al primer pago de un módulo, ambos ganan estos días de ese módulo (0 = apagado).</p>' +
+          '<div class="fila"><input id="rfMod" type="number" inputmode="numeric" min="0" max="365" style="max-width:110px" value="' + (+r.modulo_dias || 0) + '"><button type="button" class="small" id="rfModG">Guardar</button></div>' : '') + '</div>' +
       '<h3>Ranking de embajadores</h3>' + (R.length ? R.map((x, i) => '<div class="card"><div class="fila"><span class="tit grow">' + (i < 3 ? ['🥇', '🥈', '🥉'][i] + ' ' : '') + esc(x.email) + '</span><span class="pill info">' + x.n + ' invitado' + (x.n > 1 ? 's' : '') + '</span></div>' +
           '<p class="sub">' + x.pagaron + ' ya pagaron · ' + x.dias + ' días regalados</p><div class="btns-s"><button type="button" class="small" data-premio="' + esc(x.id) + '" data-em="' + esc(x.email) + '">🎁 Dar días o sticker</button></div></div>').join('')
         : '<p class="empty">Aún nadie se registró con un código.</p>') +
       (F2.length ? '<h3>Registros con código</h3><div class="card">' + F2.map((f) => '<div class="fila"><span class="grow"><b>' + esc(f.nombre || f.email) + '</b> <span class="sub">' + esc(f.email) + '</span><br><span class="sub">invitado por ' + esc(f.invito_email || '—') + ' · código ' + esc(f.codigo) + ' · ' + A.hace(f.creado) + '</span></span>' +
         (f.pago ? '<span class="pill ok">pagó</span>' : '<span class="pill">gratis</span>') + '</div>').join('') + '</div>' : '');
     caja().querySelector('#rfGuardar').onclick = async () => { try { await rpc('cfx_ref_config_guardar', { p_dias_auto: +caja().querySelector('#rfDias').value || 0 }); toast('Guardado en ' + app().nombre.split(' ·')[0]); } catch (x) { toast(nf(x)); } };
+    const rfM = caja().querySelector('#rfModG');
+    if (rfM) rfM.onclick = async () => { try { await rpc('cfx_venta_guardar', { p: { referido_dias: Math.round(+caja().querySelector('#rfMod').value || 0) } }); toast('Guardado en ' + app().nombre.split(' ·')[0]); } catch (x) { toast(nf(x)); } };
     caja().onclick = (ev) => {
       const b = ev.target.closest('[data-premio]'); if (!b) return;
       const d = modal('<h2>🎁 Premiar a ' + esc(b.dataset.em) + '</h2><label>Días de Premium de regalo (0 = solo el sticker)<input id="rpD" type="number" inputmode="numeric" min="0" max="365" value="15"></label>' +
