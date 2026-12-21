@@ -41,7 +41,7 @@ async function reintentarPush(s: Rpc, preparar: () => Promise<boolean>) {
 }
 import { dominio, dominioNegocio, hostNegocio, estadoNegocio, turnstileDominio, zonaDe } from './dominio.ts';
 
-const VERSION = '3.11';
+const VERSION = '3.12';
 const CORS = {
   'Access-Control-Allow-Origin': '*',
   'Access-Control-Allow-Headers': 'authorization, x-client-info, apikey, content-type',
@@ -260,6 +260,22 @@ async function restablecer(jwt: string, b: { id?: string; password?: string }) {
   return { ok: true, email: u.user.email };
 }
 
+// G211 · 🔒 Quién gatilla el POST sin acción (push, cola, limpieza): el cron de la base (manda { cron: cfx_cron_clave() }), la clave de servicio
+// o, con `sesion`, alguien con sesión iniciada (las apps "empujan" el push al tiro). Base vieja sin cfx_cron_clave: pasa como antes.
+// deno-lint-ignore no-explicit-any
+async function llamadaInterna(s: any, req: Request, body: { cron?: unknown } | null, sesion = false): Promise<boolean> {
+  const jwt = (req.headers.get('Authorization') || '').replace(/^Bearer\s+/i, '');
+  const srv = Deno.env.get('SUPABASE_SERVICE_ROLE_KEY') || '';
+  if (srv && jwt === srv) return true;
+  const { data: k, error } = await s.rpc('cfx_cron_clave');
+  if (error) return error.code === 'PGRST202' || error.code === '42883';
+  if (typeof k === 'string' && k !== '' && String(body?.cron || '') === k) return true;
+  if (!sesion || !jwt) return false;
+  const { data } = await s.auth.getUser(jwt);
+  return !!data?.user;
+}
+const NO_AUTORIZADO = { ok: false, error: 'No autorizado: solo el cron de la base, el administrador o una sesión iniciada' };
+
 Deno.serve(async (req) => {
   if (req.method === 'OPTIONS') return new Response('ok', { headers: CORS });
   // G99 a ⚡ Aviso de Mercado Pago (webhook): no se confía en lo que llega; la base vuelve a preguntarle a MP por esa referencia.
@@ -305,6 +321,7 @@ Deno.serve(async (req) => {
       try { return json(await borrarMia(jwt)); }
       catch (e) { return json({ ok: false, error: 'Error del servidor: ' + String((e as Error).message || e) }); }
     }
+    if (!(await llamadaInterna(db(), req, body, true))) return json(NO_AUTORIZADO, 401);
     return json(await enviarPush());
   } catch (e) {
     return json({ error: String((e as Error).message || e) }, 500);

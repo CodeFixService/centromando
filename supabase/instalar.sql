@@ -144,7 +144,7 @@ end $$;
 create or replace function public.admin_email() returns text
 language sql immutable as $$ select 'juanjosuecastilloloyola@gmail.com'::text $$;
 create or replace function public.db_version() returns text
-language sql immutable as $$ select '4.99'::text $$;
+language sql immutable as $$ select '5.00'::text $$;
 create or replace function public.cfg_int(c text) returns int
 language sql stable security definer set search_path = '' as $$
   select (valor #>> '{}')::int from public.config where clave = c
@@ -1217,7 +1217,7 @@ begin
   select net.http_post(
     url := 'https://vqevujjraisrcoirswuq.supabase.co/functions/v1/servidor',
     headers := '{"Content-Type": "application/json", "Authorization": "Bearer eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9.eyJpc3MiOiJzdXBhYmFzZSIsInJlZiI6InZxZXZ1ampyYWlzcmNvaXJzd3VxIiwicm9sZSI6ImFub24iLCJpYXQiOjE3OTIzMzk3NzMsImV4cCI6MjEwNzkxNTc3M30.XHeUtKmMJ5sSMCeGCzYnsYS3xQwPYrDwuylw3p7ICFk"}'::jsonb,
-    body := '{}'::jsonb)
+    body := jsonb_build_object('cron', public.cfx_cron_clave()))  -- G211 🔒
 $c$);
 exception when others then
   raise notice 'Push automático no activado (%). Activa pg_net en Supabase → Database → Extensions.', sqlerrm;
@@ -7799,6 +7799,23 @@ language sql security definer set search_path = '' as $$ delete from public.cfx_
 revoke all on function public.cfx_push_muerto(text) from public, anon, authenticated;
 grant execute on function public.cfx_push_muerto(text) to service_role;
 
+
+-- G211 · 🔒 Clave del cron: el POST sin "accion" a la función de la app (enviar/servidor: push, cola, limpieza) ya no lo puede gatillar
+-- cualquiera. El cron de la base manda { cron: cfx_cron_clave() } y la función la compara (con la clave de servicio). Se crea sola.
+create or replace function public.cfx_cron_clave() returns text
+language plpgsql security definer set search_path = '' as $$
+declare k text := (select valor ->> 'secreto' from public.cfx_config where clave = 'cron');
+begin
+  if coalesce(k, '') = '' then
+    k := replace(gen_random_uuid()::text, '-', '') || replace(gen_random_uuid()::text, '-', '');
+    insert into public.cfx_config (clave, valor) values ('cron', jsonb_build_object('secreto', k))
+    on conflict (clave) do update set valor = jsonb_build_object('secreto', k) where coalesce(public.cfx_config.valor ->> 'secreto', '') = '';
+    k := (select valor ->> 'secreto' from public.cfx_config where clave = 'cron');
+  end if;
+  return k;
+end $$;
+revoke all on function public.cfx_cron_clave() from public, anon, authenticated;
+grant execute on function public.cfx_cron_clave() to service_role;
 -- ---------------------------------------------------------------------
 -- 🧾 Boleta SII del núcleo (G92, desde Despega): el negocio guarda sus datos de emisor y emite la boleta de una venta.
 --   Manual: la emite gratis en el SII y anota el N° (folio). Automática: con su API key de OpenFactura (Haulmer) la boleta

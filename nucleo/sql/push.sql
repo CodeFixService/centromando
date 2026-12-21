@@ -79,3 +79,20 @@ language sql security definer set search_path = '' as $$ delete from public.cfx_
 revoke all on function public.cfx_push_muerto(text) from public, anon, authenticated;
 grant execute on function public.cfx_push_muerto(text) to service_role;
 
+
+-- G211 · 🔒 Clave del cron: el POST sin "accion" a la función de la app (enviar/servidor: push, cola, limpieza) ya no lo puede gatillar
+-- cualquiera. El cron de la base manda { cron: cfx_cron_clave() } y la función la compara (con la clave de servicio). Se crea sola.
+create or replace function public.cfx_cron_clave() returns text
+language plpgsql security definer set search_path = '' as $$
+declare k text := (select valor ->> 'secreto' from public.cfx_config where clave = 'cron');
+begin
+  if coalesce(k, '') = '' then
+    k := replace(gen_random_uuid()::text, '-', '') || replace(gen_random_uuid()::text, '-', '');
+    insert into public.cfx_config (clave, valor) values ('cron', jsonb_build_object('secreto', k))
+    on conflict (clave) do update set valor = jsonb_build_object('secreto', k) where coalesce(public.cfx_config.valor ->> 'secreto', '') = '';
+    k := (select valor ->> 'secreto' from public.cfx_config where clave = 'cron');
+  end if;
+  return k;
+end $$;
+revoke all on function public.cfx_cron_clave() from public, anon, authenticated;
+grant execute on function public.cfx_cron_clave() to service_role;
