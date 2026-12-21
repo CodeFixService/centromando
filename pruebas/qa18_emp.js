@@ -83,12 +83,12 @@ const nombres = (p, sel) => p.evaluate((s) => [...document.querySelectorAll(s)].
       await t.foto('qa18_emp_movs_' + ancho);
       // 1.8.30 Caja del mes
       await ir(p, '#caja');
-      const nk = await visibles(p, '.lista > .item'); ok(nk === 7, ancho + ' caja: 5 + 2 cobros de deuda = 7 → ' + nk);
+      const nk = await visibles(p, '.lista > .item:not([data-dia])');  // G191: el resumen 📆 Día por día no cuenta ok(nk === 7, ancho + ' caja: 5 + 2 cobros de deuda = 7 → ' + nk);
       if (ancho === 360) {
         const cats = await chips(p, '.cfx-fx', 'Categoría'); ok(cats.length > 5 && cats.includes('Proveedores') && cats.includes('Luz'), 'caja · Categoría ofrece todas → ' + cats.length);
-        await probar(p, '.cfx-fx', '.lista > .item', [[[['Tipo', 'Ingreso']], 2], [[['Tipo', 'Gasto']], 3], [[['Tipo', 'Cobro de deuda']], 2], [[['Categoría', 'Proveedores']], 2], [[['Medio', 'Efectivo']], 3],
+        await probar(p, '.cfx-fx', '.lista > .item:not([data-dia])', [[[['Tipo', 'Ingreso']], 2], [[['Tipo', 'Gasto']], 3], [[['Tipo', 'Cobro de deuda']], 2], [[['Categoría', 'Proveedores']], 2], [[['Medio', 'Efectivo']], 3],
           [[['Tipo', 'Gasto'], ['Medio', 'Transferencia']], 1], [[], 1, 'luz']], 'caja', 300);
-        await chip(p, '.cfx-fx', 'Orden', 'Mayor monto'); const k1 = await p.evaluate(() => document.querySelector('.lista > .item .monto').textContent); ok(/10\.000/.test(k1), 'caja · Mayor monto primero $10.000 → ' + k1); await limpiar(p, '.cfx-fx');
+        await chip(p, '.cfx-fx', 'Orden', 'Mayor monto'); const k1 = await p.evaluate(() => document.querySelector('.lista > .item:not([data-dia]) .monto').textContent); ok(/10\.000/.test(k1), 'caja · Mayor monto primero $10.000 → ' + k1); await limpiar(p, '.cfx-fx');
       }
       await t.foto('qa18_emp_caja_' + ancho);
     }

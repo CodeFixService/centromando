@@ -1,3 +1,4 @@
+// G209 d: las garantías viven en el núcleo (public.cfx_garantias, ref_tipo/ref_id); la tabla vieja public.garantias se copió ahí.
 // G59h · 🧩 BiciTaller módulo 🛡️ Garantías (del trabajo, repuestos o bici usada, con vencimiento; el cliente la "usa" desde su link).
 // Sin comprarlo (venta prendida): Más → 🛡️ ofrece el módulo y la base no deja crear. Con él: orden lista → 🛡️ Garantía → Dar garantía
 // → /r/ muestra "Tu garantía" → /g/ VIGENTE → 🛡️ Usar mi garantía → Hoy "usó su garantía" → ✅ Lo arreglé → /g/ "Listo". Por vencer → 📲 Avisar.
@@ -53,15 +54,15 @@ const { abrir } = require('./h');
     ok(await sinScroll(), 'sin scroll horizontal a 320 px (dar garantía)');
     await p.selectOption('dialog[open] #gaM', '6'); await p.selectOption('dialog[open] #gaQ', 'todo'); await p.fill('dialog[open] #gaD', 'Cambio de cadena');
     await toca('dialog[open] #gaG'); await p.waitForTimeout(2500);
-    let g = (await su('select *, hasta::text h, desde::text d from public.garantias'))[0] || {};
+    let g = (await su('select *, hasta::text h, desde::text d from public.cfx_garantias'))[0] || {};
     const esp = (await su("select ($1::date + interval '6 months')::date::text x", [hoy]))[0].x;
-    ok(g.reserva_id === r.id && g.meses === 6 && g.cubre === 'todo' && g.d === hoy && g.h === esp, '💾 garantía de 6 meses (trabajo y repuestos) hasta ' + esp);
+    ok(g.ref_tipo === 'reserva' && g.ref_id === r.id && g.meses === 6 && g.cubre === 'todo' && g.d === hoy && g.h === esp, '💾 garantía de 6 meses (trabajo y repuestos) hasta ' + esp);
     ok(/Enviar al cliente/.test(await dialogo()), '📲 vuelve a abrir con "Enviar al cliente"');
     const wa = await p.locator('dialog[open] a', { hasText: 'Enviar al cliente' }).getAttribute('href');
     ok(/wa\.me\/56911112222/.test(wa) && /g\/\?t=/.test(decodeURIComponent(wa)), '📲 WhatsApp con el link /g/');
     await cerrarDialogos();
     await toca('#dGar'); await p.waitForTimeout(1200); await toca('dialog[open] #gaG'); await p.waitForTimeout(2000);
-    ok((await su('select count(*)::int n from public.garantias'))[0].n === 1, '🔁 guardar de nuevo no duplica');
+    ok((await su('select count(*)::int n from public.cfx_garantias'))[0].n === 1, '🔁 guardar de nuevo no duplica');
     await cerrarDialogos();
 
     // 👤 Cliente: /r/ y /g/
@@ -77,7 +78,7 @@ const { abrir } = require('./h');
     await q.evaluate(() => { const i = document.querySelector('dialog[open] input, dialog[open] textarea'); if (i) { i.value = 'Suena el cambio trasero'; i.dispatchEvent(new Event('input')); } });
     await q.locator('dialog[open] [data-si], dialog[open] button.cfx-dlg-si, dialog[open] button:not(.ghost)').last().click().catch(() => {});
     await q.waitForTimeout(2500);
-    g = (await su('select * from public.garantias'))[0];
+    g = (await su('select * from public.cfx_garantias'))[0];
     ok(g.reclamo === 'abierto' && /cambio trasero/.test(g.reclamo_nota), '🛡️ Usar mi garantía: reclamo enviado');
     ok(/Aviso enviado/.test(await q.locator('#cRec').innerText()) && !(await q.locator('#cUsar').isVisible()), '📱 /g/: "Aviso enviado" (sin repetir)');
     ok((await su("select count(*)::int n from public.notificaciones where para = $1 and titulo like '%garantía%'", [dueno]))[0].n === 1, '🔔 le avisamos al taller');
@@ -93,18 +94,18 @@ const { abrir } = require('./h');
     await p.evaluate(() => document.querySelector('[data-ga]').click()); await p.waitForTimeout(1500);
     await toca('dialog[open] #gaOk'); await p.waitForTimeout(800);
     await p.fill('dialog[open] #ptx', 'Ajustamos el cambio'); await p.click('dialog[open] #ptok'); await p.waitForTimeout(2000);
-    g = (await su('select * from public.garantias'))[0];
+    g = (await su('select * from public.cfx_garantias'))[0];
     ok(g.reclamo === 'resuelto' && g.respuesta === 'Ajustamos el cambio', '✅ Lo arreglé: reclamo resuelto');
     await q.reload(); await q.waitForTimeout(3500);
     ok(/Listo/.test(await q.locator('#cRec').innerText()) && /Ajustamos/.test(await q.locator('#cRec').innerText()), '📱 /g/: "✅ Listo" con la respuesta');
 
     // Por vencer → 📲 Avisar
-    await su("update public.garantias set hasta = (now() at time zone 'America/Santiago')::date + 5");
+    await su("update public.cfx_garantias set hasta = (now() at time zone 'America/Santiago')::date + 5");
     await ir('mas/garantias');
     const av = p.locator('[data-ga] a', { hasText: 'Avisar' });
     ok(await av.count() === 1 && /vence/.test(decodeURIComponent(await av.getAttribute('href'))), '⏳ por vencer: 📲 Avisar con WhatsApp');
     // Vencida → no se puede usar
-    await su("update public.garantias set hasta = (now() at time zone 'America/Santiago')::date - 1, reclamo = ''");
+    await su("update public.cfx_garantias set hasta = (now() at time zone 'America/Santiago')::date - 1, reclamo = ''");
     ok((await su('select public.garantia_reclamar($1, $2) r', [g.token, 'se rompió']))[0].r.ok === false, '⌛ vencida: no se puede usar');
 
     // Bici usada vendida → garantía al comprador
@@ -116,7 +117,7 @@ const { abrir } = require('./h');
     await p.locator('dialog[open] [data-si]').last().click().catch(() => {}); await p.waitForTimeout(2500);
     ok(/Dar garantía/.test(await dialogo()) && await p.inputValue('dialog[open] #gaB') === 'Scott Aspect 940' && await p.inputValue('dialog[open] #gaQ') === 'bici', '🏷️ Se vendió → ofrece la garantía de la bici (3 meses)');
     await p.fill('dialog[open] #gaN', 'Marta'); await toca('dialog[open] #gaG'); await p.waitForTimeout(2000);
-    ok((await su("select count(*)::int n from public.garantias where cubre = 'bici' and meses = 3 and usada_id is not null"))[0].n === 1, '💾 garantía de la bici usada guardada');
+    ok((await su("select count(*)::int n from public.cfx_garantias where cubre = 'bici' and meses = 3 and ref_tipo = 'usada' and ref_id is not null"))[0].n === 1, '💾 garantía de la bici usada guardada');
 
     // Sin módulo
     await su("delete from public.cfx_modulos_negocio where modulo = 'garantias'");

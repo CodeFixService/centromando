@@ -39,7 +39,8 @@ const falla = async (fn) => { try { await fn(); return null; } catch (e) { retur
     ok(r.saldo === 11000, 'El cliente ve el saldo en su carrito');
     r = await como('cli@x.cl', "public.crear_pedido($2, '[{\"clave\":\"taza\",\"cant\":1}]'::jsonb, 'retiro', null, null, $3)", [u.id, g.codigo]);
     ok(r.ok && +r.total === 0 && r.gift === 5000 && r.estado === 'recibido', '🎁 Pedido de $5.000 pagado entero con la gift card (total $0) ' + JSON.stringify(r).slice(0, 120));
-    const sal = async () => +(await su('select saldo from public.giftcards where codigo = $1', [g.codigo]))[0].saldo;
+    // G205: las gift cards viven en el núcleo (public.cfx_giftcards; la tabla vieja de Despega se copió con el mismo id).
+    const sal = async () => +(await su('select saldo from public.cfx_giftcards where codigo = $1', [g.codigo]))[0].saldo;
     ok(await sal() === 6000, 'Saldo baja a $6.000');
     await como('tienda@x.cl', "public.actualizar_pedido($2, 'cancelado')", [r.id]);
     ok(await sal() === 11000, '↩️ Al cancelar el pedido el saldo vuelve ($11.000)');
@@ -91,8 +92,13 @@ const falla = async (fn) => { try { await fn(); return null; } catch (e) { retur
       await p.screenshot({ path: __dirname + '/capturas/aplicaciones/g96a_' + h + '.png' }).catch(() => {});
     };
     await hoja('giftcards', new RegExp(g.codigo), '🎁 Gift cards');
-    await p.fill('#gxMonto', '20000'); await p.click('[data-gx=crear]'); await p.waitForTimeout(1500);
-    ok(/Nueva gift card/.test(await p.evaluate(() => document.querySelector('.cfx-hoja-m #gxNueva').innerText)), '🎁 Crear desde la hoja muestra el código + 💬 WhatsApp');
+    // G205: la hoja es la del núcleo (CFX_GIFTCARDS) y se vende con la venta universal (CFX_VENTA): elegir $20.000 → Vender gift card.
+    const V = '.cfx-hoja-m .cfx-vt';
+    if (await p.locator(V + ' .cj-btn').count()) await p.click(V + ' .cj-btn');
+    if (await p.locator(V + ' [data-cj-cat]').count()) await p.click(V + ' [data-cj-cat] >> nth=0');
+    await p.click(V + ' [data-cj-id="gc20000"]'); await p.click(V + ' [data-vt-ok]'); await p.waitForTimeout(2000);
+    ok(/GC[0-9A-F]{8}\s+\$20\.000 de \$20\.000/.test(await p.evaluate(() => [...document.querySelectorAll('.cfx-hoja-m')].map((x) => x.innerText).join(' '))) &&
+      (await su('select count(*)::int n from public.cfx_giftcards where monto = 20000'))[0].n === 1, '🎁 Vender desde la hoja crea la gift card y sale en "Tus gift cards" con su código');
     await hoja('carritos', /Pepe|cli/, '🛒 Carritos olvidados');
     await hoja('recurrentes', /cada 2 semanas/, '🔁 Compras recurrentes');
     await hoja('proveedores', /Don Juan/, '📦 Stock mínimo y proveedores');

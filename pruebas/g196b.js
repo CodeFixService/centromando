@@ -106,6 +106,7 @@ const DATOS = {
     const fil = await p.locator('#listaProds').innerText().catch(() => '');
     ok(/Jeans/.test(fil) && !/Polera/.test(fil), '#14 buscar por código encuentra el producto');
     await t.foto('g196b-caja-codigos'); ok(await t.anchoOk(p), 'ancho ok (caja 360)');
+    await p.evaluate(() => { const c = document.getElementById('impCard'); if (c && c.classList.contains('plegada')) c.querySelector(':scope > h2').click(); });  // "Cargar muchos" llega plegado (cajón)
     await p.locator('#impPlanD summary').click(); await p.waitForTimeout(1200);
     const pl = await p.locator('#impPlanD').evaluate((e) => e.querySelector('summary').textContent + ' ' + (e.querySelector('pre') || {}).textContent).catch(() => '');
     ok(/servicios/i.test(pl) && /Código/.test(pl) && /Asesoría de ejemplo[^\n]*servicio/.test(pl), '#15 planilla: productos y servicios + ejemplo de servicio + columna Código');

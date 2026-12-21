@@ -26,7 +26,8 @@ const { abrir } = require('./h');
     let e = ''; try { await como('taller@x.cl', 'public.taller_presupuesto($2)', [id]); } catch (x) { e = x.message; }
     ok(/Necesitas el módulo/.test(e), '🔒 sin el módulo la base no deja pedir aprobación (' + e + ')');
     const packs = (await su("select valor -> 'packs' p from public.cfx_config where clave = 'modulos_venta'"))[0].p;
-    ok(packs && !Object.keys(packs).length, 'sin los packs de tienda del núcleo (aquí saldrían más caros)');
+    const pk = JSON.stringify(packs || {});  // G112 b: 3 packs propios del taller (🌱 Básico · ⭐ Normal · 💎 Completo), nunca los de tienda del núcleo
+    ok(!/carrito|sellos/.test(pk) && /presupuesto/.test(pk), 'sin los packs de tienda del núcleo: packs propios del taller (G112 b)');
 
     await p.goto(t.base + '/'); await p.waitForTimeout(1200);
     await p.fill('input[type=email]:visible', 'taller@x.cl'); await p.fill('input[type=password]:visible', 'clave123'); await p.press('input[type=password]:visible', 'Enter');

@@ -52,6 +52,7 @@ async function flujo(p, n, csv, espera, confirmar, contar) {
       const { page: p } = await t.nuevo();
       await entrar(p, t.base, '/', 'dueno@x.cl'); await t.sinModales(p);
       await p.goto(t.base + '/apps/caja/#productos'); await p.reload(); await p.waitForTimeout(3500); await t.sinModales(p);
+      await p.evaluate(() => { const c = document.getElementById('impCard'); if (c && c.classList.contains('plegada')) c.querySelector(':scope > h2').click(); });  // "Cargar muchos" llega plegado (cajón)
       await abrirPl(p, 'Planilla única');
       ok(await p.locator('.cfx-pl').count() === 1, 'despega: Caja → Productos → 📊 Planilla única');
       await bajarYSubir(p, 'despega');

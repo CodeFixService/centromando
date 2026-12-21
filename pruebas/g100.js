@@ -56,7 +56,7 @@ const stub = (su) => su("insert into extensions.http_respuestas values ($1, 200,
     ok(!/Configura el (cobro|link)/.test(hoy), 'Hoy: ya no pide configurar el abono · ' + hoy.slice(0, 300).replace(/\n/g, ' / '));
     await q.evaluate(() => { location.hash = '#mas/abono'; }); await q.waitForTimeout(2500);
     const ab = await q.evaluate(() => document.body.innerText);
-    ok(/opcional con/.test(ab), 'Más → Abono: "Link de pago (opcional con ⚡ Mercado Pago)"');
+    ok(/Link de pago \(opcional\)/.test(ab) && /Mercado Pago/.test(ab), 'Más → Abono: "Link de pago (opcional)" + ⚡ Mercado Pago (texto de hoy, G128 c)');
     await q.screenshot({ path: __dirname + '/capturas/taller/g100_abono.png' }).catch(() => {});
     ok(!t.errores.filter((m) => !/favicon|404|status of 400/.test(m)).length, 'BiciTaller: sin errores en la consola ' + t.errores.slice(0, 3).join(' | '));
   } catch (e) { ok(false, 'BiciTaller error: ' + (e.stack || e).toString().slice(0, 500)); }

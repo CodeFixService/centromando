@@ -53,6 +53,7 @@ const { abrir } = require('./h');
     // 4) Escanean con reporte: ahora sí se comparte la ubicación
     await e.reload(); await e.waitForTimeout(6000);
     ok(await e.locator('#cUbi').isVisible(), '📍 con reporte, quien escanea comparte su ubicación');
+    await e.click('#bUbi'); await e.waitForTimeout(2500);  // G190: la ubicación se comparte SOLO al tocar 📍 Compartir ubicación
     ok(await n('public.pasaporte_rastros where lat is not null') >= 1, 'ubicación guardada');
     await c2.setGeolocation({ latitude: -33.4400, longitude: -70.6500, accuracy: 9 });
     await su("update public.pasaporte_rastros set created_at = created_at - interval '2 minutes'");

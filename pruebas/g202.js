@@ -54,7 +54,8 @@ async function g3() {
     const { page: q } = await t.nuevo(); await q.emulateMedia({ colorScheme: 'dark' });
     await entrar(t, q, 'cli@x.cl');
     await q.goto(t.base + '/#cuenta'); await q.waitForTimeout(2500); await t.sinModales(q);
-    const bus = await q.evaluate(() => { const b = Array.from(document.querySelectorAll('.cfx-aj-sec .cfx-fx')).find((x) => x.offsetParent); if (!b) return null; const i = b.querySelector('input'); return { input: !!i, ph: i && i.placeholder }; });
+    // G203 #25: UNA sola barra arriba de las pestañas del Más (.cfx-mm-bus; cliente = su buscador universal) o, sin páginas, la de la sección (.cfx-fx).
+    const bus = await q.evaluate(() => { const b = Array.from(document.querySelectorAll('.cfx-mm-bus, .cfx-aj-sec .cfx-fx')).find((x) => x.offsetParent); if (!b) return null; const i = b.querySelector('input'); return { input: !!i, ph: i && i.placeholder }; });
     ok(!!bus && bus.input, 'G3 · 🔎 buscar visible en Ajustes del cliente ' + JSON.stringify(bus));
     ok(await t.anchoOk(q), 'G3 · ajustes del cliente sin scroll de lado a 320 px');
     await t.foto('g202-buscar', q);

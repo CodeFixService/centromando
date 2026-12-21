@@ -6,7 +6,7 @@ const assert = (c, m) => { if (!c) throw new Error('FALLA: ' + m); console.log('
   const p = t.page, su = t.sim.su;
   try {
     const d = await t.sim.crearUsuario('dueno@x.cl', 'clave123');
-    await su("update public.perfiles set acepto_terminos = now(), verificado = true, nombre = 'dueno'");
+    await su("update public.perfiles set acepto_terminos = now(), verificado = true, nombre = 'dueno', premium_hasta = now() + interval '30 days'");  // G95: FREE publica 1; con Premium los 3
     const ins = (ti, la, x) => su("insert into public.estacionamientos (dueno, titulo, direccion, comuna, lat, lng, precio_hora" + x[0] + ") values ($1,$2,'Calle 1','Santiago',$3,-70.65,1000" + x[1] + ') returning id', [d.id, ti, la]);
     const e1 = (await ins('Con camara', -33.44, [', camara', ', true']))[0].id;
     await ins('Con porton', -33.4405, [', porton', ', true']);

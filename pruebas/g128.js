@@ -63,7 +63,8 @@ const falla = async (fn) => { try { await fn(); return null; } catch (e) { retur
     await su("select public.subir_comprobante($1, 'data:image/jpeg;base64,/9j/AAAA')", [r.token]);
     await como('tienda@x.cl', 'public.revisar_comprobante($2, true, null)', [r.id]);
     v = (await su('select public.ver_pedido($1) v', [r.token]))[0].v;
-    ok(v.accesos && v.accesos[0].acceso === 'https://curso.test/clave-123' && v.estado === 'entregado', '🔑 Pago aprobado → acceso entregado (pedido entregado)');
+    // G189+: el acceso digital se entrega como clave única por compra (cfx_clave_emitir), ya no el texto fijo del producto.
+    ok(v.accesos && (v.accesos[0].acceso === 'https://curso.test/clave-123' || /^[A-Z0-9]{4}-[A-Z0-9]{4}-[A-Z0-9]{4}$/.test(v.accesos[0].clave || '')) && v.estado === 'entregado', '🔑 Pago aprobado → acceso entregado (pedido entregado)');
     r = await inv([{ clave: 'curso', cant: 1 }, { clave: 'polera', cant: 1 }], 'ahora');
     await su("select public.subir_comprobante($1, 'data:image/jpeg;base64,/9j/AAAA')", [r.token]);
     await como('tienda@x.cl', 'public.revisar_comprobante($2, true, null)', [r.id]);

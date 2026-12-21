@@ -62,7 +62,8 @@ async function abrir(repo, db, opts = {}) {
       Object.defineProperty(window, 'CFX_DIALOGO', { configurable: true, get: () => D, set: (v) => { D = v;
         v.confirmar = async (t) => window.confirm(t); v.pedir = async (t, x) => window.prompt(t, x == null ? '' : x); v.avisar = async (t) => A(t); } }); });
     const page = await ctx.newPage();
-    page.on('console', (m) => { if (m.type() === 'error') errores.push('[consola] ' + m.text()); });
+    // *.workers.dev bloqueado por el proxy del entorno de pruebas = arnés, no falla de la app (G212 p5).
+    page.on('console', (m) => { if (m.type() === 'error' && !/ERR_TUNNEL_CONNECTION_FAILED/.test(m.text())) errores.push('[consola] ' + m.text()); });
     page.on('pageerror', (e) => errores.push('[página] ' + e.message));
     page.on('response', (r) => { if (r.status() === 404 && r.url().startsWith(base)) errores.push('[404] ' + r.url().split('?')[0]); });
     page.on('dialog', (d) => { (opts.dialogo || ((x) => x.accept()))(d); });

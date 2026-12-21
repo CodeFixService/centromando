@@ -11,6 +11,7 @@ const fs = require('fs');
   try {
     await t.sim.crearUsuario('taller@x.cl', 'clave123', { rol: 'taller', taller_nombre: 'Bici Ana', nombre: 'Ana' });
     await su("update public.perfiles set terminos_at = now()").catch(() => {});
+    await su("update public.talleres set premium_hasta = now() + interval '30 days'");  // G95: todos parten FREE; 📊 Reportes es Premium
     const hoy = (await su("select (now() at time zone 'America/Santiago')::date::text d"))[0].d;
     await como("public.taller_reserva_manual($1::date, '10:00', null, 'Pedro', '+56911112222', 'Trek', '', true)", [hoy]);
     const ana = (await su("select id from auth.users where email = 'taller@x.cl'"))[0].id;

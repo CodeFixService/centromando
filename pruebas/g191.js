@@ -38,14 +38,15 @@ let f = 0; const ok = (c, m) => { console.log((c ? '✓ ' : '✗ ') + m); if (!c
     ok(await p.locator('#cjCerrar').count() === 0, 'G198 #20: un día pasado ya no se cierra (la caja se abre y cierra por turno, hoy)');
 
     // 3) Anotar en ese día: el formulario llega con la fecha y vuelve al día
-    await p.click('a.btn.verde'); await p.waitForTimeout(1200);
-    ok(await p.inputValue('#cjFecha') === ayer, '＋ Ingreso desde el día trae la fecha de ese día');
+    // G194: ＋ Ingreso ahora es la venta del núcleo (CFX_VENTA, con su propia fecha); el formulario con fecha y teclado sigue en － Gasto.
+    await p.click('a.btn.rojo'); await p.waitForTimeout(1200);
+    ok(await p.inputValue('#cjFecha') === ayer, '－ Gasto desde el día trae la fecha de ese día');
     for (const k of ['8', '0', '0', '0']) await p.click('.teclado button[aria-label="' + k + '"]');
-    await p.click('.chip:has-text("Ventas")'); await p.click('button.btn.primario:has-text("Guardar")'); await p.waitForTimeout(1800);
+    await p.click('.chip:has-text("Insumos")'); await p.click('button.btn.primario:has-text("Guardar")'); await p.waitForTimeout(1800);
     ok(p.url().endsWith('#caja/' + ayer), 'al guardar vuelve al día');
-    ok(/33\.000/.test(await p.locator('#cjDiaBal').innerText()), 'balance del día sube a 33.000');
+    ok(/17\.000/.test(await p.locator('#cjDiaBal').innerText()), 'balance del día baja a 17.000');
     const fx = (await su("select ((fecha at time zone 'America/Santiago')::date)::text d from public.caja where negocio = $1 and monto = 8000", [neg]))[0];
-    ok(fx && fx.d === ayer, '💾 servidor guarda el ingreso con fecha de ayer');
+    ok(fx && fx.d === ayer, '💾 servidor guarda el gasto con fecha de ayer');
 
     // 4) Cerrar el día (cierre de caja de esa fecha) y verlo cerrado
     // G198 #20: desde HOY → 💵 Abrir o cerrar caja (caja universal) → cerrar → el día de hoy se ve 🔒

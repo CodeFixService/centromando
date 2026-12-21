@@ -1,6 +1,8 @@
 // Simulador de Supabase para Playwright: las rutas *.supabase.co (auth, rest, rpc, storage, functions, realtime)
 // se responden desde un Postgres local, respetando roles y RLS. Común a las 6 apps (NO se usa en producción).
-const { Pool } = require('pg');
+const { Pool, types } = require('pg');
+// Columnas date como texto '2026-12-23' (igual que PostgREST), no Date a medianoche UTC: en Chile se veían un día antes (G212 p5).
+types.setTypeParser(1082, (v) => v);
 
 const b64u = (o) => Buffer.from(JSON.stringify(o)).toString('base64url');
 // session_id: como Supabase, uno por inicio de sesión (se mantiene al refrescar el token).

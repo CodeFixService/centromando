@@ -44,7 +44,8 @@ const { abrir } = require('./h');
     // Quien escanea (otro teléfono, con ubicación)
     const { ctx: c2, page: e } = await t.nuevo();
     await c2.grantPermissions(['geolocation']); await c2.setGeolocation({ latitude: -33.4489, longitude: -70.6693, accuracy: 9 });
-    await e.goto(t.base + '/p/?t=' + pa.token); await e.waitForTimeout(5000);
+    await e.goto(t.base + '/p/?t=' + pa.token); await e.waitForTimeout(4000);
+    await e.click('#bUbi'); await e.waitForTimeout(2500);  // G190: la ubicación se pide SOLO al tocar 📍 Compartir ubicación
     const u = await e.locator('#todo').innerText();
     ok(!/ROBADA/i.test(u) && /Sin reporte de robo/.test(u), '🕵️ silencioso: quien escanea NO ve el aviso de robo');
     ok(/Ubicación compartida/.test(u), '📍 a quien escanea se le pide la ubicación y queda tranquilo ("Listo, gracias")');

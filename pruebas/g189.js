@@ -104,7 +104,7 @@ const hoja = (p) => p.evaluate(() => { const h = [...document.querySelectorAll('
       await entrar(p, t.base, url, email, 'clave123'); await p.goto(t.base + '/app/#inicio'); await p.waitForTimeout(3000); await t.sinModales(p);
       ok(await p.locator('.cfx-bus .cfx-bus-q').first().isVisible(), 'Billetera: Inicio → barra 🔎');
       let L = await buscar(p, 'cierre');
-      ok(tiene(L, 'Ir a', 'Cierre de caja'), 'Billetera: "cierre" → Cierre de caja');
+      ok(tiene(L, 'Ir a', 'Caja: abrir y cerrar'), 'Billetera: "cierre" → Caja: abrir y cerrar (G212 p4: extra "cierre de caja") (' + L.join(' | ') + ')');
       L = await buscar(p, 'bebida');
       ok(tiene(L, 'Productos', 'Bebida'), 'Billetera: "bebida" → Productos › Bebida 3L (' + L.join(' | ') + ')');
       L = await buscar(p, 'reportes');

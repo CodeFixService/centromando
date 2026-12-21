@@ -5,35 +5,36 @@ const { abrir } = require('./h');
 const { execSync } = require('child_process');
 let f = 0; const ok = (c, m) => { console.log((c ? '✓ ' : '✗ ') + m); if (!c) f++; };
 const sinScroll = (p) => p.evaluate(() => document.documentElement.scrollWidth <= innerWidth + 1);
+// G212 p5: el ☰ Más es el último botón VISIBLE de la barra (Barbería/BiciTaller tienen botones ocultos después).
 const APPS = {
   estaciona: ['/home/user/estacionamiento', 'p_g113_est', async (t, p) => {
     await t.sim.crearUsuario('d@x.cl', 'clave123'); await t.sim.su("update public.perfiles set acepto_terminos = now(), verificado = true, nombre = 'Beto'");
     await p.goto(t.base + '/#/avisos'); await p.waitForTimeout(1200); await p.click('button[data-t=in]'); await p.fill('#lEmail', 'd@x.cl'); await p.fill('#lClave', 'clave123'); await p.press('#lClave', 'Enter');
     await p.waitForTimeout(2500); await t.sinModales();
-  }, async (p) => { await p.evaluate(() => { const b = [...document.querySelectorAll('nav.cfx-barra > a, nav.cfx-barra > button')].pop(); if (b) b.click(); }); await p.waitForTimeout(1500); }],
+  }, async (p) => { await p.evaluate(() => { const b = [...document.querySelectorAll('nav.cfx-barra > a, nav.cfx-barra > button')].filter((x) => x.offsetParent).pop(); if (b) b.click(); }); await p.waitForTimeout(1500); }],
   barberia: ['/home/user/barberia', 'p_g113_bar', async (t, p) => {
     await t.sim.crearUsuario('d@x.cl', 'clave123', { rol: 'barberia', barberia: 'Barbería Juan', nombre: 'Juan', telefono: '+56912345671' });
     await t.sim.su('update public.profiles set clave_temporal = false, tour_visto = true where true').catch(() => {});
     await p.goto(t.base + '/'); await p.waitForTimeout(1500); await p.fill('input[type=email]:visible', 'd@x.cl'); await p.fill('input[type=password]:visible', 'clave123'); await p.press('input[type=password]:visible', 'Enter');
     await p.waitForTimeout(3500); await t.sinModales();
-  }, async (p) => { await p.evaluate(() => { const b = [...document.querySelectorAll('nav.cfx-barra > a, nav.cfx-barra > button')].pop(); if (b) b.click(); }); await p.waitForTimeout(1500); }],
+  }, async (p) => { await p.evaluate(() => { const b = [...document.querySelectorAll('nav.cfx-barra > a, nav.cfx-barra > button')].filter((x) => x.offsetParent).pop(); if (b) b.click(); }); await p.waitForTimeout(1500); }],
   despega: ['/home/user/Aplicaciones', 'p_g113_apl', async (t, p) => {
     await t.sim.crearUsuario('d@x.cl', 'clave123', { tipo: 'negocio', empresa: 'Tienda Ana' }); await t.sim.su('update public.profiles set terms_at = now()');
     await p.goto(t.base + '/'); await p.waitForTimeout(1500); await p.fill('input[type=email]:visible', 'd@x.cl'); await p.fill('input[type=password]:visible', 'clave123'); await p.press('input[type=password]:visible', 'Enter');
     await p.waitForTimeout(3500); await t.sinModales();
-  }, async (p) => { await p.evaluate(() => { document.querySelectorAll('.cfx-tour').forEach((x) => x.remove()); const b = [...document.querySelectorAll('nav.cfx-barra > a, nav.cfx-barra > button')].pop(); if (b) b.click(); }); await p.waitForTimeout(1500);
+  }, async (p) => { await p.evaluate(() => { document.querySelectorAll('.cfx-tour').forEach((x) => x.remove()); const b = [...document.querySelectorAll('nav.cfx-barra > a, nav.cfx-barra > button')].filter((x) => x.offsetParent).pop(); if (b) b.click(); }); await p.waitForTimeout(1500);
     await p.evaluate(() => document.querySelectorAll('.cfx-tour').forEach((x) => x.remove())); }],
   billetera: ['/home/user/emprendedor', 'p_g113_emp', async (t, p) => {
     const u = await t.sim.crearUsuario('d@x.cl', 'clave123'); const c = await t.sim.pool.connect();
     await c.query("select set_config('request.jwt.claim.sub', $1, false)", [u.id]); await c.query('select public.aceptar_terminos()'); await c.query("select public.crear_negocio('Almacén Ana','almacen',true)"); c.release();
     await p.goto(t.base + '/#ingresar'); await p.waitForTimeout(1500); await p.fill('input[type=email]:visible', 'd@x.cl'); await p.fill('input[type=password]:visible', 'clave123'); await p.press('input[type=password]:visible', 'Enter');
     await p.waitForTimeout(3500); await t.sinModales();
-  }, async (p) => { await p.evaluate(() => { const b = [...document.querySelectorAll('nav.cfx-barra > a, nav.cfx-barra > button')].pop(); if (b) b.click(); }); await p.waitForTimeout(1500); }],
+  }, async (p) => { await p.evaluate(() => { const b = [...document.querySelectorAll('nav.cfx-barra > a, nav.cfx-barra > button')].filter((x) => x.offsetParent).pop(); if (b) b.click(); }); await p.waitForTimeout(1500); }],
   bicitaller: ['/home/user/taller', 'p_g113_tal', async (t, p) => {
     await t.sim.crearUsuario('d@x.cl', 'clave123', { rol: 'taller', taller_nombre: 'Bici Sur', nombre: 'Ana' }); await t.sim.su('update public.perfiles set terminos_at = now()').catch(() => {});
     await p.goto(t.base + '/'); await p.waitForTimeout(1500); await p.fill('input[type=email]:visible', 'd@x.cl'); await p.fill('input[type=password]:visible', 'clave123'); await p.press('input[type=password]:visible', 'Enter');
     await p.waitForTimeout(3500); await t.sinModales();
-  }, async (p) => { await p.evaluate(() => { const b = [...document.querySelectorAll('nav.cfx-barra > a, nav.cfx-barra > button')].pop(); if (b) b.click(); }); await p.waitForTimeout(1500); }]
+  }, async (p) => { await p.evaluate(() => { const b = [...document.querySelectorAll('nav.cfx-barra > a, nav.cfx-barra > button')].filter((x) => x.offsetParent).pop(); if (b) b.click(); }); await p.waitForTimeout(1500); }]
 };
 
 async function mas(t, n, hoja) {

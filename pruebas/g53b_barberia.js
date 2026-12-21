@@ -59,7 +59,7 @@ const PNG = 'data:image/png;base64,iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAYAAAAfFcSJA
 
     // 🎁 Gift cards
     const g = await como('dueno@test.cl', "public.giftcard_crear(15000, 'Pedro', 'Ana', 'transferencia')");
-    assert(/^GC[0-9A-F]{6}$/.test(g.codigo) && g.saldo === 15000, 'Gift card creada ' + g.codigo);
+    assert(/^GC[0-9A-F]{6,8}$/.test(g.codigo) && g.saldo === 15000, 'Gift card creada ' + g.codigo);
     assert((await su("select count(*)::int n from public.caja where barberia_id = $1 and servicio = $2 and monto = 15000", [bid, '🎁 Gift card ' + g.codigo]))[0].n === 1, 'La venta de la gift card entra a la caja');
     const g2 = await como('pedro@test.cl', "public.giftcard_canjear($2, 9000)", [g.codigo.toLowerCase()]);
     assert(g2.saldo === 6000, 'El barbero canjea $9.000 (código en minúscula): queda $6.000');
@@ -105,8 +105,9 @@ const PNG = 'data:image/png;base64,iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAYAAAAfFcSJA
     await t.foto('g53b_productos');
     await p.goto(t.base + '/equipo/#giftcards'); await p.waitForTimeout(2000);
     assert((await p.textContent('body')).includes(g.codigo), 'Gift cards: lista con la vendida');
-    await p.fill('#gcCod', g.codigo); await p.click('#bGcVer'); await p.waitForTimeout(1200);
-    assert(/6\.000/.test(await p.textContent('#gcRes')), 'Ver saldo desde la pantalla');
+    // G205: pantalla del núcleo (CFX_GIFTCARDS): campo "Código de la gift card" + Ver saldo.
+    await p.fill('input[aria-label="Código de la gift card"]', g.codigo); await p.click('button.cfx-gc-bt:has-text("Ver saldo")'); await p.waitForTimeout(1200);
+    assert(/saldo \$6\.000/.test(await p.textContent('body')), 'Ver saldo desde la pantalla');
     assert(await t.anchoOk(), 'Gift cards sin salirse');
     await t.foto('g53b_giftcards');
     await p.goto(t.base + '/equipo/#membresias'); await p.waitForTimeout(2000);
@@ -119,7 +120,10 @@ const PNG = 'data:image/png;base64,iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAYAAAAfFcSJA
     await p.goto(t.base + '/equipo/#links'); await p.waitForTimeout(1800);
     assert(await p.inputValue('#afAbono') === '5000' && await p.inputValue('#afFaltas') === '2', 'Links de pago: 💳 Anti-falta con lo guardado');
     await p.goto(t.base + '/equipo/#caja'); await p.waitForTimeout(2000);
-    assert(await p.isVisible('#bVenderProd'), 'Caja: botón 🛍️ Vender producto');
+    // G194: la Caja vende servicios Y productos en la venta universal (🛒 Nueva venta = CFX_VENTA, productos en su cajón).
+    await p.click('#bAnotar'); await p.waitForTimeout(1800);
+    assert(/Pomada mate/.test(await p.evaluate(() => [...document.querySelectorAll('.cfx-vt')].map((x) => x.textContent).join(' '))), 'Caja: 🛒 Nueva venta ofrece el producto (Pomada mate)');
+    await t.sinModales();
     await p.emulateMedia({ colorScheme: 'dark' }); await p.goto(t.base + '/equipo/#portafolio'); await p.waitForTimeout(2000);
     assert(await p.locator('.pf-grid img').count() >= 1, 'Portafolio: grilla con la foto');
     await t.foto('g53b_portafolio_oscuro'); await p.emulateMedia({ colorScheme: 'light' });
