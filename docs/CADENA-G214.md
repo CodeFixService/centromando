@@ -1,0 +1,44 @@
+# 🛟 CADENA G214 · Capturador universal de errores (6 chats seguidos, cada uno lanza el siguiente)
+
+Pedido de Josué (21/12/2026): en el núcleo, para todas las apps, un capturador que vea TODO error solo, diga qué pasa y cómo se arregla, recupere la app sin que se caiga y lo notifique o solo lo registre. Se prueba primero en **Estaciona**. **Main SOLO en la parte 6**; ahí Josué prueba.
+(Se llama G214 porque la CADENA G212 ya reservó G213 para rendimiento.)
+
+## Decidido con Josué (no volver a preguntar)
+1. **Usuario**: si se recuperó solo no ve nada; si no, mensaje simple con "Reintentar".
+2. **Celular de Josué**: solo lo grave, lo que toca dinero o lo que afecta a varios. El resto, resumen diario.
+3. **Solución**: lista fija para los errores conocidos + botón "Analizar con IA" para los raros (solo al tocarlo: controla el costo).
+4. **Dueño del negocio NO ve los errores**: solo Josué en CM → Control → 🩺 Salud.
+5. **Interruptor por app**: el núcleo llega a las 6, pero APAGADO; se prende solo en Estaciona. Apagado = todo como hoy (monitoreo G8 de carga.js).
+6. **Dinero** (pagos, ventas, stock): NUNCA repetir a ciegas; primero verificar si se hizo (cola.js / cfx_op evita el doble).
+Dicho a Josué con franqueza: "nunca se cae" no se puede garantizar (Supabase caído, el celular cierra la app); la meta es nunca en blanco, nunca perder datos y siempre una salida. Recuperarse no es corregir el código.
+
+## Reglas para cada chat
+1. Lee primero `centromando/PROMPT.md` y este archivo; de los repos que toques, SOLO su APP.md. PLAN.md/MEMORIA.md: grep, no enteros.
+2. Repos en /home/user: `centromando` (CM + núcleo), `despegapyme`, `reservaki`, `bicitaller`, `billetera`, `Estacionamiento`. ⛔ `Contenido` NO se toca. Si falta alguno: `add_repo` (owner CodeFixService, access push) y clónalo con `--depth 50`. Symlinks: `cd /home/user; for p in SaaS:centromando saas:centromando Aplicaciones:despegapyme Barberia:reservaki barberia:reservaki Taller:bicitaller taller:bicitaller Emprendedor:billetera emprendedor:billetera estacionamiento:Estacionamiento; do ln -sfn ${p#*:} ${p%%:*}; done`.
+3. Rama: en CADA repo `git fetch origin <RAMA_ANTERIOR> && git checkout -B claude/g214-parteN FETCH_HEAD`. Si main avanzó: `git rebase origin/main` (la CADENA G212 va a publicar en main: nada de lo suyo se pierde; en choque de archivos copiados del núcleo, resolver en `nucleo/` y sincronizar). Empuja SOLO a `claude/g214-parteN` (en los 6). **Main SOLO en la parte 6.**
+4. Haz SOLO tu parte. Código → prueba `pruebas/g214p<N>.js` (máx. 3 verificaciones, que FALLE con lo viejo) → si tocaste núcleo: `python3 nucleo/sincronizar.py /home/user` + `git checkout icons/badge.png` en cada repo → `cd pruebas && node universales.js U1` … `U4` (U1+U2 a la vez y U3+U4 a la vez) + g214p1…pN. **NO subas versiones** (parte 6). Commit + push. Marca tu parte ✅ aquí con 1 línea por cosa.
+   ⚠️ Tras sincronizar, `git status` en los 6: si cambió un archivo que no tocaste, main de esa app iba más adelante que el núcleo → no lo pises. Pasó en la parte 1 con Despega `shared/ia.js` (arreglo de descargas 7.79); G212 parte 5 trae ese arreglo al núcleo. Hasta que esté en main: `git -C ../despegapyme checkout shared/ia.js`.
+5. 🧩 Núcleo primero. Nada de lo que existe se pierde. 320 px y modo oscuro. NUNCA confirm/alert (CFX_DIALOGO). SQL re-ejecutable. Capturar o recuperar NUNCA puede romper la app: todo dentro de try.
+6. Pruebas locales: Postgres 16: `useradd postgres; mkdir -p /var/tmp/pgb /var/tmp/pgdata; chown postgres /var/tmp/pgb /var/tmp/pgdata; su postgres -c "/usr/lib/postgresql/16/bin/initdb -D /var/tmp/pgdata -A trust -U postgres"; su postgres -c "/usr/lib/postgresql/16/bin/pg_ctl -D /var/tmp/pgdata -o '-k /var/tmp/pgb -p 54329 -c listen_addresses=' -l /var/tmp/pgdata/log start"`; `cd pruebas && npm i && mkdir -p capturas`. En localhost el capturador solo trabaja con `window.CFX_ERRORES_LOCAL = true`.
+7. Al terminar, lanza el siguiente chat con `create_session` (mismo entorno, sin source_url), title "CodeFix G214 · Parte N/6", prompt:
+   `Continúa la CADENA G214. Eres la parte N de 6. Rama anterior: <TU_RAMA>. Lee centromando/docs/CADENA-G214.md en esa rama (git fetch origin <TU_RAMA> en /home/user/centromando y checkout) y sigue sus reglas.`
+   Si falla, escribe el prompt exacto en tu respuesta final para que Josué lo pegue.
+8. Respuestas cortas, en español. Nada de datos personales de Josué en commits ni textos públicos. Archivos con su correo (config.js, instalar.sql, schema.sql): cambios puntuales sin imprimir el correo.
+
+## Partes
+- ✅ **1/6 · Capturar** · rama `claude/g214-parte1`
+  - ✅ `nucleo/errores.js` (CFX_ERRORES, PRIMERO en el <head> de las páginas con núcleo; sw.js y sincronizar.py al día). 10 tipos: js · promesa · recurso · base · funcion · archivo · sesion · red · blanco · pegada. No anota avisos normales (P0001), PGRST116, clave mal escrita ni lo cancelado al salir.
+  - ✅ Agrupa y guarda en el teléfono (localStorage `cfx-err-cola`, máx. 40) hasta que la base confirma: sin internet no se pierde.
+  - ✅ Privacidad de entrada: `CFX_ERRORES.limpio` tapa correos, RUT, teléfonos, patentes, claves y códigos; de cada consulta solo queda qué se pidió (ni filtros ni lo enviado).
+  - ✅ `nucleo/sql/salud.sql`: columna `cfx_errores.tipo` · `cfx_error_conf()` (¿prendido?) · `cfx_error_interruptor(bool)` (solo admin; guarda en cfx_config 'errores') · `cfx_error_lote(jsonb)` (máx. 20 por envío; apagado no guarda).
+  - ✅ `carga.js`: con el nuevo prendido le cede el paso (no se anota dos veces); apagado, igual que siempre. "🐞 Reportar una falla" sigue adjuntando los últimos errores.
+  - ✅ Prueba `pruebas/g214p1.js`.
+  - Para saber: cada página pregunta `cfx_error_conf` 1 vez por sesión, también en las apps apagadas · una base sin actualizar responde 404 y queda apagado · `contador/`, `legal` y guías no llevan núcleo, así que no capturan · Safari y Firefox no miden "pegada".
+- ⬜ **2/6 · Clasificar** · en la base (no en el teléfono, para mejorarlo sin publicar): categoría, gravedad (grave/media/leve), ¿toca dinero? (por RPC y pantalla de cada app, con gancho `cfx_*_app` opcional), a cuántas personas y negocios afecta (sin guardar quién: solo cuenta), estado nuevo/resuelto/reapareció (con la versión en que se resolvió) y si se recuperó solo. Unir "base + promesa" del mismo golpe. Limpiar datos privados también en el servidor. Tope de 300 filas: que un aluvión de leves no deje fuera a uno grave.
+- ⬜ **3/6 · Recuperar** · reintento con espera SOLO en lecturas (GET y RPC de lectura conocidas) · caché vieja o archivo que no cargó → limpiar y recargar 1 sola vez (freno contra recargas sin fin) · sesión vencida → renovar o pedir entrar · pantalla en blanco o sección caída → reiniciar esa parte; si no, mensaje con "Reintentar" · dinero: decisión 6. Nunca borrar `cfx-offline` ni un formulario a medio llenar. Anotar si se recuperó.
+- ⬜ **4/6 · Servidor** · Edge Functions (`supabase/functions/*`) y tareas cron que fallan → a cfx_errores · `sw.js` · revisar los `catch` vacíos: los que esconden una falla real pasan a `CFX_ERRORES.anotar`; los puestos a propósito se quedan. Partir por Estaciona y el núcleo. Función Edge tocada → Josué la pega a mano (PROMPT.md "EDGE"): anotarlo para el cierre.
+- ⬜ **5/6 · Explicar y avisar** · CM → Control → 🩺 Salud: interruptor por app, qué pasó, a cuántos, si se recuperó, causa probable, cómo se arregla, estado, 🧠 Analizar con IA (al tocar) · avisos según la decisión 2 + resumen diario. ⚠️ Hoy `cfx_alertas_revisar()` avisa por CADA error nuevo cada 15 min: con 10 tipos sería una lluvia → cambiarlo aquí (solo donde el capturador está prendido). ⚠️ REGLA: Estudio y Asistente van sin API de IA paga; ver qué IA hay disponible y, si cuesta, dejar el botón listo con el costo anotado para que Josué decida.
+- ⬜ **6/6 · Probar y publicar** · todos los errores juntos en Estaciona · las 6 apps sin daño (U1-U5) · rebase sobre main (¿G212 ya publicó?) · versión del núcleo + `versiones.py --subir` + bd en las 6 · PROMPT/PLAN/APP/LANZAMIENTO al día · main en los 6 · entregar a Josué los pasos de prueba (Cloudflare Listo → ⬆️ Actualizar base → prender SOLO Estaciona → qué provocar y qué debería ver) y cómo apagarlo.
+
+## Bloqueado
+(nada aún)
