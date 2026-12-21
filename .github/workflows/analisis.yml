@@ -1,4 +1,4 @@
-name: Análisis nocturno (Python · las 7 bases)
+name: Análisis nocturno (Python · las 6 bases)
 
 # E24: cada noche analiza cada base y deja el resultado en la misma base (núcleo analisis.sql → cfx_analisis):
 #   · Centro de Mando → 📊 Analítica: usuarios, ventas, Premium y consejos de cada app.
@@ -19,7 +19,7 @@ jobs:
     strategy:
       fail-fast: false
       matrix:
-        app: [CENTRO_DE_MANDO, BILLETERA, ORBITA, BARBERIA, BICITALLER, ESTACIONA, CEREBRO]
+        app: [CENTRO_DE_MANDO, BILLETERA, ORBITA, BARBERIA, BICITALLER, ESTACIONA]
     env:
       BD: ${{ secrets[matrix.app] }}
     steps:

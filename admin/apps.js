@@ -109,7 +109,7 @@
       e.prueba = !ramas() ? null : await fetch(RAW(a.repo, 'version.json', RAMA_PRUEBAS), { cache: 'no-store' }).then((r) => r.ok ? r.json() : null).catch(() => null);
       if (e.prueba && !(e.prueba.version && (!e.pub || menor(e.pub, String(e.prueba.version))))) e.prueba = null;  // rama igual o más vieja que main: nada que probar
       e.nucleo = await fetch(RAW(a.repo, 'nucleo.json'), { cache: 'no-store' }).then((r) => r.json()).then((j) => String(j.nucleo || '')).catch(() => '');
-      e.bdPide = vj.bd != null ? String(vj.bd) : a.propia ? String(global.BT_CONFIG.DB_VERSION || '') : ((conf.match(/DB_VERSION\s*:\s*'([^']+)'/) || [])[1] || '');
+      e.bdPide = vj.bd != null ? String(vj.bd) : '';  // la base que pide cada app vive solo en version.json → bd
       if (a.propia) e.url = global.BT_CONFIG.SUPABASE_URL;
       else {
         e.url = (conf.match(/SUPABASE_URL\s*:\s*'([^']+)'/) || [])[1]; e.key = (conf.match(/SUPABASE_ANON_KEY\s*:\s*'([^']+)'/) || [])[1];

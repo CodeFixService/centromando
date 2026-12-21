@@ -1,9 +1,9 @@
-name: Respaldo diario (pg_dump de las 7 bases)
+name: Respaldo diario (pg_dump de las 6 bases)
 
 # Copia completa de cada base (public, privado, auth, storage, cron), cifrada con RESPALDO_CLAVE y guardada 14 días
 # como artefacto de esta ejecución (Actions → la ejecución → Artifacts). Secretos en Settings → Secrets and variables → Actions:
 #   RESPALDO_CLAVE            una frase larga (guárdala también fuera de GitHub: sin ella no se puede abrir el respaldo)
-#   CENTRO_DE_MANDO, BILLETERA, ORBITA, BARBERIA, BICITALLER, ESTACIONA, CEREBRO
+#   CENTRO_DE_MANDO, BILLETERA, ORBITA, BARBERIA, BICITALLER, ESTACIONA   (🧠 CEREBRO retirado: ya no se respalda ni analiza; su secreto puede quedar, no se usa)
 #     = cadena "Session pooler" de cada proyecto (Supabase → Connect → Session pooler, con la clave de la base puesta).
 #       La directa (db.xxx.supabase.co) no sirve: es solo IPv6 y GitHub no tiene IPv6.
 # Si falta el secreto de una app, esa app se salta (aviso amarillo). Al terminar anota el respaldo en la base → CM → Control → 🩺 Salud.
@@ -22,7 +22,7 @@ jobs:
     strategy:
       fail-fast: false
       matrix:
-        app: [CENTRO_DE_MANDO, BILLETERA, ORBITA, BARBERIA, BICITALLER, ESTACIONA, CEREBRO]
+        app: [CENTRO_DE_MANDO, BILLETERA, ORBITA, BARBERIA, BICITALLER, ESTACIONA]
     env:
       BD: ${{ secrets[matrix.app] }}
       CLAVE: ${{ secrets.RESPALDO_CLAVE }}
