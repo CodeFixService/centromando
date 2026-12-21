@@ -1,7 +1,7 @@
 /* Centro de Mando · G195 🧩 MÓDULOS COMERCIALES de cada app (vive en Control → 🧩 Módulos; REGLA G193: un solo lugar).
-   ModulosCM.render(caja, { rpc, nombre }) · núcleo modulos.sql / modulos_venta.sql / modulos_extras.sql (cfx_modulos_cm y compañía).
-   Pestañas: 🧩 Fichas (filtros + ficha de cada módulo) · 🚀 Lanzamientos (G210: 🧹 solo free y premios, en espera ↑↓ 🚀 📅, lanzados) · 💲 Precios (general, Premium, packs, cantidad, retención, referidos…) · 📢 Ofertas ·
-   🏷️ Cupones · 🏪 Por negocio (derechos con origen y fecha, regalar/alargar/quitar, historial) · 🎁 Lote · 📊 Métricas · 🔀 Prender venta. */
+   ModulosCM.render(caja, { rpc, nombre, solo }) · solo = 'cupones' pinta solo esa pestaña (G212: vive en Control → 🏷️ Cupones) · núcleo modulos.sql / modulos_venta.sql / modulos_extras.sql (cfx_modulos_cm y compañía).
+   Pestañas: 🧩 Fichas (filtros + ficha de cada módulo) · 🚀 Lanzamientos (G210: 🧹 solo free y premios, en espera ↑↓ 🚀 📅, lanzados) · 💲 Precios (general, Premium, packs, cantidad, retención…) · 📢 Ofertas ·
+   (🏷️ Cupones y 🤝 días de referido viven en Control → 🏷️ Cupones / 🎁 Referidos: REGLA G145, un solo lugar) · 🏪 Por negocio (derechos con origen y fecha, regalar/alargar/quitar, historial) · 🎁 Lote · 📊 Métricas · 🔀 Prender venta. */
 (function (global) {
   'use strict';
   const A = global.App, { esc, toast, modal, confirmar } = A;
@@ -10,7 +10,7 @@
   const hoy = (n) => new Date(Date.now() - new Date().getTimezoneOffset() * 60000 + (n || 0) * 864e5).toISOString().slice(0, 10);
   const ORIG = { pago: '✅ pago', prueba: '🎁 prueba', regalo: '🎁 regalo', campana: '📢 oferta', cupon: '🏷️ cupón', transicion: '🔀 bienvenida', referido: '🤝 referido' };
   const SEG = [['todos', 'Todos'], ['free', 'Free'], ['premium', 'Premium'], ['nuevos', 'Nuevos'], ['elegidos', 'Elegidos (correos)']];
-  const TABS = [['fichas', '🧩 Fichas'], ['lanzar', '🚀 Lanzamientos'], ['precios', '💲 Precios'], ['ofertas', '📢 Ofertas'], ['cupones', '🏷️ Cupones'], ['negocio', '🏪 Por negocio'], ['lote', '🎁 Lote'], ['metricas', '📊 Métricas'], ['venta', '🔀 Venta']];
+  const TABS = [['fichas', '🧩 Fichas'], ['lanzar', '🚀 Lanzamientos'], ['precios', '💲 Precios'], ['ofertas', '📢 Ofertas'], ['negocio', '🏪 Por negocio'], ['lote', '🎁 Lote'], ['metricas', '📊 Métricas'], ['venta', '🔀 Venta']];
   let tab = 'fichas', filtro = 'todas';
 
   function render(el, o) {
@@ -26,6 +26,7 @@
       el.innerHTML = '<p class="sub">Cargando…</p>';
       try { D = await rpc('cfx_modulos_cm'); } catch (x) { el.innerHTML = '<p class="sub warn">' + esc(nf(x)) + '</p>'; return; }
       if (!(D.fichas || []).length) { el.innerHTML = '<p class="sub">' + esc(o.nombre || 'Esta app') + ' no tiene módulos (el CM y Cerebro no venden módulos).</p>'; return; }
+      if (o.solo) { el.innerHTML = '<div id="mCuerpo"></div>'; ({ cupones })[o.solo](el.querySelector('#mCuerpo')); return; }  // G212: una pestaña suelta dentro de otra sección
       pintar();
     }
     function pintar() {
@@ -211,20 +212,20 @@
       c.innerHTML = '<div class="card"><h3>General</h3><div class="stats" style="grid-template-columns:repeat(2,minmax(0,1fr))">' +
         num('pP', 'Precio general al mes', g.precio ?? 990) + num('pD', 'Premium paga −%', g.descuento_premium ?? 20) + num('pT', 'Días de prueba', g.prueba_dias ?? 7) + num('pA', 'El anual cobra (meses)', g.anual_meses ?? 10) + '</div>' +
         '<label>🧺 Descuento por cantidad (ej.: 2:10, 3:15 = 2 módulos −10 %, 3 o más −15 %)<input id="pC" value="' + esc((g.cantidad || []).map((x) => x.n + ':' + x.pct).join(', ')) + '"></label>' +
-        '<div class="stats" style="grid-template-columns:repeat(2,minmax(0,1fr))">' + num('pR', '💔 Oferta para quedarse (meses, 0 = no)', g.retener_meses ?? 0) + num('pF', '🤝 Referidos: días de regalo (0 = no)', g.referido_dias ?? 30) +
+        '<div class="stats" style="grid-template-columns:repeat(2,minmax(0,1fr))">' + num('pR', '💔 Oferta para quedarse (meses, 0 = no)', g.retener_meses ?? 0) +
         num('pG', '💳 Días de gracia si falla el cobro', g.gracia_dias ?? 3) + num('pV', '📅 Avisar cambio de precio (días antes)', g.aviso_precio_dias ?? 7) + '</div></div>' +
         '<div class="card"><h3>📦 Packs</h3>' + Object.entries(packs).map(([k, p]) => '<div class="fila" style="gap:8px;align-items:center;margin:6px 0"><span class="grow"><b>' + esc(p.nombre) + '</b><br><span class="sub">' +
           (p.modulos === '*' ? 'Todos (los que entran en packs)' : (p.modulos || []).length + ' módulos') + '</span>' +
           // G198 #6 💎 pagado trae ⭐ Premium gratis los mismos días (de fábrica: el pack con todos)
           '<br><label class="fila" style="gap:6px;align-items:center;margin:2px 0"><input type="checkbox" data-pprem="' + esc(k) + '" style="width:auto"' + ((p.premium ?? p.modulos === '*') ? ' checked' : '') + '><span class="sub">⭐ Trae Premium gratis</span></label></span>' +
           '<input data-pack="' + esc(k) + '" inputmode="numeric" style="width:92px" aria-label="Precio de ' + esc(p.nombre) + '" value="' + esc(String(p.precio || '')) + '"></div>').join('') + '</div>' +
-        '<p class="err" id="pErr"></p><div class="btns"><button type="button" id="pOk">💾 Guardar precios</button></div>';
+        '<p class="sub">🤝 Días de regalo por referido y 🏷️ cupones: en Control → 🎁 Referidos / 🏷️ Cupones.</p><p class="err" id="pErr"></p><div class="btns"><button type="button" id="pOk">💾 Guardar precios</button></div>';
       c.querySelector('#pOk').onclick = async () => {
         const v = (id) => c.querySelector('#' + id).value.trim(), n = (id) => v(id) === '' ? null : Math.round(Number(v(id)));
         const cantidad = v('pC') ? v('pC').split(',').map((x) => x.split(':').map((y) => Math.round(Number(y)))).filter((x) => x.length === 2 && x[0] && x[1]).map(([a, b]) => ({ n: a, pct: b })) : [];
         const pk = JSON.parse(JSON.stringify(packs)); c.querySelectorAll('[data-pack]').forEach((x) => { pk[x.dataset.pack].precio = Math.round(Number(x.value) || 0); });
         c.querySelectorAll('[data-pprem]').forEach((x) => { pk[x.dataset.pprem].premium = x.checked; });
-        const p = { precio: n('pP'), descuento_premium: n('pD'), prueba_dias: n('pT'), anual_meses: n('pA'), cantidad, retener_meses: n('pR'), referido_dias: n('pF'), gracia_dias: n('pG'), aviso_precio_dias: n('pV'), packs: pk };
+        const p = { precio: n('pP'), descuento_premium: n('pD'), prueba_dias: n('pT'), anual_meses: n('pA'), cantidad, retener_meses: n('pR'), gracia_dias: n('pG'), aviso_precio_dias: n('pV'), packs: pk };
         try { await rpc('cfx_venta_guardar', { p }); toast('💾 Precios guardados'); cargar(); } catch (x) { c.querySelector('#pErr').textContent = nf(x); }
       };
     }
