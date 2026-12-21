@@ -1,4 +1,5 @@
 // G144 b · 🛍️ Tienda ❤️ favorito: el corazón se pone ROJO (relleno), sin óvalo rojo detrás, y el botón es un círculo perfecto (nada estirado).
+// En la vista de 3 por fila (v3) el ❤️ va oculto (G156).
 // FALLA con el código viejo (fondo rojizo detrás del corazón). Uso: ANCHO=320 node g144b.js
 const { abrir } = require('./h'); const { execSync } = require('child_process');
 let f = 0; const ok = (c, m) => { console.log((c ? '✓ ' : '✗ ') + m); if (!c) f++; };
@@ -21,11 +22,16 @@ let f = 0; const ok = (c, m) => { console.log((c ? '✓ ' : '✗ ') + m); if (!c
         const f0 = cs.backgroundColor.match(/[\d.]+/g).map(Number), fondo = /^color\(/.test(cs.backgroundColor) ? f0.map((x) => x * 255) : f0, rojizo = fondo[0] - Math.max(fondo[1], fondo[2]) > 25;
         return { w: Math.round(r.width), h: Math.round(r.height), rad: cs.borderRadius, rojizo, fondo: cs.backgroundColor, fill: v ? getComputedStyle(v).fill : 'sin svg', color: v ? getComputedStyle(v).color : '' }; });
       for (const vista of ['', 'v3']) {
-        if (vista) await p.evaluate(() => document.getElementById('grid').classList.add('v3'));
+        if (vista) {  // G156: en la vista chica (3 por fila) el ❤️ se oculta a propósito (tapaba el nombre). G212: la prueba sigue a la app.
+          await p.evaluate(() => document.getElementById('grid').classList.add('v3'));
+          const oc = await p.evaluate(() => getComputedStyle(document.querySelector('.fav')).display === 'none');
+          ok(oc, (oscuro ? '🌙 ' : '') + 'v3: ❤️ oculto en la vista de 3 por fila (G156)');
+          await p.evaluate(() => document.getElementById('grid').classList.remove('v3'));
+          continue;
+        }
         const a = await med();
         ok(a.w === a.h && a.w > 0, (oscuro ? '🌙 ' : '') + (vista || 'v2') + ': ❤️ sin marcar = círculo ' + a.w + 'x' + a.h);
         await p.locator('.fav').first().click(); await p.waitForTimeout(600);
-        if (vista) await p.evaluate(() => document.getElementById('grid').classList.add('v3'));
         const b = await med();
         ok(b.w === b.h && !b.rojizo, (oscuro ? '🌙 ' : '') + (vista || 'v2') + ': marcado sin óvalo rojo detrás (' + b.fondo + ', ' + b.w + 'x' + b.h + ')');
         ok(/239, 68, 68|225, 29, 72|220, 38, 38/.test(b.fill), (oscuro ? '🌙 ' : '') + (vista || 'v2') + ': el corazón se pone ROJO (' + b.fill + ')');
