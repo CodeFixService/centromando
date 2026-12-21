@@ -333,5 +333,5 @@
   };
   // Montaje declarativo: <div data-cfx-buscar></div> (+ window.CFX_BUSCAR_CFG opcional).
   const auto = () => d.querySelectorAll('[data-cfx-buscar]').forEach((n) => { if (!n._cfxBus) montar(n, Object.assign({ texto: n.dataset.cfxBuscar || undefined }, window.CFX_BUSCAR_CFG || {})); });
-  if (d.readyState === 'loading') d.addEventListener('DOMContentLoaded', auto); else auto();
+  if (window.CFX_LISTO) CFX_LISTO(auto); else if (d.readyState === 'loading') d.addEventListener('DOMContentLoaded', auto); else auto();
 })();

@@ -57,7 +57,7 @@ const q = Q(db);
   if (!/CFX_CUPONES\.panel\(/.test(lee('equipo/equipo.js'))) malos.push('equipo.js');
   if (!/reserva_cupon/.test(lee('b/b.js'))) malos.push('b.js');
   if (!/reserva_cupon/.test(lee('cliente/cliente.js'))) malos.push('cliente.js');
-  if (!/cupones\.js/.test(lee('shared/ayuda.js')) || !lee('shared/cupones.js')) malos.push('ayuda.js/cupones.js');
+  if (!/cupones\.js/.test(fs.readFileSync('/home/user/centromando/nucleo/ayuda.js', 'utf8')) || !lee('shared/cupones.js')) malos.push('ayuda.js/cupones.js');
   ok(!malos.length, '3) 📱 pantallas de cupones en Barbería' + (malos.length ? ' · faltan: ' + malos.join(', ') : ''));
 }
 process.exit(fallas ? 1 : 0);

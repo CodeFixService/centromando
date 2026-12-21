@@ -24,9 +24,9 @@ if (/suscripción mensual que se paga/.test(leer('Barberia/legal.html'))) malos.
   const b = await chromium.launch(); const pg = await b.newPage();
   for (const [app, dir] of [['taller', 'Taller/shared/'], ['taller', 'Estacionamiento/js/']]) {
     await pg.setContent('<!doctype html><html><head></head><body></body></html>');
-    for (const s of ['seguro.js', 'iconos.js', 'ui.js', 'empresa.js', 'ayuda.js']) await pg.addScriptTag({ path: R + dir + s }).catch(() => {});
+    for (const s of ['seguro.js', 'iconos.js', 'ui.js', 'empresa.js', 'ayuda.js', 'ayuda-mas.js']) await pg.addScriptTag({ path: R + dir + s }).catch(() => {});
     await pg.waitForTimeout(200);
-    const t = await pg.evaluate((a) => { window.CFX_LEGAL.privacidad(a); return document.body.innerText; }, app);
+    const t = await pg.evaluate(async (a) => { await window.CFX_LEGAL.privacidad(a); return document.body.innerText; }, app);
     if (!/Rastreo de bici robada/.test(t) || !/se le envía al dueño de esa bici/.test(t)) malos.push(dir + 'ayuda.js: privacidad de BiciTaller sin el rastreo');
   }
   await b.close();

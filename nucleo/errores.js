@@ -23,6 +23,13 @@
    API: CFX_ERRORES.anotar(tipo, mensaje, donde) · .falla(error, donde) · .activo() · .enviar() · .pendientes() · .limpio(texto) */
 (function () {
   'use strict';
+  // G213 🪶 CFX_LISTO(f): corre f cuando ya cargaron TODOS los archivos de la página. Con defer cada archivo corre con readyState en 'interactive' aunque
+  // falten los que siguen, así que «si readyState es loading, espera; si no, corre» partía antes de tiempo. Usar esto en vez de mirar readyState.
+  if (!window.CFX_LISTO) {
+    let ya = document.readyState === 'complete';
+    document.addEventListener('DOMContentLoaded', () => { ya = true; });
+    window.CFX_LISTO = (f) => { if (ya) f(); else document.addEventListener('DOMContentLoaded', () => f()); };
+  }
   if (window.CFX_ERRORES) return;
   const w = window, d = document, f0 = w.fetch, K = 'cfx-err-cola', KA = 'cfx-err-on', KY = 'cfx-err-yo', KF = 'cfx-err-freno', KP = 'cfx-err-pend', MAX = 40, LOTE = 20;
   const RAIZ = (() => { try { return new URL('../', d.currentScript.src).href; } catch (e) { return location.origin + '/'; } })();
@@ -169,7 +176,7 @@
 
   // ---------- Qué se escucha ----------
   const corto = (u) => String(u || '').replace(location.origin, '').split(/[?#]/)[0];
-  w.addEventListener('error', (e) => {
+  const alError = (e) => {
     const el = e && e.target;
     if (el && el !== w && el.tagName) { // un archivo que no cargó (no burbujea: por eso se escucha en captura)
       const u = el.src || el.href || '';
@@ -185,12 +192,14 @@
       if (!(/Unexpected token '?</.test(e.message) && archivoMalo(e.filename, q))) anotar(q.t, q.m, q.d); // llegó una página en vez del archivo: copia guardada dañada
     }
     fallo();
-  }, true);
-  w.addEventListener('unhandledrejection', (e) => {
+  };
+  w.addEventListener('error', alError, true);
+  const alPromesa = (e) => {
     const r = e && e.reason, m = r && r.message ? r.message : (typeof r === 'string' ? r : ''), p = r && r.stack ? String(r.stack) : 'promesa';
     if (m && !(r && r.code === 'P0001') && !RUIDO.test(m) && !RUIDO.test(p)) anotar('promesa', m, p);
     fallo();
-  });
+  };
+  w.addEventListener('unhandledrejection', alPromesa);
 
   // Error que un catch atajó. Devuelve el mismo error, para usarlo de paso.
   function falla(e, donde) {
@@ -496,6 +505,14 @@
     const ver = (ultima) => { if (fallaron || !json(KP) || d.visibilityState !== 'visible') return; if (!vacia()) cerrarPendientes(true); else if (!ultima) setTimeout(ver, 4000, true); else cerrarPendientes(false); };
     setTimeout(ver, 3000, false);
   });
+
+  // G213: con defer este archivo corre al terminar de leer la página. Lo que falló antes (p. ej. un .js que no cargó) lo juntó CFX_ANTES,
+  // la línea que sincronizar.py pone primero en el <head>: se revisa ahora y se apaga.
+  const antes = w.CFX_ANTES;
+  if (antes) {
+    w.removeEventListener('error', antes.error, true); w.removeEventListener('unhandledrejection', antes.unhandledrejection, true);
+    antes.splice(0).forEach(([t, e]) => { try { (t === 'error' ? alError : alPromesa)(e); } catch (x) { /* anotar nunca rompe la app */ } });
+  }
 
   w.CFX_ERRORES = { anotar: (t, m, x) => anotar(t, m, x), falla, enviar, limpio, activo: () => activo === true, pendientes: () => cola.map((x) => Object.assign({}, x)) };
 })();

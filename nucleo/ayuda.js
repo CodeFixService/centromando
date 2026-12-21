@@ -12,9 +12,23 @@
 (function () {
   'use strict';
   if (window.CFX_AYUDA) return;
+  const CFX_LISTO = window.CFX_LISTO || ((f) => (document.readyState === 'loading' ? document.addEventListener('DOMContentLoaded', f) : f()));  // errores.js (G213: con defer readyState ya no sirve para saber si faltan archivos)
   const esc = (s) => window.CFX_ESC(s);  // seguro.js (núcleo)
   const yo = document.currentScript && document.currentScript.src;
   const RAIZ = yo ? yo.replace(/(shared|js)\/ayuda\.js.*$/, '') : location.origin + '/';
+  // G213 🪶 Lo que solo se ve al tocarlo vive en ayuda-mas.js (misma carpeta) y se carga recién ahí: chat, reportar falla, términos, privacidad, mis datos,
+  //   invitar y QR, guía, registro, promos, servidores del CM, pop-up de lanzamiento y rueda de colores. Queda guardado por el service worker (también sin internet).
+  //   mas() → Promise con sus funciones · pedir('chat') → función que lo carga y la llama; si no carga, avisa y el próximo toque lo intenta de nuevo.
+  //   Ventana nueva que se abre con un toque → va allá, con su nombre en CFX_AYUDA_MAS. Reparar la app, el PIN y Mi perfil se quedan aquí.
+  let masCarga = null;
+  const mas = () => (window.CFX_AYUDA_MAS ? Promise.resolve(window.CFX_AYUDA_MAS) : masCarga || (masCarga = new Promise((ok, mal) => {
+    const s = document.createElement('script'), no = () => { s.remove(); masCarga = null; mal(new Error('No se pudo abrir. Revisa tu conexión y toca de nuevo.')); };
+    s.src = (yo || RAIZ + 'shared/ayuda.js').replace(/ayuda\.js(\?.*)?$/, 'ayuda-mas.js');
+    s.onload = () => (window.CFX_AYUDA_MAS ? ok(window.CFX_AYUDA_MAS) : no()); s.onerror = no; document.head.appendChild(s);
+  })));
+  const pedir = (k) => (...a) => mas().then((m) => m[k](...a), (e) => {
+    const z = a[0]; if (z instanceof Element && !z.childElementCount) z.innerHTML = '<p class="muted">⚠️ ' + esc(e.message) + '</p>'; else aviso('⚠️ ' + e.message);
+  });
   const color = () => getComputedStyle(document.documentElement).getPropertyValue('--brand').trim() || getComputedStyle(document.documentElement).getPropertyValue('--marca').trim() || (document.querySelector('meta[name="theme-color"]') || {}).content || '#2563eb';
   // Dirección de cada app y del Centro de Mando según dónde se abre (un solo lugar para las 7):
   //  · Cloudflare Workers (<worker>.<cuenta>.workers.dev) → <worker>.<cuenta>.workers.dev
@@ -77,17 +91,6 @@
     '.cfx-sel-btn{display:inline-flex;align-items:center;justify-content:center;gap:6px;min-height:40px;padding:0 12px;border-radius:12px;border:1px solid var(--cfx-borde,#e2e7ec);background:var(--cfx-campo,#f3f5f8);color:var(--cfx-texto,#111827);font:700 14px/1 var(--cfx-letra,system-ui,sans-serif);cursor:pointer;white-space:nowrap}' +
     '.cfx-sel-btn svg{flex:none;opacity:.7}.cfx-ayuda .ca-op.ca-mal b{color:var(--cfx-mal,#dc2626)}' +
     '.cfx-cuenta-g{margin:16px 0 8px}.cfx-cg-t{font:800 12px/1 var(--cfx-letra,system-ui,sans-serif);letter-spacing:.08em;text-transform:uppercase;color:var(--cfx-texto-2,#5b6472);margin:0 2px 10px}' +
-    '.cfx-srv{margin:0 0 14px}.cfx-srv-pista{display:flex;align-items:flex-start;gap:10px;overflow-x:auto;scroll-snap-type:x mandatory;scrollbar-width:none;padding:2px 2px 6px}.cfx-srv-pista::-webkit-scrollbar{display:none}' +
-    '.cfx-srv-c{flex:0 0 calc(100% - 28px);scroll-snap-align:start;box-sizing:border-box;border-radius:18px;border:1px solid var(--cfx-borde,#e2e7ec);background:var(--cfx-tarjeta,#fff);box-shadow:var(--cfx-sombra,none);padding:12px 14px;transition:transform .2s cubic-bezier(.2,.8,.2,1)}' +
-    '@media(min-width:700px){.cfx-srv-c{flex-basis:calc(50% - 10px)}}' +
-    '.cfx-srv-cab{display:flex;align-items:center;gap:8px;width:100%;min-height:36px;padding:0;border:0;background:none;color:inherit;font:700 15px/1.2 var(--cfx-letra,system-ui,sans-serif);cursor:pointer;text-align:left}.cfx-srv-cab b{flex:1;min-width:0}' +
-    '.cfx-srv-cab svg{flex:none;transition:transform .22s cubic-bezier(.2,.8,.2,1);opacity:.6}.cfx-srv.abierto .cfx-srv-cab svg{transform:rotate(180deg)}' +
-    '.cfx-srv-pt{width:10px;height:10px;border-radius:50%;flex:none;background:#94a3b8}.cfx-srv-c.ok .cfx-srv-pt{background:var(--cfx-ok,#16a34a);box-shadow:0 0 0 4px color-mix(in srgb,var(--cfx-ok,#16a34a) 20%,transparent)}.cfx-srv-c.warn .cfx-srv-pt{background:var(--cfx-aviso,#ea580c)}' +
-    '.cfx-srv-pc{font-size:13px;color:var(--cfx-texto-2,#5b6472)}.cfx-srv-barra{height:6px;border-radius:3px;background:var(--cfx-campo,#eef2f6);overflow:hidden;margin:8px 0 0}.cfx-srv-barra i{display:block;height:100%;width:0;border-radius:3px;background:var(--brand,var(--marca,#2563eb));transition:width .5s cubic-bezier(.2,.8,.2,1)}' +
-    '.cfx-srv-det{display:grid;grid-template-rows:0fr;transition:grid-template-rows .25s cubic-bezier(.2,.8,.2,1)}.cfx-srv-det>div{overflow:hidden;min-height:0}.cfx-srv.abierto .cfx-srv-det{grid-template-rows:1fr}' +
-    '.cfx-srv-det h4{margin:12px 0 4px;font-size:12px;letter-spacing:.06em;text-transform:uppercase;color:var(--cfx-texto-2,#5b6472)}.cfx-srv-res{margin:10px 0 0;font-size:13px;color:var(--cfx-texto-2,#5b6472)}' +
-    '.cfx-srv-f{display:flex;justify-content:space-between;gap:8px;font-size:13.5px;padding:4px 0;border-top:1px dashed var(--cfx-borde,#e2e7ec)}.cfx-srv-f span{min-width:0;overflow-wrap:anywhere}.cfx-srv-f small{color:var(--cfx-texto-2,#5b6472);flex:none}.cfx-srv-err{display:block;color:var(--cfx-aviso,#ea580c);font-size:12px;margin:2px 0 4px}' +
-    '.cfx-srv-puntos{display:flex;justify-content:center;gap:6px}.cfx-srv-puntos i{width:7px;height:7px;border-radius:4px;background:var(--cfx-borde,#d4dae1);cursor:pointer;transition:width .2s,background .2s}.cfx-srv-puntos i.on{width:18px;background:var(--brand,var(--marca,#2563eb))}' +
     '.cfx-av-vacio,.cfx-av-pista{margin:6px 0 12px;color:var(--cfx-texto-2,#5b6472);font-size:14px}.cfx-av-lista{display:flex;flex-direction:column;gap:8px}' +
     '.cfx-av-f{position:relative;display:flex;flex-direction:column;gap:2px;padding:12px 14px;border-radius:14px;background:var(--cfx-campo,#f3f5f8);border:1px solid var(--cfx-borde,#e2e7ec);cursor:pointer;min-width:0}' +
     '.cfx-av-f.nuevo{border-left:4px solid var(--brand,var(--marca,#2563eb))}.cfx-av-f b{font-size:15px;overflow-wrap:anywhere}.cfx-av-f small{color:var(--cfx-texto-2,#5b6472);font-size:12px}.cfx-av-f span{font-size:14px;color:var(--cfx-texto-2,#5b6472);overflow:hidden;text-overflow:ellipsis;white-space:nowrap}' +
@@ -214,9 +217,6 @@
     '.cfx-hoja-m.cfx-hm-tapada{display:none!important}.cfx-hm-x.cfx-hm-volver{width:auto!important;display:inline-flex!important;align-items:center;gap:4px;padding:0 12px 0 8px!important;font:700 14px/1 var(--cfx-letra,system-ui,sans-serif)!important}.cfx-hm-volver svg{width:18px;height:18px}' +
     '.cfx-hm-pie{display:flex;justify-content:center;margin:20px 0 0}.cfx-hm-cerrar{min-width:150px!important;min-height:46px!important;margin:0!important;padding:0 22px!important;border-radius:14px!important;border:1.5px solid var(--cfx-borde,#e2e7ec)!important;background:var(--cfx-campo,#f3f5f8)!important;color:var(--cfx-texto,#111827)!important;font:700 15px/1 var(--cfx-letra,system-ui,sans-serif)!important;box-shadow:none!important;cursor:pointer;width:auto!important}' +
     '@media (min-width:700px){.cfx-hoja-m{align-items:center}.cfx-hm-c{border-radius:24px;max-height:86vh}}' +
-    '.cfx-reg-b{display:flex;flex-wrap:wrap;gap:8px;margin:0 0 12px}.cfx-reg-b button{flex:1 1 180px;min-height:44px;border-radius:12px;border:1px solid var(--cfx-borde,#e2e7ec);background:var(--cfx-tarjeta,#fff);color:var(--cfx-texto,#111827);font:700 14px var(--cfx-letra,system-ui,sans-serif);cursor:pointer}' +
-    '.cfx-reg-b .cfx-reg-todo{color:#dc2626}.cfx-reg-f{padding:10px 12px;border-radius:12px;background:var(--cfx-tarjeta,#fff);border:1px solid var(--cfx-borde,#e2e7ec);margin:0 0 8px;overflow-wrap:anywhere}' +
-    '.cfx-reg-f b{display:block}.cfx-reg-f span{display:block;font-size:13.5px;color:var(--cfx-texto-2,#5b6472)}.cfx-reg-f small{font-size:12px;color:var(--cfx-texto-2,#5b6472)}' +
     '.cfx-toast{position:fixed;left:50%;bottom:calc(96px + env(safe-area-inset-bottom));transform:translate(-50%,20px);opacity:0;transition:.25s;z-index:2147483200;background:#111827;color:#fff;padding:10px 16px;border-radius:12px;font:600 14px var(--cfx-letra,system-ui,sans-serif);max-width:90vw}.cfx-toast.on{opacity:1;transform:translate(-50%,0)}' +
     '.cfx-flecha{display:inline-grid!important;place-items:center;line-height:1!important}.cfx-aj-cab{display:flex;align-items:center;gap:10px;margin:0 0 12px}.cfx-aj-cab h2{margin:0;font-size:19px;line-height:1.2}' +
     '.cfx-aj-volver{flex:none;width:40px;height:40px;min-height:0;padding:0;display:grid;place-items:center;line-height:1;border-radius:12px;border:1px solid var(--cfx-borde,#e2e7ec);background:var(--cfx-tarjeta,#fff);color:var(--cfx-texto,#111827);font-size:20px;cursor:pointer}' +
@@ -1031,36 +1031,8 @@
     ].filter((x) => x && !(yaEstan || []).includes(x.k)).map((x) => Object.assign(x, { grupo: g, cfxNucleo: true }));
   }
 
-  // ---------- Registro de cambios: botones para borrarlo (igual en las 7 apps) ----------
-  // CFX_AJUSTES.registro(el, rpc, { lista: true, recargar }) → arriba de el pone "Borrar lo de más de 30 días" y "Borrar todo" (pide confirmar).
-  //   lista: además muestra el registro común (cfx_registro_lista) para las apps que no tienen uno propio.
-  async function registro(el, rpc, o) {
-    o = o || {};
-    const caja = document.createElement('div'); caja.className = 'cfx-reg';
-    caja.innerHTML = '<div class="cfx-reg-b"><button type="button" data-d="30">🧹 Borrar lo de más de 30 días</button><button type="button" data-d="0" class="cfx-reg-todo">🗑️ Borrar todo</button></div><div class="cfx-reg-l"></div>';
-    el.prepend(caja);
-    const pintar = async () => {
-      if (!o.lista) return;
-      const l = caja.querySelector('.cfx-reg-l');
-      try {
-        const L = await rpc('cfx_registro_lista', { p_limite: 300 });
-        l.innerHTML = L.length ? L.map((x) => '<div class="cfx-reg-f"><b>' + esc(x.accion) + '</b><span>' + esc(x.detalle || '') + '</span><small>' + esc(x.quien || '') + ' · ' + new Date(x.creado).toLocaleString('es-CL', { day: 'numeric', month: 'short', hour: '2-digit', minute: '2-digit' }) + '</small></div>').join('')
-          : '<p style="margin:8px 0;color:var(--cfx-texto-2,#5b6472)">Sin cambios registrados.</p>';
-      } catch (x) { window.CFX_ERRORES && CFX_ERRORES.falla(x, 'ayuda'); l.innerHTML = '<p>' + esc(x.message || x) + '</p>'; }
-    };
-    caja.querySelector('.cfx-reg-b').onclick = (ev) => {
-      const b = ev.target.closest('[data-d]'); if (!b) return;
-      const d = +b.dataset.d;
-      const c = dialogo('<h2>' + (d ? '🧹 Borrar lo antiguo' : '🗑️ Borrar todo el registro') + '</h2><p>' + (d ? 'Se borran los cambios de hace más de 30 días.' : 'Se borra todo el registro de cambios. No se puede deshacer.') + '</p>' +
-        '<div class="ca-pie"><button type="button" data-cerrar>Cancelar</button><button type="button" class="ca-si" data-si>Borrar</button></div>');
-      c.querySelector('[data-si]').onclick = async (e) => {
-        e.target.disabled = true;
-        try { const n = await rpc('cfx_registro_borrar', { p_dias: d }); cerrar(); aviso('🧹 Registro borrado (' + n + ')'); pintar(); if (o.recargar) o.recargar(); }
-        catch (x) { window.CFX_ERRORES && CFX_ERRORES.falla(x, 'ayuda'); e.target.disabled = false; aviso(x.message || String(x)); }
-      };
-    };
-    pintar();
-  }
+  // Registro de cambios (CFX_AJUSTES.registro): en ayuda-mas.js
+  const registro = pedir('registro');
   function aviso(t) {
     // Dentro de la ventana u hoja abierta (si no, quedaría detrás y no se vería).
     const d = document.createElement('div'); d.className = 'cfx-toast'; d.textContent = t; (hojas[hojas.length - 1] || abierta || document.body).appendChild(d);
@@ -1151,15 +1123,7 @@
     el.addEventListener('change', () => { const s = tip.querySelector('small'); if (s) s.textContent = '✅ ¡Bien! Ahora toca Guardar.'; foco.classList.remove('cfx-guia-foco'); }, { once: true });
     setTimeout(() => foco.scrollIntoView({ behavior: matchMedia('(prefers-reduced-motion: reduce)').matches ? 'auto' : 'smooth', block: 'center' }), 60);
   }
-  function guia() {
-    const L = estado.items.map(paso), ok = L.filter((x) => x.ok).length;
-    const caja = dialogo('<h2>🧭 Guía para partir</h2><p>' + (ok === L.length ? '¡Todo listo! Tu negocio está configurado.' : 'Te faltan ' + (L.length - ok) + ' de ' + L.length + ' pasos. Cada uno se marca solo cuando lo haces.') + '</p>' +
-      '<div class="ca-barra"><div style="width:' + Math.round(ok * 100 / Math.max(1, L.length)) + '%"></div></div><div class="ca-cuerpo">' +
-      L.map((x, i) => '<div class="ca-it' + (x.ok ? ' ok' : '') + '"><span>' + (x.ok ? '✅' : '⬜') + '</span><div><b>' + esc(x.t) + '</b>' + (x.d && !x.ok ? '<p>' + esc(x.d) + '</p>' : '') + '</div>' +
-        (!x.ok && x.ir ? '<button type="button" class="ca-si" data-i="' + i + '">Hacerlo</button>' : '') + '</div>').join('') +
-      '</div><div class="ca-pie"><button type="button" data-cerrar>' + (ok === L.length ? 'Cerrar' : 'Después') + '</button></div>');
-    caja.onclick = (ev) => { const b = ev.target.closest('[data-i]'); if (b) ir(L[+b.dataset.i]); };
-  }
+  const guia = pedir('guia');
 
   // G43 · Tarjeta "🚀 Termina de armar tu negocio" en el inicio (Resumen), después de lo principal: no es una ventana encima.
   //   · Sale 1 vez por inicio de sesión: ✕ la esconde hasta cerrar sesión y volver a entrar (recargar la página no la vuelve a sacar).
@@ -1228,35 +1192,10 @@
   }
   addEventListener('hashchange', () => { document.querySelectorAll('.cfx-gt').forEach((x) => { if (!x.closest('[data-cfx-guia]')) x.remove(); }); if (estado.items.length) setTimeout(tarjetaGuia, 300); });
   const alAbrir = () => setTimeout(enfocar, 300);
-  if (document.readyState === 'loading') document.addEventListener('DOMContentLoaded', alAbrir); else alAbrir();
+  CFX_LISTO(alAbrir);
 
-  // ---------- Chat ----------
-  async function chat(o) {
-    const rpc = (o && o.rpc) || R; if (!rpc) return;
-    let vigia = null;
-    const caja = dialogo('<h2>💬 Soporte</h2><p style="margin:0 0 4px">Escríbenos lo que necesites. Te avisamos cuando respondamos.</p><div class="ca-cuerpo"><div class="ca-msjs"><p>Cargando…</p></div></div>' +
-      '<div class="ca-escribir"><textarea maxlength="1000" rows="1" placeholder="Escribe tu mensaje…"></textarea><button type="button" class="ca-si" data-enviar>Enviar</button></div>' +
-      '<p class="ca-err" style="color:#dc2626;margin:4px 0 0;min-height:1em"></p><div class="ca-pie"><button type="button" data-cerrar>Cerrar</button></div>', () => clearInterval(vigia));
-    const lista = caja.querySelector('.ca-msjs'), cuerpo = caja.querySelector('.ca-cuerpo'), ta = caja.querySelector('textarea'), err = caja.querySelector('.ca-err');
-    async function cargar() {
-      try {
-        const m = await rpc('cfx_chat_mio');
-        lista.innerHTML = m.length ? m.map((x) => '<div class="ca-m ' + (x.de === 'persona' ? 'yo' : 'el') + '">' + esc(x.texto) + '<small>' + new Date(x.creado).toLocaleString('es-CL', { day: 'numeric', month: 'short', hour: '2-digit', minute: '2-digit' }) + '</small></div>').join('')
-          : '<p>Aún no hay mensajes. ¡Cuéntanos en qué te ayudamos!</p>';
-        cuerpo.scrollTop = cuerpo.scrollHeight;
-        if (estado.sin_leer) { estado.sin_leer = 0; pintarBoya(); }
-      } catch (x) { window.CFX_ERRORES && CFX_ERRORES.falla(x, 'ayuda'); lista.innerHTML = '<p>' + esc(x.message || x) + '</p>'; }
-    }
-    caja.querySelector('[data-enviar]').onclick = async (ev) => {
-      const t = ta.value.trim(); if (!t) return;
-      ev.target.disabled = true; err.textContent = '';
-      try { await rpc('cfx_chat_enviar', { p_texto: t }); ta.value = ''; await cargar(); } catch (x) { window.CFX_ERRORES && CFX_ERRORES.falla(x, 'ayuda'); err.textContent = (x && x.message) || String(x); }
-      ev.target.disabled = false;
-    };
-    await cargar();
-    vigia = setInterval(() => { if (!document.hidden) cargar(); }, 10000);
-    ta.focus();
-  }
+  // ---------- Chat, 🐞 reportar una falla, términos, privacidad, mis datos, invitar: en ayuda-mas.js ----------
+  const chat = pedir('chat');
 
   // ---------- G55 🐞 Reportar una falla (con premio) ----------
   // Qué pasó (texto o 🎤, el micrófono sale solo en el campo) + foto opcional. Se adjunta solo: app, versión, pantallas recién vistas,
@@ -1268,56 +1207,7 @@
     try { for (const k of Object.keys(window)) if (/_CONFIG$/.test(k) && window[k] && window[k].VERSION) return String(window[k].VERSION); } catch (e) { /* nada */ }
     return String(window.APP_VERSION || (window.Core && (window.Core.version || window.Core.APP_VERSION)) || (window.LC && window.LC.VERSION) || '');  // G154: LC = Billetera
   }
-  const ESTADO_FALLA = { nuevo: '⏳ Recibido', revisando: '🔎 Revisando', real: '✅ Era real', no: '💬 Respondido' };
-  async function falla() {
-    if (!R) return;
-    let foto = null;
-    const caja = dialogo('<h2>🐞 Reportar una falla</h2><div class="ca-cuerpo">' +
-      '<p data-premio style="margin:0 0 8px;padding:10px 12px;border-radius:12px;background:color-mix(in srgb,var(--ca-color) 12%,transparent)">🙌 Cuéntanos qué falló y lo arreglamos.</p>' +
-      '<label style="display:block;font-weight:700;margin:4px 0">¿Qué pasó?<textarea data-t maxlength="1500" rows="4" style="display:block;width:100%;box-sizing:border-box;min-height:110px;margin-top:4px" placeholder="Ej.: toqué Guardar y no pasó nada"></textarea></label>' +
-      '<input type="file" accept="image/*" data-file hidden><div data-fv></div><button type="button" data-foto style="width:100%;margin:6px 0">📷 Agregar foto o captura</button>' +
-      '<p style="margin:2px 0 8px"><small>Se envía sola la versión, la pantalla y tu celular, para encontrar la falla rápido.</small></p>' +
-      '<p class="ca-err" style="color:#dc2626;margin:4px 0 0;min-height:1em"></p><div data-mias></div></div>' +
-      '<div class="ca-pie"><button type="button" data-cerrar>Cerrar</button><button type="button" class="ca-si" data-enviar>Enviar reporte</button></div>');
-    const ta = caja.querySelector('[data-t]'), err = caja.querySelector('.ca-err'), fi = caja.querySelector('[data-file]'), fv = caja.querySelector('[data-fv]');
-    const pintarFoto = () => { fv.innerHTML = foto ? '<div style="position:relative;display:inline-block;margin:4px 0"><img src="' + esc(foto) + '" alt="Foto adjunta" style="max-height:120px;max-width:100%;border-radius:10px;display:block">' +
-      '<button type="button" data-quitar aria-label="Quitar foto" style="position:absolute;top:4px;right:4px;min-height:32px;width:32px;padding:0;border-radius:50%">✕</button></div>' : '';
-      caja.querySelector('[data-foto]').hidden = !!foto; };
-    caja.querySelector('[data-foto]').onclick = () => fi.click();
-    fv.onclick = (ev) => { if (ev.target.closest('[data-quitar]')) { foto = null; fi.value = ''; pintarFoto(); } };
-    fi.onchange = async () => {
-      const f = fi.files && fi.files[0]; if (!f) return; err.textContent = '';
-      try { foto = window.CFX_ACHICAR ? await CFX_ACHICAR(f, 'comprobante') : await new Promise((ok, mal) => { if (f.size > 280000) return mal(new Error('La foto es muy pesada')); const r = new FileReader(); r.onload = () => ok(r.result); r.onerror = mal; r.readAsDataURL(f); }); }
-      catch (x) { window.CFX_ERRORES && CFX_ERRORES.falla(x, 'ayuda'); foto = null; err.textContent = (x && x.message) || 'No se pudo leer la foto'; }
-      pintarFoto();
-    };
-    async function mias() {
-      try {
-        const m = await R('cfx_fallas_mias');
-        const zp = caja.querySelector('[data-premio]'); if (m && m.premio && zp) zp.textContent = '🎁 Si es una falla real, te regalamos 15 días Premium.';
-        const L = (m && m.lista) || [];
-        caja.querySelector('[data-mias]').innerHTML = L.length ? '<h3 style="margin:10px 0 4px;font-size:15px">Tus reportes</h3>' + L.map((x) => '<p style="margin:4px 0"><small><b>' + esc(ESTADO_FALLA[x.estado] || x.estado) +
-          (x.dias ? ' · 🎁 +' + x.dias + ' días' : '') + '</b> · ' + esc(x.texto) + '</small></p>').join('') : '';
-      } catch (x) { /* base sin actualizar: igual se puede escribir (al enviar dirá qué falta) */ }
-    }
-    caja.querySelector('[data-enviar]').onclick = async (ev) => {
-      const t = ta.value.trim(); err.textContent = '';
-      if (t.length < 5) { err.textContent = 'Cuéntanos qué pasó (mínimo 5 letras)'; ta.focus(); return; }
-      const ua = navigator.userAgent, datos = { app: APP, version: version(), pantalla: pasos[pasos.length - 1] || '', recorrido: pasos.slice(), titulo: document.title.slice(0, 80),
-        celular: ((ua.match(/(Android [\d.]+|iPhone OS [\d_]+|iPad|Windows NT [\d.]+|Mac OS X [\d_]+|Linux)/) || [''])[0] + ' · ' + ((ua.match(/(SamsungBrowser|Edg|Firefox|Chrome|Version)\/[\d]+/) || [''])[0])).replace('Version/', 'Safari/'),
-        tamano: innerWidth + '×' + innerHeight, oscuro: matchMedia('(prefers-color-scheme: dark)').matches, instalada: matchMedia('(display-mode: standalone)').matches,
-        errores: (window.CFX_CARGA && CFX_CARGA.ultimos) ? CFX_CARGA.ultimos() : [] };
-      ev.target.disabled = true;
-      try {
-        await R('cfx_falla_enviar', { p_texto: t, p_foto: foto, p_datos: datos });
-        caja.querySelector('.ca-cuerpo').innerHTML = '<p style="font-size:40px;text-align:center;margin:10px 0">✅</p><h3 style="text-align:center;margin:0 0 6px">¡Gracias por avisarnos!</h3>' +
-          '<p style="text-align:center;margin:0">Lo revisamos y te llega un aviso con la respuesta.</p><div data-mias></div>';
-        ev.target.remove(); mias();
-      } catch (x) { window.CFX_ERRORES && CFX_ERRORES.falla(x, 'ayuda'); err.textContent = /Could not find|does not exist|PGRST202/i.test((x && x.message) || '') ? 'Esta opción llega con la próxima actualización de la app (máx. 10 minutos).' : (x && x.message) || String(x); ev.target.disabled = false; }
-    };
-    mias();
-    ta.focus();
-  }
+  const falla = pedir('falla');
 
   // ---------- Términos y condiciones ----------
   function detectar() {
@@ -1336,168 +1226,14 @@
   // (saludo y menú), nunca la app: antes «<tienda> es una aplicación de CodeFix».
   let NOMBRE_APP = '';
   const nombreDe = (a) => (NOMBRE_APP && (!APP || a === APP) ? NOMBRE_APP : NOMBRE[a]);
-  // Lo propio de cada tipo de negocio (va como sección 5).
-  const PROPIO = {
-    barberia: ['Reservas y abono previo',
-      'Las horas se reservan en la app. Cada barbería puede pedir un abono previo para confirmar la hora; el monto y su política de cancelación se muestran antes de pagar. ' +
-      'Si cancelas con la anticipación que indica la barbería, el abono se te devuelve o se abona a tu próxima hora. Si no llegas sin avisar, la barbería puede quedarse con el abono como compensación. ' +
-      'El abono se descuenta del precio final del servicio. Los precios los fija cada barbería y deben incluir IVA cuando corresponda.'],
-    taller: ['Reservas, abono previo y reparaciones',
-      'Reservas tu hora en la app y el taller puede pedir un abono previo para confirmarla (el monto y la política de cancelación se muestran antes de pagar); el abono se descuenta del total. ' +
-      'Antes de reparar, el taller te informa el presupuesto y no puede cobrar trabajos que no aprobaste. Las reparaciones tienen la garantía legal de 3 meses desde la entrega (art. 41 de la Ley 19.496). ' +
-      'Si no retiras tu bicicleta dentro del plazo informado por el taller, este puede cobrar bodegaje según lo publicado.'],
-    orbita: ['Compras en tiendas: pago, despacho, retracto y garantía',
-      'Cada tienda publica sus productos y precios (con IVA incluido cuando corresponda). El pedido se paga completo antes del despacho; el costo de despacho depende de tu comuna y se muestra antes de pagar. ' +
-      'En compras a distancia tienes derecho a retracto dentro de 10 días desde que recibes el producto, salvo que la tienda lo haya excluido de forma visible antes de la compra (art. 3 bis de la Ley 19.496). ' +
-      'Los productos tienen garantía legal de 6 meses por fallas (cambio, reparación o devolución del dinero, a tu elección). La tienda entrega la boleta o factura.'],
-    billetera: ['Fiado, cuotas y cobranza',
-      'La Libreta registra ventas al fiado, cuotas y abonos entre un negocio y sus clientes; no es un banco ni presta dinero. Los intereses, si se pactan, no pueden superar el máximo convencional (Ley 18.010). ' +
-      'Los recordatorios de cobro deben respetar la ley: sin amenazas, sin avisar a terceros (familia, trabajo), en días hábiles y horario razonable, y sin cobrar gastos de cobranza no permitidos (art. 37 de la Ley 19.496). ' +
-      'El cliente puede ver su saldo y pedir corrección de cualquier error.'],
-    estaciona: ['Arriendo de estacionamientos entre personas',
-      'Estaciona conecta a quienes publican un estacionamiento con quienes lo arriendan. El precio, las reglas del lugar y la forma de pago las define quien publica, y se muestran antes de arrendar. ' +
-      'Quien publica declara tener derecho a arrendar ese espacio (dueño o autorizado por la comunidad). Quien arrienda usa el espacio según lo acordado y responde por los daños que cause. ' +
-      'Estaciona no custodia vehículos ni responde por robos o daños dentro del estacionamiento. Pedimos verificar identidad para dar más seguridad.'],
-    mando: ['Uso personal',
-      'El Centro de Mando organiza tus tareas, metas, ideas y descanso. Lo que anotas es privado y solo tú lo ves.']
-  };
   // ---------- Legal (Ley 19.496 del consumidor y Ley 19.628 modificada por la Ley 21.719, vigente desde el 1-dic-2026) ----------
   // CFX_LEGAL.version sube cada vez que cambian los términos o la privacidad: al entrar, quien no aceptó la versión nueva la ve y la acepta
   // (cfx_legal_aceptar guarda quién, qué versión y cuándo). El admin no la ve. Si la base aún no tiene cfx_legal_*, no se pide nada.
   const LEGAL = { version: 3, desde: '5 de diciembre de 2026',  // v3 (G190): IVA incluido, renovación automática y cómo quitarla, datos de la empresa
     ley: 'Ley 19.628 sobre protección de datos personales, modificada por la Ley 21.719' };
-  // Lo propio de cada app en la privacidad: [quién responde por los datos de los clientes, datos especiales].
-  const PRIV = {
-    orbita: 'Cada tienda es responsable de los datos de sus clientes (pedidos, despacho, contacto) y CodeFix los trata por encargo de ella, solo para que la tienda funcione.',
-    barberia: 'Cada barbería es responsable de los datos de sus clientes (reservas, contacto, historial) y CodeFix los trata por encargo de ella, solo para que la agenda funcione.',
-    taller: 'Cada taller es responsable de los datos de sus clientes (reservas, bicicletas, presupuestos) y CodeFix los trata por encargo de él, solo para que el taller funcione. ' +
-      'Rastreo de bici robada: solo si el dueño reporta su bici como robada, quien escanea el QR del cuadro puede compartir su ubicación, y solo si toca el botón y su teléfono lo permite (nunca sin su permiso). Al compartirla se le envía al dueño de esa bici y a su taller, solo para recuperarla; no se guarda su nombre ni su teléfono, y la ubicación se borra a los 30 días.',
-    billetera: 'Cada negocio es responsable de los datos de sus clientes (saldos, abonos, contacto) y CodeFix los trata por encargo de él. El cliente puede pedir al negocio, o a nosotros, corregir un saldo mal anotado.',
-    estaciona: 'Para verificar identidad pedimos foto de la cédula y una selfie: son datos sensibles (biométricos) y solo se usan con tu consentimiento expreso, para esa revisión, y se borran apenas se revisan. Tu RUT, documento, correo y teléfono nunca se muestran a otros usuarios; la dirección exacta solo la ve quien tiene un arriendo aceptado.',
-    mando: 'Lo que anotas (tareas, metas, ideas, diario) es privado: solo tú lo ves. No lo usamos para nada más que mostrártelo.',
-    contenido: 'Las ideas, guiones y datos de tus empresas son tuyos: solo los ves tú y quienes invites.'
-  };
-  // G190 🏢 Quién presta el servicio: nucleo/empresa.js (razón social, RUT, domicilio, correo). Vacío = "CodeFix (Chile)" como antes.
-  const EMP = () => window.CFX_EMPRESA || { lista: () => false, texto: () => 'CodeFix (Chile)', correo: '' };
-  const contacto = () => 'el chat de soporte de la app' + (EMP().correo ? ' o el correo ' + EMP().correo : '');
-  function textoTerminos(a) {
-    const n = nombreDe(a) || 'esta app', p = PROPIO[a];
-    return [
-      ['1. Quiénes somos', n + ' es una aplicación de ' + EMP().texto() + '. Puedes escribirnos por ' + contacto() + '. Estos términos siguen la Ley 19.496 sobre Protección de los Derechos de los Consumidores y la ' + LEGAL.ley + '.'],
-      ['2. Tu cuenta', 'Para crear una cuenta de negocio debes ser mayor de 18 años y dar datos verdaderos. Cuida tu contraseña: lo que se haga con tu cuenta es tu responsabilidad. Puedes borrar tu cuenta cuando quieras desde la app o pidiéndolo por el chat.'],
-      ['3. Planes y pagos', 'Hay una versión gratis y una Premium (mensual, por varios meses o anual), con precios en pesos chilenos publicados en la app, con IVA incluido. ' +
-        'Por transferencia pagas el precio exacto. Con link de pago o tarjeta se suma un cargo por pago online que se muestra en una línea aparte antes de pagar. ' +
-        'El Premium se activa al validar tu comprobante (normalmente en 5 a 10 minutos en horario hábil) y dura los días comprados (30 por mes, 365 por año). Nada se renueva solo, salvo que tú elijas la renovación automática con Mercado Pago al pagar: en ese caso se cobra el mismo monto cada mes (o cada año) y te avisamos de cada cobro. ' +
-        'Puedes quitarla cuando quieras, en el mismo lugar donde pagas (Mi plan), con un toque; lo ya pagado sigue activo hasta que venza. ' +
-        (EMP().lista() ? 'Por cada pago a ' + EMP().razon + ' emitimos boleta electrónica. ' : '') +
-        'Si eres un negocio nuevo, el primer pago activa tu cuenta; al terminar ese período sigues en la versión gratis si no renuevas.'],
-      ['4. Retracto y devoluciones', 'Puedes retractarte dentro de 10 días desde tu pago si aún no usaste las funciones Premium, y te devolvemos el monto por transferencia. ' +
-        'Si el servicio falla por causa nuestra y no lo solucionamos, te devolvemos la parte proporcional de los días no usados.'],
-      p ? ['5. ' + p[0], p[1]] : null,
-      [(p ? '6' : '5') + '. Responsabilidad de cada negocio', 'Cada negocio que usa la app es el proveedor frente a sus propios clientes: fija sus precios, cobra con sus propios medios de pago (los abonos y pagos de sus clientes le llegan directo a él, no a CodeFix), entrega boleta y responde por sus productos y servicios según la ley. CodeFix entrega la herramienta.'],
-      [(p ? '7' : '6') + '. Tus datos', 'Tratamos tus datos según la Política de privacidad de esta app (está en el mismo menú): para qué los usamos, con quién se comparten, cuánto tiempo se guardan y cómo ejercer tus derechos de acceso, rectificación, supresión, oposición, portabilidad y bloqueo. No vendemos tus datos.'],
-      [(p ? '8' : '7') + '. Buen uso', 'No está permitido publicar contenido falso, ilegal u ofensivo, suplantar a otras personas ni usar la app para estafas. Podemos suspender cuentas que lo hagan, avisándote el motivo.'],
-      [(p ? '9' : '8') + '. Disponibilidad', 'Trabajamos para que la app esté siempre disponible y respaldamos la información, pero pueden ocurrir cortes por mantención o fallas de terceros (internet, servidores). Te recomendamos descargar tus respaldos.'],
-      [(p ? '10' : '9') + '. Cambios', 'Si cambiamos estos términos, la privacidad o los precios, te avisamos en la app con al menos 15 días de anticipación y te pedimos aceptar la versión nueva. Los días Premium que ya pagaste se respetan.'],
-      [(p ? '11' : '10') + '. Reclamos', 'Escríbenos primero por el chat: respondemos lo antes posible. Siempre puedes acudir al SERNAC (sernac.cl), a la Agencia de Protección de Datos Personales (en temas de datos) o al Juzgado de Policía Local de tu comuna. Se aplica la ley chilena.']
-    ].filter(Boolean);
-  }
-  function textoPrivacidad(a) {
-    const n = nombreDe(a) || 'esta app', propio = PRIV[a];
-    return [
-      ['1. Quién es el responsable', EMP().texto() + ' es responsable de los datos de tu cuenta en ' + n + '. Contacto para todo lo de datos personales: ' + contacto() + '. Esta política sigue la ' + LEGAL.ley + '.'],
-      ['2. Qué datos usamos', 'Los de tu cuenta (nombre, correo, teléfono, foto si la subes), lo que haces en la app (reservas, pedidos, pagos, mensajes, avisos), los comprobantes de pago que subes y datos técnicos mínimos (tipo de dispositivo y suscripción a notificaciones). Si un negocio lo pide para cobrar o facturar, también tu RUT.'],
-      ['3. Para qué y con qué base legal', 'Para darte el servicio que pediste (ejecución del contrato): cuenta, reservas o pedidos, pagos, avisos y soporte. Para cumplir la ley (por ejemplo, obligaciones tributarias o de consumidor). ' +
-        'Por interés legítimo, para la seguridad de la app y evitar fraudes (verificación humana, límites de intentos). Con tu consentimiento, que puedes retirar cuando quieras: publicidad, ofertas y lo que la app te pida aparte.'],
-      propio ? ['4. Lo propio de ' + n, propio] : null,
-      [(propio ? '5' : '4') + '. Con quién se comparten', 'Con el negocio con el que reservas o compras (solo lo necesario para atenderte). Con proveedores que nos ayudan a operar y tratan los datos por encargo nuestro: Supabase (base de datos), Cloudflare (publicación y seguridad) y el servicio de notificaciones de tu teléfono. ' +
-        'Algunos de estos servidores están fuera de Chile; usamos proveedores con medidas de seguridad y contratos que protegen tus datos. No vendemos ni arrendamos tus datos, y no los compartimos con fines publicitarios de terceros.'],
-      [(propio ? '6' : '5') + '. Cuánto tiempo se guardan', 'Mientras tengas la cuenta. Avisos y mensajes entre usuarios: 30 días. Chat de soporte: hasta 1 año. Comprobantes y fotos de identidad: se borran apenas se revisan. ' +
-        'Lo que la ley exige guardar (por ejemplo, registros de pagos) se guarda el plazo legal y luego se borra. Las fotos que solo ves tú quedan en tu teléfono.'],
-      [(propio ? '7' : '6') + '. Tus derechos', 'Puedes pedir acceso a tus datos, rectificarlos, suprimirlos, oponerte a su uso, pedir una copia para llevarla a otro servicio (portabilidad) y el bloqueo temporal mientras revisamos una solicitud. ' +
-        'También a no quedar sujeto a decisiones tomadas solo de forma automática. Pídelo en Más → ⚙️ Ajustes → Mis datos y privacidad (ahí también descargas tu copia al instante) o por el chat de soporte: respondemos dentro de 30 días corridos (prorrogables una vez por otros 30, avisándote). Es gratis. Si eres cliente de un negocio, también puedes pedírselo a él.'],
-      [(propio ? '8' : '7') + '. Seguridad', 'Los datos viajan cifrados, cada cuenta solo ve lo suyo (reglas de acceso en la base de datos) y respaldamos la información. Si ocurre una vulneración que pueda afectarte, la informamos a la Agencia de Protección de Datos Personales y te avisamos sin demora.'],
-      [(propio ? '9' : '8') + '. Menores de edad', 'Las cuentas de negocio son para mayores de 18 años. Los datos de menores de 14 años solo se tratan con autorización de su madre, padre o representante legal.'],
-      [(propio ? '10' : '9') + '. Almacenamiento en tu teléfono', 'La app guarda en tu teléfono solo lo necesario para funcionar (sesión, preferencias, fotos propias y la app para usarla sin internet). No usamos cookies de publicidad ni rastreadores de terceros.'],
-      [(propio ? '11' : '10') + '. Cambios y reclamos', 'Si cambiamos esta política te avisamos en la app y te pedimos aceptarla de nuevo. Si no quedas conforme con nuestra respuesta, puedes reclamar ante la Agencia de Protección de Datos Personales.']
-    ].filter(Boolean);
-  }
-  const secciones = (S) => S.map((x) => '<h3>' + esc(x[0]) + '</h3><p>' + esc(x[1]) + '</p>').join('');
-  const vigencia = (n) => esc(n) + ' · versión ' + LEGAL.version + ' · vigente desde el ' + LEGAL.desde;
-  function terminos(app) {
-    const a = app || detectar();
-    const caja = dialogo('<h2>📄 Términos y condiciones</h2><p style="margin:0">' + vigencia(nombreDe(a) || 'esta app') + '</p><div class="ca-cuerpo">' + secciones(textoTerminos(a)) +
-      '</div><div class="ca-pie"><button type="button" data-priv>🔒 Privacidad</button><button type="button" data-cerrar>Entendido</button></div>');
-    caja.querySelector('[data-priv]').onclick = () => privacidad(a);
-  }
-  function privacidad(app) {
-    const a = app || detectar();
-    const caja = dialogo('<h2>🔒 Política de privacidad</h2><p style="margin:0">' + vigencia(nombreDe(a) || 'esta app') + '</p><div class="ca-cuerpo">' + secciones(textoPrivacidad(a)) +
-      '</div><div class="ca-pie"><button type="button" data-term>📄 Términos</button><button type="button" data-cerrar>Entendido</button></div>');
-    caja.querySelector('[data-term]').onclick = () => terminos(a);
-  }
+  const terminos = pedir('terminos'), privacidad = pedir('privacidad');
 
-  // ---------- Mis datos y privacidad (A2 consentimientos + A3 derechos del titular; sql/legal.sql) ----------
-  // Consentimientos aparte de los términos (ofertas de CodeFix y de los negocios), copia de los datos al instante (acceso y portabilidad)
-  // y solicitudes de rectificación, oposición, bloqueo y supresión con su plazo (30 días, +30 una vez). Todo queda registrado.
-  const DER = { rectificacion: ['✏️', 'Corregir un dato', '¿Qué dato está mal y cuál es el correcto?'], oposicion: ['✋', 'Oponerme a un uso', '¿Qué uso de tus datos no quieres?'],
-    bloqueo: ['⏸️', 'Bloquear mis datos', 'Mientras revisamos, tus datos no se usan para nada más que guardarlos. ¿Por qué? (opcional)'],
-    supresion: ['🗑️', 'Borrar mi cuenta y mis datos', 'Se borra todo lo que la ley no obliga a guardar. ¿Algo que debamos saber? (opcional)'],
-    acceso: ['📄', 'Acceso'], portabilidad: ['📥', 'Copia de mis datos'] };
-  const ESTADO_D = { pendiente: 'En revisión', prorrogada: 'En revisión (prorrogada)', respondida: 'Respondida', rechazada: 'No acogida' };
-  // Apps donde el negocio manda ofertas a sus clientes (respetan cfx_acepta(cuenta, 'negocios')). Al sumar otra, filtrar su envío igual.
-  const CON_NEGOCIOS = ['barberia'];
-  const fechaC = (x) => x ? new Date(x).toLocaleDateString('es-CL', { day: 'numeric', month: 'short', year: 'numeric' }) : '';
-  async function misDatos() {
-    const a = detectar(), caja = dialogo('<h2>🗂️ Mis datos y privacidad</h2><div class="ca-cuerpo" data-md><p>Cargando…</p></div>' +
-      '<div class="ca-pie"><button type="button" data-priv>🔒 Política</button><button type="button" data-cerrar>Cerrar</button></div>');
-    caja.querySelector('[data-priv]').onclick = () => privacidad(a);
-    const z = caja.querySelector('[data-md]');
-    let c, L;
-    try { [c, L] = await Promise.all([R('cfx_consent_estado'), R('cfx_derechos_mios')]); }
-    catch (e) { z.innerHTML = '<p>Esta opción llega con la próxima actualización de la app (se actualiza sola en máx. 10 minutos). Mientras, pídelo por el chat de soporte.</p>'; return; }
-    const sw = (k, t, d) => '<label class="cfx-md-sw" style="display:flex;gap:10px;align-items:flex-start;margin:8px 0"><input type="checkbox" data-c="' + k + '"' + (c[k] ? ' checked' : '') +
-      ' style="width:22px;height:22px;flex:none;margin:0"><span><b>' + t + '</b><br><small>' + d + (c.cambiado && c.cambiado[k] ? ' · cambiado el ' + fechaC(c.cambiado[k]) : '') + '</small></span></label>';
-    z.innerHTML = '<h3>Lo que aceptas</h3><p style="margin:0"><small>Aparte de los términos. Puedes cambiarlo cuando quieras y se respeta al tiro.</small></p>' +
-      sw('ofertas', 'Ofertas y novedades de CodeFix', 'Avisos con promociones de la app.') +
-      (CON_NEGOCIOS.includes(a) ? sw('negocios', 'Ofertas de los negocios', 'Promociones de los negocios donde eres cliente.') : '') +
-      '<h3>Tus derechos</h3><button type="button" class="cfx-md-b" data-bajar style="width:100%;margin:4px 0">📥 Descargar mis datos</button>' +
-      '<p style="margin:2px 0 8px"><small>Copia de todo lo de tu cuenta en un archivo (acceso y portabilidad). Es gratis y al instante.</small></p>' +
-      Object.keys(DER).filter((k) => DER[k][2]).map((k) => '<button type="button" class="cfx-md-b" data-t="' + k + '" style="width:100%;margin:4px 0;text-align:left">' + DER[k][0] + ' ' + DER[k][1] + '</button>').join('') +
-      '<div data-form hidden style="margin:8px 0"><p data-preg style="margin:0 0 6px"></p><textarea data-txt rows="3" maxlength="600" style="width:100%;box-sizing:border-box"></textarea>' +
-      '<button type="button" class="ca-si" data-enviar style="width:100%;margin-top:6px;background:var(--ca-color);color:#fff">Enviar solicitud</button></div>' +
-      '<p style="margin:6px 0"><small>Respondemos dentro de 30 días corridos (prorrogables una vez por otros 30, avisándote).</small></p>' +
-      '<h3>Mis solicitudes</h3><div data-lista></div>';
-    const lista = () => { z.querySelector('[data-lista]').innerHTML = L.length ? L.map((x) => '<div class="cfx-md-sol" style="padding:6px 0;border-top:1px solid rgba(127,127,127,.25)"><b>' + (DER[x.tipo] || ['', x.tipo])[0] + ' ' + esc((DER[x.tipo] || ['', x.tipo])[1]) + '</b> · ' + esc(ESTADO_D[x.estado] || x.estado) +
-      '<br><small>' + fechaC(x.creado) + (/pendiente|prorrogada/.test(x.estado) ? ' · respondemos antes del ' + fechaC(x.vence) : '') + '</small>' + (x.respuesta ? '<br><small>' + esc(x.respuesta) + '</small>' : '') + '</div>').join('')
-      : '<p style="margin:0"><small>No has hecho solicitudes.</small></p>'; };
-    lista();
-    let tipo = '';
-    z.onchange = async (ev) => {
-      const i = ev.target.closest('[data-c]'); if (!i) return;
-      i.disabled = true;
-      try { c = await R('cfx_consent_guardar', { p_tipo: i.dataset.c, p_si: i.checked }); aviso(i.checked ? '✓ Aceptado' : '✓ Ya no te llegan'); } catch (e) { window.CFX_ERRORES && CFX_ERRORES.falla(e, 'ayuda'); i.checked = !i.checked; aviso((e && e.message) || 'No se pudo guardar.'); }
-      i.disabled = false;
-    };
-    z.onclick = async (ev) => {
-      const b = ev.target.closest('[data-bajar],[data-t],[data-enviar]'); if (!b) return;
-      if (b.dataset.t) { tipo = b.dataset.t; const f = z.querySelector('[data-form]'); f.hidden = false; f.querySelector('[data-preg]').textContent = DER[tipo][0] + ' ' + DER[tipo][1] + ': ' + DER[tipo][2]; f.querySelector('[data-txt]').focus(); return; }
-      b.disabled = true;
-      try {
-        if (b.hasAttribute('data-bajar')) {
-          const d = await R('cfx_mis_datos');
-          const u = URL.createObjectURL(new Blob([JSON.stringify(Object.assign({ app: nombreDe(a) || a }, d), null, 2)], { type: 'application/json' }));
-          const l = document.createElement('a'); l.href = u; l.download = 'mis-datos-' + (a || 'app') + '-' + new Date().toISOString().slice(0, 10) + '.json'; document.body.appendChild(l); l.click(); l.remove();
-          setTimeout(() => URL.revokeObjectURL(u), 5000); aviso('📥 Listo: se descargó tu copia');
-        } else {
-          await R('cfx_derecho_pedir', { p_tipo: tipo, p_detalle: z.querySelector('[data-txt]').value });
-          z.querySelector('[data-form]').hidden = true; z.querySelector('[data-txt]').value = ''; aviso('✓ Solicitud enviada');
-        }
-        L = await R('cfx_derechos_mios'); lista();
-      } catch (e) { window.CFX_ERRORES && CFX_ERRORES.falla(e, 'ayuda'); aviso((e && e.message) || 'No se pudo. Revisa tu internet.'); }
-      b.disabled = false;
-    };
-  }
+  const misDatos = pedir('misDatos');
   // Al entrar: si la cuenta no aceptó la versión vigente, se le muestra (no se puede cerrar sin aceptar o salir).
   const legalKey = () => 'cfx-legal-' + (CFG.id || CFG.email || '') + '-' + APP;
   async function legal() {
@@ -1506,27 +1242,7 @@
     let v; try { v = await R('cfx_legal_estado'); } catch (e) { return; }  // base sin actualizar: no se pide nada
     v = +v || 0;
     if (v >= LEGAL.version) { try { localStorage.setItem(legalKey(), String(v)); } catch (e) { /* nada */ } return; }
-    const a = detectar(), n = nombreDe(a) || 'la app';
-    await new Promise((listo) => {
-      const caja = dialogo('<h2>' + (v ? '📄 Actualizamos los términos' : '📄 Términos y privacidad') + '</h2>' +
-        '<p style="margin:0 0 6px">' + (v ? 'Pusimos al día los Términos y la Política de privacidad de ' + esc(n) + ' con la nueva ley de datos personales (Ley 21.719). Léelos y acéptalos para seguir.'
-          : 'Para usar ' + esc(n) + ' lee y acepta los Términos y la Política de privacidad (al día con la Ley 21.719 de datos personales).') + '</p>' +
-        '<div class="ca-cuerpo"><details><summary><b>📄 Términos y condiciones</b></summary>' + secciones(textoTerminos(a)) + '</details>' +
-        '<details><summary><b>🔒 Política de privacidad</b></summary>' + secciones(textoPrivacidad(a)) + '</details>' +
-        '<p style="margin-top:10px"><small>' + vigencia(n) + '</small></p>' +
-        '<label style="display:flex;gap:10px;align-items:flex-start;margin:12px 0 4px;font-size:14px"><input type="checkbox" data-ok style="width:22px;height:22px;flex:none;margin:0"> <span>Leí y acepto los Términos y la Política de privacidad.</span></label>' +
-        '<p class="ca-err" style="color:var(--cfx-mal,#dc2626);margin:4px 0 0"></p></div>' +
-        '<div class="ca-pie"><button type="button" data-salir>Salir</button><button type="button" data-acepto style="background:var(--ca-color);color:#fff">Aceptar</button></div>', listo, true);
-      const err = caja.querySelector('.ca-err');
-      caja.querySelector('[data-salir]').onclick = () => { cerrar(); salir(); };
-      caja.querySelector('[data-acepto]').onclick = async (ev) => {
-        if (!caja.querySelector('[data-ok]').checked) { err.textContent = 'Marca la casilla para aceptar.'; return; }
-        ev.target.disabled = true; err.textContent = '';
-        try { await R('cfx_legal_aceptar', { p_version: LEGAL.version }); } catch (e) { ev.target.disabled = false; err.textContent = 'No se pudo guardar. Revisa tu internet e intenta de nuevo.'; return; }
-        try { localStorage.setItem(legalKey(), String(LEGAL.version)); } catch (e) { /* nada */ }
-        cerrar();
-      };
-    });
+    await mas().then((m) => m.pedirLegal(v), () => {});  // no cargó: se pide la próxima vez que abra
   }
 
   // ---------- Inicio ----------
@@ -1550,54 +1266,7 @@
     if (!c || PERSONALES.includes(APP)) return;
     try { await R('cfx_ref_registrar', { p_codigo: c }); localStorage.removeItem('cfx-ref'); } catch (e) { /* base sin referidos todavía: se intenta otra vez */ }
   }
-  // G187 · 🎁 QR del link de invitar: usa vendor/qrcode.js de la app (se carga solo al abrir Invita y gana). CFX_AYUDA.qr(texto) → <canvas>.
-  let qrCarga = null;
-  function qrLib() {
-    if (window.qrcode) return Promise.resolve();
-    const rutas = /\/js\/ayuda\.js/.test(yo || '') ? ['vendor/qrcode.js', 'shared/vendor/qrcode.js'] : ['shared/vendor/qrcode.js', 'vendor/qrcode.js'];
-    const una = (r) => new Promise((ok, mal) => { const s = document.createElement('script'); s.src = RAIZ + r; s.onload = () => (window.qrcode ? ok() : mal(new Error('Sin QR'))); s.onerror = () => { s.remove(); mal(new Error('No se pudo cargar el QR')); }; document.head.appendChild(s); });
-    return qrCarga || (qrCarga = una(rutas[0]).catch(() => una(rutas[1])).catch((e) => { qrCarga = null; throw e; }));
-  }
-  async function qrLienzo(texto) {
-    await qrLib();
-    const q = window.qrcode(0, 'M'); q.addData(String(texto)); q.make();
-    const n = q.getModuleCount(), m = 4, k = 8, c = document.createElement('canvas');
-    c.width = c.height = k * (n + 2 * m);
-    const g = c.getContext('2d'); g.fillStyle = '#fff'; g.fillRect(0, 0, c.width, c.height); g.fillStyle = '#000';
-    for (let r = 0; r < n; r++) for (let j = 0; j < n; j++) if (q.isDark(r, j)) g.fillRect((j + m) * k, (r + m) * k, k, k);
-    c.setAttribute('role', 'img'); c.setAttribute('aria-label', 'Código QR de ' + texto);
-    c.style.cssText = 'width:200px;height:200px;max-width:100%;border-radius:12px;background:#fff;display:block;margin:8px auto;image-rendering:pixelated';
-    return c;
-  }
-  function qrGuardar(c, nombre) {
-    c.toBlob(async (b) => {
-      if (!b) return;
-      const f = window.File ? new File([b], nombre, { type: 'image/png' }) : null;
-      if (f && navigator.canShare && navigator.canShare({ files: [f] })) { try { await navigator.share({ files: [f] }); return; } catch (e) { if (e && e.name === 'AbortError') return; } }
-      const a = document.createElement('a'); a.href = URL.createObjectURL(b); a.download = nombre; document.body.appendChild(a); a.click(); a.remove(); setTimeout(() => URL.revokeObjectURL(a.href), 4000);
-    }, 'image/png');
-  }
-  async function invitar() {
-    const caja = dialogo('<h2>🎁 Invita y gana</h2><p>Comparte tu link: quien se registre con él queda asociado a tu cuenta y te ganas días de Premium.</p><div class="ca-cuerpo" id="caRef"><p>Cargando…</p></div>' +
-      '<div class="ca-pie"><button type="button" data-cerrar>Cerrar</button></div>');
-    try {
-      const r = await R('cfx_ref_mio'); if (!r || !r.codigo) throw new Error('Tu cuenta no tiene código.');
-      // G25: CFX_REF_RUTA (config de la app, ej. 'n/') = página donde el invitado SÍ puede crear su cuenta (la raíz solo deja ingresar).
-      const link = RAIZ + (/^[a-z0-9/_-]*$/i.test(window.CFX_REF_RUTA || '') ? window.CFX_REF_RUTA || '' : '') + '?ref=' + r.codigo, z = caja.querySelector('#caRef');
-      z.innerHTML = '<p style="text-align:center;margin:6px 0"><b style="font-size:24px;letter-spacing:.06em">' + esc(r.codigo) + '</b></p><div class="ca-qr" style="text-align:center"></div><p style="word-break:break-all;font-size:13px;opacity:.8;text-align:center">' + esc(link) + '</p>' +
-        '<p>Invitaste a <b>' + r.invitados + '</b> persona' + (r.invitados === 1 ? '' : 's') + (r.pagaron ? ' · ' + r.pagaron + ' ya pagaron' : '') + (r.invitados >= 3 ? ' 🏆' : '') + '</p>' +
-        '<button type="button" class="ca-op" data-a="share"><span>📤</span><b>Compartir mi link</b></button><button type="button" class="ca-op" data-a="copiar"><span>📋</span><b>Copiar link</b></button><button type="button" class="ca-op" data-a="qr" hidden><span>🔳</span><b>Guardar QR (para imprimir o mostrar)</b></button>';
-      let lienzo = null;
-      qrLienzo(link).then((c) => { lienzo = c; z.querySelector('.ca-qr').appendChild(c); z.querySelector('[data-a="qr"]').hidden = false; }).catch(() => { /* sin librería QR: queda el link */ });
-      z.onclick = async (ev) => {
-        const b = ev.target.closest('[data-a]'); if (!b) return;
-        const txt = 'Te recomiendo esta app 👉 ' + link;
-        if (b.dataset.a === 'qr') { if (lienzo) qrGuardar(lienzo, 'invita-' + r.codigo + '.png'); return; }
-        if (b.dataset.a === 'share' && navigator.share) { try { await navigator.share({ text: txt, url: link }); } catch (e) { /* cancelado */ } }
-        else { try { await navigator.clipboard.writeText(link); b.querySelector('b').textContent = '¡Copiado!'; } catch (e) { /* sin permiso */ } }
-      };
-    } catch (e) { window.CFX_ERRORES && CFX_ERRORES.falla(e, 'ayuda'); caja.querySelector('#caRef').innerHTML = '<p>' + esc(e.message) + '</p>'; }
-  }
+  const qrLienzo = pedir('qrLienzo'), qrGuardar = pedir('qrGuardar'), invitar = pedir('invitar');  // G187 · CFX_AYUDA.qr(texto) → Promise<canvas>
   // ---------- Bloqueo con PIN (si la cuenta tiene uno): al abrir la app y después de 5 min en segundo plano ----------
   let pinFuera = 0;
   // G61 c 👆 Huella: desbloqueo con el sensor del celular (WebAuthn, queda en este celular). El PIN sigue de respaldo.
@@ -1776,126 +1445,9 @@
     if (document.querySelector('dialog[open], .cfx-hoja, .cfx-hoja-m')) { if ((intento || 0) < 24) setTimeout(() => lanzamiento((intento || 0) + 1), 5000); return; }
     let m; try { m = await R('cfx_lanzamientos_para_mi'); } catch (e) { return; }  // base sin lanzamientos: nada
     if (!m || !m.clave || document.querySelector('.cfx-lz, dialog[open]')) return;
-    try { sessionStorage.setItem('cfx-lz', m.clave); } catch (e) { /* nada */ }
-    const marcar = (que) => Promise.resolve().then(() => R('cfx_lanzamiento_marcar', { p_clave: m.clave, p_que: que })).catch(() => {});
-    marcar('vista');
-    if (!document.getElementById('cfx-lz-css')) {
-      const st = document.createElement('style'); st.id = 'cfx-lz-css';
-      st.textContent = 'dialog.cfx-lz{border:0;padding:0;margin:auto auto 0;width:100%;max-width:440px;max-height:94vh;background:transparent;color:inherit}dialog.cfx-lz::backdrop{background:rgba(15,23,42,.6)}' +
-        '@media(min-width:600px){dialog.cfx-lz{margin:auto}}.cfx-lz *{box-sizing:border-box}' +
-        '.cfx-lz>div{position:relative;background:var(--cfx-tarjeta,#fff);color:var(--cfx-texto,#111827);border-radius:20px 20px 0 0;padding:18px 16px calc(14px + env(safe-area-inset-bottom));font-family:var(--cfx-letra,system-ui,sans-serif);max-height:94vh;overflow:auto;text-align:center}' +
-        '@media(min-width:600px){.cfx-lz>div{border-radius:20px}}.cfx-lz .cfx-lz-tag{display:inline-block;font-size:12px;font-weight:800;padding:3px 10px;border-radius:99px;background:var(--brand,#2563eb);color:#fff}' +
-        '.cfx-lz .cfx-lz-ico{font-size:40px;line-height:1;margin:12px 0 6px}.cfx-lz h2{margin:0 0 4px;font-size:20px;overflow-wrap:anywhere}.cfx-lz p{margin:4px 0;color:var(--cfx-texto-2,#5b6472);font-size:14px;line-height:1.4;overflow-wrap:anywhere}' +
-        '.cfx-lz .cfx-lz-demo{text-align:left;margin:12px 0 4px}.cfx-lz .cfx-lz-demo:empty{display:none}.cfx-lz .cfx-lz-btns{display:grid;gap:8px;margin-top:14px}' +
-        '.cfx-lz .cfx-lz-btns button{min-height:44px;border-radius:12px;font:inherit;font-weight:700;cursor:pointer;border:1px solid var(--cfx-borde,rgba(100,116,139,.35));background:transparent;color:inherit;width:100%}' +
-        '.cfx-lz .cfx-lz-btns .si{background:var(--brand,#2563eb);border-color:var(--brand,#2563eb);color:var(--brand-ink,#fff)}.cfx-lz .cfx-lz-btns .cfx-lz-no{border:0;font-weight:600;color:var(--cfx-texto-2,#5b6472);min-height:36px}';
-      document.head.appendChild(st);
-    }
-    const d = document.createElement('dialog'); d.className = 'cfx-lz'; d.dataset.clave = m.clave;
-    d.innerHTML = '<div><span class="cfx-lz-tag">🚀 Nuevo' + (NOMBRE[APP] ? ' en ' + esc(NOMBRE[APP]) : '') + '</span><div class="cfx-lz-ico" aria-hidden="true">' + esc(m.icono || '🧩') + '</div>' +
-      '<h2>' + esc(m.icono && String(m.nombre).indexOf(m.icono + ' ') === 0 ? m.nombre.slice(m.icono.length + 1) : m.nombre) + '</h2>' + (m.detalle ? '<p>' + esc(m.detalle) + '</p>' : '') + '<div class="cfx-lz-demo cfxd-esc" aria-live="polite"></div>' +
-      '<div class="cfx-lz-btns"><button type="button" class="si" data-lz="clic">' + (m.tiene ? '✅ Ver módulo' : '🧩 Ver módulo') + '</button>' +
-      '<button type="button" data-lz="ahora_no">Ahora no</button><button type="button" class="cfx-lz-no" data-lz="no_mas">No mostrar más</button></div></div>';
-    document.body.appendChild(d);
-    let t = null;
-    const cerrar = () => { clearTimeout(t); try { d.close(); } catch (e) { /* ya cerrado */ } d.remove(); };
-    d.addEventListener('cancel', (ev) => { ev.preventDefault(); cerrar(); });
-    d.addEventListener('click', async (ev) => {
-      const b = ev.target.closest('[data-lz]');
-      if (!b) { if (ev.target === d) cerrar(); return; }
-      const que = b.dataset.lz;
-      if (que !== 'ahora_no') marcar(que);
-      cerrar();
-      if (que === 'clic') { const T = await tienda(); if (T && T.probar) T.probar(m.clave, { rpc: R, alCambiar: () => location.reload() }); }
-    });
-    try { d.showModal(); } catch (e) { d.setAttribute('open', ''); }
-    // ▶️ demo de 🧩 Módulos (modulos.js) si existe para este módulo: se repite sola mientras el pop-up está abierto.
-    tienda().then((T) => {
-      if (!T || !T.demo || !d.isConnected) return;
-      const z = d.querySelector('.cfx-lz-demo'), ver = () => { if (!d.isConnected) return; const e = T.demo(m.clave, m.nombre, m.detalle); z.innerHTML = e.html; t = setTimeout(ver, e.ms + 1500); };
-      ver();
-    });
+    mas().then((x) => x.lanzar(m), () => {});
   }
-    // ---------- G96 b 📣 Promos del negocio a SUS clientes (módulo 'promos'): el dueño las arma aquí; salen con la misma tarjeta de arriba ----------
-  // Uso: CFX_ANUNCIOS.promos(zona, { rpc: (f, a) => ..., probar: (k) => ... }). Sin el módulo: qué hace + ▶️ Probar (sus promos siguen a la vista).
-  function achicarPromo(file) {
-    return new Promise((ok, no) => {
-      const r = new FileReader();
-      r.onload = () => { const im = new Image(); im.onload = () => {
-        const k = Math.min(1, 480 / Math.max(im.width, im.height)), c = document.createElement('canvas');
-        c.width = Math.round(im.width * k); c.height = Math.round(im.height * k); c.getContext('2d').drawImage(im, 0, 0, c.width, c.height);
-        for (const q of [0.82, 0.7, 0.55, 0.4]) { const u = c.toDataURL('image/jpeg', q); if (u.length <= 88000) return ok(u); }
-        no(new Error('La imagen es muy pesada: usa una más chica'));
-      }; im.onerror = () => no(new Error('No se pudo leer la imagen')); im.src = r.result; };
-      r.onerror = () => no(new Error('No se pudo leer la imagen')); r.readAsDataURL(file);
-    });
-  }
-  async function promos(z, o) {
-    const rpc = o.rpc, fecha = (x) => x ? new Date(x + 'T12:00:00').toLocaleDateString('es-CL') : '';
-    if (!document.getElementById('cfx-promo-css')) {
-      const st = document.createElement('style'); st.id = 'cfx-promo-css';
-      st.textContent = '.cfx-promo p{margin:4px 0}.cfx-promo label{display:block;margin-top:8px}.cfx-promo input,.cfx-promo textarea{width:100%;box-sizing:border-box}' +
-        '.cfx-promo .cfx-pr-f{display:flex;gap:10px;align-items:center;padding:10px 0;border-bottom:1px solid var(--cfx-borde,#8883)}.cfx-promo .cfx-pr-f>div{flex:1;min-width:0;overflow-wrap:anywhere}' +
-        '.cfx-promo .cfx-pr-img{flex:none;width:52px;height:52px;border-radius:var(--cfx-radio-chico,12px);background:var(--cfx-campo,#f3f5f7);object-fit:cover}' +
-        '.cfx-promo .cfx-pr-b{display:flex;gap:6px;flex-wrap:wrap;margin-top:6px}.cfx-promo .cfx-pr-2{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:8px}' +
-        '.cfx-promo .cfx-pr-msg{min-height:1.2em;color:var(--cfx-texto-2,#5b6472)}.cfx-promo .cfx-pr-foto{max-width:120px;max-height:120px;border-radius:var(--cfx-radio-chico,12px);display:block;margin-top:6px}';
-      document.head.appendChild(st);
-    }
-    let d; try { d = await rpc('cfx_promos_mias'); } catch (e) { window.CFX_ERRORES && CFX_ERRORES.falla(e, 'ayuda'); z.innerHTML = '<p class="muted">⚠️ ' + esc(e.message || e) + '</p>'; return; }
-    let ed = null, foto = '';
-    const hoy = new Date().toISOString().slice(0, 10);
-    const estado = (x) => !x.activo ? '⏸️ Pausada' : x.hasta && x.hasta < hoy ? '⌛ Terminó' : x.desde && x.desde > hoy ? '📅 Desde el ' + fecha(x.desde) : '🟢 Al aire';
-    const fila = (x) => '<div class="cfx-pr-f">' + (x.imagen ? '<img class="cfx-pr-img" alt="" src="' + esc(window.CFX_URL(x.imagen)) + '">' : '<span class="cfx-pr-img"></span>') +
-      '<div><b>' + esc(x.titulo) + '</b><br><small class="muted">' + estado(x) + (x.hasta ? ' · hasta el ' + fecha(x.hasta) : '') + '</small><br>' +
-      '<small>👁️ ' + x.vistas + ' la vieron · 👆 ' + x.clics + ' la tocaron</small>' +
-      (d.puede ? '<div class="cfx-pr-b"><button type="button" class="small alt" data-pr-act="' + esc(x.id) + '">' + (x.activo ? '⏸️ Pausar' : '▶️ Activar') + '</button>' +
-        '<button type="button" class="small alt" data-pr-ed="' + esc(x.id) + '">✏️ Editar</button>' +
-        '<button type="button" class="small alt" data-pr-del="' + esc(x.id) + '" aria-label="Borrar promo">🗑️</button></div>' : '') + '</div></div>';
-    const form = () => '<h3>' + (ed ? '✏️ Editar promo' : '➕ Nueva promo') + '</h3>' +
-      '<label for="cfxPrT">Título</label><input id="cfxPrT" maxlength="80" placeholder="2x1 en cortes este jueves" value="' + esc(ed ? ed.titulo : '') + '">' +
-      '<label for="cfxPrX">Texto (opcional)</label><textarea id="cfxPrX" maxlength="240" rows="2" placeholder="Solo en la tarde, con reserva">' + esc(ed ? ed.texto : '') + '</textarea>' +
-      '<label for="cfxPrF">Foto (opcional)</label><input id="cfxPrF" type="file" accept="image/*"><div id="cfxPrFv"></div>' +
-      '<div class="cfx-pr-2"><div><label for="cfxPrB">Botón</label><input id="cfxPrB" maxlength="30" placeholder="Reservar" value="' + esc(ed ? ed.boton : '') + '"></div>' +
-      '<div><label for="cfxPrL">Link (https://)</label><input id="cfxPrL" inputmode="url" maxlength="500" placeholder="https://…" value="' + esc(ed ? ed.link : '') + '"></div></div>' +
-      '<div class="cfx-pr-2"><div><label for="cfxPrD">Desde</label><input id="cfxPrD" type="date" value="' + esc(ed && ed.desde || '') + '"></div>' +
-      '<div><label for="cfxPrH">Hasta</label><input id="cfxPrH" type="date" value="' + esc(ed && ed.hasta || '') + '"></div></div>' +
-      '<button type="button" class="ok" data-pr="guardar" style="width:100%;margin-top:10px">📣 ' + (ed ? 'Guardar cambios' : 'Publicar promo') + '</button>' +
-      (ed ? '<button type="button" class="alt" data-pr="cancelar" style="width:100%;margin-top:6px">Cancelar</button>' : '') + '<p class="cfx-pr-msg" role="status"></p>';
-    function pintar() {
-      z.innerHTML = '<div class="cfx-promo"><p class="muted">Tu promo destacada aparece como tarjeta al abrir la app de tus clientes (además de tus ofertas). Máx. 3 al aire; cada cliente la ve hasta que la cierra.</p>' +
-        (d.puede ? form() : '<p>🧩 Es un módulo: pruébalo gratis o actívalo.</p><button type="button" class="ok" data-pr="probar">▶️ Probar módulo</button>') +
-        '<h3>Tus promos</h3>' + (d.lista.length ? d.lista.map(fila).join('') : '<p class="muted">Aún no publicas promos.</p>') + '</div>';
-      const v = z.querySelector('#cfxPrFv'), msg = (t) => { const m = z.querySelector('.cfx-pr-msg'); if (m) m.textContent = t; };
-      if (v && foto) v.innerHTML = '<img class="cfx-pr-foto" alt="Foto de la promo" src="' + esc(window.CFX_URL(foto)) + '"> <button type="button" class="small alt" data-pr="sinfoto">Quitar foto</button>';
-      const fi = z.querySelector('#cfxPrF');
-      if (fi) fi.onchange = async () => { const f = fi.files && fi.files[0]; if (!f) return; try { foto = await achicarPromo(f); pintar(); } catch (e) { window.CFX_ERRORES && CFX_ERRORES.falla(e, 'ayuda'); msg('⚠️ ' + e.message); } };
-      z.querySelector('.cfx-promo').onclick = async (ev) => {
-        const b = ev.target.closest('button'); if (!b) return;
-        const q = (s) => (z.querySelector(s) || {}).value || '';
-        try {
-          if (b.dataset.pr === 'probar') return o.probar && o.probar('promos');
-          if (b.dataset.pr === 'sinfoto') { foto = ''; return pintar(); }
-          if (b.dataset.pr === 'cancelar') { ed = null; foto = ''; return pintar(); }
-          if (b.dataset.pr === 'guardar') {
-            if (!q('#cfxPrT').trim()) return msg('Escribe el título de la promo');
-            b.disabled = true;
-            await rpc('cfx_promo_guardar', { p: { id: ed ? ed.id : null, titulo: q('#cfxPrT'), texto: q('#cfxPrX'), imagen: foto, boton: q('#cfxPrB'), link: q('#cfxPrL').trim(),
-              desde: q('#cfxPrD'), hasta: q('#cfxPrH'), activo: ed ? ed.activo : true } });
-            ed = null; foto = ''; d = await rpc('cfx_promos_mias'); pintar(); return msg('✅ Promo guardada: tus clientes la verán al abrir la app');
-          }
-          const x = d.lista.find((y) => y.id === (b.dataset.prAct || b.dataset.prEd || b.dataset.prDel)); if (!x) return;
-          if (b.dataset.prEd) { ed = x; foto = x.imagen || ''; pintar(); const t = z.querySelector('#cfxPrT'); if (t) t.focus(); return; }
-          if (b.dataset.prDel) {
-            const T = '¿Borrar la promo "' + x.titulo + '"? Se pierden sus números.';
-            if (!(await (window.CFX_DIALOGO ? CFX_DIALOGO.confirmar(T, { si: 'Borrar' }) : Promise.resolve(false)))) return;
-            await rpc('cfx_promo_borrar', { p_id: x.id });
-          } else await rpc('cfx_promo_guardar', { p: Object.assign({}, x, { activo: !x.activo }) });
-          d = await rpc('cfx_promos_mias'); pintar();
-        } catch (e) { window.CFX_ERRORES && CFX_ERRORES.falla(e, 'ayuda'); b.disabled = false; msg('⚠️ ' + (e.message || e)); }
-      };
-    }
-    pintar();
-  }
+  const promos = pedir('promos');  // G96 b 📣 promos del negocio a sus clientes
   window.CFX_ANUNCIOS = { revisar: anuncios, promos };
   // G112 d 🎬 Estudio de contenido (módulo 'estudio'): estudio.js + motor se cargan recién al abrirlo (misma carpeta que ayuda.js).
   // Uso: CFX_ESTUDIO.montar(zona, { rpc: (f, a) => ..., probar: (k) => ..., nombre: 'Mi negocio' }).
@@ -2042,7 +1594,7 @@
   }
   new MutationObserver((ms) => { for (const m of ms) m.addedNodes.forEach((n) => { const e = n.nodeType === 1 ? n : n.parentElement; if (e) flechas(e.parentNode || e); }); })
     .observe(document.documentElement, { childList: true, subtree: true });
-  if (document.readyState !== 'loading') flechas(document); else document.addEventListener('DOMContentLoaded', () => flechas(document));
+  CFX_LISTO(() => flechas(document));
 
   // ---------- Otras apps CodeFix (debajo del ingreso de cada app) ----------
   // Bajo el formulario de ingreso se muestran las otras apps: al tocar una se abre su registro. El CM y Cerebro (personales) no se muestran
@@ -2072,7 +1624,7 @@
     '.cfx-otras b{font-size:13px}.cfx-otras small{font-size:11px;opacity:.7;line-height:1.2}';
   document.head.appendChild(cssO);
   new MutationObserver(() => { clearTimeout(otrasApps.t); otrasApps.t = setTimeout(otrasApps, 120); }).observe(document.documentElement, { childList: true, subtree: true });
-  if (document.readyState !== 'loading') otrasApps(); else document.addEventListener('DOMContentLoaded', otrasApps);
+  CFX_LISTO(otrasApps);
 
   // ---------- "Volver" vuelve a la pantalla anterior (no al inicio) ----------
   // Se guarda el recorrido de la sesión; los botones "Volver"/"‹" de cualquier app hacen history.back() si hay una pantalla anterior.
@@ -2281,44 +1833,7 @@
   // ---------- Servidores en carrusel (Centro de Mando): una tarjeta por app, de lado, con el detalle que se despliega ----------
   // CFX_SERVIDORES.montar(el, [{ nombre, cargar: () => Promise<cfx_servidor()> }]). Abierto/cerrado vale para todas:
   // si deslizas con el detalle abierto, la siguiente ya viene abierta; si lo cierras, siguen chicas.
-  function servidores(el, L) {
-    const MB = (b) => (b / 1048576).toFixed(1).replace('.', ',') + ' MB';
-    const hace = (f) => { if (!f) return 'nunca'; const m = Math.round((Date.now() - new Date(f)) / 60000); return m < 1 ? 'recién' : m < 60 ? 'hace ' + m + ' min' : m < 1440 ? 'hace ' + Math.round(m / 60) + ' h' : 'hace ' + Math.round(m / 1440) + ' d'; };
-    let abierto = false;
-    try { abierto = localStorage.getItem('cfx-srv-abierto') === '1'; } catch (e) { /* nada */ }
-    el.innerHTML = '<div class="cfx-srv' + (abierto ? ' abierto' : '') + '"><div class="cfx-srv-pista">' + L.map((x, i) => '<div class="cfx-srv-c" data-i="' + i + '"><button type="button" class="cfx-srv-cab"><span class="cfx-srv-pt"></span><b></b><span class="cfx-srv-pc">…</span>' + CHEV + '</button>' +
-      '<div class="cfx-srv-barra"><i></i></div><div class="cfx-srv-det"><div><p class="cfx-srv-res">Revisando…</p></div></div></div>').join('') + '</div><div class="cfx-srv-puntos">' + L.map((x, i) => '<i data-i="' + i + '"></i>').join('') + '</div></div>';
-    const raiz = el.firstChild, pista = raiz.firstChild, puntos = [...raiz.querySelectorAll('.cfx-srv-puntos i')];
-    L.forEach((x, i) => {
-      const c = pista.children[i]; c.querySelector('b').textContent = x.nombre;
-      Promise.resolve().then(x.cargar).then((u) => {
-        const pc = Math.min(100, Math.round(u.db_bytes / u.limite_bytes * 100)), push = (u.tareas || []).filter((t) => /push|enviar|cola/i.test(t.nombre));
-        const mal = push.some((t) => !t.activa || t.ok === false) || (u.tareas && u.tareas.length && !push.length);
-        c.classList.add(pc > 80 || mal ? 'warn' : 'ok');
-        c.querySelector('.cfx-srv-pc').textContent = pc + '%';
-        c.querySelector('.cfx-srv-barra i').style.width = Math.max(2, pc) + '%';
-        c.querySelector('.cfx-srv-det > div').innerHTML = '<p class="cfx-srv-res">' + MB(u.db_bytes) + ' de ' + MB(u.limite_bytes) + ' · ' + u.cuentas + ' cuentas</p>' +
-          '<h4>Tareas automáticas</h4>' + ((u.tareas || []).length ? u.tareas.map((t) => '<div class="cfx-srv-f"><span>' + (t.activa && t.ok !== false ? '✅' : '⚠️') + ' ' + esc(t.nombre) + '</span><small>' + esc(t.activa ? hace(t.ultima) : 'pausada') + '</small></div>' +
-            (t.ok === false && t.error ? '<small class="cfx-srv-err">' + esc(t.error) + '</small>' : '')).join('') : '<p class="cfx-srv-res">Sin tareas automáticas.</p>') +
-          (u.tareas && !push.length ? '<small class="cfx-srv-err">No hay tarea de envío push: las notificaciones no salen al teléfono.</small>' : '') +
-          '<h4>Lo que más pesa</h4>' + (u.tablas || []).map((t) => '<div class="cfx-srv-f"><span>' + esc(t.tabla) + '</span><small>' + MB(t.bytes) + ' · ' + t.filas + ' filas</small></div>').join('');
-      }).catch((e) => {
-        c.classList.add('warn'); c.querySelector('.cfx-srv-pc').textContent = '—';
-        // Se muestra la causa real (antes todo error que nombraba cfx_servidor decía "se está actualizando" y escondía el problema).
-        const m = (e && e.message) || '';
-        const txt = /JWT|expired|permission denied|not authorized|sesi[oó]n|Solo el/i.test(m) ? 'Sin permiso: vuelve a conectar esta app en Apps (con tu cuenta de administrador).'
-          : /PGRST202|Could not find the function|function public\.cfx_servidor.*does not exist/i.test(m) ? 'Su base aún no tiene esta función: se actualiza sola (máx. 10 min).'
-          : m ? 'No respondió.' : 'Sin conexión.';
-        c.querySelector('.cfx-srv-det > div').innerHTML = '<p class="cfx-srv-res">' + esc(txt) + '</p>' + (m ? '<small class="cfx-srv-err">' + esc(m.slice(0, 200)) + '</small>' : '');
-      });
-    });
-    raiz.addEventListener('click', (ev) => {
-      if (ev.target.closest('.cfx-srv-cab')) { abierto = !abierto; raiz.classList.toggle('abierto', abierto); try { localStorage.setItem('cfx-srv-abierto', abierto ? '1' : '0'); } catch (e) { /* nada */ } return; }
-      const d = ev.target.closest('.cfx-srv-puntos i'); if (d) pista.children[+d.dataset.i].scrollIntoView({ behavior: 'smooth', inline: 'start', block: 'nearest' });
-    });
-    const marcar = () => { const i = Math.round(pista.scrollLeft / Math.max(1, pista.children[0].offsetWidth + 10)); puntos.forEach((p, j) => p.classList.toggle('on', j === i)); };
-    pista.addEventListener('scroll', () => requestAnimationFrame(marcar), { passive: true }); marcar();
-  }
+  const servidores = pedir('servidores');
   window.CFX_SERVIDORES = { montar: servidores };
   window.CFX_ANIM = { emergente, salirTodos, deslizar: avisosDeslizar };
 
@@ -2562,135 +2077,7 @@
   // CFX_RUEDA.abrir({ color, titulo, deg, alProbar(color, deg) }) → { color, deg } o null (cancelar).
   //   deg: undefined = sin opción de degradado · '' = degradado apagado · '#hex' = degradado con ese 2º color (se elige ABAJO).
   // Además, cualquier <input type="color"> de las apps abre esta rueda en vez del selector del navegador (data-cfx-nativo = el del navegador).
-  const RD_REC = 'cfx-rueda-rec';
-  const RD_LISTOS = [
-    ['vivos', 'Vivos', ['#dc2626', '#ea580c', '#d97706', '#ca8a04', '#65a30d', '#16a34a', '#059669', '#0d9488', '#0891b2', '#0284c7', '#2563eb', '#4f46e5', '#7c3aed', '#9333ea', '#c026d3', '#db2777', '#e11d48', '#f43f5e']],
-    ['pastel', 'Pastel', ['#fca5a5', '#fdba74', '#fcd34d', '#fde68a', '#bef264', '#86efac', '#6ee7b7', '#5eead4', '#67e8f9', '#7dd3fc', '#93c5fd', '#a5b4fc', '#c4b5fd', '#d8b4fe', '#f0abfc', '#f9a8d4', '#fda4af', '#e9d5ff']],
-    ['oscuros', 'Oscuros', ['#7f1d1d', '#7c2d12', '#78350f', '#713f12', '#365314', '#14532d', '#064e3b', '#134e4a', '#164e63', '#0c4a6e', '#1e3a8a', '#312e81', '#4c1d95', '#581c87', '#701a75', '#831843', '#881337', '#0f172a']],
-    ['neutros', 'Neutros', ['#000000', '#111827', '#1f2937', '#374151', '#4b5563', '#6b7280', '#9ca3af', '#d1d5db', '#334155', '#475569', '#64748b', '#94a3b8', '#3f3f46', '#52525b', '#78716c', '#a8a29e', '#e5e7eb', '#ffffff']],
-    ['tierra', 'Tierra', ['#78350f', '#92400e', '#a16207', '#b45309', '#c2410c', '#9a3412', '#854d0e', '#a3a3a3', '#57534e', '#6b4f3a', '#8b5e3c', '#a0522d', '#c08457', '#d2b48c', '#556b2f', '#6b8e23', '#808000', '#2f4f4f']]];
-  const hsvDe = (c) => { const [r, g, b] = rgbDe(c).map((x) => x / 255), M = Math.max(r, g, b), c2 = M - Math.min(r, g, b);
-    let h = 0; if (c2) h = M === r ? ((g - b) / c2) % 6 : M === g ? (b - r) / c2 + 2 : (r - g) / c2 + 4;
-    return [(h * 60 + 360) % 360, M ? c2 / M : 0, M]; };
-  const hexHsv = (h, s, v) => { const f = (n) => { const k = (n + h / 60) % 6; return (v - v * s * Math.max(0, Math.min(k, 4 - k, 1))) * 255; }; return hexDe([f(5), f(3), f(1)]); };
-  let rdCss = null;
-  function rdEstilo() {
-    if (rdCss) return; rdCss = document.createElement('style');
-    rdCss.textContent = 'dialog.cfx-rd{position:fixed;inset:0;z-index:2147483000;display:flex;align-items:flex-end;justify-content:center;border:0;margin:0;padding:0 0 env(safe-area-inset-bottom);width:auto;height:auto;max-width:none;max-height:none;' +
-      'background:rgba(8,12,24,.55);color:inherit;overflow:visible;font-family:var(--cfx-letra,system-ui,-apple-system,"Segoe UI",Roboto,sans-serif)}dialog.cfx-rd::backdrop{background:transparent}' +
-      '.cfx-rd-c{box-sizing:border-box;width:100%;max-width:440px;max-height:calc(100dvh - 12px);overflow:auto;padding:14px 16px 16px;border-radius:22px 22px 0 0;background:var(--cfx-tarjeta,#fff);color:var(--cfx-texto,#111827);' +
-      'border:1px solid var(--cfx-borde,#dce3ea);border-bottom:0;box-shadow:0 -12px 40px -12px rgba(0,0,0,.45);display:flex;flex-direction:column;gap:12px}' +
-      '.cfx-rd-c>b{font-size:16px}.cfx-rd-c label{font-size:12px;font-weight:700;letter-spacing:.05em;text-transform:uppercase;color:var(--cfx-texto-2,#5b6472);margin:0}' +
-      '.cfx-rd-w{position:relative;width:min(260px,72vw);aspect-ratio:1;margin:0 auto;touch-action:none;cursor:crosshair}.cfx-rd-w canvas{width:100%;height:100%;display:block;border-radius:50%;box-shadow:0 6px 22px rgba(0,0,0,.18)}' +
-      '.cfx-rd-osc{position:absolute;inset:0;border-radius:50%;background:#000;opacity:0;pointer-events:none}' +
-      '.cfx-rd-pin{position:absolute;width:26px;height:26px;margin:-13px 0 0 -13px;border-radius:50%;border:3px solid #fff;box-shadow:0 0 0 1.5px rgba(0,0,0,.45),0 3px 10px rgba(0,0,0,.35);pointer-events:none}' +
-      '.cfx-rd-v{width:100%;height:28px;margin:0;-webkit-appearance:none;appearance:none;border-radius:99px;outline:none;box-shadow:inset 0 0 0 1px rgba(127,127,127,.35)}' +
-      '.cfx-rd-v::-webkit-slider-thumb{-webkit-appearance:none;width:28px;height:28px;border-radius:50%;background:#fff;border:3px solid #fff;box-shadow:0 0 0 1.5px rgba(0,0,0,.45),0 2px 8px rgba(0,0,0,.3)}' +
-      '.cfx-rd-v::-moz-range-thumb{width:22px;height:22px;border-radius:50%;background:#fff;border:3px solid #fff;box-shadow:0 0 0 1.5px rgba(0,0,0,.45)}' +
-      '.cfx-rd-f{display:flex;align-items:center;gap:12px}.cfx-rd-mu{flex:none;width:52px;height:52px;border-radius:50%;box-shadow:0 0 0 3px var(--cfx-tarjeta,#fff),0 0 0 4.5px var(--cfx-borde,#dce3ea)}' +
-      '.cfx-rd-hex{flex:1;min-width:0;box-sizing:border-box;padding:12px;border-radius:12px;border:1.5px solid var(--cfx-borde,#dce3ea);background:var(--cfx-campo,#f7f9fb);color:inherit;font:600 16px ui-monospace,monospace;text-transform:uppercase}' +
-      '.cfx-rd-fil{display:flex;gap:6px;overflow-x:auto;margin:0 0 8px;padding:2px 0 4px;scrollbar-width:none}.cfx-rd-fil::-webkit-scrollbar{display:none}' +
-      '.cfx-rd-fil button{flex:0 0 auto;min-height:34px;padding:0 12px;border-radius:99px;border:1.5px solid var(--cfx-borde,#dce3ea);background:transparent;color:inherit;font:inherit;font-size:13px;font-weight:600;cursor:pointer}' +
-      '.cfx-rd-fil button.on{background:var(--brand,var(--marca,#2563eb));border-color:transparent;color:#fff}.cfx-rd-lis{gap:8px}' +
-      '.cfx-rd-rec{display:flex;flex-wrap:wrap;gap:10px}.cfx-rd-rec button{box-sizing:border-box!important;width:40px!important;height:40px!important;min-width:0!important;min-height:0!important;max-width:40px!important;max-height:40px!important;flex:0 0 40px!important;align-self:center;aspect-ratio:1;margin:0!important;padding:0!important;font-size:0!important;line-height:0!important;border-radius:50%!important;border:3px solid var(--cfx-tarjeta,#fff)!important;box-shadow:0 0 0 1.5px var(--cfx-borde,#dce3ea);cursor:pointer}' +
-      '.cfx-rd-2{display:grid;grid-template-columns:1fr 1fr;gap:8px}.cfx-rd-2 button{display:flex;align-items:center;justify-content:center;gap:8px;min-height:46px;padding:6px 8px;border-radius:14px;cursor:pointer;' +
-      'background:var(--cfx-campo,#f1f4f7);color:var(--cfx-texto,#111827);border:1.5px solid var(--cfx-borde,#dce3ea);font:700 13.5px/1.2 inherit}' +
-      '.cfx-rd-2 button.on{border-color:var(--cfx-texto,#111827);box-shadow:0 0 0 1.5px var(--cfx-texto,#111827)}.cfx-rd-2 i{flex:none;width:20px;height:20px;border-radius:50%;box-shadow:inset 0 0 0 1px rgba(0,0,0,.2)}' +
-      '.cfx-rd-b{display:flex;gap:10px}.cfx-rd-b button{flex:1;min-height:48px;border-radius:14px;border:0;font:inherit;font-weight:700;font-size:15px;cursor:pointer}' +
-      '.cfx-rd-no{background:var(--cfx-campo,#f1f4f7);color:var(--cfx-texto,#111827);border:1px solid var(--cfx-borde,#dce3ea)!important}.cfx-rd-si{color:#fff}' +
-      '[hidden].cfx-rd-2{display:none}@media (min-width:700px){dialog.cfx-rd{align-items:center}.cfx-rd-c{border-radius:22px;border-bottom:1px solid var(--cfx-borde,#dce3ea)}}';
-    (document.head || document.documentElement).appendChild(rdCss);
-  }
-  const rdRecLeer = () => { try { return (JSON.parse(localStorage.getItem(RD_REC) || '[]') || []).filter((c) => HEX.test(c)).slice(0, 10); } catch (e) { return []; } };
-  const rdRecSumar = (c) => { try { localStorage.setItem(RD_REC, JSON.stringify([c].concat(rdRecLeer().filter((x) => x !== c)).slice(0, 10))); } catch (e) { /* lleno */ } };
-  // La rueda a brillo completo, dibujada una sola vez por sesión (sin pasar por texto: mucho más rápido).
-  let rdCache = null;
-  function rdRueda() {
-    if (rdCache) return rdCache;
-    const S = Math.round(260 * Math.min(2, window.devicePixelRatio || 1)), R = S / 2, c = document.createElement('canvas'); c.width = c.height = S;
-    const x2 = c.getContext('2d'), im = x2.createImageData(S, S), d = im.data, K = 6 / (2 * Math.PI);
-    for (let y = 0; y < S; y++) for (let x = 0; x < S; x++) {
-      const dx = x - R + 0.5, dy = y - R + 0.5, r = Math.sqrt(dx * dx + dy * dy); if (r > R) continue;
-      const sa = Math.min(1, r / (R - 1)), h = ((Math.atan2(dy, dx) + 2 * Math.PI) % (2 * Math.PI)) * K, o = (y * S + x) * 4;
-      for (let j = 0; j < 3; j++) { const k = ((5 - 2 * j) + h) % 6; d[o + j] = 255 * (1 - sa * Math.max(0, Math.min(k, 4 - k, 1))); }
-      d[o + 3] = r > R - 1 ? Math.round(255 * (R - r)) : 255;
-    }
-    x2.putImageData(im, 0, 0); rdCache = c; return c;
-  }
-  // Mientras la rueda está abierta, la app de atrás cambia de color al tiro (sin las transiciones de 0,2 s de cada botón).
-  const vivo = (on) => { const r = document.documentElement; if (on) r.setAttribute('data-cfx-ya', ''); else r.removeAttribute('data-cfx-ya'); };
-  function rueda(op) {
-    op = op || {}; rdEstilo();
-    const conDeg = op.deg !== undefined && op.deg !== null;
-    const cols = [HEX.test(op.color || '') ? op.color.toLowerCase() : '#2563eb', HEX.test(op.deg || '') ? op.deg.toLowerCase() : ''];
-    let degOn = conDeg && !!cols[1], idx = 0, hsv = hsvDe(cols[0]);
-    if (!cols[1]) cols[1] = hexHsv((hsv[0] + 40) % 360, Math.max(0.45, hsv[1]), Math.max(0.55, hsv[2]));
-    return new Promise((fin) => {
-      const antes = document.activeElement, v = document.createElement('dialog'); v.className = 'cfx-rd';
-      v.innerHTML = '<div class="cfx-rd-c" role="dialog" aria-modal="true" aria-label="' + esc(op.titulo || 'Elige un color') + '"><b>🎨 ' + esc(op.titulo || 'Elige un color') + '</b>' +
-        (conDeg ? '<div class="cfx-rd-2" data-rd-tabs' + (degOn ? '' : ' hidden') + '><button type="button" data-rd-t="0" class="on"><i></i>Principal</button><button type="button" data-rd-t="1"><i></i>2º color</button></div>' : '') +
-        '<div class="cfx-rd-w"><canvas aria-label="Rueda de colores: toca o arrastra"></canvas><span class="cfx-rd-osc"></span><span class="cfx-rd-pin"></span></div>' +
-        '<label for="cfxRdV">Brillo</label><input id="cfxRdV" class="cfx-rd-v" type="range" min="0" max="100" step="1">' +
-        '<div class="cfx-rd-f"><span class="cfx-rd-mu"></span><input class="cfx-rd-hex" maxlength="7" spellcheck="false" autocomplete="off" aria-label="Código del color (#RRGGBB)"></div>' +
-        '<div data-rd-rec></div><div data-rd-listos></div>' +
-        (conDeg ? '<label>Degradado</label><div class="cfx-rd-2" data-rd-deg><button type="button" data-rd-d="0">▬ Sin degradado</button><button type="button" data-rd-d="1">🌈 Con degradado</button></div>' : '') +
-        '<div class="cfx-rd-b"><button type="button" class="cfx-rd-no">Cancelar</button><button type="button" class="cfx-rd-si">✅ Usar este color</button></div></div>';
-      const q = (s) => v.querySelector(s), cv = q('canvas'), pin = q('.cfx-rd-pin'), vr = q('.cfx-rd-v'), hx = q('.cfx-rd-hex'), mu = q('.cfx-rd-mu'), si = q('.cfx-rd-si');
-      // ⚡ G185 d: la rueda se dibuja UNA vez (queda guardada para las próximas) y el brillo es una capa negra encima: mover el brillo no redibuja nada.
-      const S = rdRueda(), osc = q('.cfx-rd-osc'); cv.width = cv.height = S.width; cv.getContext('2d').drawImage(S, 0, 0);
-      let pend = 0, ult = 0, cola = 0;
-      // La app de atrás se prueba como máximo cada 120 ms (y siempre al soltar): el dedo y la rueda van a 60 cuadros por segundo.
-      const probarYa = () => { clearTimeout(cola); cola = 0; ult = performance.now(); try { op.alProbar(cols[0], degOn ? cols[1] : ''); } catch (e) { window.CFX_ERRORES && CFX_ERRORES.falla(e, 'ayuda · colores'); /* la app no pudo probar */ } };
-      const probarLuego = (ahora) => { if (!op.alProbar) return; if (ahora) return probarYa(); const f = 120 - (performance.now() - ult); if (f <= 0) probarYa(); else if (!cola) cola = setTimeout(probarYa, f); };
-      function pintar(probar) {
-        const c = hexHsv(hsv[0], hsv[1], hsv[2]); cols[idx] = c; osc.style.opacity = String(1 - hsv[2]);
-        const a = hsv[0] * Math.PI / 180; pin.style.left = (50 + Math.cos(a) * hsv[1] * 50) + '%'; pin.style.top = (50 + Math.sin(a) * hsv[1] * 50) + '%'; pin.style.background = c;
-        vr.value = Math.round(hsv[2] * 100); vr.style.background = 'linear-gradient(90deg,#000,' + hexHsv(hsv[0], hsv[1], 1) + ')';
-        if (document.activeElement !== hx) hx.value = c.toUpperCase();
-        const fondo = degOn ? 'linear-gradient(135deg,' + cols[0] + ',' + cols[1] + ')' : cols[0];
-        mu.style.background = fondo; si.style.background = fondo; si.style.color = legible('#ffffff', [cols[0]].concat(degOn ? [cols[1]] : []), 3);
-        v.querySelectorAll('[data-rd-t] i').forEach((i, k) => { i.style.background = cols[k]; });
-        if (probar !== false) probarLuego(probar === true);
-      }
-      const rec = () => { const L = rdRecLeer(), c = q('[data-rd-rec]'); c.innerHTML = L.length ? '<label>Últimos que usaste</label><div class="cfx-rd-rec">' + L.map((x) => '<button type="button" data-rd-c="' + esc(x) + '" style="background:' + esc(x) + '" aria-label="' + esc(x) + '"></button>').join('') + '</div>' : ''; };
-      // G196 · BiciTaller #15 🎨 Colores listos con filtros (vivos, pastel, oscuros, neutros, tierra): un toque y queda puesto.
-      let fil = 'vivos';
-      const listos = () => { const c = q('[data-rd-listos]'); c.innerHTML = '<label>Colores listos</label><div class="cfx-rd-fil" role="group" aria-label="Filtrar colores">' +
-        RD_LISTOS.map(([k, t]) => '<button type="button" data-rd-f="' + k + '" aria-pressed="' + (k === fil) + '" class="' + (k === fil ? 'on' : '') + '">' + t + '</button>').join('') + '</div>' +
-        '<div class="cfx-rd-rec cfx-rd-lis">' + RD_LISTOS.find((x) => x[0] === fil)[2].map((x) => '<button type="button" data-rd-c="' + x + '" style="background:' + x + '" aria-label="' + x + '"></button>').join('') + '</div>'; };
-      const tab = (k) => { idx = k; hsv = hsvDe(cols[k]); v.querySelectorAll('[data-rd-t]').forEach((b) => b.classList.toggle('on', +b.dataset.rdT === k)); pintar(false); };
-      const degPoner = (on) => { degOn = on; const t = q('[data-rd-tabs]'); if (t) t.hidden = !on; v.querySelectorAll('[data-rd-d]').forEach((b) => b.classList.toggle('on', (b.dataset.rdD === '1') === on)); if (!on && idx) { tab(0); probarLuego(true); } else pintar(true); };
-      // Al arrastrar se junta todo en un cuadro (requestAnimationFrame): nunca más de un repintado por cuadro.
-      let ev0 = null, caja = null;
-      const tocar = (e) => { ev0 = e; if (!pend) pend = requestAnimationFrame(() => { pend = 0; const x = ev0; if (!x) return; const b = caja || cv.getBoundingClientRect(), dx = x.clientX - b.left - b.width / 2, dy = x.clientY - b.top - b.height / 2, R = b.width / 2;
-        hsv[0] = (Math.atan2(dy, dx) * 180 / Math.PI + 360) % 360; hsv[1] = Math.min(1, Math.sqrt(dx * dx + dy * dy) / R); if (hsv[2] < 0.15) { hsv[2] = 0.85; } pintar(); }); };
-      const w = q('.cfx-rd-w');
-      let arr = false;
-      w.addEventListener('pointerdown', (e) => { e.preventDefault(); arr = true; caja = cv.getBoundingClientRect(); try { w.setPointerCapture(e.pointerId); } catch (x) { /* nada */ } tocar(e); });
-      w.addEventListener('pointermove', (e) => { if (arr) tocar(e); });
-      ['pointerup', 'pointercancel', 'lostpointercapture'].forEach((t) => w.addEventListener(t, () => { if (arr) { arr = false; caja = null; setTimeout(() => probarLuego(true), 20); } }));
-      vr.oninput = () => { hsv[2] = +vr.value / 100; pintar(); };
-      vr.onchange = () => probarLuego(true);
-      hx.oninput = () => { let t = hx.value.trim(); if (t[0] !== '#') t = '#' + t; if (HEX.test(t)) { hsv = hsvDe(t.toLowerCase()); pintar(true); } };
-      hx.onblur = () => { hx.value = cols[idx].toUpperCase(); };
-      function cerrar(r) { document.removeEventListener('keydown', tecla, true); cancelAnimationFrame(pend); clearTimeout(cola); vivo(false); try { v.close(); } catch (e) { /* nada */ } v.remove(); try { if (antes && antes.focus) antes.focus({ preventScroll: true }); } catch (e) { /* nada */ } fin(r); }
-      function tecla(e) { if (e.key === 'Escape') { e.preventDefault(); e.stopPropagation(); cerrar(null); } else if (e.key === 'Enter' && document.activeElement === hx) { e.preventDefault(); si.click(); } }
-      v.addEventListener('click', (e) => {
-        if (e.target === v) return cerrar(null);
-        const b = e.target.closest('button'); if (!b) return; e.preventDefault(); e.stopPropagation();
-        if (b === si) { rdRecSumar(cols[0]); if (degOn) rdRecSumar(cols[1]); return cerrar({ color: cols[0], deg: conDeg ? (degOn ? cols[1] : '') : undefined }); }
-        if (b.classList.contains('cfx-rd-no')) return cerrar(null);
-        if (b.dataset.rdF) { fil = b.dataset.rdF; return listos(); }
-        if (b.dataset.rdC) { hsv = hsvDe(b.dataset.rdC); return pintar(true); }
-        if (b.dataset.rdT) return tab(+b.dataset.rdT);
-        if (b.dataset.rdD) { degPoner(b.dataset.rdD === '1'); if (degOn) tab(1); }
-      });
-      v.addEventListener('cancel', (e) => { e.preventDefault(); cerrar(null); });
-      document.addEventListener('keydown', tecla, true);
-      document.body.appendChild(v); try { v.showModal(); } catch (e) { v.setAttribute('open', ''); }
-      vivo(true); rec(); listos(); if (conDeg) degPoner(degOn); pintar(false);
-    });
-  }
+  const rueda = pedir('rueda');
   // Toda caja de color de las apps (Perfil del taller, fichas, etc.) abre la rueda propia, no la de Google.
   document.addEventListener('click', (ev) => {
     const i = ev.target && ev.target.closest ? ev.target.closest('input[type=color]') : null;
@@ -2700,7 +2087,7 @@
     rueda({ color: antes, titulo: i.getAttribute('aria-label') || i.title || 'Elige un color', alProbar: (c) => { i.value = c; avisar('input'); } })
       .then((r) => { if (r) { i.value = r.color; avisar('input'); avisar('change'); } else if (i.value !== antes) { i.value = antes; avisar('input'); } colFirma = ''; pintarCols(); });
   });
-  window.CFX_RUEDA = { abrir: rueda, hsv: hsvDe, hex: hexHsv };
+  window.CFX_RUEDA = { abrir: rueda };
   // ---------- G87 G 🔤 Letra a tu gusto: tamaño (rango leve) y grosor. Por usuario y por app, en este celular ----------
   // Tamaño: zoom de toda la pantalla (íconos y cajas crecen juntos: todo sigue cuadrado y centrado). 112 % máx → en 360 px queda ≥ 320 px.
   // Grosor (de fábrica: delgada, más legible): se reescriben los pesos de las hojas de estilo (delgada: 800/900→700, 700→600 · gruesa: +100). "Aprende": si la persona
@@ -2840,7 +2227,7 @@
   window.CFX_PERSONAL = { leer: peFoto, traer: peTraer, subir: peSubir, barra: { leer: btLeer, guardar: btGuardar }, TEMAS, tema: temaPoner, temaActual, fabrica: peFabrica };
   if (BAR()) BAR().pintar(btLeer());
   pintarLetra();
-  if (document.readyState === 'loading') document.addEventListener('DOMContentLoaded', () => { ltFirma = ''; pintarLetra(); });
+  CFX_LISTO(() => { ltFirma = ''; pintarLetra(); });
   // Lo guardado por BASE se aplica apenas carga (solo existe en las apps que usan BASE).
   if (lsL('modo')) pintarModo(lsL('modo'));
   if (lsL('color')) pintarColor(lsL('color'));
@@ -3009,7 +2396,7 @@
         (P.guardarModo ? '<label>Modo de pantalla</label><div class="cfx-pf-modos">' + MODOS.map(([k, i, t]) => '<button type="button" data-m="' + k + '" aria-pressed="' + (k === m) + '" class="' + (k === m ? 'on' : '') + '"><span>' + i + '</span>' + t + '</button>').join('') + '</div>' : '') + letraHtml() + '<div data-pe-barra></div><div data-pf-mc></div><button type="button" class="cfx-pe-fab" data-pe-fab>↺ Volver todo a lo de fábrica</button></div>';
       pintarBarraPe(z);
       // ⚡ G185 d: la rueda se deja dibujada mientras miras (así abre al tiro).
-      if (z.querySelector('[data-pe-rueda]')) (window.requestIdleCallback || ((f) => setTimeout(f, 300)))(() => { try { rdRueda(); } catch (e) { /* sin canvas */ } });
+      if (z.querySelector('[data-pe-rueda]')) (window.requestIdleCallback || ((f) => setTimeout(f, 300)))(() => { mas().then((m) => m.rdRueda()).catch(() => { /* sin canvas o sin red */ }); });
       // G48 🎨 Colores a tu gusto: fondo, texto e íconos (con el + del centro). Se guardan para el modo que se está viendo.
       const MC = [['fondo', '🖼️', 'Fondo', 'Detrás de todo'], ['tarjeta', '🗂️', 'Tarjetas', 'Cajas y menús'], ['texto', '📝', 'Texto', 'Letras y títulos'], ['icono', '✨', 'Íconos y botón +', 'Menú, ⋯, barra de abajo y el +'],
         ['barra', '📍', 'Barra de abajo', 'Fondo de la barra'], ['marca2', '🌈', 'Degradado', '2º color de botones y el +']];
@@ -3334,6 +2721,9 @@
     cargar(rpc) { if (!MOD) MOD = Promise.resolve().then(() => (rpc || R)('cfx_modulos')).then((m) => { MOD_V = m || {}; return MOD_V; }).catch(() => { MOD = null; return {}; }); return MOD; },
     async activo(k, rpc) { return (await window.CFX_MODULOS.cargar(rpc))[k] !== false; }
   };
+  // Lo que ayuda-mas.js usa de aquí. R, APP y estado cambian: se leen siempre por aquí.
+  window.CFX_AYUDA_N = { get R() { return R; }, get APP() { return APP; }, get estado() { return estado; }, RAIZ, yo, LEGAL, NOMBRE, HEX, esc, dialogo, cerrar, salir, aviso, paso, ir, pasos,
+    version, detectar, nombreDe, legalKey, pintarBoya, tienda, rgbDe, hexDe, legible, CHEV };
   // La app pudo pedirlo antes de que este archivo cargara (CFX_AYUDA_PEND = { rpc, app }).
   if (window.CFX_AYUDA_PEND) iniciar(window.CFX_AYUDA_PEND);
 })();

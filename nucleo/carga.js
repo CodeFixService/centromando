@@ -157,7 +157,7 @@
       if (cola.length && !rafo) rafo = requestAnimationFrame(vaciar);
     }).observe(d.body, { childList: true, subtree: true, characterData: true });
   };
-  if (d.body) empezar(); else d.addEventListener('DOMContentLoaded', empezar);
+  if (window.CFX_LISTO) CFX_LISTO(empezar); else if (d.body) empezar(); else d.addEventListener('DOMContentLoaded', empezar);
 
   // Monitoreo de errores (G8): cada error de JavaScript se anota en la base de esta app (cfx_error_anotar) y se ve en
   // Centro de Mando → Control → 🩺 Salud. Hasta 5 por apertura, sin repetir; se ignora lo que no es de la app (extensiones, sin internet).

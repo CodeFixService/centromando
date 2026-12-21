@@ -11,7 +11,7 @@ let f = 0; const ok = (c, m) => { console.log((c ? '✓ ' : '✗ ') + m); if (!c
   try {
     await p.route('http://prueba.local/**', (r) => r.fulfill({ contentType: 'text/html', body: '<!doctype html><html><head><title>x</title></head><body></body></html>' }));
     await p.goto('http://prueba.local/'); await p.evaluate(() => { window.CFX_SIN_HOLA = true; });
-    for (const a of ['seguro.js', 'ayuda.js']) await p.addScriptTag({ path: path.join(__dirname, '../nucleo/' + a) });
+    for (const a of ['seguro.js', 'ayuda.js', 'ayuda-mas.js']) await p.addScriptTag({ path: path.join(__dirname, '../nucleo/' + a) });
     const leer = async (o) => p.evaluate(async (o) => {
       window.CFX_AYUDA.iniciar(Object.assign({ rpc: async () => null, admin: false }, o));
       window.CFX_LEGAL.terminos(); await new Promise((r) => setTimeout(r, 200));

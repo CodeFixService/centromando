@@ -33,5 +33,5 @@
   }
   const respaldo = () => Object.assign({}, D);
   window.CFX_EMPRESA = Object.assign(E, { lista, texto, llenar, usar, respaldo });
-  if (document.readyState === 'loading') document.addEventListener('DOMContentLoaded', llenar); else llenar();
+  if (window.CFX_LISTO) CFX_LISTO(llenar); else if (document.readyState === 'loading') document.addEventListener('DOMContentLoaded', llenar); else llenar();
 })();

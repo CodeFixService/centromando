@@ -312,7 +312,7 @@
     guardar(clave, v) { try { localStorage.setItem(llave(clave), JSON.stringify(v)); } catch (e) { /* lleno */ } }
   };
   window.CFX_SUBIR = { revisar };
-  if (d.readyState === 'loading') d.addEventListener('DOMContentLoaded', () => { revisarListas(); }); else { revisarListas(); }
+  if (window.CFX_LISTO) CFX_LISTO(() => { revisarListas(); }); else if (d.readyState === 'loading') d.addEventListener('DOMContentLoaded', () => { revisarListas(); }); else { revisarListas(); }
 })();
 
 /* G52b 💬 Avisos propios en vez de los de Chrome (confirm / prompt / alert): misma tarjeta, colores y letra de la app; solo cambia el texto.
@@ -846,7 +846,7 @@
     return b;
   }
   const solos = () => d.querySelectorAll('input[data-cfx-calc]').forEach((i) => boton(i));
-  if (d.readyState === 'loading') d.addEventListener('DOMContentLoaded', solos); else solos();
+  if (window.CFX_LISTO) CFX_LISTO(solos); else if (d.readyState === 'loading') d.addEventListener('DOMContentLoaded', solos); else solos();
 
   // ---------- G192 · 🧮 Botón FLOTANTE de la calculadora (solo en la pantalla de venta) ----------
   // CFX_CALC.flotante({ en: elemento, id: 'venta', titulo, valor: () => n, alUsar(n) }) → { quitar() }

@@ -85,5 +85,5 @@
 
   window.CFX_LIMPIAR = { boton, ejecutar, montar };
   const ir = () => { montar(); new MutationObserver(() => montar()).observe(document.body, { childList: true, subtree: true }); };
-  document.readyState === 'loading' ? document.addEventListener('DOMContentLoaded', ir) : ir();
+  if (window.CFX_LISTO) CFX_LISTO(ir); else if (document.readyState === 'loading') document.addEventListener('DOMContentLoaded', ir); else ir();
 })();

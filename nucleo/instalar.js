@@ -200,5 +200,5 @@
   const activarPush = async () => { const ad = adaptador(); if (!ad || !pushPosible()) throw new Error('Este navegador no permite notificaciones'); await ad.activar(); };
   window.CodeFixInstalar = { revisar, cerrar, pushActiva, activarPush };
   const iniciar = () => { setTimeout(revisar, ESPERA); setInterval(revisar, 60 * 1000); document.addEventListener('visibilitychange', () => { if (!document.hidden) setTimeout(revisar, 1200); }); };
-  if (document.readyState === 'loading') document.addEventListener('DOMContentLoaded', iniciar); else iniciar();
+  if (window.CFX_LISTO) CFX_LISTO(iniciar); else if (document.readyState === 'loading') document.addEventListener('DOMContentLoaded', iniciar); else iniciar();
 })();

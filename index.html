@@ -18,12 +18,13 @@
   .marca .logo.app-ico{background:#0b1020 url(icons/icon-192.png) center / cover no-repeat !important}  /* ícono real de la app (galaxia.css pinta .marca .logo con !important) */
   .marca h1{margin:0;font-size:26px;letter-spacing:-.02em}.tabs2{display:flex;gap:8px;margin-bottom:12px}.tabs2 button{flex:1}
 </style>
-<script src="shared/errores.js"></script>
-<script src="shared/cola.js"></script>
-<script src="shared/equipos.js"></script>
-<script src="shared/seguro.js"></script>
-<script src="shared/carga.js"></script>
-<script src="shared/humano.js"></script>
+<script>window.CFX_ANTES=[];["error","unhandledrejection"].forEach(function(t){addEventListener(t,CFX_ANTES[t]=function(e){CFX_ANTES.push([t,e])},true)})</script>
+<script defer src="shared/errores.js"></script>
+<script defer src="shared/cola.js"></script>
+<script defer src="shared/equipos.js"></script>
+<script defer src="shared/seguro.js"></script>
+<script defer src="shared/carga.js"></script>
+<script defer src="shared/humano.js"></script>
 </head>
 <body>
 <main>
@@ -62,11 +63,11 @@
   </section>
 </main>
 <div id="toast" role="status"></div>
-<script src="shared/config.js"></script>
-<script src="shared/vendor/supabase.js"></script>
-<script src="shared/qr.js"></script>
-<script src="shared/app.js"></script>
-<script>
+<script defer src="shared/config.js"></script>
+<script defer src="shared/vendor/supabase.js"></script>
+<script defer src="shared/qr.js"></script>
+<script defer src="shared/app.js"></script>
+<script type="module">
 (async function () {
   const { $ } = App;
   App.registrarSW();
@@ -119,23 +120,23 @@
   if (window.CFX_QR) CFX_QR.pc($('lQR'));  // 💻 computador: entrar con el QR del celular
 })();
 </script>
-<script src="shared/iconos.js"></script>
-<script src="shared/instalar.js"></script>
-<script src="shared/barra.js"></script>
-<script src="shared/auto.js"></script>
-<script src="shared/fotos.js"></script>
-<script src="shared/voz.js"></script>
-<script src="shared/respaldo.js"></script>
-<script src="shared/pagos.js"></script>
-<script src="shared/verificar.js"></script>
-<script src="shared/premium.js"></script>
-<script src="shared/ayuda.js"></script>
-<script src="shared/datos.js"></script>
-<script src="shared/vitrina.js"></script>
-<script src="shared/ui.js"></script>
-<script src="shared/filtro.js"></script>
-<script src="shared/limpiar.js"></script>
-<script src="shared/buscar.js"></script>
-<script src="shared/empresa.js"></script>
+<script defer src="shared/iconos.js"></script>
+<script defer src="shared/instalar.js"></script>
+<script defer src="shared/barra.js"></script>
+<script defer src="shared/auto.js"></script>
+<script defer src="shared/fotos.js"></script>
+<script defer src="shared/voz.js"></script>
+<script defer src="shared/respaldo.js"></script>
+<script defer src="shared/pagos.js"></script>
+<script defer src="shared/verificar.js"></script>
+<script defer src="shared/premium.js"></script>
+<script defer src="shared/ayuda.js"></script>
+<script defer src="shared/datos.js"></script>
+<script defer src="shared/vitrina.js"></script>
+<script defer src="shared/ui.js"></script>
+<script defer src="shared/filtro.js"></script>
+<script defer src="shared/limpiar.js"></script>
+<script defer src="shared/buscar.js"></script>
+<script defer src="shared/empresa.js"></script>
 </body>
 </html>
