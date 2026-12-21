@@ -186,8 +186,7 @@
       // G212 (REGLA G145): los cupones de módulos viven aquí también (antes en 🧩 Módulos → 🏷️ Cupones): UN solo lugar para cupones.
       '<div class="card" id="cMod"><h2>🧩 Cupones de módulos</h2><div id="cModC"></div></div>';
     const cMod = raiz.querySelector('#cModC');
-    if (global.ModulosCM) global.ModulosCM.render(cMod, { rpc, nf, nombre: app().nombre.split(' ·')[0], solo: 'cupones' });
-    else cMod.innerHTML = '<p class="sub warn">Falta admin/modulos.js: recarga el Centro de Mando.</p>';
+    pantalla(cMod, () => global.ModulosCM.render(cMod, { rpc, nf, nombre: app().nombre.split(' ·')[0], solo: 'cupones' }), 'modulos');
     raiz.querySelector('#cG').onclick = async () => {
       const apps = raiz.querySelector('#cTodas').checked ? M().APPS.filter(conectada) : [app()], res = [];
       const args = { p_codigo: raiz.querySelector('#cC').value.trim().toUpperCase(), p_pct: +raiz.querySelector('#cP').value, p_usos_max: raiz.querySelector('#cU').value ? +raiz.querySelector('#cU').value : null,
@@ -750,22 +749,32 @@
   }
 
   // G93 📢 Anuncios: campañas del CM que se publican en las apps (admin/anuncios.js).
-  const anuncios = () => global.AnunciosCM.render(caja());
+  const anuncios = () => pantalla(caja(), (z) => global.AnunciosCM.render(z), 'anuncios');
+  // G213 🪶 Las secciones con archivo propio se bajan al abrirlas (CM_TRAER en admin.js). Si mientras tanto cambiaste de sección o de app, no pinta encima.
+  async function pantalla(z, pintar, ...archivos) {
+    z.innerHTML = '<p class="sub">Cargando…</p>';
+    try { for (const n of archivos) await global.CM_TRAER(n); } catch (e) {
+      if (!z.isConnected) return;
+      z.innerHTML = '<p class="sub warn">' + esc(e.message) + '</p><button type="button" class="small ghost">🔄 Reintentar</button>';
+      z.querySelector('button').onclick = () => pantalla(z, pintar, ...archivos);
+      return;
+    }
+    if (z.isConnected) return pintar(z);
+  }
+  const PANEL = { aplicaciones: 'despega', barberia: 'barberia', bicitaller: 'bicitaller', estaciona: 'estaciona', billetera: 'billetera' };  // app → admin/panel-<…>.js
   // G193 · 🧭 Panel de la app DENTRO de Control (un solo lugar: Apps → 🧭 Panel trae aquí, no abre otra pantalla).
   function panel() {
     const a = app();
-    if (!global.PanelApps || !global.PanelApps.tiene(a.id)) { caja().innerHTML = '<p class="sub">' + esc(a.nombre.split(' ·')[0]) + ' no tiene panel propio: todo lo suyo está en las otras secciones de Control.</p>'; return; }
-    const o = pend; pend = null;
-    global.PanelApps.abrir(a, M().cliente(a), caja(), null, Object.assign({ dentro: true }, o || {}));
+    if (!PANEL[a.id]) { caja().innerHTML = '<p class="sub">' + esc(a.nombre.split(' ·')[0]) + ' no tiene panel propio: todo lo suyo está en las otras secciones de Control.</p>'; return; }
+    return pantalla(caja(), (z) => { const o = pend; pend = null; return global.PanelApps.abrir(a, M().cliente(a), z, null, Object.assign({ dentro: true }, o || {})); }, 'panel', 'panel-' + PANEL[a.id]);
   }
   // G195 🧩 Módulos comerciales de la app (admin/modulos.js): fichas, precios, ofertas, cupones, derechos por negocio, lote, métricas y prender venta.
   function modulos() {
-    if (!global.ModulosCM) { caja().innerHTML = '<p class="sub warn">Falta admin/modulos.js: recarga el Centro de Mando.</p>'; return; }
-    global.ModulosCM.render(caja(), { rpc, nf, nombre: app().nombre.split(' ·')[0] });
+    return pantalla(caja(), (z) => global.ModulosCM.render(z, { rpc, nf, nombre: app().nombre.split(' ·')[0] }), 'modulos');
   }
   const F = { panel, modulos, negocios, avisar, anuncios, planes, textos, keys, pruebas, cupones, verif, humano, equipos, dominio, push, correo, ml, referidos, socios, datos, seguridad, salud, optimizar, registro };
   // G200 ⚡ Optimizar: pantalla propia (admin/optimizar.js); usa la app elegida arriba para lo de "Solo esta app".
-  function optimizar() { global.CMOptimizar.render(caja(), { app }); }
+  function optimizar() { return pantalla(caja(), (z) => global.CMOptimizar.render(z, { app }), 'optimizar'); }
   // Referidos: quién invitó a quién (con qué cuenta), ranking, premio automático y premio a mano (días + sticker).
   const STICKERS = ['🏆 ¡Eres un crack invitando!', '🚀 ¡Vas volando! Gracias por recomendarnos', '💪 ¡Sigue así, vas muy bien!', '🌟 ¡Gracias por correr la voz!'];
   // G95 🎁 Pruebas gratis: quién probó qué y cuándo (una vez por correo; la lista no se borra al eliminar la cuenta).

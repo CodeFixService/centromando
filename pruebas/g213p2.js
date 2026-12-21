@@ -11,7 +11,7 @@ const { servir } = require('./h');
 let f = 0; const ok = (c, m) => { console.log((c ? '✓ ' : '✗ ') + m); if (!c) f++; };
 const H = '/home/user/';
 const APPS = { centromando: ['shared', '/'], despegapyme: ['shared', '/'], reservaki: ['shared', '/'], bicitaller: ['shared', '/'], billetera: ['js', '/'], estacionamiento: ['js', '/'] };
-const SIN = /(^docs\/|guia|legal|actualizar\.html|^contador\/)/;  // = SALTAR de sincronizar.py
+const SIN = /(^docs\/|guia|legal|actualizar\.html|^contador\/|^apps\/admin\/)/;  // = SALTAR de sincronizar.py
 (async () => {
   // ---------- 1 ----------
   const malas = []; let n = 0;

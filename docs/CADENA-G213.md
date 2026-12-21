@@ -42,7 +42,15 @@ Rama anterior de la parte 1: `main` (con G212, G214 y 🎨 Íconos de línea, n�
   - ✅ Medido sin cuenta: núcleo del final 195→134 KB comprimidos por página (promedio de las 13). Con datos reales en 6 páginas (320 px, 5 Mbps, 150 ms, procesador ×4 más lento, 1 sola medida): lista para usar 2,5-2,7 → 1,5-1,9 s · todo cargado 7 a 13 % antes. Se ven iguales (posición, tamaño, color y letra de cada elemento).
   - Decidido: ayuda.js (62 KB) se baja igual después, aunque no haya cuenta: pone letra, colores, botón de subir foto y dominio propio. Partirla en "aspecto" + "cuenta" ahorraría más, con más riesgo (💡 para después).
   - 🧪 `pruebas/g213p3.js`. Pasan también U1-U4, g213p1-p2, g214p1-p6 y 20 pruebas viejas de páginas públicas. ⚠️ No correr U1 y U2 a la vez: U1 a veces ve el .sql temporal de U2 y se cae (sola pasa).
-- ⬜ **4/6 · /admin/ a pedido + Despega apps/admin/** · CM /admin/ carga 45 scripts → a pedido como /app/. Despega `apps/admin/index.html` (2 KB) carga 24 scripts solo para redirigir → redirección sola, sin núcleo.
+- ✅ **4/6 · /admin/ a pedido + Despega apps/admin/** · rama `claude/g213-parte4`
+  - ✅ CM `/admin/`: `index.html` enlaza 29 archivos (antes 45). Cada pantalla baja lo suyo al abrirla y una sola vez: Resumen → dinero · Pagos → pagos + comprobante + impresora · Mensajes · Analítica · Control → control, y dentro modulos, anuncios, optimizar y el 🧭 Panel (panel.js + solo el de la app elegida).
+  - ✅ `CM_TRAER('archivo', …)` y `PEREZOSOS` en `admin/admin.js`; `pantalla(…)` en `admin/control.js`. Archivo nuevo en admin/ → ahí + ARCHIVOS de sw.js (sigue sirviendo sin internet).
+  - ✅ Si no baja: avisa con 🔄 Reintentar. Si cambias de sección mientras baja, no pinta encima.
+  - ✅ Medido con sesión iniciada (320 px, 5 Mbps, 150 ms, procesador ×4 más lento, mediana de 5): números del Resumen a la vista 2,42 → 1,91 s · .js comprimidos 436 → 301 KB.
+  - ✅ Despega `apps/admin/index.html`: solo desvía al CM, sin núcleo (antes bajaba 24 .js). Respeta el dominio propio de CodeFix. `SALTAR` de `sincronizar.py` la deja fuera.
+  - Decidido: los archivos del núcleo de `/admin/` siguen enlazados (los mismos que /app/); con sesión se usan casi todos.
+  - 🧪 `pruebas/g213p4.js`. Pasan también U1-U4, g213p1-p3, g214p1-p6 y 30 pruebas viejas del CM y sus paneles.
+  - 🔎 Ya fallaban igual antes: g145a (dominio, 4 líneas) y g34_panel (su último paso abre el CM publicado y la red de aquí lo bloquea). g164 y g169 piden "copia igual al original": faltan pasar a `alDia`, como las de la parte 2.
 - ⬜ **5/6 · Cachear ajustes + chicos** · `ajustes_publicos` (Estaciona js/base.js, Reservaki shared/cuenta.js) y `public_settings` (Despega shared/cuenta.js) · Reservaki: "🛍️ Vender producto" a veces no sale al entrar directo a #caja · Estaciona `js/config.js` `BD: 28` → leer version.json → bd.
 - ⬜ **6/6 · Medir y publicar** · antes/después en las 6 a 320 px (antes = main previo a G213) · LANZAMIENTO, PROMPT, PLAN y APP.md al día · subir versiones (`versiones.py --subir` + núcleo) · merge a main en los 6 · entregar lo que falta y volver a preguntar 🧭.
 

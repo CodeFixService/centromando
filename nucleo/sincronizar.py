@@ -70,7 +70,7 @@ VENDOR_CSS = ('vendor/bootstrap-utilities.min.css',)
 LETRAS = tuple('vendor/letras/' + n + '.woff2' for n in ('inter', 'roboto', 'open-sans', 'montserrat', 'nunito'))  # G143 🔤 letras comunes (tema.css las usa)
 # G213 🪶 Primera línea de script de cada página: junta lo que falla antes de que corra errores.js (con defer corre al terminar de leer la página).
 ANTENA = '<script>window.CFX_ANTES=[];["error","unhandledrejection"].forEach(function(t){addEventListener(t,CFX_ANTES[t]=function(e){CFX_ANTES.push([t,e])},true)})</script>'
-SALTAR = re.compile(r'(^docs/|guia|legal|actualizar\.html|^contador/)')  # contador/: link público de solo lectura (Billetera G94), sin el núcleo
+SALTAR = re.compile(r'(^docs/|guia|legal|actualizar\.html|^contador/|^apps/admin/)')  # contador/: link público de solo lectura (Billetera G94), sin el núcleo · apps/admin/ (Despega): solo desvía al CM
 
 
 def paginas(repo):

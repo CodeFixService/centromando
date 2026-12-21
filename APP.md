@@ -20,7 +20,8 @@ Leer esto antes que el código (G42j). Repo `centromando` (carpeta SaaS) · id `
 
 ## Archivos clave
 - `admin/admin.js` (rutas y permisos), `apps.js` (liberar), `control.js`, `pagos.js`, `mensajes.js`, `analitica.js`.
-- `admin/panel.js` + `panel-<app>.js`: panel de cada app (solo lo propio, G42f). G193: se muestra en Control → 🧭 Panel (PanelApps.abrir con { dentro: true }); MisApps.abrirPanel solo redirige ahí. Prueba g193.js. Panel nuevo → `<script>` en admin/index.html + FILES de sw.js.
+- `admin/panel.js` + `panel-<app>.js`: panel de cada app (solo lo propio, G42f). G193: se muestra en Control → 🧭 Panel (PanelApps.abrir con { dentro: true }); MisApps.abrirPanel solo redirige ahí. Prueba g193.js. Panel nuevo → `PANEL` en admin/control.js + ARCHIVOS de sw.js.
+- G213: `/admin/` enlaza solo apps.js y admin.js; el resto se baja al abrir su pantalla (`CM_TRAER` y `PEREZOSOS` en admin.js · `pantalla()` en control.js). Archivo nuevo en admin/ → ahí + ARCHIVOS de sw.js, sin `<script>` en index.html. Prueba g213p4.js.
 - `app/cm.js` (núcleo de la app personal), `app/m-*.js` (una pantalla cada uno), `app/estilo.js`.
 - `shared/app.js` (conexión, sesión, push), `shared/config.js` (VERSION; G212: sin DB_VERSION, la bd esperada se lee de version.json → bd; ⚠️ tiene el correo: solo Edit).
 - `shared/galaxia.css` 🌌 SOLO CM (después de tema.css): estrellas en oscuro, órbitas, degradados. Se apaga con 🎨 fondo propio y con reduced-motion.
