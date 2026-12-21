@@ -45,7 +45,8 @@ let f = 0; const ok = (c, m) => { console.log((c ? '✓ ' : '✗ ') + m); if (!c
     await p.evaluate(() => new Promise((ok) => setTimeout(() => { const h = Date.now(); while (Date.now() - h < 3400); ok(); }, 50)));
     await p.waitForTimeout(5000);
     await p.evaluate(() => { document.body.innerHTML = ''; new MutationObserver(() => { if (document.body.firstChild) document.body.innerHTML = ''; }).observe(document.body, { childList: true }); location.hash = '#/g214'; });
-    await p.waitForTimeout(12500);
+    // Desde la parte 3 la app primero intenta levantar la pantalla en blanco (repinta y recarga) y recién ahí se envía con su resultado.
+    for (let i = 0; i < 80 && !(await q("select 1 from cfx_errores where tipo = 'blanco'")).length; i++) await new Promise((s) => setTimeout(s, 500));
     r = await q('select tipo, mensaje, donde, pagina, veces from cfx_errores order by id');
     const tipos = ['js', 'promesa', 'recurso', 'base', 'funcion', 'archivo', 'sesion', 'red', 'blanco', 'pegada'], falta = tipos.filter((x) => !r.some((e) => e.tipo === x));
     const js = r.filter((e) => /g214 js/.test(e.mensaje)), todo = JSON.stringify(r);
