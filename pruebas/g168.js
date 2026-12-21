@@ -13,7 +13,7 @@ const masIgual = (p) => p.evaluate(() => { const n = document.querySelector('nav
 (async () => {
   // ---------- núcleo sincronizado ----------
   for (const [r, d] of [['Aplicaciones', 'shared'], ['Barberia', 'shared'], ['Emprendedor', 'js'], ['Taller', 'shared'], ['Estacionamiento', 'js'], ['SaaS', 'shared']]) {
-    ok(lee(r + '/' + d + '/barra.js') === lee('SaaS/nucleo/barra.js') && lee(r + '/' + d + '/ayuda.js') === lee('SaaS/nucleo/ayuda.js'), 'núcleo barra.js/ayuda.js sincronizado en ' + r);
+    ok(['barra.js', 'ayuda.js'].every((n) => require('./nucleo').alDia('/home/user/' + r + '/' + d + '/' + n)), 'núcleo barra.js/ayuda.js sincronizado en ' + r);
   }
   // ---------- Barbería (pantalla) ----------
   {

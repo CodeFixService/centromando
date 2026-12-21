@@ -1,0 +1,1 @@
+{ "name": "cfx-nucleo", "private": true, "type": "commonjs", "dependencies": { "esbuild": "0.28.2" } }

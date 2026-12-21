@@ -30,7 +30,7 @@ const lee = (r) => fs.readFileSync('/home/user/' + r, 'utf8');
   }
   // ---------- BiciTaller (pantalla a 320 y 384, claro y oscuro) ----------
   ok(/\.cfxi-z button\{display:flex;align-items:center;justify-content:flex-start;/.test(lee('SaaS/nucleo/ingreso.js')), 'BiciTaller #3: "Cómo llega" a la izquierda (núcleo ingreso.js)');
-  ok(lee('Taller/shared/ingreso.js') === lee('SaaS/nucleo/ingreso.js'), 'núcleo sincronizado en BiciTaller');
+  ok(require('./nucleo').alDia('/home/user/Taller/shared/ingreso.js'), 'núcleo sincronizado en BiciTaller');
   {
     const [repo, db, prep] = APPS.bicitaller;
     execSync(__dirname + '/base.sh ' + repo + ' ' + db, { stdio: 'ignore' });
