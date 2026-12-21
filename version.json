@@ -1,6 +1,6 @@
 {
-  "version": "6.46",
-  "bd": "5.01",
+  "version": "6.47",
+  "bd": "5.02",
   "funcion": "3.12",
-  "notas": "🛠️ Arreglos: cupones y referidos en un solo lugar (Control), ícono propio de Planes y núcleo al día."
+  "notas": "🛟 Capturador de errores: en Control → 🩺 Salud cada error dice qué pasó y cómo se arregla. Se prende por app."
 }

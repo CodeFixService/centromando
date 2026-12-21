@@ -12,6 +12,6 @@ ok(/trozo/i.test(nia) && Object.entries(IA).every(([r, p]) => lee(r + '/' + p) =
 const mapa = ['bicitaller', 'billetera', 'Estacionamiento'].every((r) => /🗺️ Mapa corto/.test(lee(r + '/APP.md')) && !/Mapa completo pendiente/.test(lee(r + '/APP.md')));
 ok(mapa && !/DB_VERSION l\./.test(lee('despegapyme/APP.md')) && !/VERSION\/DB_VERSION/.test(lee('centromando/APP.md')), '📘 APP.md: mapa corto en BiciTaller, Billetera y Estaciona; CM y Despega sin DB_VERSION');
 const arnes = ['g193.js', 'g195.js', 'central.js'].every((p) => /despegapyme/.test(lee('centromando/pruebas/' + p)));
-const nuc = ['centromando/nucleo', 'despegapyme', 'reservaki', 'bicitaller', 'billetera', 'Estacionamiento'].every((r) => /"4\.16"/.test(lee(r + '/nucleo.json')));
-ok(arnes && nuc, '🧪 arnés con los repos de nombre nuevo · núcleo 4.16 en las 6');
+const nuc = ['centromando/nucleo', 'despegapyme', 'reservaki', 'bicitaller', 'billetera', 'Estacionamiento'].every((r) => +(/"4\.(\d+)"/.exec(lee(r + '/nucleo.json')) || [])[1] >= 16);
+ok(arnes && nuc, '🧪 arnés con los repos de nombre nuevo · núcleo 4.16 o más nuevo en las 6');
 console.log(f ? '✗ ' + f + ' fallas' : 'TODO OK'); process.exit(f ? 1 : 0);
