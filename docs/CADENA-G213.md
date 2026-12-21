@@ -60,9 +60,38 @@ Rama anterior de la parte 1: `main` (con G212, G214 y 🎨 Íconos de línea, n�
   - ✅ Estaciona `#/admin` (lo ven los socios): la base que pide sale de version.json → bd. `BD` fuera de config.js. Sin red no afirma nada.
   - 🧪 `pruebas/g213p5.js` (falla con lo viejo). Pasan también U1-U4, g213p1-p4, g214p1-p6 y 9 viejas (g189, g194, g196e, g198f, g199d, g199f, g207, qa18_est, qa18_bar).
   - 🔎 Ya fallaba antes (no es de aquí): Estaciona, al entrar un socio, error de consola en `navAdmin` (js/app.js ~l.1316: `.i` es null porque barra.js cambió el botón).
-- ⬜ **6/6 · Medir y publicar** · antes/después en las 6 a 320 px (antes = main previo a G213) · LANZAMIENTO, PROMPT, PLAN y APP.md al día · subir versiones (`versiones.py --subir` + núcleo) · merge a main en los 6 · entregar lo que falta y volver a preguntar 🧭.
+- ✅ **6/6 · Medir y publicar** · rama `claude/g213-parte6` → main en los 6
+  - ✅ `pruebas/medir.js <carpeta de antes>`: compara dos copias de las 6 apps (320 px, 5 Mbps, 150 ms, procesador ×4 más lento, comprimido, sin nada guardado; mediana de 5). Antes = main previo a G213.
 
-## 🧭 Josué decide (sin respuesta al 21/12; NO tocar sin su OK)
+  | ms (antes → ahora) | Se ve algo | Datos a la vista | Termina de cargar | .js KB |
+  |---|---|---|---|---|
+  | CM portada | 652 → 496 | 652 → 496 | 1552 → 1494 | 362 → 273 |
+  | CM con sesión | 1044 → 1052 | 1476 → 1536 | 2255 → 2062 | 391 → 302 |
+  | Despega portada | 808 → 492 | 1040 → 1020 | 1953 → 1711 | 418 → 325 |
+  | Despega con sesión | 824 → 488 | 1144 → 1100 | 2117 → 1887 | 418 → 325 |
+  | Reservaki portada | 672 → 516 | 932 → 928 | 1695 → 1562 | 372 → 283 |
+  | Reservaki con sesión | 1332 → 1400 | 1628 → 1620 | 2185 → 2014 | 491 → 398 |
+  | BiciTaller portada | 684 → 540 | 1640 → 1348 | 1650 → 1389 | 369 → 280 |
+  | BiciTaller con sesión | 696 → 532 | 1808 → 1656 | 2046 → 2005 | 492 → 399 |
+  | Billetera portada | 836 → 648 | 1188 → 980 | 1632 → 1531 | 368 → 279 |
+  | Billetera con sesión | 728 → 560 | 1372 → 1416 | 1865 → 1744 | 451 → 359 |
+  | Estaciona portada | 684 → 512 | 684 → 512 | 2662 → 2566 | 712 → 621 |
+  | Estaciona con sesión | 692 → 532 | 692 → 532 | 2654 → 2602 | 712 → 621 |
+
+  - En simple: se ve algo 21 a 41 % antes en 10 de 12 · termina de cargar 2 a 16 % antes en todas · 13 a 25 % menos .js. NO mejora: lo primero que se ve con sesión en CM (igual) y Reservaki (+0,07 s), porque su página viene vacía hasta que el código la llena · datos con sesión en CM (+0,06 s) y Billetera (+0,04 s). Páginas públicas y /admin/: partes 3 y 4.
+  - "Datos a la vista" = cuándo aparece lo más grande de la pantalla. Es una simulación en computador: el teléfono real se mira en CM → Control → 🩺 Salud → ⚡ Carga.
+  - 🐞 Encontrado al medir y arreglado (`sincronizar.py`): con defer solo, Chrome baja los archivos con prioridad baja y los datos salían más tarde que antes de G213 (Reservaki +0,5 s). Ahora todos llevan `fetchpriority="high"`.
+  - 🐞 Y Reservaki `K.exigir` (parte 5) esperaba a todos los archivos en cada pantalla: +0,3 s en el Inicio. Ahora espera solo al entrar directo a otra pantalla (#caja…).
+  - 🧪 `pruebas/g213p6.js` (falla con lo viejo). Pasan U1-U4, g213p1-p5 y g214p1-p6.
+  - ✅ CIERRE: núcleo 4.19 · CM 6.49 · Despega 7.84 · Reservaki 4.41 · Billetera 1.21.195 · BiciTaller 3.121 · Estaciona 2.109. Bases y funciones Edge SIN cambio. Pasos de Josué: LANZAMIENTO "G213 🪶".
+
+## 📋 Lo que falta (para Josué, en orden)
+1. 🚀 LANZAMIENTO "G213 🪶" (abajo de eso, "G214 🛟" si aún no lo haces).
+2. 🧭 Responder lo de "Josué decide".
+3. 💡 Más velocidad (opcional): pintar cabecera y barra desde el HTML en CM `/app/` y Reservaki `/equipo/` (hoy la página parte vacía) · partir ayuda.js en "aspecto" + "cuenta" (parte 3).
+4. 🐞 Chicos: Estaciona `navAdmin` error de consola al entrar un socio (parte 5) · pruebas viejas que piden "copia igual al original" → `alDia` (g164, g165, g169, g172, g196a, g198a, g198c) · ya fallaban: g43_guia, g25_ui, menu_ui, legal_ui (CM), g145a, g113, g78_menu.
+
+## 🧭 Josué decide (sin respuesta al 21/12; NO tocar sin su OK; vuelto a preguntar al cierre de G213)
 Igual que en `docs/CADENA-G212.md`: 16 admin/ duplicados · 17 nombre de Billetera · 🗂️ módulos que sobran por rubro · 23 borrar tablas viejas. Si responde, se suma como parte extra.
 
 ## Bloqueado
