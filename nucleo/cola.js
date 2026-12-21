@@ -13,6 +13,11 @@
       La función puede devolver la respuesta de Supabase ({ data, error }) o los datos directos.
    4) Indicador arriba: "📴 Sin conexión · N pendientes" (tocar = bandeja). Solo aparece sin red o con algo pendiente/rechazado.
    Respuesta "ok" que es rechazo (límite, duplicado): CFX_COLA.revisar('mi_rpc', (data) => data.ok === false ? 'Supera el límite' : null) → ⚠️ y r.resultado trae la respuesta.
+   Lo que casi nunca cambia y es igual para todos (G213 🪶 ajustes públicos: precios, reglas, textos):
+        const s = await CFX_COLA.fresco('barb:ajustes', () => rpc('ajustes_publicos'), { version: '4.40', al: (nuevo) => … })
+        → guardado hace menos de 10 min: lo entrega sin pedir nada · hasta 1 día: lo entrega al tiro y lo renueva por detrás · más viejo, de otra versión de la app
+          o { forzar: true }: lo pide (sin red, lo guardado). Varios a la vez = UN pedido. Queda en localStorage[clave] tal cual (y clave + ':t' = cuándo).
+          Nunca para datos de UNA cuenta. Donde se decide plata o se acaba de guardar algo → { forzar: true }.
    Varias cuentas en el teléfono: CFX_COLA.usar(sb, { app, uid }) → cada op guarda su uid y solo se envía con esa cuenta.
    Otros: CFX_COLA.pendientes(app?) · .al(fn) (avisa cada cambio) · .enviar() · .reintentar(id) · .descartar(id) · .bandeja() · .enLinea() · .hace(ts) · .guardar(k, datos) · .recuperar(k)
    🔴 Lo que necesita red (pagos, boleta, vitrina…): CFX_COLA.necesitaRed(boton, 'Necesita internet') lo deja deshabilitado con nota mientras no hay señal. */
@@ -289,6 +294,29 @@
     return v;
   }
 
+  // ---------- Ajustes públicos guardados (G213 🪶) ----------
+  const FRESCO = 6e5, VIEJO = 864e5, trayendo = {};
+  function fresco(k, traer, o) {
+    o = o || {};
+    let datos = null, t = [];
+    try { datos = JSON.parse(localStorage.getItem(k)); t = JSON.parse(localStorage.getItem(k + ':t')) || []; } catch (e) { /* dañado: se pide de nuevo */ }
+    const edad = datos && t[1] === String(o.version || '') ? Date.now() - t[0] : NaN;  // NaN o negativa (reloj cambiado) = se pide
+    const pedir = () => {
+      if (trayendo[k] && !o.forzar) return trayendo[k];
+      const p = Promise.resolve().then(traer).then((x) => {
+        if (x && trayendo[k] === p) {  // si después salió otro pedido, manda ese
+          try { localStorage.setItem(k, JSON.stringify(x)); localStorage.setItem(k + ':t', JSON.stringify([Date.now(), String(o.version || '')])); } catch (e) { /* sin espacio */ }
+          if (o.al) o.al(x);
+        }
+        return x || datos || {};
+      }).catch(() => datos || {}).finally(() => { if (trayendo[k] === p) delete trayendo[k]; });
+      return (trayendo[k] = p);
+    };
+    if (o.forzar || !(edad >= 0 && edad < VIEJO)) return pedir();
+    if (edad >= FRESCO) pedir();
+    return Promise.resolve(datos);
+  }
+
   // ---------- Arranque ----------
   function usar(sb, o) {
     cliente = sb || null; appDef = (o && o.app) || appDef; uidDef = (o && o.uid) || uidDef;
@@ -303,7 +331,7 @@
   // La app marca respuestas que en verdad son un rechazo: CFX_COLA.revisar('mi_rpc', (data, op) => data.ok === false ? 'motivo' : null)
   function revisar(rpc, fn) { if (typeof fn === 'function') revisores[String(rpc)] = fn; else delete revisores[String(rpc)]; }
 
-  w.CFX_COLA = { usar, poner, revisar, enviar, reintentar, descartar, pendientes, leer, guardar, recuperar, bandeja, necesitaRed, enLinea, hace,
+  w.CFX_COLA = { usar, poner, revisar, enviar, reintentar, descartar, pendientes, leer, fresco, guardar, recuperar, bandeja, necesitaRed, enLinea, hace,
     al(fn) { if (typeof fn === 'function') { oyentes.push(fn); try { fn(ultimo); } catch (e) { /* nada */ } } return () => { const i = oyentes.indexOf(fn); if (i >= 0) oyentes.splice(i, 1); }; },
     estado: () => ultimo, cliente: () => cliente };  // cliente: G214, errores.js renueva la sesión con él
 })();

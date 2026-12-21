@@ -51,7 +51,15 @@ Rama anterior de la parte 1: `main` (con G212, G214 y 🎨 Íconos de línea, n�
   - Decidido: los archivos del núcleo de `/admin/` siguen enlazados (los mismos que /app/); con sesión se usan casi todos.
   - 🧪 `pruebas/g213p4.js`. Pasan también U1-U4, g213p1-p3, g214p1-p6 y 30 pruebas viejas del CM y sus paneles.
   - 🔎 Ya fallaban igual antes: g145a (dominio, 4 líneas) y g34_panel (su último paso abre el CM publicado y la red de aquí lo bloquea). g164 y g169 piden "copia igual al original": faltan pasar a `alDia`, como las de la parte 2.
-- ⬜ **5/6 · Cachear ajustes + chicos** · `ajustes_publicos` (Estaciona js/base.js, Reservaki shared/cuenta.js) y `public_settings` (Despega shared/cuenta.js) · Reservaki: "🛍️ Vender producto" a veces no sale al entrar directo a #caja · Estaciona `js/config.js` `BD: 28` → leer version.json → bd.
+- ✅ **5/6 · Ajustes públicos guardados + chicos** · rama `claude/g213-parte5`
+  - ✅ `CFX_COLA.fresco(clave, traer, { version, al, forzar })` (nucleo/cola.js, en las 6): guardado hace menos de 10 min = no pide nada · hasta 1 día = lo entrega al tiro y lo renueva por detrás · más viejo, de otra versión de la app o `forzar` = lo pide · sin red = lo guardado · varios a la vez = 1 pedido. Solo para lo que es igual para todos, nunca datos de una cuenta.
+  - ✅ Lo usan Estaciona `Api.ajustes`, Reservaki `K.ajustes` y Despega `Cuenta.settings`. Volver a abrir: Estaciona 2 → 0 pedidos · Reservaki 2 → 0 · Despega 1 → 0. Con `(true)` se piden siempre: Mi plan, registro y panel de Reservaki, Premium de Estaciona y la versión liberada.
+  - Ojo: un cambio de textos, reglas o links en el CM puede demorar 10 min en verse; pasado ese rato, se ve en la apertura siguiente a la que lo renueva (el servidor siempre valida con lo nuevo).
+  - ✅ Estaciona: buscar versión nueva (cada 10 min y al volver a la app) ya no pide los ajustes si no hay versión nueva.
+  - ✅ Reservaki `#caja`: el botón se borraba si el núcleo ya había cargado, y con el núcleo lento faltaba "💵 Abrir y cerrar caja". Ahora `K.exigir` espera a que carguen todos los archivos (CFX_LISTO) y 🛍️ Vender producto se queda siempre, junto a 🛒 Nueva venta.
+  - ✅ Estaciona `#/admin` (lo ven los socios): la base que pide sale de version.json → bd. `BD` fuera de config.js. Sin red no afirma nada.
+  - 🧪 `pruebas/g213p5.js` (falla con lo viejo). Pasan también U1-U4, g213p1-p4, g214p1-p6 y 9 viejas (g189, g194, g196e, g198f, g199d, g199f, g207, qa18_est, qa18_bar).
+  - 🔎 Ya fallaba antes (no es de aquí): Estaciona, al entrar un socio, error de consola en `navAdmin` (js/app.js ~l.1316: `.i` es null porque barra.js cambió el botón).
 - ⬜ **6/6 · Medir y publicar** · antes/después en las 6 a 320 px (antes = main previo a G213) · LANZAMIENTO, PROMPT, PLAN y APP.md al día · subir versiones (`versiones.py --subir` + núcleo) · merge a main en los 6 · entregar lo que falta y volver a preguntar 🧭.
 
 ## 🧭 Josué decide (sin respuesta al 21/12; NO tocar sin su OK)
