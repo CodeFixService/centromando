@@ -210,13 +210,10 @@ begin
     if to_regprocedure('public.cfx_encargos_aviso_app(uuid)') is not null then
       begin execute 'select public.cfx_encargos_aviso_app($1)' into ok using e.id; av := coalesce(ok, false); exception when others then av := false; end;
     end if;
-    if not av and e.cliente_uid is not null and to_regprocedure('public.cfx_avisar(uuid,text,text)') is not null then
-      begin
-        perform public.cfx_avisar(e.cliente_uid, '📦 Tu encargo llegó', e.que || ' ya está en el local. Código ' || e.codigo ||
+    if not av then  -- G211 p5: canal de la app (cuenta o teléfono) o cfx_avisar a su cuenta
+      av := public._cfx_loc_aviso(e.negocio, e.cliente_uid, e.cliente_tel, '📦 Tu encargo llegó', e.que || ' ya está en el local. Código ' || e.codigo ||
           case when e.precio is not null and e.precio - (e.abono - e.devuelto) - e.pagado > 0
-               then '. Saldo por pagar: $' || replace(to_char(e.precio - (e.abono - e.devuelto) - e.pagado, 'FM999,999,999'), ',', '.') else '' end);
-        av := true;
-      exception when others then av := false; end;
+               then '. Saldo por pagar: $' || replace(to_char(e.precio - (e.abono - e.devuelto) - e.pagado, 'FM999,999,999'), ',', '.') else '' end, 'encargo=' || e.token);
     end if;
     if av then update public.cfx_encargos set avisado_at = now() where id = e.id returning * into e; end if;
   end if;

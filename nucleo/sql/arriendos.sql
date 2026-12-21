@@ -172,18 +172,18 @@ begin
   if to_regprocedure('public.cfx_arriendos_aviso_app(uuid,text)') is not null then
     begin execute 'select public.cfx_arriendos_aviso_app($1, $2)' into ok using a.id, p_tipo; exception when others then ok := false; end;
   end if;
-  if coalesce(ok, false) or to_regprocedure('public.cfx_avisar(uuid,text,text)') is null then return; end if;
+  if coalesce(ok, false) then return; end if;
   select nombre into it from public.cfx_arr_items where id = a.item_id;
   nom := public._cfx_loc_nombre(a.negocio);
   begin
-    if p_tipo in ('pedido', 'atraso') and public.cfx_negocio_dueno(a.negocio) is not null then
+    if p_tipo in ('pedido', 'atraso') and public.cfx_negocio_dueno(a.negocio) is not null and to_regprocedure('public.cfx_avisar(uuid,text,text)') is not null then
       perform public.cfx_avisar(public.cfx_negocio_dueno(a.negocio), case when p_tipo = 'pedido' then '📅 Pedido de arriendo' else '⏰ Arriendo atrasado' end,
         a.codigo || ' · ' || it || ' · ' || coalesce(nullif(a.nombre, ''), 'Cliente'));
     end if;
-    if p_tipo in ('confirmado', 'atraso') and a.cliente_uid is not null then
-      perform public.cfx_avisar(a.cliente_uid, case when p_tipo = 'confirmado' then '📅 Arriendo confirmado' else '⏰ Tu arriendo está atrasado' end,
+    if p_tipo in ('confirmado', 'atraso') then  -- G211 p5: canal de la app (cuenta o teléfono) o cfx_avisar a su cuenta
+      perform public._cfx_loc_aviso(a.negocio, a.cliente_uid, a.telefono, case when p_tipo = 'confirmado' then '📅 Arriendo confirmado' else '⏰ Tu arriendo está atrasado' end,
         coalesce(nom || ' · ', '') || it || case when p_tipo = 'confirmado' then ' desde el ' || to_char(a.desde at time zone 'America/Santiago', 'DD/MM HH24:MI')
-          else ': devuélvelo lo antes posible (tiene recargo)' end);
+          else ': devuélvelo lo antes posible (tiene recargo)' end, 'arriendo=' || a.token);
     end if;
   exception when others then null; end;
 end $$;

@@ -70,13 +70,12 @@ begin
     begin execute 'select public.cfx_ofertas_aviso_app($1, $2)' into ok using o.id, p_tipo; exception when others then ok := false; end;
     if coalesce(ok, false) then return true; end if;
   end if;
-  if o.cliente_uid is null or to_regprocedure('public.cfx_avisar(uuid,text,text)') is null then return false; end if;
   t := case p_tipo when 'aceptada' then '✅ Aceptaron tu oferta' when 'rechazada' then '❌ Tu oferta no fue aceptada'
                    when 'contra' then '🔁 Te hicieron una contraoferta' else '⌛ Tu oferta venció' end;
   c := o.que || ' · ' || case p_tipo when 'aceptada' then 'precio ' || public._cfx_of_plata(coalesce(o.final, o.oferta))
                                     when 'contra' then 'te lo dejan en ' || public._cfx_of_plata(o.contra) || ' (tienes 3 días para aceptar)'
                                     else 'código ' || o.codigo end;
-  begin perform public.cfx_avisar(o.cliente_uid, t, c); return true; exception when others then return false; end;
+  return public._cfx_loc_aviso(o.negocio, o.cliente_uid, o.cliente_tel, t, c, 'oferta=' || o.token);  -- G211 p5: canal de la app (cuenta o teléfono)
 end $$;
 
 -- Vencer las que pasaron su plazo (de un local, o de todos con null). Devuelve cuántas vencieron.
