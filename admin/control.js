@@ -472,6 +472,56 @@
       '<p class="sub">✅ menos de 2,5 s · 🟡 hasta 4 s · 🔴 más. "Guardada" = abrió desde la copia del teléfono (más rápido).</p>') + '</div>';
   }
 
+  // 🛟 Capturador (G214): se prende por app. Cada error viene explicado por su base (cfx_error_explica: lista fija, gratis); aquí solo se muestra.
+  const QUIEN = { solo: ['ok', '✅ Se arregla solo'], tu: ['info', '👤 Lo arreglas tú'], codigo: ['warn', '🔧 Corregir la app'] };
+  const FILTROS = [['abiertos', 'Sin resolver'], ['importantes', 'Importantes'], ['resueltos', 'Resueltos'], ['todos', 'Todos']];
+  let filtroEr = 'abiertos';
+  const pubDe = () => String((M().estado[app().id] || {}).pub || '');
+  const pasa = (e, f) => f === 'todos' || (f === 'resueltos' ? e.estado === 'resuelto' : e.estado !== 'resuelto' && (f === 'abiertos' || e.importante));
+  const origen = (n) => ({ servidor: 'función del servidor', cron: 'tarea de la base', pg_net: 'llamada de la base', base: 'dentro de la base', 'service worker': 'app en segundo plano' })[n] || n;
+  function capturador(x) {
+    if (!x) return '<div class="card"><h2>🛟 Capturador de errores</h2><p class="sub">A esta app le falta CM → Apps → ⬆️ Actualizar base.</p></div>';
+    return '<div class="card" id="saCap"><div class="fila"><h2 class="grow">🛟 Capturador</h2><span class="pill' + (x.activo ? ' ok' : '') + '">' + (x.activo ? 'Prendido' : 'Apagado') + '</span></div>' +
+      '<p class="sub">' + (x.activo ? 'Ve los errores solo, intenta arreglarlos y te avisa al celular lo grave, lo de dinero y lo que afecta a varios. El resto llega en un resumen al día.'
+        : 'Apagado, esta app funciona como siempre: solo anota los errores básicos.') + '</p>' +
+      '<button type="button" class="small' + (x.activo ? ' ghost' : '') + '" data-cap="' + (x.activo ? 0 : 1) + '">' + (x.activo ? 'Apagar' : 'Prender en ' + esc(app().nombre.split(' ·')[0])) + '</button></div>';
+  }
+  function errorFicha(e) {
+    const q = QUIEN[e.quien] || QUIEN.codigo, res = e.estado === 'resuelto', solo = e.recuperados >= e.veces;
+    const pills = [e.gravedad === 'grave' && !res ? '<span class="pill bad">Grave</span>' : '', e.dinero ? '<span class="pill warn">💰 Dinero</span>' : '', e.estado === 'reaparecio' ? '<span class="pill bad">🔁 Volvió</span>' : '',
+      res ? '<span class="pill ok">✅ Resuelto</span>' : '<span class="pill ' + q[0] + '">' + q[1] + '</span>'].join(' ');
+    const quienes = [e.personas ? (e.personas === 1 ? '1 persona' : e.personas + ' personas') : '', e.negocios > 1 ? e.negocios + ' negocios' : ''].filter(Boolean).join(' en ');
+    return '<details data-err="' + e.id + '" style="padding:8px 0;border-top:1px solid var(--line)"><summary style="cursor:pointer;overflow-wrap:anywhere"><b>' + (res ? '⚪' : e.gravedad === 'grave' ? '🔴' : e.gravedad === 'media' ? '🟡' : '🟢') + ' ' + esc(e.que) + '</b>' +
+      '<div class="sub">' + (e.veces === 1 ? '1 vez' : e.veces + ' veces') + (quienes ? ' · ' + quienes : '') + ' · ' + A.hace(e.ultimo) + '</div><div style="display:flex;flex-wrap:wrap;gap:6px;margin-top:4px">' + pills + '</div></summary>' +
+      '<p><b>Por qué:</b> ' + esc(e.causa) + '</p><p><b>Cómo se arregla:</b> ' + esc(e.arreglo) + '</p>' +
+      '<p><b>¿Se recuperó?</b> ' + (solo ? 'Sí, la app se arregló sola.' : e.recuperados ? 'A veces: ' + e.recuperados + ' de ' + e.veces + '.' : 'No.') + '</p>' +
+      '<div style="display:flex;flex-wrap:wrap;gap:8px"><button type="button" class="small" data-res="' + (res ? 0 : 1) + '">' + (res ? 'Volver a abrir' : '✅ Resuelto') + '</button><button type="button" class="small ghost" data-ia>🧠 Analizar con IA</button><button type="button" class="small ghost" data-er="' + e.id + '">Borrar</button></div>' +
+      '<details style="margin-top:10px"><summary class="sub">Detalle técnico</summary><pre class="sub" style="white-space:pre-wrap;overflow-wrap:anywhere;font-size:11px">' + esc([e.mensaje, e.donde, e.pagina && 'Página: ' + e.pagina, e.version && 'Versión: ' + e.version, e.navegador && 'Origen: ' + origen(e.navegador)].filter(Boolean).join('\n')) + '</pre></details></details>';
+  }
+  // 🧠 Analizar con IA: SIN API paga (regla). Arma la pregunta (ya viene sin datos personales desde la base), la copia y abre Claude con la cuenta de Josué: $0.
+  // Automático con API sería una función Edge nueva + llave: ~US$0,001 por error con Haiku y ~US$0,02 con Sonnet (dic 2026). Queda a decisión de Josué (docs/CADENA-G214.md).
+  function analizar(e) {
+    const t = 'Eres programador. Explícame en español simple este error de mi app web (JavaScript + Supabase): qué pasó, la causa más probable, cómo se arregla paso a paso y qué revisar para confirmarlo. Si no alcanza la información, dime qué falta.\n\n' +
+      ['App: ' + app().nombre, 'Repositorio: ' + (app().repo || ''), 'Tipo: ' + e.tipo + ' / ' + e.categoria + ' · gravedad ' + e.gravedad + (e.dinero ? ' · toca dinero' : ''), 'Mensaje: ' + e.mensaje, 'Dónde: ' + e.donde, 'Página: ' + (e.pagina || '-'),
+        'Versión: ' + (e.version || '-') + ' · Origen: ' + (e.navegador ? origen(e.navegador) : '-'), 'Veces: ' + e.veces + ' (se recuperó sola ' + e.recuperados + ') · personas ' + e.personas + ' · negocios ' + e.negocios, 'Lo que dice la lista: ' + e.causa].join('\n');
+    modal('<h2>🧠 Analizar con IA</h2><p class="sub">Gratis: se copia la pregunta y la pegas en Claude con tu cuenta. No lleva datos de personas.</p><textarea rows="8" readonly style="font-size:12px"></textarea>' +
+      '<button type="button" class="block" data-abrir>📋 Copiar y abrir Claude</button><button type="button" class="block ghost" data-cerrar>Cerrar</button>', (d) => {
+      const c = d.querySelector('textarea'); c.value = t;
+      d.querySelector('[data-abrir]').onclick = async () => {
+        let ok = true; try { await navigator.clipboard.writeText(t); } catch (x) { ok = false; c.focus(); c.select(); }
+        if (!ok) { toast('No se pudo copiar solo: copia el texto marcado'); return; }
+        toast('📋 Copiado: pégalo en Claude'); window.open('https://claude.ai/new', '_blank', 'noopener');
+      };
+    });
+  }
+  function errores(L) {
+    const n = (f) => L.filter((e) => pasa(e, f)).length;
+    const V = L.filter((e) => pasa(e, filtroEr)).sort((a, b) => (b.importante && b.estado !== 'resuelto') - (a.importante && a.estado !== 'resuelto') || new Date(b.ultimo) - new Date(a.ultimo));
+    return '<div class="card" id="saErr"><div class="fila"><h2 class="grow">Errores</h2>' + (L.length ? '<button type="button" class="small ghost" data-er="todos">Borrar todos</button>' : '') + '</div>' +
+      '<div class="chips" style="flex-wrap:wrap">' + FILTROS.map((f) => '<button type="button" class="chip' + (f[0] === filtroEr ? ' on' : '') + '" data-fe="' + f[0] + '">' + f[1] + ' (' + n(f[0]) + ')</button>').join('') + '</div>' +
+      (V.map(errorFicha).join('') || '<p class="empty">' + (filtroEr === 'resueltos' ? 'Aún no hay resueltos.' : 'Nada por aquí 🎉') + '</p>') + '</div>';
+  }
+
   async function salud() {
     let s;
     try { s = await rpc('cfx_salud'); } catch (x) { caja().innerHTML = '<p class="sub warn">' + esc(nf(x)) + '</p>'; return; }
@@ -480,12 +530,27 @@
       '<p>' + (dias(s.ping) < 3 ? '✅' : '⚠️') + ' Ping anti-pausa: ' + (s.ping ? A.hace(s.ping) : 'nunca (revisa GitHub → SaaS → Actions → Salud)') + '</p>' +
       '<p>' + (r && dias(r.cuando) < 2 ? '✅' : '⚠️') + ' Respaldo: ' + (r ? A.hace(r.cuando) + ' · ' + esc(r.mb) + ' MB' : 'nunca (falta su secreto en GitHub → SaaS → Settings → Secrets)') + '</p>' +
       '<p>' + (s.analisis && dias(s.analisis.cuando) < 2 ? '✅' : '⚠️') + ' Análisis nocturno: ' + (s.analisis ? A.hace(s.analisis.cuando) + ' · ' + esc(s.analisis.negocios) + ' negocios' : 'nunca (GitHub → SaaS → Actions → Análisis nocturno)') + '</p>' +
-      '<p>' + (s.errores_24h ? '⚠️ ' + s.errores_24h : '✅ 0') + ' errores en las últimas 24 h</p></div>' + carga(s.carga) +
+      '<p>' + (s.errores_24h ? '⚠️ ' + s.errores_24h : '✅ 0') + ' errores en las últimas 24 h</p></div>' + capturador(s.capturador) + (s.capturador && s.capturador.activo ? errores(s.errores) + carga(s.carga) : carga(s.carga) +
       '<div class="card"><div class="fila"><h2 class="grow">Errores</h2>' + (s.errores.length ? '<button type="button" class="small" data-er="todos">Borrar todos</button>' : '') + '</div>' +
       (s.errores.map((e) => '<div style="padding:6px 0;border-top:1px solid var(--line)"><div class="fila"><b class="grow">' + esc(e.mensaje) + '</b><button type="button" class="small ghost" data-er="' + e.id + '">Borrar</button></div>' +
         '<div class="sub">' + (e.veces === 1 ? '1 vez' : e.veces + ' veces') + ' · ' + A.hace(e.ultimo) + ' · ' + esc(e.pagina) + (e.version ? ' · v' + esc(e.version) : '') + ' · ' + esc(e.navegador) + (e.con_cuenta ? ' · con cuenta' : '') + '</div>' +
-        '<details><summary class="sub">Dónde</summary><pre class="sub" style="white-space:pre-wrap;font-size:11px">' + esc(e.donde) + '</pre></details></div>').join('') || '<p class="empty">Sin errores 🎉</p>') + '</div>';
+        '<details><summary class="sub">Dónde</summary><pre class="sub" style="white-space:pre-wrap;font-size:11px">' + esc(e.donde) + '</pre></details></div>').join('') || '<p class="empty">Sin errores 🎉</p>') + '</div>');
     caja().onclick = async (ev) => {
+      const cp = ev.target.closest('[data-cap]'), fe = ev.target.closest('[data-fe]'), rs = ev.target.closest('[data-res]'), ia = ev.target.closest('[data-ia]');
+      const el = (x) => s.errores.find((e) => e.id === Number(x.closest('[data-err]').dataset.err));
+      if (cp) {
+        const si = cp.dataset.cap === '1';
+        if (!(await confirmar(si ? 'Se prende solo en ' + app().nombre + '. Los errores viejos no te avisan.' : 'La app vuelve a funcionar como antes: sin arreglos solos ni avisos nuevos.', si ? 'Prender' : 'Apagar'))) return;
+        try { await rpc('cfx_error_interruptor', { p_activo: si }); toast(si ? '🛟 Prendido' : 'Apagado'); salud(); } catch (x) { toast(nf(x)); }
+        return;
+      }
+      if (fe) { filtroEr = fe.dataset.fe; const c = caja().querySelector('#saErr'); if (c) c.outerHTML = errores(s.errores); return; }
+      if (ia) return analizar(el(ia));
+      if (rs) {
+        const si = rs.dataset.res === '1';
+        try { await rpc('cfx_error_resolver', { p_id: el(rs).id, p_resuelto: si, p_version: si ? pubDe() : '' }); toast(si ? '✅ Resuelto. Si vuelve a pasar, te aviso' : 'Abierto de nuevo'); salud(); } catch (x) { toast(nf(x)); }
+        return;
+      }
       const b = ev.target.closest('[data-er]'); if (!b) return;
       if (b.dataset.er === 'todos' && !(await confirmar('Se borran todos los errores anotados de esta app.', 'Borrar'))) return;
       try { await rpc('cfx_errores_borrar', { p_id: b.dataset.er === 'todos' ? null : Number(b.dataset.er) }); toast('Borrado'); salud(); } catch (x) { toast(nf(x)); }

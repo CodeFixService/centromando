@@ -67,7 +67,16 @@ Dicho a Josué con franqueza: "nunca se cae" no se puede garantizar (Supabase ca
   - ⬜ PENDIENTE: catch propios de Despega, Barbería, Billetera, BiciTaller y CM (el núcleo ya va en todas). `despegapyme/shared/ia.js` quedó sin `falla` (regla 4: su main va adelante).
   - 📌 PARA EL CIERRE (parte 6): Josué pega el `corto.ts` de las 4 funciones `enviar` (subir versión: Estaciona 1.5, Despega 3.9, Barbería 1.5, Billetera 1.4.3).
   - Para la parte 5: en `cfx_errores` el origen se ve en `navegador`: servidor (Edge) · cron · pg_net · base · service worker. Los errores del servidor no traen versión de la app.
-- ⬜ **5/6 · Explicar y avisar** · CM → Control → 🩺 Salud: interruptor por app, qué pasó, a cuántos, si se recuperó, causa probable, cómo se arregla, estado, 🧠 Analizar con IA (al tocar) · avisos según la decisión 2 + resumen diario. ⚠️ Hoy `cfx_alertas_revisar()` avisa por CADA error nuevo cada 15 min: con 10 tipos sería una lluvia → cambiarlo aquí (solo donde el capturador está prendido). ⚠️ REGLA: Estudio y Asistente van sin API de IA paga; ver qué IA hay disponible y, si cuesta, dejar el botón listo con el costo anotado para que Josué decida.
+- ✅ **5/6 · Explicar y avisar** · rama `claude/g214-parte5` · `nucleo/sql/salud.sql` + `admin/control.js` (solo CM)
+  - ✅ CM → Control → 🩺 Salud: 🛟 Capturador Prender/Apagar por app (la elegida arriba; pide confirmar) · Errores con filtros (Sin resolver · Importantes · Resueltos · Todos), lo importante primero.
+  - ✅ Cada error: qué pasó, a cuántos, por qué, cómo se arregla, si se recuperó, y quién lo arregla (✅ solo · 👤 tú · 🔧 corregir la app) · ✅ Resuelto / Volver a abrir · detalle técnico aparte.
+  - ✅ Lista fija en la base: `cfx_error_explica(...)` (mejora con ⬆️ Actualizar base, sin publicar). El error raro manda a 🧠.
+  - ✅ 🧠 Analizar con IA: $0, SIN API. Arma la pregunta sin datos personales, la copia y abre Claude; Josué la pega.
+  - ✅ Avisos (`cfx_alertas_revisar`, solo con el capturador prendido): al tiro lo grave, el dinero o lo que afecta a 5 personas/3 negocios sin recuperarse. 1 vez por error (otra si reaparece) y 1 solo aviso por vuelta de 15 min. El resto: 🩺 Resumen del día desde las 9:00 de Chile, solo si hubo algo. Apagado = igual que siempre.
+  - ✅ Al prender, lo viejo no avisa. Columna nueva `cfx_errores.avisado`.
+  - ✅ Prueba `pruebas/g214p5.js` (falla con lo viejo).
+  - 🧭 DECIDE JOSUÉ (no hecho): IA automática con API. Faltaría una función Edge y una llave con saldo. Estimado por error (~1.500 fichas de entrada y ~1.500 de salida, precios dic 2026): ~US$0,001 con Haiku 5.5 · ~US$0,02 con Sonnet 5.6. Recomendado: seguir gratis hasta ver cuántos errores raros llegan.
+  - Para la parte 6: "✅ Resuelto" usa la versión publicada si ya se abrió 🚀 Apps en esa sesión; si no, cuenta desde ese momento · tocar el aviso abre CM → Control (no directo en 🩺 Salud) · con las 6 prendidas llegaría 1 resumen por app: juntar en uno si molesta.
 - ⬜ **6/6 · Probar y publicar** · todos los errores juntos en Estaciona · las 6 apps sin daño (U1-U5) · rebase sobre main (¿G212 ya publicó?) · versión del núcleo + `versiones.py --subir` + bd en las 6 · PROMPT/PLAN/APP/LANZAMIENTO al día · main en los 6 · entregar a Josué los pasos de prueba (Cloudflare Listo → ⬆️ Actualizar base → prender SOLO Estaciona → qué provocar y qué debería ver) y cómo apagarlo.
 
 ## Bloqueado
