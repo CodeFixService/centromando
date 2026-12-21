@@ -1,0 +1,34 @@
+# ⛓️ CADENA G212 · Lo que quedó de la revisión de las 6 apps (6 chats seguidos, cada uno lanza el siguiente)
+
+Origen: lista "Lo que queda" de `docs/CADENA-G211.md` (G211 cerró los 🔴 y 🟠 #1-#6, EN MAIN 21/12). Aquí: 🟠 #7-#10, 🟡 de código, 🧪 pruebas viejas y APP.md. Un bloque por chat, en orden. La parte 6 sube versiones, publica en main y entrega a Josué **lo que falta** (ordenado y corto) + el prompt de la CADENA G213.
+Formato y lecciones: `docs/CADENA-G211.md`. Rama anterior de la parte 1: `main` (no hay claude/g212-parte0).
+
+## Reglas para cada chat
+1. Lee primero `centromando/PROMPT.md` (reglas del proyecto) y este archivo. Lee SOLO el APP.md del repo que tocas. PLAN.md/MEMORIA.md son enormes: no leerlos enteros (grep).
+2. Repos en /home/user: `centromando` (CM + núcleo), `despegapyme`, `reservaki`, `bicitaller`, `billetera`, `Estacionamiento`. ⛔ `Contenido` NO se toca. Si falta alguno: `add_repo` (owner CodeFixService, access push) y `git clone https://github.com/CodeFixService/<repo>.git /home/user/<repo>`. Symlinks para scripts y pruebas: `cd /home/user; for p in SaaS:centromando saas:centromando Aplicaciones:despegapyme aplicaciones:despegapyme Barberia:reservaki barberia:reservaki Taller:bicitaller taller:bicitaller Emprendedor:billetera emprendedor:billetera estacionamiento:Estacionamiento; do ln -sfn ${p#*:} ${p%%:*}; done`.
+3. Rama: en CADA repo `git fetch origin <RAMA_ANTERIOR> && git checkout -B claude/g212-parteN FETCH_HEAD` (si no existe en ese repo, usa main). Si main avanzó: `git rebase origin/main`. Empuja SOLO a tu rama `claude/g212-parteN` (en los 6 repos, aunque no los toques). **Main SOLO en la parte 6.**
+4. Haz SOLO tu parte. Código → prueba `pruebas/g212p<N>.js` (o .sql) que FALLE con lo viejo (máx. 3 verificaciones) → si tocaste núcleo: `python3 centromando/nucleo/sincronizar.py /home/user` + `node supabase/generar.mjs` en bicitaller (si tocaste SQL) + `git checkout icons/badge.png` en cada repo. Corre `cd centromando/pruebas && node universales.js g212p<N>.js`. **NO subas versiones** (la parte 6). Commit + push. Marca tu parte ✅ aquí abajo con 1 línea por cosa. Duda: decide lo más simple y útil que respete PROMPT.md y anótalo. Permiso bloqueado: NO lo rodees; anótalo en "Bloqueado".
+5. 🧩 Núcleo primero. Nada de lo que existe se pierde. 320 px y modo oscuro. NUNCA confirm/alert (CFX_DIALOGO). SQL re-ejecutable.
+6. Pruebas locales: Postgres 16: `useradd postgres; mkdir -p /var/tmp/pgb /var/tmp/pgdata; chown postgres /var/tmp/pgb /var/tmp/pgdata; su postgres -c "/usr/lib/postgresql/16/bin/initdb -D /var/tmp/pgdata -A trust -U postgres"; su postgres -c "/usr/lib/postgresql/16/bin/pg_ctl -D /var/tmp/pgdata -o '-k /var/tmp/pgb -p 54329 -c listen_addresses=' -l /var/tmp/pgdata/log start"`; PATH=/usr/lib/postgresql/16/bin:$PATH; `cd /home/user && npm init -y && npm i pg`. `pruebas/base.sh <ruta ABSOLUTA> [bd]` instala una base. No correr en paralelo pruebas con la misma base. `*.workers.dev` bloqueado = arnés.
+7. Al terminar, lanza el siguiente chat con `create_session` (mismo entorno, sin source_url), title "CodeFix G212 · Parte N/6", prompt:
+   `Continúa la CADENA G212. Eres la parte N de 6. Rama anterior: <TU_RAMA>. Lee centromando/docs/CADENA-G212.md en esa rama (git fetch origin <TU_RAMA> en /home/user/centromando y checkout) y sigue sus reglas.`
+   Si create_session falla, escribe en tu respuesta final el prompt exacto para que Josué lo pegue en un chat nuevo.
+8. Respuestas cortas, en español chileno. Nada de datos personales de Josué en commits ni textos públicos. Archivos con su correo (config.js, instalar.sql, schema.sql): cambios puntuales sin imprimir el correo.
+
+## Partes
+- ⬜ **1/6 · 🟠 #7 + #9** · Estaciona "Mi perfil" dice FREE en prueba Premium (`js/base.js:354` no pasa `pro`; Billetera sí, `js/app.js:45`) · Billetera guía de tallas parte en "Bici" (`js/app.js:2466`: que parta en el rubro del negocio o en la 1.ª tabla útil).
+- ⬜ **2/6 · 🟠 #8** · CM cupones y referidos duplicados (`admin/control.js:176` vs `admin/modulos.js:214, 232-256`; `pagos.js:308`): UN solo lugar por cosa (REGLA G145) sin perder datos ni accesos · "🧩 Planes" usa el mismo emoji que "🧩 Módulos" (`control.js:9`) → otro ícono de línea (iconos.js).
+- ⬜ **3/6 · 🟠 #10 + 🟡 limpieza** · Reservaki `supabase/prueba.sql:750-777` bloque 🌐 viejo corta la suite en 758 · 🟡 13 DB_VERSION muertos (Despega `shared/core.js:327`, BiciTaller `shared/config.js:7`, CM `shared/config.js:7`: quitar o dejar leyendo version.json) · 🟡 14 Estaciona `instalar.sql:14085` "v4 instalada" → texto con la versión real · 🟡 11 CEREBRO en `.github/analisis.yml` y `respaldo.yml` (retirado: quitar sin romper el análisis nocturno).
+- ⬜ **4/6 · 🟡 núcleo** · 15 `nucleo/fotos.js:83-86` llama cfx_fotos_viejas/cfx_foto_pasar que no existen en Billetera/Estaciona/CM (que no lo pida si no existe, o pasar esas funciones al núcleo) · 18 ❤️ 0x0 en catálogo v3 (g144b) · 💡 22 buscador Billetera: "cierre de caja" en `extra` (`js/app.js:1254`).
+- ⬜ **5/6 · 🧪 pruebas viejas (1.ª mitad)** · actualizar a lo que la app hace hoy (no "arreglar" la app para que pase una prueba vieja): g189, g191, g113, g84c, g94b, g103/g85/g90/g108, g100, qa18_emp, g59h, g59b, g86/g91c, g91h, tal_pagos, g202, g196b/g118, final_apl/qa18_apl, g96a/qa18_bar/g53b, g128. Si una prueba muestra una falla REAL → arreglar la app y anotarlo.
+- ⬜ **6/6 · 🧪 resto + 📘 APP.md + CIERRE** · g160, g163/g101/g142a, g168/g116, g53, g167, g199a, g201, g198c, central G26, cm_control, cm_pagos, cm_compartir_ui, g190d, g195, g193 · 🟡 12 APP.md al día (CM, Despega, Reservaki) y con mapa corto (BiciTaller, Billetera, Estaciona) · CIERRE = núcleo 4.13 → 4.14 si cambió + sincronizar, `versiones.py --subir` en las apps tocadas, PROMPT/PLAN/APP al día, merge a main en los 6, entregar LO QUE FALTA + prompt CADENA G213.
+
+## 🧭 Josué decide (NO tocar sin su OK; la parte 6 se lo vuelve a preguntar)
+- 16 admin/ propios de Reservaki, BiciTaller y Billetera duplican el CM (¿se borran y queda solo CM → Control → 🧭 Panel?).
+- 17 nombres: repo billetera / app "Libreta de Cobros" / carpeta emprendedor (¿uno solo?).
+- 🗂️ módulos que sobran por rubro (G211 parte 4): Despega ficha y arriendos · Reservaki arriendos y ficha, "Barbería + Spa" → nombre neutro · Billetera ficha, tallas, ofertas, arriendos, garantías · Estaciona 3 formas de arriendo mensual → dejar una. (¿Se ocultan de la tienda de esa app o solo dejan de recomendarse, como hoy?)
+- 23 borrar tablas viejas (giftcards/suscripciones Despega, bar_giftcards Reservaki, garantias BiciTaller): ya migradas al núcleo, pero borrar = datos fuera. Solo con respaldo y OK.
+- 💡 19-21 rendimiento (minificar al sincronizar, defer, ayuda.js a pedido, núcleo liviano en públicas, /admin/ a pedido, cachear ajustes_publicos, Despega apps/admin/ 902 KB) → propuesta: CADENA G213 completa.
+
+## Bloqueado
+(nada aún)

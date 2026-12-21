@@ -90,6 +90,14 @@ Logo y nombre → WhatsApp → productos con foto → link de pago o ⚡ Mercado
 - Boleta automática (OpenFactura) va como **beta**: prueba 1 boleta real antes de ofrecerla.
 - Mercado Pago automático para tu cobro: falta tu **Access Token de producción**.
 
+## G211 🛠️ Arreglos de la revisión (núcleo 4.13 · CM 6.43 bd 5.00 función 3.12 · Despega 7.75 bd 6.26 · Reservaki 4.35 bd 3.56 · Billetera 1.21.189 bd 107 función 1.4.3 · BiciTaller 3.115 bd 3.02 función 2.5 · Estaciona 2.103 bd 102 función 1.5)
+Detalle en docs/CADENA-G211.md. Todo desde el teléfono, en este orden (si te saltas uno no se rompe nada: base vieja o función vieja siguen andando como antes):
+1. Cloudflare → las 6 en **Listo**.
+2. En las 6 apps: Ajustes → **⬆️ Actualizar base** (rubros de módulos, avisos al cliente sin cuenta y la clave del cron).
+3. ⚡ Las 4 funciones (Supabase de cada una → Edge Functions → la función → Code → pega el contenido del `corto.ts` → **Deploy**, Verify JWT APAGADO): CM `servidor` (centromando/supabase/functions/servidor/corto.ts, 3.12) · BiciTaller `servidor` (2.5) · Billetera `enviar` (1.4.3) · Estaciona `enviar` (1.5).
+4. Probar: Despega → abre tu vitrina pública (t/): salen los productos · en cualquier app Más → Términos: dice "<nombre de la app> es una aplicación de CodeFix" · deja pasar 1 minuto tras una reserva/aviso: el push llega (el cron ya manda su clave).
+5. CM → Control → elige app → 🧩 Módulos → abre una ficha → **🧭 Rubros donde calza** (vacío = todos): revisa los de fábrica (ficha, tallas, arriendos, ofertas, garantías).
+
 ## G210 🚀 Lanzar módulos uno a uno (free y premios prendidos; lo demás en espera)
 Detalle en CADENA.md. 🛡️ Nadie pierde nada: quien ya tiene o ya usó un módulo lo sigue viendo. Nada cambia hasta el paso 3, y se puede deshacer. Todo desde el teléfono:
 1. Cloudflare → las 6 en **Listo**.
