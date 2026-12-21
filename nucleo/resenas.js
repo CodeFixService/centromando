@@ -57,7 +57,7 @@
         if (v && !limpio(v)) return aviso('El link de Google debe empezar con https://');
         bt.disabled = true;
         try { const r = await o.rpc('cfx_resenas_guardar', { p_link: v }); E.link = (r && r.link) || ''; aviso(E.link ? '⭐ Link guardado' : 'Link borrado'); pint(E); }
-        catch (e) { aviso((e && e.message) || 'No se pudo guardar'); bt.disabled = false; }
+        catch (e) { window.CFX_ERRORES && CFX_ERRORES.falla(e, 'resenas'); aviso((e && e.message) || 'No se pudo guardar'); bt.disabled = false; }
       });
       caja.replaceChildren(
         h('h2', null, '⭐ Reseñas en Google'),
@@ -70,7 +70,7 @@
     };
     caja.append(h('p', { class: 'cfx-rs-sut' }, 'Cargando…'));
     try { pint((await o.rpc('cfx_resenas_estado', {})) || {}); }
-    catch (e) { caja.replaceChildren(h('p', { class: 'cfx-rs-sut' }, '⚠️ ' + ((e && e.message) || 'No se pudo cargar'))); }
+    catch (e) { window.CFX_ERRORES && CFX_ERRORES.falla(e, 'resenas'); caja.replaceChildren(h('p', { class: 'cfx-rs-sut' }, '⚠️ ' + ((e && e.message) || 'No se pudo cargar'))); }
   }
 
   window.CFX_RESENAS = { pedir, panel };

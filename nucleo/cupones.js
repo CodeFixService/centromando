@@ -45,9 +45,9 @@
           h('button', { class: 'cfx-cu-bt', type: 'button', 'aria-label': 'Borrar ' + c.codigo, onclick: async (ev) => {
             if (!confirm('¿Borrar el cupón ' + c.codigo + '?')) return;
             ev.currentTarget.disabled = true;
-            try { await o.rpc('cfx_desc_borrar', { p_id: c.id }); cargar(); } catch (e) { aviso((e && e.message) || 'No se pudo borrar'); }
+            try { await o.rpc('cfx_desc_borrar', { p_id: c.id }); cargar(); } catch (e) { window.CFX_ERRORES && CFX_ERRORES.falla(e, 'cupones'); aviso((e && e.message) || 'No se pudo borrar'); }
           } }, '✕'))) : [h('li', null, h('div', { class: 'cfx-cu-sut' }, 'Aún no creas cupones'))]));
-      } catch (e) {
+      } catch (e) { window.CFX_ERRORES && CFX_ERRORES.falla(e, 'cupones');
         const m = (e && e.message) || 'No se pudo cargar';
         lista.replaceChildren(h('li', null, h('div', { class: 'cfx-cu-sut' }, '⚠️ ' + m)));
         if (/módulo|Pro/i.test(m) && o.probar) lista.append(h('li', null, h('button', { class: 'cfx-cu-bt pri', type: 'button', id: 'cuProbar', onclick: () => o.probar('cupones') }, '🧩 Ver el módulo')));
@@ -62,7 +62,7 @@
         await o.rpc('cfx_desc_guardar', { p_codigo: c, p_porcentaje: p, p_hasta: hasta.value || null });
         cod.value = ''; pct.value = ''; hasta.value = '';
         aviso('🏷️ Cupón guardado: compártelo con tus clientes'); cargar();
-      } catch (e) { aviso((e && e.message) || 'No se pudo guardar'); }
+      } catch (e) { window.CFX_ERRORES && CFX_ERRORES.falla(e, 'cupones'); aviso((e && e.message) || 'No se pudo guardar'); }
       bt.disabled = false;
     });
     caja.replaceChildren(

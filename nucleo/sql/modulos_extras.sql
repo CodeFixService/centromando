@@ -203,7 +203,7 @@ begin
     end if;
   end if;
   return new;
-exception when others then return new;  -- nunca frena un pago
+exception when others then perform public.cfx_error_sql('cfx_modulos_al_pagar', sqlerrm, sqlstate); return new;  -- nunca frena un pago
 end $$;
 drop trigger if exists cfx_modulos_al_pagar on public.cfx_pagos;
 create trigger cfx_modulos_al_pagar after update of estado on public.cfx_pagos for each row execute function public.cfx_modulos_al_pagar();
@@ -217,7 +217,7 @@ begin
     precio_congelado = case when new.estado = 'activa' then case when new.periodo = 'anual' then round(new.monto / greatest(1, least(12, coalesce((public.cfx_venta() ->> 'anual_meses')::int, 10))))::int else new.monto end end
   where negocio = public.cfx_negocio_cuenta(new.cuenta) and modulo = any(public.cfx_venta_modulos(new.producto)) and origen = 'pago';
   return new;
-exception when others then return new;
+exception when others then perform public.cfx_error_sql('cfx_modulos_sub_t · renovación de un módulo pagado', sqlerrm, sqlstate); return new;
 end $$;
 drop trigger if exists cfx_modulos_sub_t on public.cfx_mp_subs;
 create trigger cfx_modulos_sub_t after insert or update of estado on public.cfx_mp_subs for each row execute function public.cfx_modulos_sub_t();
@@ -694,7 +694,7 @@ begin
   insert into public.cfx_config (clave, valor) values ('modulos', jsonb_build_object(p_clave, true))
   on conflict (clave) do update set valor = public.cfx_config.valor || excluded.valor;
   if to_regprocedure('public.cfx_lanzamiento_aviso(text)') is not null then
-    begin execute 'select public.cfx_lanzamiento_aviso($1)' using p_clave; exception when others then null; end;
+    begin execute 'select public.cfx_lanzamiento_aviso($1)' using p_clave; exception when others then perform public.cfx_error_sql('cfx_lanzamiento_aviso', sqlerrm, sqlstate); end;
   end if;
   perform public.cfx_anotar('módulo', '🚀 lanzado ' || p_clave || coalesce(nullif(' (' || p_quien || ')', ' ()'), ''));
   return true;

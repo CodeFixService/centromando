@@ -129,7 +129,7 @@
       el.querySelector('#dGuardar').onclick = async (e) => {
         leer(); e.target.disabled = true;
         try { d = await rpc('guardar_despacho', { p: d }); pintar(); (global.Core && global.Core.toast ? global.Core.toast : alert)('✅ Despacho guardado'); if (global.CFX_AYUDA) global.CFX_AYUDA.revisar(); }
-        catch (x) { (global.Core && global.Core.toast ? global.Core.toast : alert)(x.message); e.target.disabled = false; }
+        catch (x) { window.CFX_ERRORES && CFX_ERRORES.falla(x, 'despacho'); (global.Core && global.Core.toast ? global.Core.toast : alert)(x.message); e.target.disabled = false; }
       };
     }
     function leer() {

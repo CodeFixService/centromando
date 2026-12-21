@@ -51,12 +51,12 @@
         const p = { modo }; zona.querySelectorAll('[data-bk]').forEach((i) => { p[i.dataset.bk] = i.type === 'checkbox' ? i.checked : i.value.trim(); });
         g.disabled = true;
         try { e = await rpc('cfx_boleta_guardar', { p }); cache = Promise.resolve(e); modo = e.modo; pintar(); aviso('🧾 Datos de boleta guardados'); if (op.alGuardar) op.alGuardar(e); }
-        catch (err) { aviso('⚠️ ' + ((err && err.message) || err)); g.disabled = false; }
+        catch (err) { window.CFX_ERRORES && CFX_ERRORES.falla(err, 'boleta'); aviso('⚠️ ' + ((err && err.message) || err)); g.disabled = false; }
         return;
       }
       if (ev.target.closest('[data-bq]')) {
         if (!await D().confirmar('¿Quitar los datos de boleta? Las boletas ya emitidas no se borran.')) return;
-        try { e = await rpc('cfx_boleta_guardar', { p: null }); cache = Promise.resolve(e); modo = 'manual'; pintar(); aviso('Datos de boleta quitados'); } catch (err) { aviso('⚠️ ' + err.message); }
+        try { e = await rpc('cfx_boleta_guardar', { p: null }); cache = Promise.resolve(e); modo = 'manual'; pintar(); aviso('Datos de boleta quitados'); } catch (err) { window.CFX_ERRORES && CFX_ERRORES.falla(err, 'boleta'); aviso('⚠️ ' + err.message); }
       }
     };
   }

@@ -368,7 +368,7 @@ begin
     r := null;
     if to_regprocedure('public.cfx_recurrente_crear_app(uuid)') is not null then
       begin execute 'select public.cfx_recurrente_crear_app($1)' into r using x.id;
-      exception when others then r := jsonb_build_object('ok', false, 'error', left(sqlerrm, 200)); end;
+      exception when others then perform public.cfx_error_sql('cfx_recurrentes_correr', sqlerrm, sqlstate); r := jsonb_build_object('ok', false, 'error', left(sqlerrm, 200)); end;
       if coalesce((r ->> 'omitir')::boolean, false) then update public.cfx_recurrentes set proxima = hoy + 1 where id = x.id; continue; end if;
       if not coalesce((r ->> 'ok')::boolean, false) then
         update public.cfx_recurrente_cobros set estado = case when estado = 'pagado' then estado else 'fallo' end, nota = left(r ->> 'error', 200) where id = c.id;

@@ -37,11 +37,11 @@
     const mon = h('input', { inputmode: 'numeric', placeholder: 'Monto a descontar', 'aria-label': 'Monto a descontar' });
     const res = h('p', { class: 'cfx-gc-sut', 'aria-live': 'polite' });
     const muestra = (g) => { res.textContent = g.codigo + ' · saldo ' + plata(g.saldo) + ' · vence ' + fecha(g.vence) + (g.anulada ? ' · ANULADA' : !g.vigente ? ' · no vigente' : ''); };
-    const ver = h('button', { type: 'button', class: 'cfx-gc-bt', onclick: async () => { try { muestra(await o.rpc('cfx_giftcard_buscar', { p_codigo: cod.value })); } catch (e) { res.textContent = '⚠️ ' + (e.message || e); } } }, 'Ver saldo');
+    const ver = h('button', { type: 'button', class: 'cfx-gc-bt', onclick: async () => { try { muestra(await o.rpc('cfx_giftcard_buscar', { p_codigo: cod.value })); } catch (e) { window.CFX_ERRORES && CFX_ERRORES.falla(e, 'giftcards'); res.textContent = '⚠️ ' + (e.message || e); } } }, 'Ver saldo');
     const usar = h('button', { type: 'button', class: 'cfx-gc-bt pri', onclick: async () => {
       usar.disabled = true;
       try { const g = await o.rpc('cfx_giftcard_canjear', { p_codigo: cod.value, p_monto: Math.round(+String(mon.value).replace(/\D/g, '') || 0) }); muestra(g); mon.value = ''; aviso('✅ Descontado. Le queda ' + plata(g.saldo)); if (o.alCanjear) o.alCanjear(g); }
-      catch (e) { aviso('⚠️ ' + (e.message || e)); } finally { usar.disabled = false; } } }, 'Canjear');
+      catch (e) { window.CFX_ERRORES && CFX_ERRORES.falla(e, 'giftcards'); aviso('⚠️ ' + (e.message || e)); } finally { usar.disabled = false; } } }, 'Canjear');
     return h('div', { class: 'cfx-gc-c' }, h('h3', null, '🎁 Canjear una gift card'), cod, mon, h('div', { class: 'cfx-gc-dos' }, ver, usar), res);
   }
 
@@ -63,7 +63,7 @@
           const hechas = [];
           for (const it of v.items) for (let i = 0; i < it.cant; i++) {
             try { hechas.push(await crear(Math.round(it.precio), v.medio)); }
-            catch (e) { if (hechas.length) mostrar(hechas); throw new Error((e.message || e) + (hechas.length ? ' · ' + hechas.length + ' ya quedaron creadas.' : '')); }
+            catch (e) { window.CFX_ERRORES && CFX_ERRORES.falla(e, 'giftcards'); if (hechas.length) mostrar(hechas); throw new Error((e.message || e) + (hechas.length ? ' · ' + hechas.length + ' ya quedaron creadas.' : '')); }
           }
           return hechas;
         },
@@ -72,7 +72,7 @@
     }
     const mon = h('input', { inputmode: 'numeric', placeholder: 'Monto (mín. $1.000)', 'aria-label': 'Monto' });
     const bt = h('button', { type: 'button', class: 'cfx-gc-bt pri', onclick: async () => {
-      bt.disabled = true; try { mostrar([await crear(Math.round(+String(mon.value).replace(/\D/g, '') || 0), 'efectivo')]); mon.value = ''; } catch (e) { aviso('⚠️ ' + (e.message || e)); } finally { bt.disabled = false; } } }, 'Crear gift card');
+      bt.disabled = true; try { mostrar([await crear(Math.round(+String(mon.value).replace(/\D/g, '') || 0), 'efectivo')]); mon.value = ''; } catch (e) { window.CFX_ERRORES && CFX_ERRORES.falla(e, 'giftcards'); aviso('⚠️ ' + (e.message || e)); } finally { bt.disabled = false; } } }, 'Crear gift card');
     caja.append(mon, bt);
   }
 
@@ -82,7 +82,7 @@
     if (!o.dueno) { z.replaceChildren(h('div', { class: 'cfx-gc' }, canje(o))); return; }
     z.replaceChildren(h('p', { class: 'cfx-gc-sut' }, 'Cargando…'));
     let d;
-    try { d = await o.rpc('cfx_giftcard_lista', {}); } catch (e) { z.replaceChildren(h('p', { class: 'cfx-gc-sut' }, '⚠️ ' + (e.message || e))); return; }
+    try { d = await o.rpc('cfx_giftcard_lista', {}); } catch (e) { window.CFX_ERRORES && CFX_ERRORES.falla(e, 'giftcards'); z.replaceChildren(h('p', { class: 'cfx-gc-sut' }, '⚠️ ' + (e.message || e))); return; }
     const R = h('div', { class: 'cfx-gc' });
     if (!d.activo) {
       R.append(h('div', { class: 'cfx-gc-c' }, h('h3', null, '🎁 Gift cards'), h('p', null, 'Vende tarjetas de regalo con código: se pagan hoy y se canjean después. Activa el módulo para venderlas y canjearlas.'),
@@ -97,7 +97,7 @@
     (d.lista || []).forEach((g) => {
       const an = !g.anulada && g.vigente ? h('button', { type: 'button', class: 'cfx-gc-bt', 'aria-label': 'Anular ' + g.codigo, onclick: async () => {
         if (!(await confirmar('¿Anular la gift card ' + g.codigo + '? Ya no se podrá usar.'))) return;
-        try { await o.rpc('cfx_giftcard_anular', { p_id: g.id }); panel(z, o); } catch (e) { aviso('⚠️ ' + (e.message || e)); } } }, 'Anular') : null;
+        try { await o.rpc('cfx_giftcard_anular', { p_id: g.id }); panel(z, o); } catch (e) { window.CFX_ERRORES && CFX_ERRORES.falla(e, 'giftcards'); aviso('⚠️ ' + (e.message || e)); } } }, 'Anular') : null;
       lista.append(h('div', { class: 'cfx-gc-f' }, h('div', { class: g.vigente ? '' : 'off' }, h('b', null, g.codigo),
         h('div', { class: 'cfx-gc-sut' }, plata(g.saldo) + ' de ' + plata(g.monto) + (g.para ? ' · para ' + g.para : '') + ' · ' + (g.anulada ? 'anulada' : g.vigente ? 'vence ' + fecha(g.vence) : g.saldo > 0 ? 'vencida' : 'usada'))), an));
     });
