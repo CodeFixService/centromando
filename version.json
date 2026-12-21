@@ -1,6 +1,6 @@
 {
-  "version": "6.44",
+  "version": "6.45",
   "bd": "5.00",
   "funcion": "3.12",
-  "notas": "🛠️ Arreglos: 🧭 rubros donde calza cada módulo (ficha en 🧩 Módulos), avisos al cliente sin cuenta y función más segura. Toca Actualizar base y pega la función nueva."
+  "notas": "🛠️ Mejoras del núcleo: botón flotante del Asistente y arreglo de la IA avanzada en las apps."
 }
