@@ -90,6 +90,10 @@ Logo y nombre → WhatsApp → productos con foto → link de pago o ⚡ Mercado
 - Boleta automática (OpenFactura) va como **beta**: prueba 1 boleta real antes de ofrecerla.
 - Mercado Pago automático para tu cobro: falta tu **Access Token de producción**.
 
+## 🎨 Íconos de línea (núcleo 4.18 · CM 6.48 · Despega 7.83 · Reservaki 4.40 · Billetera 1.21.194 · BiciTaller 3.120 · Estaciona 2.108; bd y Edge SIN cambio)
+1. Cloudflare → las 6 en **Listo** → CM → **Apps** → 🚀 **Liberar**. No hay base ni funciones que tocar por esto.
+2. Mira CM → Control → 🧩 Módulos: **Prender** y **Venta** con flechas cruzadas de línea.
+
 ## G214 🛟 Capturador de errores (núcleo 4.17 · CM 6.47 bd 5.02 · Despega 7.82 bd 6.28 · Reservaki 4.39 bd 3.58 · Billetera 1.21.193 bd 109 · BiciTaller 3.119 bd 3.04 · Estaciona 2.107 bd 104)
 Llega APAGADO en las 6: hasta que lo prendas, todo sigue como hoy.
 1. Cloudflare → las 6 en **Listo**.

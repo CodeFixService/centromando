@@ -1,6 +1,6 @@
 {
-  "version": "6.47",
+  "version": "6.48",
   "bd": "5.02",
   "funcion": "3.12",
-  "notas": "🛟 Capturador de errores: en Control → 🩺 Salud cada error dice qué pasó y cómo se arregla. Se prende por app."
+  "notas": "🎨 Íconos más claros y parejos en toda la app."
 }
