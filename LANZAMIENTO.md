@@ -90,7 +90,7 @@ Logo y nombre → WhatsApp → productos con foto → link de pago o ⚡ Mercado
 - Boleta automática (OpenFactura) va como **beta**: prueba 1 boleta real antes de ofrecerla.
 - Mercado Pago automático para tu cobro: falta tu **Access Token de producción**.
 
-## G213 🪶 Rendimiento (núcleo 4.19 · CM 6.49 · Despega 7.84 · Reservaki 4.41 · Billetera 1.21.195 · BiciTaller 3.121 · Estaciona 2.109; bd y Edge SIN cambio)
+## G213 🪶 Rendimiento (núcleo 4.20 · CM 6.50 · Despega 7.85 · Reservaki 4.42 · Billetera 1.21.196 · BiciTaller 3.122 · Estaciona 2.110; bd y Edge SIN cambio)
 1. Cloudflare → las 6 en **Listo** → CM → **Apps** → 🚀 **Liberar**. No hay base ni funciones que tocar por esto.
 2. En tu teléfono abre cada app y toca **Actualizar**. Después entra y recorre la barra de abajo: debe verse igual que siempre, un poco más rápido.
 3. Reservaki → Más → **Caja**: deben salir 🛒 Nueva venta y 💵 Abrir y cerrar caja (🛍️ Vender producto si tienes el módulo Productos).

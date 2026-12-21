@@ -83,7 +83,8 @@ Rama anterior de la parte 1: `main` (con G212, G214 y 🎨 Íconos de línea, n�
   - 🐞 Encontrado al medir y arreglado (`sincronizar.py`): con defer solo, Chrome baja los archivos con prioridad baja y los datos salían más tarde que antes de G213 (Reservaki +0,5 s). Ahora todos llevan `fetchpriority="high"`.
   - 🐞 Y Reservaki `K.exigir` (parte 5) esperaba a todos los archivos en cada pantalla: +0,3 s en el Inicio. Ahora espera solo al entrar directo a otra pantalla (#caja…).
   - 🧪 `pruebas/g213p6.js` (falla con lo viejo). Pasan U1-U4, g213p1-p5 y g214p1-p6.
-  - ✅ CIERRE: núcleo 4.19 · CM 6.49 · Despega 7.84 · Reservaki 4.41 · Billetera 1.21.195 · BiciTaller 3.121 · Estaciona 2.109. Bases y funciones Edge SIN cambio. Pasos de Josué: LANZAMIENTO "G213 🪶".
+  - ✅ Unido con G215 🔒 (otro chat publicó en main el mismo día con los números 4.19 / 6.49…): por eso el cierre sube uno más. Su color del pop-up 🚀 pasó a `nucleo/ayuda-mas.js`, donde vive ahora. La tabla se midió antes de unir.
+  - ✅ CIERRE: núcleo 4.20 · CM 6.50 · Despega 7.85 · Reservaki 4.42 · Billetera 1.21.196 · BiciTaller 3.122 · Estaciona 2.110. Bases y funciones Edge SIN cambio. Pasos de Josué: LANZAMIENTO "G213 🪶".
 
 ## 📋 Lo que falta (para Josué, en orden)
 1. 🚀 LANZAMIENTO "G213 🪶" (abajo de eso, "G214 🛟" si aún no lo haces).
@@ -95,4 +96,4 @@ Rama anterior de la parte 1: `main` (con G212, G214 y 🎨 Íconos de línea, n�
 Igual que en `docs/CADENA-G212.md`: 16 admin/ duplicados · 17 nombre de Billetera · 🗂️ módulos que sobran por rubro · 23 borrar tablas viejas. Si responde, se suma como parte extra.
 
 ## Bloqueado
-(nada aún)
+- Parte 6: el paso a main en los 6 repos pidió permiso de Josué. Todo está listo y probado en la rama `claude/g213-parte6b` (ya unida con G215). Si lees esto en main, ya se publicó.

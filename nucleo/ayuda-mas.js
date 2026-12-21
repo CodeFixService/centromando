@@ -394,7 +394,7 @@
         '.cfx-lz .cfx-lz-ico{font-size:40px;line-height:1;margin:12px 0 6px}.cfx-lz h2{margin:0 0 4px;font-size:20px;overflow-wrap:anywhere}.cfx-lz p{margin:4px 0;color:var(--cfx-texto-2,#5b6472);font-size:14px;line-height:1.4;overflow-wrap:anywhere}' +
         '.cfx-lz .cfx-lz-demo{text-align:left;margin:12px 0 4px}.cfx-lz .cfx-lz-demo:empty{display:none}.cfx-lz .cfx-lz-btns{display:grid;gap:8px;margin-top:14px}' +
         '.cfx-lz .cfx-lz-btns button{min-height:44px;border-radius:12px;font:inherit;font-weight:700;cursor:pointer;border:1px solid var(--cfx-borde,rgba(100,116,139,.35));background:transparent;color:inherit;width:100%}' +
-        '.cfx-lz .cfx-lz-btns .si{background:var(--brand,#2563eb);border-color:var(--brand,#2563eb);color:#fff}.cfx-lz .cfx-lz-btns .cfx-lz-no{border:0;font-weight:600;color:var(--cfx-texto-2,#5b6472);min-height:36px}';
+        '.cfx-lz .cfx-lz-btns .si{background:var(--brand,#2563eb);border-color:var(--brand,#2563eb);color:var(--brand-ink,#fff)}.cfx-lz .cfx-lz-btns .cfx-lz-no{border:0;font-weight:600;color:var(--cfx-texto-2,#5b6472);min-height:36px}';
       document.head.appendChild(st);
     }
     const d = document.createElement('dialog'); d.className = 'cfx-lz'; d.dataset.clave = m.clave;
