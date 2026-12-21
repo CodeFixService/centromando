@@ -23,7 +23,7 @@ const MP = 'https://api.mercadopago.com';
     for (const modo of ['light', 'dark']) {
       await p.emulateMedia({ colorScheme: modo });
       await p.goto(t.base + '/#/premium'); await p.waitForTimeout(1500); await t.sinModales();
-      await p.click('#prComprar'); await p.waitForTimeout(900);
+      await p.click('[data-cfxp-pagar]'); await p.waitForTimeout(900);
       const r = await p.evaluate(() => ({ tabs: [...document.querySelectorAll('.cfx-pago .cp-tabs button')].map((b) => b.textContent.trim()), on: (document.querySelector('.cfx-pago .cp-tabs button.on') || {}).textContent,
         cupon: !!document.querySelector('.cfx-pago .cp-cupon #cpCupon'), mpBtn: !!document.querySelector('.cfx-pago [data-mp]'), foto: !!document.querySelector('.cfx-pago #cpFoto'),
         tarjeta: /Tarjeta/.test(document.querySelector('.cfx-pago').textContent), ancho: document.documentElement.scrollWidth <= innerWidth + 1 }));

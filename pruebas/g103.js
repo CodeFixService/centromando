@@ -26,7 +26,7 @@ const FL = 'https://www.flow.cl/api', SEC = 'abcdef0123456789abcdef0123456789abc
     for (const modo of ['light', 'dark']) {
       await p.emulateMedia({ colorScheme: modo });
       await p.goto(t.base + '/#/premium'); await p.waitForTimeout(1500); await t.sinModales();
-      await p.click('#prComprar'); await p.waitForTimeout(900);
+      await p.click('[data-cfxp-pagar]'); await p.waitForTimeout(900);
       const tabs = await p.evaluate(() => [...document.querySelectorAll('.cfx-pago .cp-tabs button')].map((b) => b.textContent.trim()));
       ok(tabs.length === 4 && tabs.some((x) => /Webpay/.test(x)), modo + ': la hoja de pago trae 💳 Webpay ' + JSON.stringify(tabs));
       await p.click('.cfx-pago .cp-tabs button:has-text("Webpay")'); await p.waitForTimeout(300);

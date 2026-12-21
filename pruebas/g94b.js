@@ -78,8 +78,9 @@ let f = 0; const ok = (c, m) => { console.log((c ? '✓ ' : '✗ ') + m); if (!c
     await t.foto('g94b-fijos'); ok(await t.anchoOk(p), 'ancho ok gastos fijos');
     // 📈 Cobranza escalonada: 25 días de atraso → firme (Free, sin Pro)
     await su("update public.negocios set premium_hasta = null, en_prueba = false where id = $1", [neg]);
-    await su("update public.movimientos set vence = current_date - 25 where cliente = $1", [cliId]);
-    await su("update public.clientes set prox_venc = current_date - 25, atrasado = true where id = $1", [cliId]);
+    // Fecha de Chile (no la del servidor en UTC): entre 21:00 y 24:00 salían 24 días.
+    await su("update public.movimientos set vence = (now() at time zone 'America/Santiago')::date - 25 where cliente = $1", [cliId]);
+    await su("update public.clientes set prox_venc = (now() at time zone 'America/Santiago')::date - 25, atrasado = true where id = $1", [cliId]);
     await p.goto(t.base + '/app/#cliente/' + cliId); await p.reload(); await p.waitForTimeout(2500); await t.sinModales(p);
     await p.click('button:has-text("Cobrar")'); await p.waitForTimeout(1500);
     const dl = await p.locator('#tonoAuto').innerText().catch(() => '');

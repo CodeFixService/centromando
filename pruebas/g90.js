@@ -91,7 +91,7 @@ const comoDe = (su) => async (email, expr, args) => (await su("select " + expr +
     await p.click('button[data-t=in]'); await p.fill('#lEmail', 'b@x.cl'); await p.fill('#lClave', 'clave123'); await p.press('#lClave', 'Enter');
     await p.waitForTimeout(2500); await t.sinModales();
     await p.goto(t.base + '/#/premium'); await p.waitForTimeout(1500); await t.sinModales();
-    await p.click('#prComprar'); await p.waitForTimeout(900);
+    await p.click('[data-cfxp-pagar]'); await p.waitForTimeout(900);
     ok(await p.$('.cfx-pago #cpRegalo') !== null, '🎁 casilla "Es para otra cuenta" junto a ⚡ Pagar');
     await p.check('.cfx-pago #cpRegalo');
     await Promise.all([p.waitForURL(/mp\.test/, { timeout: 8000 }), p.click('.cfx-pago [data-mp]')]);

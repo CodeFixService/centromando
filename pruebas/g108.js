@@ -117,7 +117,7 @@ const falla = async (fn) => { try { await fn(); return null; } catch (e) { retur
     for (const modo of ['light', 'dark']) {
       await p.emulateMedia({ colorScheme: modo });
       await p.goto(t.base + '/#/premium'); await p.reload(); await p.waitForTimeout(1800); await t.sinModales();
-      await p.click('#prComprar'); await p.waitForTimeout(900);
+      await p.click('[data-cfxp-pagar]'); await p.waitForTimeout(900);
       ok(await p.evaluate(() => !!document.querySelector('.cfx-pago #cpRenovar')), modo + ': 1 mes con ⚡ Mercado Pago → casilla "🔁 Renovar solo cada mes"');
       await p.click('.cfx-pago #cpRenovar'); await p.waitForTimeout(400);
       const r = await p.evaluate(() => ({ correo: (document.querySelector('.cfx-pago #cpMpCorreo') || {}).value, btn: (document.querySelector('.cfx-pago [data-mp]') || {}).textContent, regalo: !!document.querySelector('.cfx-pago #cpRegalo'),
@@ -140,7 +140,7 @@ const falla = async (fn) => { try { await fn(); return null; } catch (e) { retur
     ok(/Listo/.test(txt) && /se renueva solo cada mes/.test(txt), '📱 Al volver: "🔁 ¡Listo! se renueva solo cada mes"');
     await t.foto('g108-listo');
     await p.click('dialog.cfx-pago [data-x]'); await p.waitForTimeout(300);
-    await p.click('#prComprar'); await p.waitForTimeout(900);
+    await p.click('[data-cfxp-pagar]'); await p.waitForTimeout(900);
     txt = await p.evaluate(() => (document.querySelector('.cfx-pago .cp-sub') || {}).textContent || '');
     ok(/Se renueva solo cada mes/.test(txt) && /Quitar renovación/.test(txt) && await p.evaluate(() => !document.querySelector('.cfx-pago #cpRenovar')), '📱 Arriba: "🔁 Se renueva solo cada mes · Quitar" (y ya no ofrece otra)');
     await t.foto('g108-activa');

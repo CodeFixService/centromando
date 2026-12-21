@@ -118,11 +118,22 @@ async function probar(p, fx, sel, casos, nombre, esperaMs) {
       localStorage.setItem('caja:' + uid + ':ventas', JSON.stringify(ventas)); localStorage.setItem('caja:' + uid + ':gastos', JSON.stringify(gastos)); }, [uid, prods, ventas, gastos]);
     await p.goto(t.base + '/apps/caja/'); await espera(p, 3500); await t.sinModales(p);
     const prodsVis = (s) => p.evaluate((s) => [...document.querySelectorAll(s)].filter((x) => x.getClientRects().length).length, s);
-    ok((await chips(p, '#fxVen', 'Categoría')).length === 3, 'caja vender · Categoría: Todas + Bebidas + Snacks ' + JSON.stringify(await chips(p, '#fxVen', 'Categoría')));
-    for (const [c, n] of [['Bebidas', 3], ['Snacks', 3]]) { await limpiar(p, '#fxVen'); await chip(p, '#fxVen', 'Categoría', c); ok(await prodsVis('#prods .prod[data-id]') === n, 'caja vender: Categoría=' + c + ' → ' + await prodsVis('#prods .prod[data-id]') + ' (esperado ' + n + ')'); }
-    await limpiar(p, '#fxVen'); await texto(p, '#fxVen', 'pap'); ok(await prodsVis('#prods .prod[data-id]') === 1, 'caja vender: "pap" → 1'); await texto(p, '#fxVen', '');
+    // G186: Vender usa el cajón del núcleo (CFX_CAJON: categorías plegables + buscador), ya no la barra #fxVen.
+    const CJ = '#prods';
+    const cjAbrir = () => p.evaluate((s) => { const b = document.querySelector(s + ' .cj-btn'); if (b && b.getAttribute('aria-expanded') !== 'true') b.click(); }, CJ);
+    await cjAbrir(); await espera(p, 400);
+    const cats = await p.evaluate((s) => [...document.querySelectorAll(s + ' [data-cj-cat]')].map((x) => x.dataset.cjCat), CJ);
+    ok(cats.includes('Bebidas') && cats.includes('Snacks'), 'caja vender · cajón con categorías Bebidas y Snacks ' + JSON.stringify(cats));
+    const itemsDe = (c) => p.evaluate(([s, c]) => { const bt = () => [...document.querySelectorAll(s + ' [data-cj-cat]')].find((x) => x.dataset.cjCat === c);
+      if (!bt()) return -1; if (bt().getAttribute('aria-expanded') !== 'true') bt().click(); const g = bt().nextElementSibling;
+      const n = g && g.classList.contains('cj-grupo') ? g.querySelectorAll('[data-cj-id]').length : 0; bt().click(); return n; }, [CJ, c]);
+    for (const [c, n] of [['Bebidas', 3], ['Snacks', 3]]) { const m = await itemsDe(c); ok(m === n, 'caja vender: Categoría=' + c + ' → ' + m + ' (esperado ' + n + ')'); }
+    await p.fill(CJ + ' .cj-bus input', 'pap'); await espera(p, 500);
+    const np = await prodsVis(CJ + ' [data-cj-id]'); ok(np === 1, 'caja vender: "pap" → ' + np); await p.fill(CJ + ' .cj-bus input', '');
     await p.click('nav.tabs button[data-v="productos"]'); await espera(p, 1200);
     const LP = async (casos) => { for (const [pasos, n, q] of casos) { await limpiar(p, '#fxProd'); for (const [g, c] of pasos) await chip(p, '#fxProd', g, c); if (q) await texto(p, '#fxProd', q);
+      // G202 #24: con más de 6 productos cada categoría es un cajón cerrado → se abren todos antes de contar.
+      for (let k = 0; k < 20; k++) { const ce = await p.$('#listaProds [data-a=grupo][aria-expanded=false]'); if (!ce) break; await ce.click(); await espera(p, 150); }
       const m = await p.evaluate(() => [...document.querySelectorAll('#listaProds .linea')].length); ok(m === n, 'caja productos: ' + pasos.map((x) => x.join('=')).join(' + ') + (q ? ' "' + q + '"' : '') + ' → ' + m + ' (esperado ' + n + ')'); if (q) await texto(p, '#fxProd', ''); } await limpiar(p, '#fxProd'); };
     await LP([[[], 8], [[['Categoría', 'Bebidas']], 3], [[['En catálogo', 'Publicado']], 4], [[['En catálogo', 'No publicado']], 4], [[['Tipo', 'Servicio']], 1],
       [[['Stock', 'Agotado']], 1], [[['Stock', 'Bajo (3 o menos)']], 2], [[['Stock', 'Con stock']], 2], [[['Stock', 'Sin control de stock']], 3], [[['Foto', 'Con foto']], 1],

@@ -69,7 +69,7 @@ async function probar(p, fx, sel, casos, nombre) {
     for (const [n, pr, st, ac] of [['Pomada', 8000, 0, true], ['Cera', 7000, 1, true], ['Shampoo', 9000, 2, true], ['Aceite barba', 12000, 5, true], ['Peine', 3000, 9, false], ['Gel', 5000, 12, true]])
       await su('insert into public.bar_productos (barberia_id, nombre, precio, stock, activo) values ($1,$2,$3,$4,$5)', [bid, n, pr, st, ac]);
     for (const [c, m, s, v, an] of [['GC1', 20000, 20000, 200, false], ['GC2', 10000, 4000, 100, false], ['GC3', 15000, 0, 100, false], ['GC4', 10000, 5000, -10, false], ['GC5', 10000, 10000, 100, true], ['GC6', 30000, 30000, 300, false]])
-      await su("insert into public.bar_giftcards (barberia_id, codigo, monto, saldo, para, vence, anulada) values ($1,$2,$3,$4,'Pepe', current_date + $5::int, $6)", [bid, c, m, s, v, an]);
+      await su("insert into public.cfx_giftcards (negocio, codigo, monto, saldo, para, vence, anulada) values ($1,$2,$3,$4,'Pepe', current_date + $5::int, $6)", [bid, c, m, s, v, an]);  // G205: gift cards del núcleo
     await su('delete from public.servicios where barberia_id = $1', [bid]);
     for (const [n, pr, cat, vis, i] of [['Corte clásico', 10000, 'Cortes', true, 1], ['Fade', 12000, 'Cortes', true, 2], ['Barba', 6000, 'Barba', true, 3], ['Corte + barba', 15000, 'Combos', true, 4], ['Cejas', 3000, 'Extras', false, 5], ['Lavado', 4000, 'Extras', true, 6]])
       await su('insert into public.servicios (barberia_id, nombre, precio, categoria, visible, orden) values ($1,$2,$3,$4,$5,$6)', [bid, n, pr, cat, vis, i]);
@@ -124,8 +124,10 @@ async function probar(p, fx, sel, casos, nombre) {
         [[['Stock', 'Con stock'], ['En la caja', 'Visible']], 2], [[], 1, 'cera']], 'productos');
       await t.foto('qa18_bar_productos_' + ancho);
       await p.goto(t.base + '/equipo/#giftcards'); await p.waitForTimeout(2500); await t.sinModales(p);
-      const ng = await visibles(p, '#lGc li[data-gc]'); ok(ng === 6, ancho + ' gift cards: 6 → ' + ng);
-      if (ancho === 360) await probar(p, '#fxGc', '#lGc li[data-gc]', [[[['Estado', 'Vigente']], 3], [[['Estado', 'Usada (sin saldo)']], 1], [[['Estado', 'Vencida']], 1], [[['Estado', 'Anulada']], 1], [[], 1, 'gc6']], 'gift cards');
+      // G205: pantalla del núcleo (CFX_GIFTCARDS): lista "Tus gift cards" con el estado de cada una (sin barra de filtro: son pocas).
+      const ng = await visibles(p, '.cfx-gc-f'); ok(ng === 6, ancho + ' gift cards: 6 → ' + ng);
+      if (ancho === 360) { const est = await p.evaluate(() => [...document.querySelectorAll('.cfx-gc-f .cfx-gc-sut')].map((x) => (x.textContent.match(/anulada|vencida|usada|vence/) || ['?'])[0]));
+        const c = (k) => est.filter((x) => x === k).length; ok(c('vence') === 3 && c('usada') === 1 && c('vencida') === 1 && c('anulada') === 1, 'gift cards: 3 vigentes · 1 usada · 1 vencida · 1 anulada ' + JSON.stringify(est)); }
       await t.foto('qa18_bar_giftcards_' + ancho);
       await p.goto(t.base + '/equipo/#servicios'); await p.waitForTimeout(2500); await t.sinModales(p);
       const ns = await visibles(p, '#lSer .serv'); ok(ns === 6, ancho + ' servicios: 6 → ' + ns);
