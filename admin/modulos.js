@@ -119,37 +119,42 @@
     const hoyEs = (a) => a.gratis_todos && a.prendido && a.estado === 'activo' ? 'free' : a.estado === 'espera' ? 'espera' : a.premium && a.prendido ? 'premio' : a.prendido ? 'prendido' : 'apagado';
     const HOY = { free: '🎁 free', premio: '⭐ premio', espera: '⏳ en espera', prendido: '🟢 prendido (de pago)', apagado: '⚪ apagado' };
     const fh = (f) => f ? new Date(f).toLocaleString('es-CL', { day: '2-digit', month: '2-digit', year: 'numeric', hour: '2-digit', minute: '2-digit' }) : '';
+    // El nombre de la ficha casi siempre ya trae su ícono: no se repite.
+    const conIco = (f) => { const i = String(f.icono || '').trim(), n = String(f.nombre || '').trim(), s = (x) => x.replace(/\uFE0F/g, ''); return i && s(n).indexOf(s(i)) !== 0 ? i + ' ' + n : n; };
+    const RED = 'class="small ghost cfx-redondo" style="--cfx-r:44px"';  // ↑ ↓ 📅 ✕: todos el mismo círculo
     function lanzar(c) {
       const L = D.lanzamientos || {}, socio = !!global.CM_SOCIO, F = D.fichas || [];
       const esp = F.filter((f) => f.estado === 'espera').sort((a, b) => (a.orden_lanzamiento ?? 999) - (b.orden_lanzamiento ?? 999) || a.clave.localeCompare(b.clave));
       const lan = F.filter((f) => f.lanzado_at && f.estado !== 'espera').sort((a, b) => String(b.lanzado_at).localeCompare(String(a.lanzado_at)));
-      const nom = (f) => esc(((f.icono || '') + ' ' + f.nombre).trim()), r = L.respaldo;
+      const nom = (f) => esc(conIco(f)), r = L.respaldo;
       // 📊 G210 parte 5: métricas por lanzamiento + aviso a los 7 días ("¿lanzas el siguiente?") hasta ✓ Visto.
       const M5 = L.metricas || {}, met = M5.lista || [], sig = M5.siguiente;
       const metLz = (m) => !m ? '' : '<br><span class="sub">📊 ' + m.dias + ' día(s) · 👀 ' + m.vieron + ' vieron (' + m.vistas + ' vistas) · 👉 ' + m.clics + ' Ver · 🚫 ' + m.no_mas + ' no más' +
         ' · 🎁 pruebas ' + m.pruebas_7 + ' (7 d) / ' + m.pruebas_30 + ' (30 d) · 💳 compras ' + m.compras_7 + ' (7 d) / ' + m.compras_30 + ' (30 d)' + (m.compras_popup ? ' · ' + m.compras_popup + ' desde el pop-up' : '') + '</span>';
-      const avisosLz = () => (M5.avisos || []).map((m) => '<div class="card" style="border-left:4px solid var(--brand)"><b>📊 ' + esc(((m.icono || '') + ' ' + m.nombre).trim()) + ' en ' + esc(o.nombre || 'la app') + ': resultados · ¿lanzas el siguiente?</b>' +
-        metLz(m) + '<p class="sub" style="margin:6px 0 0">' + (sig ? 'Siguiente en la lista: <b>' + esc(((sig.icono || '') + ' ' + sig.nombre).trim()) + '</b>' + (sig.lanzar_el ? ' (📅 ' + esc(fh(sig.lanzar_el)) + ')' : '') : 'No queda nada en espera.') + '</p>' +
+      const avisosLz = () => (M5.avisos || []).map((m) => '<div class="card" style="border-left:4px solid var(--brand)"><b>📊 ' + esc(conIco(m)) + ' en ' + esc(o.nombre || 'la app') + ': resultados · ¿lanzas el siguiente?</b>' +
+        metLz(m) + '<p class="sub" style="margin:6px 0 0">' + (sig ? 'Siguiente en la lista: <b>' + esc(conIco(sig)) + '</b>' + (sig.lanzar_el ? ' (📅 ' + esc(fh(sig.lanzar_el)) + ')' : '') : 'No queda nada en espera.') + '</p>' +
         (socio ? '' : '<div class="btns">' + (sig ? '<button type="button" class="small" data-lz="' + esc(sig.clave) + '">🚀 Lanzar ' + esc(sig.nombre) + '</button>' : '') +
           '<button type="button" class="small ghost" data-rv="' + esc(String(m.id)) + '">✓ Visto</button></div>') + '</div>').join('');
       c.innerHTML = (socio ? '<p class="sub">👀 Solo para mirar: los cambios los hace el administrador.</p>' : '') +
         avisosLz() +
+        // Con la venta apagada lo lanzado no se vende por separado: se dice aquí, donde se lanza.
+        (D.on ? '' : '<div class="card" style="border-left:4px solid var(--brand)"><b>🔓 La venta de módulos está apagada</b><p class="sub" style="margin:6px 0 0">Lo que lanzas no se compra por separado: en Despega pide Pro y en otras apps puede quedar abierto. Para que salga con candado y precio, prende la venta en la pestaña 🔀 Venta.</p></div>') +
         '<div class="card"><h3 style="margin-top:0">🧹 Dejar solo free y premios</h3><p class="sub">Free y ⭐ premios quedan prendidos; lo demás pasa a ⏳ espera y lo lanzas uno a uno. ' +
         '🛡️ Quien ya lo tiene o ya lo usó lo sigue viendo. Nada cambia hasta que confirmas, y se puede deshacer.</p>' +
         (L.gancho === false ? '<p class="sub warn">Esta base aún no trae su clasificación de fábrica: ⬆️ actualiza la base.</p>' : '') +
         '<div class="btns">' + (socio ? '' : '<button type="button" id="lzVer">👀 Vista previa</button>') +
         (r && !socio ? '<button type="button" class="ghost" id="lzUndo">↩️ Deshacer el último (' + esc(fh(r.creado)) + ' · ' + r.cambios + ')</button>' : '') + '</div><div id="lzPrev"></div></div>' +
         '<div class="card"><h3 style="margin-top:0">⏳ En espera · ' + esp.length + '</h3>' + (L.aviso ? '' : '<p class="sub">🔔 El pop-up de lanzamiento en la app llega al actualizar la base.</p>') +
-        (esp.length ? esp.map((f, i) => '<div class="fila" style="gap:6px;align-items:center;border-top:1px solid var(--line);padding:6px 0;flex-wrap:wrap"><span class="cfx-num" style="flex:none">' + (i + 1) + '</span>' +
-          '<span class="grow" style="min-width:0"><b>' + nom(f) + '</b>' + (f.prendido ? '' : ' <span class="pill">apagado</span>') +
-          (f.lanzar_el ? '<br><span class="sub">📅 ' + esc(fh(f.lanzar_el)) + '</span>' : '') + (nfab(f) ? '<br><span class="sub">📝 ' + esc(nfab(f)) + '</span>' : '') + '</span>' + (socio ? '' :
-          '<span class="btns-s" style="flex:none;margin:0"><button type="button" class="small ghost" data-up="' + i + '"' + (i ? '' : ' disabled') + ' aria-label="Subir">↑</button>' +
-          '<button type="button" class="small ghost" data-dn="' + i + '"' + (i < esp.length - 1 ? '' : ' disabled') + ' aria-label="Bajar">↓</button>' +
-          '<button type="button" class="small" data-lz="' + esc(f.clave) + '">🚀 Lanzar</button><button type="button" class="small ghost" data-pg="' + esc(f.clave) + '">📅</button>' +
-          (f.lanzar_el ? '<button type="button" class="small ghost" data-px="' + esc(f.clave) + '" aria-label="Cancelar programación">✕</button>' : '') + '</span>') + '</div>').join('')
+        (esp.length ? esp.map((f, i) => '<div class="lz-esp" style="border-top:1px solid var(--line);padding:12px 0"><div style="display:flex;gap:10px;align-items:center"><span class="cfx-num" style="flex:none">' + (i + 1) + '</span>' +
+          '<span class="grow" style="min-width:0;overflow-wrap:break-word;word-break:normal"><b>' + nom(f) + '</b>' + (f.prendido ? '' : ' <span class="pill">apagado</span>') +
+          (f.lanzar_el ? '<br><span class="sub">📅 ' + esc(fh(f.lanzar_el)) + '</span>' : '') + (nfab(f) ? '<br><span class="sub">📝 ' + esc(nfab(f)) + '</span>' : '') + '</span></div>' + (socio ? '' :
+          '<div style="display:flex;gap:8px;align-items:center;margin-top:10px"><button type="button" ' + RED + ' data-up="' + i + '"' + (i ? '' : ' disabled') + ' aria-label="Subir">↑</button>' +
+          '<button type="button" ' + RED + ' data-dn="' + i + '"' + (i < esp.length - 1 ? '' : ' disabled') + ' aria-label="Bajar">↓</button>' +
+          '<button type="button" class="small" style="flex:1;min-width:0;min-height:44px" data-lz="' + esc(f.clave) + '">🚀 Lanzar</button><button type="button" ' + RED + ' data-pg="' + esc(f.clave) + '" aria-label="Programar">📅</button>' +
+          (f.lanzar_el ? '<button type="button" ' + RED + ' data-px="' + esc(f.clave) + '" aria-label="Cancelar programación">✕</button>' : '') + '</div>') + '</div>').join('')
           : '<p class="empty">Nada en espera.</p>') + '</div>' +
         '<div class="card"><h3 style="margin-top:0">🚀 Lanzados · ' + lan.length + '</h3>' + (lan.length ? lan.map((f) => '<div class="fila" style="gap:6px;align-items:center;border-top:1px solid var(--line);padding:6px 0">' +
-          '<span class="grow" style="min-width:0"><b>' + nom(f) + '</b><br><span class="sub">' + esc(fh(f.lanzado_at)) + '</span>' + metLz(met.find((m) => m.modulo === f.clave && m.vigente)) + '</span>' +
+          '<span class="grow" style="min-width:0"><b>' + nom(f) + '</b>' + (f.gratis ? ' <span class="pill ok">🎁 gratis para todos</span>' : '') + '<br><span class="sub">' + esc(fh(f.lanzado_at)) + '</span>' + metLz(met.find((m) => m.modulo === f.clave && m.vigente)) + '</span>' +
           (socio ? '' : '<button type="button" class="small ghost" data-ve="' + esc(f.clave) + '" style="flex:none">↩️ A espera</button>') + '</div>').join('') : '<p class="empty">Todavía nada lanzado.</p>') + '</div>';
       const hacer = async (fn, args, msg) => { try { D = await rpc(fn, args); toast(msg); lanzar(c); } catch (x) { toast(nf(x)); } };
       c.onclick = async (ev) => {
@@ -184,13 +189,13 @@
       let P; try { P = await rpc('cfx_modulos_plan_propuesta'); } catch (x) { r.innerHTML = '<p class="sub warn">' + esc(nf(x)) + '</p>'; return; }
       if (!P.gancho) { r.innerHTML = '<p class="sub warn">Esta base aún no trae su clasificación de fábrica: ⬆️ actualiza la base.</p>'; return; }
       const M = P.modulos || [], ed = M.filter((m) => m.propuesta && m.cambia && m.editado), sin = M.filter((m) => !m.propuesta || !m.cambia);
-      const lista = (t, LL, extra) => LL.length ? '<p style="margin:10px 0 2px"><b>' + t + ' · ' + LL.length + '</b></p><p class="sub" style="margin:0">' + LL.map((m) => esc(((m.icono || '') + ' ' + m.nombre).trim()) + (extra ? extra(m) : '')).join(' · ') + '</p>' : '';
+      const lista = (t, LL, extra) => LL.length ? '<p style="margin:10px 0 2px"><b>' + t + ' · ' + LL.length + '</b></p><p class="sub" style="margin:0">' + LL.map((m) => esc(conIco(m)) + (extra ? extra(m) : '')).join(' · ') + '</p>' : '';
       const va = (p) => M.filter((m) => m.propuesta === p && m.cambia && !m.editado);
       const esp = va('espera').sort((a, b) => (a.orden_lanzamiento || 999) - (b.orden_lanzamiento || 999));
       r.innerHTML = lista('🎁 Quedan free', va('free')) + lista('⭐ Quedan premios (Premium)', va('premio')) +
         lista('⏳ Pasan a espera (en este orden)', esp, (m) => (m.conservan ? ' <span class="pill ok">🛡️ ' + m.conservan + ' lo conservan</span>' : '') + (m.nota ? ' <span class="sub">(' + esc(m.nota) + ')</span>' : '')) +
         (ed.length ? '<p style="margin:10px 0 2px"><b>✏️ Fichas que editaste · ' + ed.length + '</b></p><p class="sub" style="margin:0">Hoy están distinto a la propuesta: elige.</p>' +
-          ed.map((m) => '<label style="margin:6px 0">' + esc(((m.icono || '') + ' ' + m.nombre).trim()) + ' <span class="sub">· hoy ' + esc(HOY[hoyEs(m.actual)]) + (m.conservan ? ' · 🛡️ ' + m.conservan + ' lo conservan' : '') + '</span>' +
+          ed.map((m) => '<label style="margin:6px 0">' + esc(conIco(m)) + ' <span class="sub">· hoy ' + esc(HOY[hoyEs(m.actual)]) + (m.conservan ? ' · 🛡️ ' + m.conservan + ' lo conservan' : '') + '</span>' +
             '<select data-el="' + esc(m.clave) + '">' + ['igual', m.propuesta].concat(['free', 'premio', 'espera'].filter((x) => x !== m.propuesta)).map((x) => '<option value="' + x + '">' + (x === m.propuesta ? 'Propuesta: ' : '') + CLAS[x] + '</option>').join('') + '</select></label>').join('') : '') +
         '<p class="sub" style="margin-top:10px">Sin cambios: ' + sin.length + ' · ' + P.negocios + ' negocio(s) en esta app.</p>' +
         (M.some((m) => m.propuesta && m.cambia) ? '<div class="btns"><button type="button" id="lzOk">🧹 Aplicar</button></div>' : '<p class="sub">✅ Ya está todo como la propuesta.</p>');
