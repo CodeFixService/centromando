@@ -24,7 +24,7 @@ Leer esto antes que el código (G42j). Repo `centromando` (carpeta SaaS) · id `
 - `app/cm.js` (núcleo de la app personal), `app/m-*.js` (una pantalla cada uno), `app/estilo.js`.
 - `shared/app.js` (conexión, sesión, push), `shared/config.js` (VERSION; G212: sin DB_VERSION, la bd esperada se lee de version.json → bd; ⚠️ tiene el correo: solo Edit).
 - `shared/galaxia.css` 🌌 SOLO CM (después de tema.css): estrellas en oscuro, órbitas, degradados. Se apaga con 🎨 fondo propio y con reduced-motion.
-- `nucleo/` = original del núcleo (JS, tema.css, sql/, vendor/). `nucleo/sincronizar.py <carpeta padre>` lo copia REDUCIDO (`minificar.mjs`, G213) a las 6 apps (NUNCA a Contenido). Versión en `nucleo/nucleo.json`.
+- `nucleo/` = original del núcleo (JS, tema.css, sql/, vendor/). `nucleo/sincronizar.py <carpeta padre>` lo copia REDUCIDO (`minificar.mjs`, G213) a las 6 apps (NUNCA a Contenido). Versión en `nucleo/nucleo.json`. Páginas públicas (/t/, /r/, /b/, /c/…): lista corta en `PUBLICAS`, el resto lo trae `publica.js` (G213).
 - `supabase/instalar.sql` (bd; db_version l.147) · `supabase/functions/servidor` (versión "funcion" en version.json).
 - `analisis/analisis.py` + `.github/workflows/` (análisis, respaldo y salud nocturnos).
 - `pruebas/`: central.js (132 ok), celular.js (`node celular.js saas`), g4x_*.js por punto, base.sh, h.js.

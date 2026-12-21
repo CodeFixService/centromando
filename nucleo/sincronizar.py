@@ -9,7 +9,7 @@ Hace en cada repositorio:
      no se editan. Necesita node; la 1.ª vez instala solo esbuild (nucleo/node_modules). Si no se puede reducir, se detiene SIN copiar nada.
      ¿Error en ui.js:12:340 de una app? node nucleo/minificar.mjs --donde ui.js:12:340 → su línea en nucleo/ui.js.
   2. Enlaza Bootstrap (solo utilidades, antes del CSS propio) y tema.css en cada página (después del CSS propio) y los scripts al final del <body>, si faltan.
-     G213 🪶: todos los <script src> quedan con defer, y los escritos dentro de la página en su mismo lugar de la fila (ver diferir).
+     G213 🪶: las páginas públicas (PUBLICAS) enlazan solo los archivos cortos y publica.js trae el resto. Todos los <script src> quedan con defer, y los escritos dentro de la página en su mismo lugar de la fila (ver diferir).
   3. Agrega los archivos a la lista del service worker (para que funcionen sin internet).
   3b. Pone nucleo/sw-errores.js (G214 🛟 fallas del service worker) al final del sw.js, entre las marcas SW_INI y SW_FIN.
   4. Crea icons/badge.png (ícono chico de las notificaciones de Android, insignia.py) si falta o cambió el ícono.
@@ -51,7 +51,16 @@ INI, FIN = '-- >>> CFX núcleo (no editar aquí: se copia de saas/nucleo/sql con
 TABLA = re.compile(r'create table (?:if not exists )?((?:public|privado)\.[a-z_]+)', re.I)
 CABEZA = ('seguro.js', 'humano.js', 'equipos.js', 'carga.js', 'cola.js', 'errores.js')  # G214: errores.js (🛟 capturador) al final de la lista = queda PRIMERO en la página  # G199: cola.js (📴 bandeja de salida sin internet) · van primero en el <head> (antes de que la app cree su conexión a Supabase)
 JS = ('iconos.js', 'instalar.js', 'barra.js', 'ui.js', 'auto.js', 'fotos.js', 'voz.js', 'respaldo.js', 'pagos.js', 'verificar.js', 'premium.js', 'empresa.js', 'ayuda.js', 'datos.js', 'vitrina.js', 'filtro.js', 'limpiar.js', 'buscar.js')
-A_PEDIDO = ('ayuda-mas.js',)  # G213 🪶: va a todas las apps y a la lista del service worker, pero NO se enlaza: ayuda.js la carga al abrir una de sus ventanas
+A_PEDIDO = ('ayuda-mas.js', 'publica.js')  # G213 🪶: va a todas las apps y a la lista del service worker, pero NO se enlaza: ayuda.js la carga al abrir una de sus ventanas. publica.js solo se enlaza en PUBLICAS
+# G213 🪶 Páginas públicas (las abre un cliente desde un link, casi siempre sin cuenta): del grupo JS enlazan solo CORTOS + lo suyo (lo que esa página usa
+# apenas se abre). El resto lo trae publica.js, a pedido o todo junto si hay sesión. Página pública nueva → aquí.
+CORTOS = ('iconos.js', 'ui.js', 'auto.js', 'fotos.js', 'empresa.js')
+PUBLICAS = {
+    'taller': {'d/index.html': (), 'g/index.html': (), 'n/index.html': (), 'p/index.html': (), 'r/index.html': (), 't/index.html': ('vitrina.js',), 'u/index.html': ()},
+    'barberia': {'b/index.html': ('vitrina.js',), 'r/index.html': ()},
+    'Aplicaciones': {'t/index.html': ('pagos.js', 'vitrina.js', 'filtro.js'), 'r/index.html': ('pagos.js',), 'n/index.html': ()},
+    'emprendedor': {'c/index.html': ('vitrina.js',)},
+}
 # Módulos de JS opcionales: se copian solo a las apps que los usan (la app los enlaza donde corresponde; no van en todas las páginas).
 OPCIONAL = {'Aplicaciones': ('estudio.js', 'recurrente.js', 'cierre.js', 'est-motor.js', 'est-importador.js', 'est-links.js', 'tienda.js', 'despacho.js', 'modulos.js', 'qr.js', 'comprobante.js', 'impresora.js', 'tap.js', 'contador.js', 'resenas.js', 'giftcards.js', 'cupones.js', 'midominio.js', 'ia.js', 'encargos.js', 'garantias.js', 'ficha.js', 'tallas.js', 'arriendos.js', 'ofertas.js'), 'saas': ('est-motor.js', 'est-importador.js', 'est-links.js', 'qr.js', 'comprobante.js', 'impresora.js'), 'barberia': ('estudio.js', 'recurrente.js', 'cierre.js', 'est-motor.js', 'est-importador.js', 'est-links.js', 'qr.js', 'modulos.js', 'comprobante.js', 'impresora.js', 'boleta.js', 'contador.js', 'resenas.js', 'giftcards.js', 'cupones.js', 'midominio.js', 'ia.js', 'encargos.js', 'garantias.js', 'ficha.js', 'arriendos.js'),  # G37: comprobante + impresora · G39: módulos
             'emprendedor': ('estudio.js', 'recurrente.js', 'cierre.js', 'est-motor.js', 'est-importador.js', 'est-links.js', 'modulos.js', 'qr.js', 'comprobante.js', 'contador.js', 'midominio.js', 'ia.js', 'encargos.js', 'garantias.js', 'ficha.js', 'tallas.js', 'arriendos.js', 'ofertas.js'), 'taller': ('estudio.js', 'recurrente.js', 'cierre.js', 'est-motor.js', 'est-importador.js', 'est-links.js', 'modulos.js', 'qr.js', 'comprobante.js', 'boleta.js', 'tap.js', 'catalogo.js', 'ingreso.js', 'contador.js', 'resenas.js', 'giftcards.js', 'cupones.js', 'midominio.js', 'ia.js', 'encargos.js', 'garantias.js', 'ficha.js', 'tallas.js', 'arriendos.js', 'ofertas.js'), 'estacionamiento': ('estudio.js', 'recurrente.js', 'cierre.js', 'est-motor.js', 'est-importador.js', 'est-links.js', 'modulos.js', 'qr.js', 'comprobante.js', 'contador.js', 'midominio.js', 'ia.js', 'ficha.js', 'arriendos.js')}  # G35 · G90: 🧾 comprobante del pago ⚡ MP (pagos.js lo carga al tocarlo)
@@ -86,7 +95,22 @@ def diferir(s):
     return re.sub(r'<script\b([^>]*)>([\s\S]*?)</script>', uno, s)
 
 
-def enlazar(repo, js, css):
+def aliviar(s, ruta, extras):
+    """G213 🪶 Página pública: quita del final los archivos del núcleo que no son cortos ni suyos y pone publica.js en el lugar del primero."""
+    falta = [n for n in JS if n not in CORTOS + extras]
+    s = re.sub(r'<script [^>]*src="' + re.escape(ruta) + r'publica\.js"[^>]*></script>\n?', '', s)
+    for n in falta:
+        m = re.search(r'<script [^>]*src="' + re.escape(ruta + n) + r'"[^>]*></script>\n?', s)
+        if m:
+            s = s[:m.start()] + s[m.end():]
+    etiqueta = '<script defer src="' + ruta + 'publica.js" data-falta="' + ' '.join(n[:-3] for n in falta) + '"></script>\n'
+    # Después de los archivos y del código de la página, antes del primer archivo del núcleo del final (iconos.js puede ir en el <head>).
+    sitios = [m.start() for n in JS for m in re.finditer(r'<script [^>]*src="' + re.escape(ruta + n) + '"', s) if m.start() > s.index('</head>')]
+    sitio = min((x for x in sitios if '<script type="module">' not in s[x:]), default=s.index('</body>'))
+    return s[:sitio] + etiqueta + s[sitio:]
+
+
+def enlazar(repo, js, css, publicas):
     for f in paginas(repo):
         p = os.path.join(repo, f)
         s = open(p, encoding='utf-8').read()
@@ -112,8 +136,10 @@ def enlazar(repo, js, css):
                 etiqueta = '<script defer src="' + rel + js + '/' + nombre + '"></script>\n'
                 nuevo = (nuevo[:k] + etiqueta + nuevo[k:]) if k >= 0 else nuevo.replace('</head>', etiqueta + '</head>', 1)
         for nombre in JS:
-            if nombre not in nuevo and '</body>' in nuevo:
+            if nombre not in nuevo and '</body>' in nuevo and (f not in publicas or nombre in CORTOS + publicas[f]):
                 nuevo = nuevo.replace('</body>', '<script defer src="' + rel + js + '/' + nombre + '"></script>\n</body>', 1)
+        if f in publicas:
+            nuevo = aliviar(nuevo, rel + js + '/', publicas[f])
         nuevo = diferir(nuevo)
         k = nuevo.find('<script')
         if 0 <= k < nuevo.find('</head>'):
@@ -209,7 +235,7 @@ def copiar(listos):
             os.makedirs(os.path.dirname(os.path.join(r, css, v)), exist_ok=True)
             shutil.copy(os.path.join(AQUI, v), os.path.join(r, css, v))
         shutil.copy(os.path.join(AQUI, '_headers'), os.path.join(r, '_headers'))  # encabezados de seguridad (Cloudflare)
-        enlazar(r, js, css)
+        enlazar(r, js, css, PUBLICAS.get(repo, {}))
         cachear(r, js, css, sw)
         fallas_sw(r, sw)
         sql_comun(r, repo)

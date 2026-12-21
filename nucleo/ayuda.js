@@ -1353,6 +1353,7 @@
   }
   function iniciar(o) {
     if (!o || !o.rpc) return;
+    if (window.CFX_PUBLICA && !window.CFX_PUBLICA.completa) { window.CFX_PUBLICA.todo().then(() => iniciar(o)); return; }  // G213 🪶 página pública con cuenta: primero el núcleo completo
     const primera = !R;
     R = o.rpc; APP = o.app || APP; NOMBRE_APP = o.marca || NOMBRE_APP;
     IA_PEND.splice(0).forEach((f) => f());  // G211 p3: menús armados antes de iniciar suman 🧠 ahora
