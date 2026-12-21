@@ -173,7 +173,7 @@
           '<button type="button" class="small ghost" data-a="pdes"' + (e.pBusy ? ' disabled' : '') + '>' + (e.pBusy === 'deshacer' ? 'Deshaciendo…' : '↩️ Deshacer') + '</button>' : '') +
         (a.liberar && e.conectado && !global.CM_SOCIO ? '<button type="button" class="small" data-a="lib"' + (s.lista && !e.liberando ? '' : ' disabled') + '>' + (e.liberando ? 'Liberando…' : s.alDia ? A.ico('check', 15) + ' Liberada' : A.ico('cohete', 15) + ' Liberar v' + esc(e.pub || '?')) + '</button>' : '') +
         // G34 · 🧭 Panel universal: el panel de administrador de la app, aquí mismo (sin entrar a la app). Cerebro no.
-        (e.conectado && !a.propia && a.id !== 'contenido' && global.PanelApps ? '<button type="button" class="small" data-a="panel">🧭 Panel</button>' : '') +
+        (e.conectado && !a.propia && a.id !== 'contenido' ? '<button type="button" class="small" data-a="panel">🧭 Panel</button>' : '') +
         (e.conectado ? '<button type="button" class="small' + (s.faltaBd ? '' : ' ghost') + '" data-a="bd" title="Corre auto_actualizar() en la base de esta app"' + (e.bdProg ? ' disabled' : '') + '>' + (e.bdProg ? 'Actualizando la base…' : '⚡ Actualizar base ahora') + '</button>' : '') +
         (!a.propia && e.url ? (e.conectado ? '<button type="button" class="small ghost" data-a="salir">Desconectar</button>' : '<button type="button" class="small" data-a="con">' + A.ico('enchufe', 15) + ' Conectar</button>') : '') +
         (e.conectado && e.modulos && e.modulos.length ? '<button type="button" class="small ghost" data-a="mod">🧩 Módulos</button>' : '') +
@@ -553,11 +553,10 @@
   }
   // G34 · 🧭 Panel de la app → G193: lleva a CM → Control → 🧭 Panel con esa app elegida.
   function abrirPanel(a, o) {
-    if (!global.PanelApps) return;
     // G193: un solo lugar → el panel vive en CM → Control (misma app elegida). Ya no se abre otra pantalla aquí. Control pide conectar si falta.
     if (global.ControlApps && global.ControlApps.ir) return global.ControlApps.ir(a.id, 'panel', o);
     if (!(E[a.id] || {}).conectado) return conectar(a, () => abrirPanel(a, o));
-    if (raiz) global.PanelApps.abrir(a, cliente(a), raiz, () => render(raiz), o);
+    if (raiz && global.PanelApps) global.PanelApps.abrir(a, cliente(a), raiz, () => render(raiz), o);
     try { global.scrollTo(0, 0); } catch (x) { /* nada */ }
   }
   // Para el panel de Pagos: deja listas (y conectadas, si ya entraste) las 7 apps sin pintar las tarjetas.

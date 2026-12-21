@@ -2,6 +2,35 @@
 (async function () {
   'use strict';
   const { $, esc, rpc, toast, modal, confirmar } = App;
+  /* G213 🪶 Cada pantalla se baja al abrirla (como /app/): index.html enlaza solo apps.js (lo usan todas) y este archivo.
+     CM_TRAER('panel', 'panel-despega') → promesa: baja esos archivos (una vez) y corren en ese orden; si falla, el intento siguiente los pide de nuevo.
+     PEREZOSOS: cada pantalla tiene de entrada un reemplazo con sus mismas funciones, que baja el archivo y sigue; el archivo al cargar pone el verdadero.
+     Archivo nuevo en admin/ → aquí + ARCHIVOS de sw.js. */
+  const bajados = {};
+  const bajar = (n) => bajados[n] || (bajados[n] = new Promise((ok, no) => {
+    const s = document.createElement('script'); s.src = n + '.js?v=' + (BT_CONFIG.VERSION || ''); s.async = false;
+    s.onload = () => ok(); s.onerror = () => { s.remove(); delete bajados[n]; no(new Error('No se pudo cargar la sección. Revisa tu conexión y toca de nuevo.')); };
+    document.head.appendChild(s);
+  }));
+  window.CM_TRAER = (...L) => Promise.all(L.map(bajar));
+  const PEREZOSOS = {
+    DineroCM: [['dinero'], 'montar'], PagosCentral: [['../shared/comprobante', '../shared/impresora', 'pagos'], 'render'], MensajesCentral: [['mensajes'], 'render'],
+    ControlApps: [['control'], 'render', 'ir'], AnaliticaCM: [['analitica'], 'render']
+  };
+  Object.entries(PEREZOSOS).forEach(([g, [archivos, ...fs]]) => {
+    window[g] = {};
+    fs.forEach((f) => { window[g][f] = async (...a) => {
+      const z = a[0] instanceof Element ? a[0] : null;  // pantalla donde se pinta: mientras baja dice Cargando… y, si falla, deja 🔄 Reintentar
+      if (z && !z.innerHTML) z.innerHTML = '<p class="sub">Cargando…</p>';
+      try { await window.CM_TRAER(...archivos); } catch (e) {
+        if (!z) { toast(e.message); return; }
+        z.innerHTML = '<p class="sub warn">' + esc(e.message) + '</p><button type="button" class="small ghost">🔄 Reintentar</button>';
+        z.querySelector('button').onclick = () => { z.innerHTML = ''; window[g][f](...a); };
+        return;
+      }
+      return window[g][f](...a);
+    }; });
+  });
   App.registrarSW();
   const yo = await App.requerir(['admin', 'socio']);
   try { sessionStorage.setItem('cm-abierto', '1'); } catch (e) { /* nada */ }
@@ -67,7 +96,7 @@
     // Súper panel: lo que espera en las 7 apps (pagos, verificaciones y versiones por liberar), con un toque a cada sección.
     el('resumen').insertAdjacentHTML('beforeend', '<div class="card" id="r6"><h2>Las 7 apps</h2><p class="sub">Revisando…</p></div>');
     // G38 · 💰 Dinero (solo admin): ingresos por app/módulo, por vencer y morosos → WhatsApp de cobro.
-    if (SUPER && window.DineroCM) { el('resumen').insertAdjacentHTML('beforeend', '<div class="card" id="rDin"><h2>💰 Dinero</h2><p class="sub">Revisando…</p></div>'); window.DineroCM.montar($('rDin')).catch((x) => { if ($('rDin')) $('rDin').innerHTML = '<h2>💰 Dinero</h2><p class="sub warn">' + esc(x.message) + '</p>'; }); }
+    if (SUPER) { el('resumen').insertAdjacentHTML('beforeend', '<div class="card" id="rDin"><h2>💰 Dinero</h2><p class="sub">Revisando…</p></div>'); window.DineroCM.montar($('rDin')).catch((x) => { if ($('rDin')) $('rDin').innerHTML = '<h2>💰 Dinero</h2><p class="sub warn">' + esc(x.message) + '</p>'; }); }
     (async () => {
       const M = window.MisApps; await M.preparar();
       const con = M.APPS.filter((a) => (M.estado[a.id] || {}).conectado);
