@@ -7,6 +7,7 @@ Hace en cada repositorio:
   1. Copia los scripts de JS (seguro, humano, carga y cola [G199 📴 sin internet] en el <head>; iconos, instalar, barra, ui, auto, fotos, voz, respaldo, pagos, verificar, premium, ayuda, datos, vitrina) y tema.css a la carpeta que usa esa app.
   2. Enlaza Bootstrap (solo utilidades, antes del CSS propio) y tema.css en cada página (después del CSS propio) y los scripts al final del <body>, si faltan.
   3. Agrega los archivos a la lista del service worker (para que funcionen sin internet).
+  3b. Pone nucleo/sw-errores.js (G214 🛟 fallas del service worker) al final del sw.js, entre las marcas SW_INI y SW_FIN.
   4. Crea icons/badge.png (ícono chico de las notificaciones de Android, insignia.py) si falta o cambió el ícono.
   5. Escribe nucleo.json con la versión del núcleo (el Centro de Mando la muestra en cada tarjeta).
   6. SQL común (nucleo/sql/*.sql: pagos, administración e inventario): lo pone entre las marcas "-- >>> CFX núcleo" y "-- <<< CFX núcleo"
@@ -93,6 +94,20 @@ def enlazar(repo, js, css):
             open(p, 'w', encoding='utf-8').write(nuevo)
 
 
+SW_INI, SW_FIN = '// >>> CFX fallas del service worker (no editar aquí: nucleo/sw-errores.js con sincronizar.py)', '// <<< CFX fallas del service worker'
+
+
+def fallas_sw(repo, sw):
+    p = os.path.join(repo, sw)
+    if not os.path.exists(p):
+        return
+    s = open(p, encoding='utf-8').read()
+    bloque = SW_INI + '\n' + open(os.path.join(AQUI, 'sw-errores.js'), encoding='utf-8').read().rstrip('\n') + '\n' + SW_FIN
+    nuevo = s[:s.index(SW_INI)] + bloque + s[s.index(SW_FIN) + len(SW_FIN):] if SW_INI in s else s.rstrip('\n') + '\n\n' + bloque + '\n'
+    if nuevo != s:
+        open(p, 'w', encoding='utf-8').write(nuevo)
+
+
 def cachear(repo, js, css, sw):
     p = os.path.join(repo, sw)
     if not os.path.exists(p):
@@ -154,6 +169,7 @@ def main():
         shutil.copy(os.path.join(AQUI, '_headers'), os.path.join(r, '_headers'))  # encabezados de seguridad (Cloudflare)
         enlazar(r, js, css)
         cachear(r, js, css, sw)
+        fallas_sw(r, sw)
         sql_comun(r, repo)
         insignia(r)
         json.dump({'nucleo': VERSION}, open(os.path.join(r, 'nucleo.json'), 'w'))

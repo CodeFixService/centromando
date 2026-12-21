@@ -476,7 +476,7 @@ begin
     execute 'select public.cfx_mp_aviso_app($1)' into ok using r;
   end if;
   return coalesce(ok, false);
-exception when others then return false;
+exception when others then perform public.cfx_error_sql('cfx_mp_aviso', sqlerrm, sqlstate); return false;
 end $$;
 revoke all on function public.cfx_mp_aviso(text) from public, anon, authenticated;
 grant execute on function public.cfx_mp_aviso(text) to service_role;
@@ -533,6 +533,7 @@ begin
   begin
     perform public.cfx_pago_aprobar(g.id, null, '⚡ Mercado Pago n° ' || left(pg ->> 'id', 40));
   exception when others then
+    perform public.cfx_error_sql('cfx_mp_confirmar · activar lo pagado', sqlerrm, sqlstate);  -- G214 🛟
     -- G87 K: no se pudo activar solo → el pago igual queda aprobado con una 🔑 key de respaldo (nunca se pierde lo pagado).
     select * into g from public.cfx_pagos where id = p_id;
     perform public.cfx_pago_key(g, public.cfx_dias_sugeridos(g), 'aprobado', '⚡ Mercado Pago n° ' || left(pg ->> 'id', 40) || ' · activación falló (' || left(sqlerrm, 80) || '): key de respaldo');
@@ -616,7 +617,7 @@ begin
     e := public.cfx_mp_confirmar(x); ok := ok or e = 'aprobado';
   end loop;
   -- G108 🔁 renovación automática: al volver de MP también revisa mis suscripciones (cobro nuevo = aprobado).
-  begin ok := public.cfx_mp_subs_revisar_mias((y ->> 'id')::uuid) > 0 or ok; exception when others then null; end;
+  begin ok := public.cfx_mp_subs_revisar_mias((y ->> 'id')::uuid) > 0 or ok; exception when others then perform public.cfx_error_sql('cfx_mp_subs_revisar_mias', sqlerrm, sqlstate); end;
   return jsonb_build_object('aprobado', ok, 'pendiente', exists (select 1 from public.cfx_pagos where cuenta = (y ->> 'id')::uuid and estado = 'pendiente' and medio in ('mp', 'flow')),
     -- G87 K: el último pago automático aprobado (para 🎉 "Activo hasta…", 🧾 comprobante y la 🎁 key).
     'pago', case when ok then (select to_jsonb(q) from (select id, periodo, meses, monto, medio, producto, hasta, dias, regalo, key_regalo, mp_pago, cupon, resuelto, email, nombre, boleta
@@ -642,7 +643,7 @@ declare x uuid; n int := 0;
 begin
   if not (public.cfx_mp_on() or public.cfx_flow_on()) then return 0; end if;
   for x in select id from public.cfx_pagos where estado = 'pendiente' and medio in ('mp', 'flow') order by creado desc limit 60 loop
-    begin if public.cfx_mp_confirmar(x) = 'aprobado' then n := n + 1; end if; exception when others then null; end;
+    begin if public.cfx_mp_confirmar(x) = 'aprobado' then n := n + 1; end if; exception when others then perform public.cfx_error_sql('cfx_mp_revisar_pendientes', sqlerrm, sqlstate); end;
   end loop;
   return n;
 end $$;
@@ -786,6 +787,7 @@ begin
   begin
     perform public.cfx_pago_aprobar(g.id, null, '⚡ Flow n° ' || nro);
   exception when others then
+    perform public.cfx_error_sql('cfx_flow_confirmar · activar lo pagado', sqlerrm, sqlstate);  -- G214 🛟
     select * into g from public.cfx_pagos where id = p_id;
     perform public.cfx_pago_key(g, public.cfx_dias_sugeridos(g), 'aprobado', '⚡ Flow n° ' || nro || ' · activación falló (' || left(sqlerrm, 80) || '): key de respaldo');
   end;
@@ -1078,6 +1080,7 @@ begin
   begin
     perform public.cfx_pago_aprobar(i, null, mot);
   exception when others then
+    perform public.cfx_error_sql('cfx_mp_sub_cobro · activar lo pagado', sqlerrm, sqlstate);  -- G214 🛟
     select * into g from public.cfx_pagos where id = i;
     perform public.cfx_pago_key(g, public.cfx_dias_sugeridos(g), 'aprobado', left(mot || ' · activación falló (' || left(sqlerrm, 60) || '): key de respaldo', 200));
   end;
@@ -1165,7 +1168,7 @@ begin
   for i in select id from public.cfx_mp_subs where estado <> 'cancelada' and preapproval is not null
              and (revisado_at is null or revisado_at < now() - case when estado = 'pendiente' then interval '1 minute' else interval '30 minutes' end)
            order by revisado_at nulls first limit 30 loop
-    begin n := n + public.cfx_mp_sub_revisar(i); exception when others then null; end;
+    begin n := n + public.cfx_mp_sub_revisar(i); exception when others then perform public.cfx_error_sql('cfx_mp_subs_revisar', sqlerrm, sqlstate); end;
   end loop;
   return n;
 end $$;

@@ -161,7 +161,7 @@ language plpgsql security definer set search_path = '' as $$
 begin
   if coalesce(p_monto, 0) <= 0 or to_regprocedure('public.cfx_arriendos_caja_app(uuid,integer,text,text)') is null then return; end if;
   begin execute 'select public.cfx_arriendos_caja_app($1, $2, $3, $4)' using p_id, p_monto, public._cfx_arr_medio(p_medio), p_tipo;
-  exception when others then raise notice 'Arriendo: no se anotó en la caja (%).', sqlerrm; end;
+  exception when others then perform public.cfx_error_sql('_cfx_arr_caja', sqlerrm, sqlstate); raise notice 'Arriendo: no se anotó en la caja (%).', sqlerrm; end;
 end $$;
 
 -- Aviso (gancho de la app o cfx_avisar): pedido → dueño · confirmado → cliente · atraso → dueño y cliente.

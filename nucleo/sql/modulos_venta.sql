@@ -430,7 +430,7 @@ begin
     begin
       perform public.cfx_dar_premium(public.cfx_negocio_dueno(p_negocio), 'negocio', least(p_dias, 3660));
       perform public.cfx_anotar('premium', '💎 pack ' || p_item || ' → Premium ' || least(p_dias, 3660) || ' días · ' || p_negocio);
-    exception when others then raise notice 'Pack con Premium: no se pudo dar Premium (%)', sqlerrm;
+    exception when others then perform public.cfx_error_sql('cfx_modulos_dar · Premium del pack pagado', sqlerrm, sqlstate); raise notice 'Pack con Premium: no se pudo dar Premium (%)', sqlerrm;
     end;
   end if;
   return mx;

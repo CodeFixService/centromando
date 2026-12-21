@@ -102,7 +102,7 @@
   async function imprimir(m, opc) {
     if (!soportado) throw new Error(MSJ_NO);
     const datos = ticket(m, papel());
-    try { await enviar(await conectar(opc && opc.nueva), datos); } catch (e) {
+    try { await enviar(await conectar(opc && opc.nueva), datos); } catch (e) { window.CFX_ERRORES && CFX_ERRORES.falla(e, 'impresora');
       if (e && e.name === 'NotFoundError') throw new Error('No elegiste impresora. Enciéndela, acércala y vuelve a tocar 🖨️ Impresora Bluetooth.');
       if (e && /GATT|disconnect|network/i.test(e.message || '')) { CAR = null; await enviar(await conectar(true), datos); return; }
       throw e;

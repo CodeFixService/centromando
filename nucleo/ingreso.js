@@ -172,7 +172,7 @@
         t.innerHTML = '¿Es este? Revisa letra por letra.' + (r.candidatos.length > 1 ? ' Otros: ' + r.candidatos.slice(1).map((x) => '<button type="button" class="cfxi-b" data-cand="' + esc(x) + '">' + esc(x) + '</button>').join(' ') : '');
         t.querySelectorAll('[data-cand]').forEach((b) => { b.onclick = () => { se.value = b.dataset.cand; D.serie = b.dataset.cand; }; });
         vibrar(20);
-      } catch (e) { t.textContent = (e && e.message) || 'No se pudo leer'; }
+      } catch (e) { window.CFX_ERRORES && CFX_ERRORES.falla(e, 'ingreso'); t.textContent = (e && e.message) || 'No se pudo leer'; }
     });
     // 📸 fotos
     const maxF = +o.fotos || 0;
@@ -181,7 +181,7 @@
       const fs = Array.from(inp.files || []); inp.value = '';
       for (const f of fs) {
         if (fotos.length >= maxF) { aviso('Máximo ' + maxF + ' fotos al recibir.'); break; }
-        try { fotos.push(await achicar(f, 1000, o.limiteFoto || 150000)); } catch (e) { aviso((e && e.message) || 'Esa foto no se pudo usar'); }
+        try { fotos.push(await achicar(f, 1000, o.limiteFoto || 150000)); } catch (e) { window.CFX_ERRORES && CFX_ERRORES.falla(e, 'ingreso'); aviso((e && e.message) || 'Esa foto no se pudo usar'); }
       }
       pintaF(); vibrar();
     }));
@@ -243,7 +243,7 @@
   async function nfc(url) {
     if (!puedeNFC()) { aviso('Tu teléfono no graba NFC desde el navegador (solo Chrome en Android).'); return false; }
     try { const w = new window.NDEFReader(); aviso('📲 Acerca la etiqueta NFC a la parte de atrás del teléfono…'); await w.write({ records: [{ recordType: 'url', data: String(url) }] }); vibrar(60); return true; }
-    catch (e) { aviso('No se pudo grabar: ' + ((e && e.message) || 'acerca la etiqueta y prueba otra vez')); return false; }
+    catch (e) { window.CFX_ERRORES && CFX_ERRORES.falla(e, 'ingreso'); aviso('No se pudo grabar: ' + ((e && e.message) || 'acerca la etiqueta y prueba otra vez')); return false; }
   }
   window.CFX_INGRESO = { montar, acta, leerSerie, candidatos, achicar, escanear, puedeEscanear, nfc, puedeNFC, ESTADOS };
 })();
