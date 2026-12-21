@@ -8,7 +8,7 @@ let f = 0; const ok = (c, m) => { console.log((c ? '✓ ' : '✗ ') + m); if (!c
 const H = '/home/user/', lee = (p) => { try { return fs.readFileSync(H + p, 'utf8'); } catch (e) { return ''; } };
 const IA = { despegapyme: 'shared/ia.js', reservaki: 'shared/ia.js', bicitaller: 'shared/ia.js', billetera: 'js/ia.js', Estacionamiento: 'js/ia.js' };
 const nia = lee('centromando/nucleo/ia.js');
-ok(/trozo/i.test(nia) && Object.entries(IA).every(([r, p]) => lee(r + '/' + p) === nia), '🧠 núcleo ia.js con la descarga por trozos (Despega 7.79) e igual en las 5 apps');
+ok(/trozo/i.test(nia) && Object.entries(IA).every(([r, p]) => require('./nucleo').alDia(H + r + '/' + p)), '🧠 núcleo ia.js con la descarga por trozos (Despega 7.79) e igual en las 5 apps');
 const mapa = ['bicitaller', 'billetera', 'Estacionamiento'].every((r) => /🗺️ Mapa corto/.test(lee(r + '/APP.md')) && !/Mapa completo pendiente/.test(lee(r + '/APP.md')));
 ok(mapa && !/DB_VERSION l\./.test(lee('despegapyme/APP.md')) && !/VERSION\/DB_VERSION/.test(lee('centromando/APP.md')), '📘 APP.md: mapa corto en BiciTaller, Billetera y Estaciona; CM y Despega sin DB_VERSION');
 const arnes = ['g193.js', 'g195.js', 'central.js'].every((p) => /despegapyme/.test(lee('centromando/pruebas/' + p)));

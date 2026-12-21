@@ -10,7 +10,7 @@ const R = '/home/user/';
 let f = 0; const ok = (c, m) => { console.log((c ? '✓ ' : '✗ ') + m); if (!c) f++; };
 (async () => {
   // ---------- 0) estático: sincronizado y usado ----------
-  for (const r of ['Aplicaciones/shared/ui.js', 'Emprendedor/js/ui.js', 'Barberia/shared/ui.js', 'Taller/shared/ui.js', 'Estacionamiento/js/ui.js']) ok(fs.readFileSync(R + r, 'utf8').includes("['prom', 'Promedio'"), r + ': 🧰 Más cálculos sincronizado');
+  for (const r of ['Aplicaciones/shared/ui.js', 'Emprendedor/js/ui.js', 'Barberia/shared/ui.js', 'Taller/shared/ui.js', 'Estacionamiento/js/ui.js']) ok(require('./nucleo').alDia(R + r) && fs.readFileSync(R + 'SaaS/nucleo/ui.js', 'utf8').includes("['prom', 'Promedio'"), r + ': 🧰 Más cálculos sincronizado');
   const bil = fs.readFileSync(R + 'Emprendedor/js/app.js', 'utf8');
   ok(/k: 'calculadora'[^\n]*CFX_CALC\.abrir/.test(bil) && /CFX_CALC\.productos = \(\) =>/.test(bil), 'Billetera: 🧮 Calculadora en Más + sus productos registrados');
 

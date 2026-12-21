@@ -64,8 +64,9 @@ const hasta = async (fn, ms) => { const h = Date.now(); let r; while (Date.now()
       const nav = await p.evaluate(async () => { const v = []; for (const b of document.querySelectorAll('#nav a, #nav button')) { if (!b.offsetWidth) continue; b.click(); await new Promise((s) => setTimeout(s, 500)); v.push(document.body.innerText.trim().length); document.querySelectorAll('dialog[open]').forEach((d) => d.close()); } return v; });
       // Un botón que falla y vacía la pantalla, sin cambiar de página: 1 recarga limpia y vuelve.
       const antes = p.veces; await p.evaluate(() => { setTimeout(() => { document.body.innerHTML = ''; throw new Error('g6 vacía'); }, 0); });
-      await duerme(1000); const volvio = await hasta(() => p.evaluate(() => !!document.querySelector('#nav') && document.body.innerText.trim().length > 20).catch(() => false), 25000), otra = p.veces - antes;
+      await duerme(1000); const volvio = await hasta(() => p.evaluate(() => !!document.querySelector('#nav') && document.body.innerText.trim().length > 20).catch(() => false), 25000);
       const bl = await hasta(async () => (await q("select gravedad, recuperados from cfx_errores where tipo = 'blanco'"))[0], 15000);
+      const otra = p.veces - antes;  // se cuenta al final: '#nav' se ve antes de que termine de cargar la página (G213: fallaba a ratos)
       return { bien: volvio && otra === 1 && bl && bl.recuperados === 1 && r.lee === 'ok' && n.lee === 3 && r.sesion === 'ok' && n.sesion === 2 && r.plata === 'error' && n.plata === 1 && js.veces === 3 && js.gravedad && pr.veces === 1 && le.gravedad === 'leve' && le.recuperados === 1 && se.recuperados === 1 &&
         pl.dinero === true && pl.gravedad === 'grave' && l.some((e) => e.tipo === 'funcion') && !/ana@/.test(JSON.stringify(l)) && nav.length > 2 && nav.every((x) => x > 20) && antes === 1, ver: { r, n, nav, antes, volvio, otra, bl, l }, ctx };
     };

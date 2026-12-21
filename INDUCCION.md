@@ -28,6 +28,7 @@ Sin red a Supabase. Sin deno: `.ts` con `node --experimental-strip-types --check
 - No dañar lo existente; solo lo pedido; `grep` antes de tocar.
 - Subir la versión de cada app tocada con `python3 SaaS/nucleo/versiones.py --subir <apps>` (version.json y código juntos; si no calzan, la app queda pidiendo "Actualizar" sin fin).
 - Núcleo: se edita SOLO en `SaaS/nucleo/` → `python3 SaaS/nucleo/sincronizar.py <carpeta padre con symlinks>` (nunca contenido) → `git checkout icons/badge.png` en cada repo.
+- Las copias del núcleo en las apps van REDUCIDAS (G213) y no se editan. ¿Error en `ui.js:12:340` de una app? `node SaaS/nucleo/minificar.mjs --donde ui.js:12:340`. En pruebas, "¿sincronizado?" = `require('./nucleo').alDia(ruta)`.
 - Archivo nuevo en `shared/` o `admin/` → FILES de `sw.js`.
 - Archivos con el correo de Josué (config.js, instalar.sql, schema.sql): editar a mano, sin scripts ni diffs.
 - SQL re-ejecutable (correr 2 veces); `{error}` sin raise; admin → `perform public.cfx_es_admin()`.

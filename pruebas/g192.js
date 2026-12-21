@@ -12,7 +12,7 @@ let f = 0; const ok = (c, m) => { console.log((c ? '✓ ' : '✗ ') + m); if (!c
   ok(/agregar\(\{ id: 'otro-' \+ Core\.uid\(\), nombre: 'Monto calculado'/.test(caja), 'Despega: "Usar" agrega el monto a la venta');
   const bil = fs.readFileSync(R + 'Emprendedor/js/app.js', 'utf8');
   ok((bil.match(/CFX_CALC\.flotante\(\{ en: pantalla/g) || []).length === 2, 'Billetera: flotante en Anotar y en Venta o ingreso');
-  for (const r of ['Aplicaciones/shared/ui.js', 'Emprendedor/js/ui.js']) ok(fs.readFileSync(R + r, 'utf8').includes('function flotante('), r + ' sincronizado');
+  for (const r of ['Aplicaciones/shared/ui.js', 'Emprendedor/js/ui.js']) ok(require('./nucleo').alDia(R + r) && fs.readFileSync(R + r, 'utf8').includes('function flotante('), r + ' sincronizado');
 
   // 2) Comportamiento en el navegador (teléfono 384×800)
   const b = await chromium.launch(); const p = await b.newPage({ viewport: { width: 384, height: 800 }, hasTouch: true });

@@ -5,6 +5,9 @@ Uso:  python3 nucleo/sincronizar.py /ruta/a/los/repos      (carpeta que contiene
 Hace en cada repositorio:
   1b. Módulos opcionales (OPCIONAL: tienda.js y despacho.js de la tienda) solo a las apps que los usan.
   1. Copia los scripts de JS (seguro, humano, carga y cola [G199 📴 sin internet] en el <head>; iconos, instalar, barra, ui, auto, fotos, voz, respaldo, pagos, verificar, premium, ayuda, datos, vitrina) y tema.css a la carpeta que usa esa app.
+     Van REDUCIDOS (G213, minificar.mjs: sin comentarios ni espacios, con los nombres intactos). El original vive solo en nucleo/: las copias
+     no se editan. Necesita node; la 1.ª vez instala solo esbuild (nucleo/node_modules). Si no se puede reducir, se detiene SIN copiar nada.
+     ¿Error en ui.js:12:340 de una app? node nucleo/minificar.mjs --donde ui.js:12:340 → su línea en nucleo/ui.js.
   2. Enlaza Bootstrap (solo utilidades, antes del CSS propio) y tema.css en cada página (después del CSS propio) y los scripts al final del <body>, si faltan.
   3. Agrega los archivos a la lista del service worker (para que funcionen sin internet).
   3b. Pone nucleo/sw-errores.js (G214 🛟 fallas del service worker) al final del sw.js, entre las marcas SW_INI y SW_FIN.
@@ -18,7 +21,7 @@ Hace en cada repositorio:
      así nunca se publica una versión que deja la app pidiendo "Actualizar" sin fin. Para subir versión: versiones.py --subir.
 No toca nada más: ni la base de datos, ni la lógica de cada app. Se puede correr las veces que quieras.
 """
-import json, os, re, shutil, subprocess, sys
+import json, os, re, shutil, subprocess, sys, tempfile
 sys.dont_write_bytecode = True  # sin __pycache__ en el repo
 from insignia import insignia
 from versiones import carpeta, revisar
@@ -146,7 +149,23 @@ def sql_comun(repo, nombre):
 CONF = re.compile(r"SUPABASE_URL:\s*'([^']+)'[\s\S]*?SUPABASE_ANON_KEY:\s*'([^']+)'")
 
 
+def reducidos(carpeta_tmp):
+    """G213: deja en carpeta_tmp los .js y tema.css reducidos. Se hace ANTES de tocar las apps: o se copian todos o ninguno."""
+    try:
+        if not os.path.isdir(os.path.join(AQUI, 'node_modules', 'esbuild')):
+            subprocess.check_call(['npm', 'ci', '--silent', '--no-audit', '--no-fund'], cwd=AQUI)
+        subprocess.check_call(['node', os.path.join(AQUI, 'minificar.mjs'), carpeta_tmp])
+    except (OSError, subprocess.CalledProcessError) as e:
+        sys.exit('✗ No se pudo reducir el núcleo (' + str(e) + '). No se copió nada a las apps.\n  Arreglo: cd ' + AQUI + ' && npm ci')
+
+
 def main():
+    with tempfile.TemporaryDirectory() as tmp:
+        reducidos(tmp)
+        copiar(tmp)
+
+
+def copiar(listos):
     base = sys.argv[1] if len(sys.argv) > 1 else os.path.dirname(os.path.dirname(AQUI))
     proyectos = {}
     for repo, (js, css, sw) in APPS.items():
@@ -157,12 +176,10 @@ def main():
         os.makedirs(os.path.join(r, js), exist_ok=True)
         os.makedirs(os.path.join(r, css), exist_ok=True)
         for nombre in CABEZA + JS:
-            destino = os.path.join(r, js, nombre)
-            if os.path.abspath(destino) != os.path.abspath(os.path.join(AQUI, nombre)):
-                shutil.copy(os.path.join(AQUI, nombre), destino)
+            shutil.copyfile(os.path.join(listos, nombre), os.path.join(r, js, nombre))
         for nombre in OPCIONAL.get(repo, ()):
-            shutil.copy(os.path.join(AQUI, nombre), os.path.join(r, js, nombre))
-        shutil.copy(os.path.join(AQUI, 'tema.css'), os.path.join(r, css, 'tema.css'))
+            shutil.copyfile(os.path.join(listos, nombre), os.path.join(r, js, nombre))
+        shutil.copyfile(os.path.join(listos, 'tema.css'), os.path.join(r, css, 'tema.css'))
         for v in VENDOR_CSS + LETRAS:
             os.makedirs(os.path.dirname(os.path.join(r, css, v)), exist_ok=True)
             shutil.copy(os.path.join(AQUI, v), os.path.join(r, css, v))
