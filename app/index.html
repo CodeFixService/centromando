@@ -14,12 +14,12 @@
 <link rel="stylesheet" href="../shared/tema.css">
 <link rel="stylesheet" href="../shared/galaxia.css">
 <script>window.CFX_ANTES=[];["error","unhandledrejection"].forEach(function(t){addEventListener(t,CFX_ANTES[t]=function(e){CFX_ANTES.push([t,e])},true)})</script>
-<script defer src="../shared/errores.js"></script>
-<script defer src="../shared/cola.js"></script>
-<script defer src="../shared/equipos.js"></script>
-<script defer src="../shared/seguro.js"></script>
-<script defer src="../shared/carga.js"></script>
-<script defer src="../shared/humano.js"></script>
+<script defer fetchpriority="high" src="../shared/errores.js"></script>
+<script defer fetchpriority="high" src="../shared/cola.js"></script>
+<script defer fetchpriority="high" src="../shared/equipos.js"></script>
+<script defer fetchpriority="high" src="../shared/seguro.js"></script>
+<script defer fetchpriority="high" src="../shared/carga.js"></script>
+<script defer fetchpriority="high" src="../shared/humano.js"></script>
 <style>.cab-logo,.cab-nom{display:none}@media(min-width:900px){.cab-logo{display:block;width:32px;height:32px;border-radius:50%;object-fit:cover;flex:none}.cab-nom{display:block;font-size:17px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}}</style>
 </head>
 <body class="con-tabs">
@@ -30,11 +30,11 @@
 </main>
 <nav class="tabs" id="nav"></nav>
 <div id="toast" role="status"></div>
-<script defer src="../shared/config.js"></script>
-<script defer src="../shared/vendor/supabase.js"></script>
-<script defer src="../shared/app.js"></script>
-<script defer src="cm.js"></script>
-<script defer src="estilo.js"></script>
+<script defer fetchpriority="high" src="../shared/config.js"></script>
+<script defer fetchpriority="high" src="../shared/vendor/supabase.js"></script>
+<script defer fetchpriority="high" src="../shared/app.js"></script>
+<script defer fetchpriority="high" src="cm.js"></script>
+<script defer fetchpriority="high" src="estilo.js"></script>
 <script type="module">
 (async function () {
   App.registrarSW();
@@ -61,23 +61,23 @@
   document.addEventListener('visibilitychange', () => { if (!document.hidden && Date.now() - CM.sync > 120000) CM.cargar().then(CM.emit).catch(() => {}); });
 })();
 </script>
-<script defer src="../shared/iconos.js"></script>
-<script defer src="../shared/instalar.js"></script>
-<script defer src="../shared/barra.js"></script>
-<script defer src="../shared/auto.js"></script>
-<script defer src="../shared/fotos.js"></script>
-<script defer src="../shared/voz.js"></script>
-<script defer src="../shared/respaldo.js"></script>
-<script defer src="../shared/pagos.js"></script>
-<script defer src="../shared/verificar.js"></script>
-<script defer src="../shared/premium.js"></script>
-<script defer src="../shared/ayuda.js"></script>
-<script defer src="../shared/datos.js"></script>
-<script defer src="../shared/vitrina.js"></script>
-<script defer src="../shared/ui.js"></script>
-<script defer src="../shared/filtro.js"></script>
-<script defer src="../shared/limpiar.js"></script>
-<script defer src="../shared/buscar.js"></script>
-<script defer src="../shared/empresa.js"></script>
+<script defer fetchpriority="high" src="../shared/iconos.js"></script>
+<script defer fetchpriority="high" src="../shared/instalar.js"></script>
+<script defer fetchpriority="high" src="../shared/barra.js"></script>
+<script defer fetchpriority="high" src="../shared/auto.js"></script>
+<script defer fetchpriority="high" src="../shared/fotos.js"></script>
+<script defer fetchpriority="high" src="../shared/voz.js"></script>
+<script defer fetchpriority="high" src="../shared/respaldo.js"></script>
+<script defer fetchpriority="high" src="../shared/pagos.js"></script>
+<script defer fetchpriority="high" src="../shared/verificar.js"></script>
+<script defer fetchpriority="high" src="../shared/premium.js"></script>
+<script defer fetchpriority="high" src="../shared/ayuda.js"></script>
+<script defer fetchpriority="high" src="../shared/datos.js"></script>
+<script defer fetchpriority="high" src="../shared/vitrina.js"></script>
+<script defer fetchpriority="high" src="../shared/ui.js"></script>
+<script defer fetchpriority="high" src="../shared/filtro.js"></script>
+<script defer fetchpriority="high" src="../shared/limpiar.js"></script>
+<script defer fetchpriority="high" src="../shared/buscar.js"></script>
+<script defer fetchpriority="high" src="../shared/empresa.js"></script>
 </body>
 </html>

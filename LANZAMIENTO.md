@@ -90,6 +90,14 @@ Logo y nombre → WhatsApp → productos con foto → link de pago o ⚡ Mercado
 - Boleta automática (OpenFactura) va como **beta**: prueba 1 boleta real antes de ofrecerla.
 - Mercado Pago automático para tu cobro: falta tu **Access Token de producción**.
 
+## G213 🪶 Rendimiento (núcleo 4.19 · CM 6.49 · Despega 7.84 · Reservaki 4.41 · Billetera 1.21.195 · BiciTaller 3.121 · Estaciona 2.109; bd y Edge SIN cambio)
+1. Cloudflare → las 6 en **Listo** → CM → **Apps** → 🚀 **Liberar**. No hay base ni funciones que tocar por esto.
+2. En tu teléfono abre cada app y toca **Actualizar**. Después entra y recorre la barra de abajo: debe verse igual que siempre, un poco más rápido.
+3. Reservaki → Más → **Caja**: deben salir 🛒 Nueva venta y 💵 Abrir y cerrar caja (🛍️ Vender producto si tienes el módulo Productos).
+4. Abre un link público que ya uses (tienda de Despega, reserva de Reservaki, cobro de Billetera): debe abrir y funcionar igual.
+5. Si cambias un texto, regla o link en el CM, puede demorar unos 10 minutos en verse en las apps (Estaciona, Reservaki y Despega). Es normal.
+6. En unos días: CM → **Control** → 🩺 **Salud** → ⚡ **Carga** = tiempos reales de tus usuarios.
+
 ## 🎨 Íconos de línea (núcleo 4.18 · CM 6.48 · Despega 7.83 · Reservaki 4.40 · Billetera 1.21.194 · BiciTaller 3.120 · Estaciona 2.108; bd y Edge SIN cambio)
 1. Cloudflare → las 6 en **Listo** → CM → **Apps** → 🚀 **Liberar**. No hay base ni funciones que tocar por esto.
 2. Mira CM → Control → 🧩 Módulos: **Prender** y **Venta** con flechas cruzadas de línea.

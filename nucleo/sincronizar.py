@@ -79,7 +79,7 @@ def paginas(repo):
 
 
 def diferir(s):
-    """G213 🪶 Todos los <script src> con defer: se bajan sin frenar la página y corren EN ORDEN al terminar de leerla.
+    """G213 🪶 Todos los <script src> con defer (y prioridad alta): se bajan sin frenar la página y corren EN ORDEN al terminar de leerla.
     Un <script> escrito dentro de la página que viene después de un archivo usa lo de ese archivo → type="module": corre en su mismo lugar de la fila
     (es estricto y con sus propias variables: lo que otro archivo necesite va en window). En el <head> (tema, CFX_BARRA) queda igual: corre al tiro.
     Lo que corre al partir y necesita TODO cargado → CFX_LISTO(f) (errores.js), nunca mirar document.readyState."""
@@ -90,7 +90,10 @@ def diferir(s):
         attrs, cuerpo = m.group(1), m.group(2)
         if re.search(r'\bsrc=', attrs):
             visto[0] = True
-            return m.group(0) if re.search(r'\b(defer|async|type)\b', attrs) else '<script defer' + attrs + '>' + cuerpo + '</script>'
+            if re.search(r'\b(async|type|fetchpriority)\b', attrs):
+                return m.group(0)
+            # fetchpriority="high": con defer solo, Chrome los baja con prioridad baja y los datos aparecían más tarde (G213 6/6, medido con pruebas/medir.js).
+            return '<script defer fetchpriority="high"' + re.sub(r'\s+defer\b', '', attrs) + '>' + cuerpo + '</script>'
         return '<script type="module">' + cuerpo + '</script>' if not attrs and visto[0] and m.start() > corte else m.group(0)
     return re.sub(r'<script\b([^>]*)>([\s\S]*?)</script>', uno, s)
 
