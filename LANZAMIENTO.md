@@ -90,7 +90,7 @@ Logo y nombre → WhatsApp → productos con foto → link de pago o ⚡ Mercado
 - Boleta automática (OpenFactura) va como **beta**: prueba 1 boleta real antes de ofrecerla.
 - Mercado Pago automático para tu cobro: falta tu **Access Token de producción**.
 
-## G211 🛠️ Arreglos de la revisión (núcleo 4.13 · CM 6.43 bd 5.00 función 3.12 · Despega 7.75 bd 6.26 · Reservaki 4.35 bd 3.56 · Billetera 1.21.189 bd 107 función 1.4.3 · BiciTaller 3.115 bd 3.02 función 2.5 · Estaciona 2.103 bd 102 función 1.5)
+## G211 🛠️ Arreglos de la revisión (núcleo 4.14 · CM 6.44 bd 5.00 función 3.12 · Despega 7.76 bd 6.26 · Reservaki 4.36 bd 3.56 · Billetera 1.21.190 bd 107 función 1.4.3 · BiciTaller 3.116 bd 3.02 función 2.5 · Estaciona 2.104 bd 102 función 1.5)
 Detalle en docs/CADENA-G211.md. Todo desde el teléfono, en este orden (si te saltas uno no se rompe nada: base vieja o función vieja siguen andando como antes):
 1. Cloudflare → las 6 en **Listo**.
 2. En las 6 apps: Ajustes → **⬆️ Actualizar base** (rubros de módulos, avisos al cliente sin cuenta y la clave del cron).

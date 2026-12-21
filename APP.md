@@ -97,7 +97,7 @@ admin/modulos.js (ModulosCM.render): Fichas · Precios · Ofertas · Cupones · 
 ## ⛓️ G209 dominio + módulos universales (6.41 · bd 4.98 · función 3.11, núcleo 4.11)
 - Dominio: servidores DNS (modo ns) + revisión sola + Turnstile (ver G209 · 1/2 arriba); función servidor 3.11 (corto.ts al commit). Núcleo nuevo: encargos.sql/js, garantias.sql/js (+ ayudantes _cfx_loc_*), ficha, tallas, arriendos, ofertas (sql + js). Fichas de catálogo en modulos_venta.sql y categorías en modulos.sql. El CM no lleva módulos. Pruebas g209p1…p6. Detalle: SaaS/CADENA.md. Prueba: SaaS/pruebas/g209p1…p6.
 
-## ⛓️ G211 🛠️ arreglos de la revisión de las 6 apps (6.43 · bd 5.00 · función 3.12, núcleo 4.13)
+## ⛓️ G211 🛠️ arreglos de la revisión de las 6 apps (6.44 · bd 5.00 · función 3.12, núcleo 4.14)
 - Núcleo: CFX_VARIANTES (tienda.js), `marca` legal y IA sin parpadeo (ayuda.js), cfx_modulo_rubros_fabrica + recomendado por rubro (modulos.sql/modulos_venta.sql), _cfx_loc_aviso → gancho cfx_aviso_cliente_app (garantias.sql), cfx_cron_clave (push.sql). CM: ficha de módulo con 🧭 Rubros donde calza; función servidor 3.12 = POST sin acción solo cron/servicio/sesión (cron bt-push manda la clave). Pruebas g211p1…p6. Detalle: docs/CADENA-G211.md (en el CM).
 
 ## ⛓️ G210 🚀 lanzamiento de módulos uno a uno (6.42 · bd 4.99, núcleo 4.12)
