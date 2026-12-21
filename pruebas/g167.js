@@ -14,7 +14,7 @@ const lee = (r) => fs.readFileSync('/home/user/' + r, 'utf8');
   ok(/aspect-ratio: 1/.test(lee('Barberia/shared/core.css')), 'Barbería #1: la foto siempre cuadrada');
   ok(!/html \+= '<div class="btns"><button class="alt" id="bHoraHoy">/.test(be) && /'<\/ul>' \+ bHoy \+ '<\/div>'/.test(be) && /No hay horas para hoy\.' \+ bHoy/.test(be),
     'Barbería #2: "+ Agendar una hora" va dentro de la tarjeta de Hoy (no suelto entre la taza y el link)');
-  ok(/if \(!sv\.value\.trim\(\)\) \{ C\.toast\([^)]*\); sv\.setAttribute\('aria-invalid', 'true'\); sv\.focus\(\); return; \}/.test(be), 'Barbería #1-#5: sin servicio no se llama a anotar_corte (sin "Falta el servicio")');
+  ok(/if \(!sv\.value\.trim\(\)\) \{ C\.toast\(.*?\); sv\.setAttribute\('aria-invalid', 'true'\); sv\.focus\(\); return; \}/.test(be), 'Barbería #1-#5: sin servicio no se llama a anotar_corte (sin "Falta el servicio")');
   // ---------- Despega (código + regla del núcleo) ----------
   const cat = lee('Aplicaciones/apps/catalogo/index.html'), tie = lee('Aplicaciones/t/index.html');
   ok(!/esServ/.test(cat) && /CFX_TIPO\.de\(Object\.assign\(\{\}, i, \{ tipo: v \? v\.tipo : '' \}\)\)/.test(cat), 'Despega #6: el pedido usa CFX_TIPO.de (sin regex propia)');

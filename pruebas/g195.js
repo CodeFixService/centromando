@@ -31,14 +31,19 @@ async function migracionBarberia() {
     await su("insert into public.cfx_config (clave, valor) values ('modulos', '{\"portafolio\": false}') on conflict (clave) do update set valor = excluded.valor");
     await su("insert into public.cfx_modulos_negocio (negocio, modulo, hasta, origen) values ($1, 'antifalta', '2027-03-01T12:00:00Z', 'pago'), ($1, 'giftcards', '2027-01-10T12:00:00Z', 'regalo'), ($1, 'membresia', now() + interval '5 days', 'prueba')", [n.id]);
     const antes = await su("select modulo, hasta, origen from public.cfx_modulos_negocio where negocio = $1 order by modulo", [n.id]);
+    // G212: main ya trae G195 → la migración de una vez ya corrió en la base vieja (no se repite: así no pisa lo que el CM cambió).
+    const yaMigrada = !!(await su("select to_regclass('public.cfx_modulos_registro') r"))[0].r;
     execSync(`${SED} /home/user/Barberia/supabase/instalar.sql > /tmp/g195_nuevo.sql && ${PSQL} -d ${DB} -f /tmp/g195_nuevo.sql >/dev/null 2>&1 && ${PSQL} -d ${DB} -f /tmp/g195_nuevo.sql >/dev/null 2>&1`);
     const desp = await su("select modulo, hasta, origen from public.cfx_modulos_negocio where negocio = $1 order by modulo", [n.id]);
     ok(JSON.stringify(antes) === JSON.stringify(desp), '🧭 Barbería: lo pagado, regalado y en prueba queda IGUAL (mismo "hasta") tras actualizar 2 veces');
     const R = await su("select clave, prendido, precio, premium, gratis_todos from public.cfx_modulos_registro order by orden");
     const r = (k) => R.find((x) => x.clave === k) || {};
-    ok(R.length === 15 && r('recordatorios').premium && r('sellos').premium && r('campanas').premium && !r('espera').premium, '⭐ Barbería: 15 fichas; Premium de fábrica = ⏰ recordatorios · 🎟️ sellos · 📣 campañas');
-    ok(r('espera').gratis_todos && r('espera').precio === null, '🎁 precio 0 de antes → "gratis para todos" (nunca precio 0)');
-    ok(r('resenas').precio === 1500 && !r('portafolio').prendido && r('antifalta').prendido, '💲 precio propio y prendido/apagado de antes se conservan');
+    ok(R.length >= 15 && r('recordatorios').premium && r('sellos').premium && r('campanas').premium && !r('espera').premium, '⭐ Barbería: ≥ 15 fichas (' + R.length + '); Premium de fábrica = ⏰ recordatorios · 🎟️ sellos · 📣 campañas');
+    if (yaMigrada) ok(R.every((x) => x.precio !== 0), '🎁 base ya migrada (G195 en main): ninguna ficha con precio 0');
+    else {
+      ok(r('espera').gratis_todos && r('espera').precio === null, '🎁 precio 0 de antes → "gratis para todos" (nunca precio 0)');
+      ok(r('resenas').precio === 1500 && !r('portafolio').prendido && r('antifalta').prendido, '💲 precio propio y prendido/apagado de antes se conservan');
+    }
     // Premium de Barbería: el servidor lo da (antes cfx_modulo_de no miraba el plan)
     await su("update public.profiles set plan = 'premium', premium_until = now() + interval '30 days' where email = 'dueno@b.cl'");
     ok(await como('dueno@b.cl', "public.cfx_modulo_de('recordatorios', $2)", [n.id]) === true, '⭐ Barbería Premium: el servidor deja usar ⏰ recordatorios (regla única)');
@@ -62,7 +67,7 @@ async function migracionBarberia() {
     const adm = (expr, args) => como(ADM, expr, args);
     // 1) Registro
     const R = await su("select clave, prendido, premium from public.cfx_modulos_registro order by orden");
-    ok(R.length === 22 && R.every((x) => x.prendido), '📋 Despega: 22 fichas (G198: + 💵 caja) en el registro, prendidas como antes');
+    ok(R.length >= 22 && R.every((x) => x.prendido || x.clave === 'dominio'), '📋 Despega: ≥ 22 fichas (' + R.length + ') prendidas como antes (🌐 dominio apagado: gratis desde G206)');
     ok(R.filter((x) => x.premium).map((x) => x.clave).sort().join() === 'cupones,equipo,estadisticas', '⭐ Premium de fábrica: 📈 estadísticas · 🏷️ cupones · 🧑‍🍳 equipo');
     // 1 b) 🆕 módulo nuevo: trae su ficha y se registra solo → APAGADO, de pago, precio general; aparece en el CM
     await su("update public.cfx_config set valor = jsonb_set(valor, '{desde}', to_jsonb(now() - interval '1 hour')) where clave = 'modulos_registro'");
@@ -113,10 +118,10 @@ async function migracionBarberia() {
     const dc = (await su("select origen, nota from public.cfx_modulos_negocio m join auth.users u on u.id = m.negocio where u.email = 'caro@x.cl' and modulo = 'medicion'"))[0] || {};
     ok(of.ok && dc.origen === 'campana' && dias(of.hasta) >= 58, '📢 oferta 2 meses gratis: origen "campana" con fecha');
     // 7) Regalo para siempre + historial + vence un regalo → se apaga
-    await adm("public.cfx_modulo_derecho_admin($2::uuid, 'dominio', null, 'compensación')", [a.id]);
+    await adm("public.cfx_modulo_derecho_admin($2::uuid, 'proveedores', null, 'compensación')", [a.id]);
     T = await como('ana@x.cl', 'public.cfx_modulos_tienda()');
-    ok(m('dominio').siempre && m('dominio').grupo === 'tuyo', '🎁 regalo PARA SIEMPRE (🧩 Tuyos, "para siempre")');
-    const H = await su("select accion, origen, motivo, quien from public.cfx_modulos_historial where negocio = $1 and modulo = 'dominio'", [a.id]);
+    ok(m('proveedores').siempre && m('proveedores').grupo === 'tuyo', '🎁 regalo PARA SIEMPRE (🧩 Tuyos, "para siempre")');
+    const H = await su("select accion, origen, motivo, quien from public.cfx_modulos_historial where negocio = $1 and modulo = 'proveedores'", [a.id]);
     ok(H.length === 1 && H[0].motivo === 'compensación' && H[0].quien === 'CM', '📜 historial: quién (CM), cuándo y por qué');
     await su("update public.cfx_modulos_negocio set hasta = now() - interval '1 minute' where negocio = $1 and modulo = 'calificaciones'", [a.id]);
     ok(await como('ana@x.cl', "public.cfx_modulo_mio('calificaciones')") === false, '⏰ vence el cupón → se apaga (los datos quedan)');
@@ -155,7 +160,7 @@ async function migracionBarberia() {
     const lp = await su("select count(*)::int n from public.cfx_modulos_negocio where modulo = 'promos' and hasta = 'infinity'");
     ok(lt.negocios >= 2 && lp[0].n === lt.negocios, '🎁 regalo en lote PARA SIEMPRE a los Free (' + lt.negocios + ')');
     const M = await adm('public.cfx_modulos_metricas()');
-    ok(M.modulos.length === 22 && M.ingresos_mes >= 800, '📊 métricas por módulo (ingresos del mes ' + M.ingresos_mes + ')');
+    ok(M.modulos.length >= 22 && M.ingresos_mes >= 800, '📊 métricas por módulo (ingresos del mes ' + M.ingresos_mes + ')');
     ok(/Sin acceso/.test(await falla(su('select public.cfx_tunel_modulos()'))), '🔧 túnel de módulos: sin llave, nada');
     // 13) 🔀 transición: vista previa y prender
     await su("update public.cfx_config set valor = valor || '{\"activo\": false}' where clave = 'modulos_venta'");
@@ -190,7 +195,7 @@ async function panelCM() {
   execSync(__dirname + '/base.sh /home/user/saas g195_cm', { stdio: 'ignore' });
   const t = await abrir('/home/user/saas', 'g195_cm');
   const ap = crear({ db: 'g195_apl', funciones: { enviar: () => ({ ok: true }) }, log: (m) => t.errores.push(m) });
-  const p = t.page, REPOS = { SaaS: '/home/user/SaaS', Aplicaciones: '/home/user/Aplicaciones' };
+  const p = t.page, REPOS = { centromando: '/home/user/centromando', despegapyme: '/home/user/despegapyme', SaaS: '/home/user/SaaS', Aplicaciones: '/home/user/Aplicaciones' }; // G212: repos con nombre nuevo
   try {
     await t.ctx.route(/raw\.githubusercontent\.com\/CodeFixService\//, (r) => {
       const u = new URL(r.request().url()), [, , repo, , ...ruta] = u.pathname.split('/'), fi = (REPOS[repo] || '') + '/' + ruta.join('/');
@@ -207,13 +212,14 @@ async function panelCM() {
     await card.locator('[data-a=con]').click(); await p.waitForTimeout(400);
     await p.fill('dialog #ce', ADM); await p.fill('dialog #cp', 'admin123'); await p.click('dialog #cok'); await p.waitForTimeout(2500);
     await card.locator('[data-a=mod]').click(); await p.waitForTimeout(2500);
-    ok(/Módulos/.test(await p.locator('[data-s].on').textContent()) && await p.locator('#ctlCuerpo [data-ficha]').count() === 22, '🛸 Apps → 🧩 Módulos lleva a Control → 🧩 Módulos (22 fichas)');
+    ok(/Módulos/.test(await p.locator('[data-s].on').textContent()) && await p.locator('#ctlCuerpo [data-ficha]').count() >= 22, '🛸 Apps → 🧩 Módulos lleva a Control → 🧩 Módulos (≥ 22 fichas)');
     await p.click('#mCuerpo [data-f=premium]'); await p.waitForTimeout(300);
     ok(await p.locator('#ctlCuerpo [data-ficha]').count() === 3, '🛸 filtro ⭐ Premium: 3');
     await p.click('#ctlCuerpo [data-ficha=cupones]'); await p.waitForTimeout(400);
     await p.fill('dialog #fPr', '1200'); await p.click('dialog #fOk'); await p.waitForTimeout(1500);
     ok((await ap.su("select precio from public.cfx_modulos_registro where clave = 'cupones'"))[0].precio === 1200, '🛸 ficha: precio 1200 guardado');
-    for (const k of ['precios', 'ofertas', 'cupones', 'negocio', 'lote', 'metricas', 'venta']) { await p.click('#ctlCuerpo [data-t=' + k + ']'); await p.waitForTimeout(900); }
+    // G212 p2: 🏷️ cupones viven en Control → Cupones
+    for (const k of ['precios', 'ofertas', 'negocio', 'lote', 'metricas', 'venta']) { await p.click('#ctlCuerpo [data-t=' + k + ']'); await p.waitForTimeout(900); }
     ok(/Ingresos de módulos/.test(await p.locator('#ctlCuerpo').textContent()) === false && /venta ya está prendida/.test(await p.locator('#mCuerpo').textContent()), '🛸 pestañas abren (Venta: ya prendida)');
     await p.click('#ctlCuerpo [data-t=negocio]'); await p.waitForTimeout(500);
     await p.fill('#nB', 'ana@'); await p.click('#nOk'); await p.waitForTimeout(1500);

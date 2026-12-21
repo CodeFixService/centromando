@@ -50,10 +50,11 @@ const deslizar = async (p, x1, x2, y) => { const cdp = await p.context().newCDPS
     await p.fill('input[type=email]:visible', 'dueno@x.cl'); await p.fill('input[type=password]:visible', 'clave123'); await p.press('input[type=password]:visible', 'Enter'); await p.waitForTimeout(4000); await t.sinModales(p);
     await p.evaluate(() => { const L = [...document.querySelectorAll('nav.cfx-barra > *')].filter((b) => b.offsetParent); L[L.length - 1].click(); }); await p.waitForTimeout(1200);
     ok(!(await p.$('.cfx-mh.on')) && /#mas/.test(p.url()), 'Barbería: ⋯ Más abre Ajustes directo, sin ventanita (' + p.url().split('/').pop() + ')');
-    const cli = p.locator('.cfx-mm-pag .cfx-fila >> text=Clientes').first();
-    ok(await cli.count() > 0, 'Barbería: "Clientes" está dentro del menú Más');
-    await cli.click(); await p.waitForTimeout(1000);
-    ok(await p.evaluate(() => [...document.querySelectorAll('nav.cfx-barra > *')].some((b) => /Clientes/.test(b.textContent) && b.classList.contains('on'))) || /clientes/.test(p.url()), 'Barbería: tocar "Clientes" abre Clientes');
+    // G212: con las categorías G207 hay más filas con "clientes" (Promos para tus clientes…): se busca la fila "Clientes" exacta.
+    // G212: con las categorías G207 hay más filas con "clientes" (Promos para tus clientes…): se toca la fila "Clientes" exacta.
+    const hayCli = await p.evaluate(() => { const f = [...document.querySelectorAll('.cfx-mm-pag .cfx-fila')].find((x) => x.textContent.trim() === 'Clientes'); if (f) f.click(); return !!f; });
+    ok(hayCli, 'Barbería: "Clientes" está dentro del menú Más'); await p.waitForTimeout(1000);
+    ok(await p.evaluate(() => [...document.querySelectorAll('nav.cfx-barra > *')].some((b) => /Clientes/.test(b.textContent) && b.classList.contains('on'))) || /clientes/.test(p.url()), 'Barbería: tocar "Clientes" abre Clientes (' + p.url().split('/').pop() + ')');
     await t.foto('g116-barberia', p);
     ok(!t.errores.length, 'Barbería sin errores ' + t.errores.slice(0, 3).join(' | '));
   } catch (e) { ok(false, 'Barbería: ' + e.message.split('\n')[0]); }

@@ -101,7 +101,7 @@ const ok = (c, m) => { if (!c) throw new Error('FALLA: ' + m); console.log('ok',
         g17lento = true; const g17t0 = Date.now(), [, g17hl] = await g17get('/t/?s=lenta'); g17lento = false;
         const [, g17hn] = await g17get('/t/?s=noexiste');
         global.fetch = g17f0;
-        ok(/<title>Tienda · Despega Pyme<\/title>/.test(g17hl) && Date.now() - g17t0 < 2500 && /<title>Tienda · Despega Pyme<\/title>/.test(g17hn) && fs.readFileSync(g17dir + '/robots.txt', 'utf8').includes('Allow: /t/'),
+        ok(/<title>Tienda · Despega Pyme<\/title>/.test(g17hl) && Date.now() - g17t0 < 2500 && /<title>Tienda · Despega Pyme<\/title>/.test(g17hn) && /Allow: \/(t\/)?\s*$/m.test(fs.readFileSync(g17dir + '/robots.txt', 'utf8')), // G212: desde 7.80 robots deja ver todo (Allow: /)
           'Órbita G17: si Supabase tarda o la tienda no existe, la página sale igual (y robots deja ver /t/) ' + (Date.now() - g17t0) + ' ms');
         // F32 + F31: ?p= abre la ficha del producto con 🔗 Compartir; las tarjetas animan solo la primera vez (sin parpadeo al llegar fotos).
         await p.goto(t.base + '/t/?s=vitrina&p=g17p'); await p.waitForTimeout(2500);
@@ -609,9 +609,10 @@ const ok = (c, m) => { if (!c) throw new Error('FALLA: ' + m); console.log('ok',
         ok(copia.cuenta.email === 'titular@x.cl' && copia.consentimientos.ofertas === true && Object.keys(copia.datos).length > 0 && /Corregir un dato/.test(ul) && vio &&
           dd.c === 'true' && dd.r === 'respondida' && dd.po === 1 && dd.b >= 1 && dd.n === 1, 'Mis datos y privacidad + Control → Datos ' + JSON.stringify([Object.keys(copia.datos), dd]));
         // 🧪 Probar: si la rama "pruebas" de un repo trae una versión más nueva, Mis aplicaciones muestra el link a su vista previa.
-        const DIR = { SaaS: 'saas', Emprendedor: 'emprendedor', Aplicaciones: 'Aplicaciones', Barberia: 'barberia', Taller: 'taller', Estacionamiento: 'estacionamiento', Contenido: 'contenido' };
+        const DIR = { centromando: 'saas', despegapyme: 'Aplicaciones', reservaki: 'barberia', billetera: 'emprendedor', bicitaller: 'taller', SaaS: 'saas',  // G212: repos con nombre nuevo
+           Emprendedor: 'emprendedor', Aplicaciones: 'Aplicaciones', Barberia: 'barberia', Taller: 'taller', Estacionamiento: 'estacionamiento', Contenido: 'contenido' };
         await p.route(/raw\.githubusercontent\.com\/CodeFixService\//, (r) => { const [, repo, rama, ruta] = new URL(r.request().url()).pathname.match(/^\/CodeFixService\/([^/]+)\/([^/]+)\/(.+)$/);
-          if (rama === 'pruebas') return repo === 'Aplicaciones' && ruta === 'version.json' ? r.fulfill({ contentType: 'application/json', body: '{"version":"99.1","notas":"prueba rama"}' }) : r.fulfill({ status: 404, body: '' });
+          if (rama === 'pruebas') return (repo === 'Aplicaciones' || repo === 'despegapyme') && ruta === 'version.json' ? r.fulfill({ contentType: 'application/json', body: '{"version":"99.1","notas":"prueba rama"}' }) : r.fulfill({ status: 404, body: '' });
           const f = '/home/user/' + DIR[repo] + '/' + ruta; return fs.existsSync(f) ? r.fulfill({ body: fs.readFileSync(f) }) : r.fulfill({ status: 404, body: '' }); });
         // G26: ramas de prueba apagadas → Apps sin 🧪 Probar y 🧹 Limpiar y abrir en Resumen → Empresas (no en el CM).
         await p.goto(t.base + '/admin/#apps'); await p.waitForTimeout(5000); await t.sinModales();
@@ -619,14 +620,14 @@ const ok = (c, m) => { if (!c) throw new Error('FALLA: ' + m); console.log('ok',
         await p.goto(t.base + '/admin/#resumen'); await p.waitForTimeout(5000); await t.sinModales();
         Object.assign(g26, await p.evaluate(() => ({ limpia: (document.querySelector('[data-emp=barberia] a[data-limpia]') || {}).href, cm: !!document.querySelector('[data-emp=cm] a[href*="cfx-cero"]'), ancho: document.documentElement.scrollWidth <= innerWidth + 1 })));
         await t.foto('cm_resumen_limpiar');
-        ok(g26.probar === 0 && g26.enApps === 0 && g26.limpia === 'https://barberia.juanjosuecastilloloyola.workers.dev/?cfx-limpio=1&cfx-cero=1' && !g26.cm && g26.ancho, 'CM G26: 🧹 Limpiar y abrir en Resumen, ramas apagadas ' + JSON.stringify(g26));
+        ok(g26.probar === 0 && g26.enApps === 0 && g26.limpia === 'https://reservaki.codefixservice.workers.dev/?cfx-limpio=1&cfx-cero=1' && !g26.cm && g26.ancho, 'CM G26: 🧹 Limpiar y abrir en Resumen, ramas apagadas ' + JSON.stringify(g26));
         await p.evaluate(() => localStorage.setItem('cm-ramas', '1'));
         await p.goto(t.base + '/admin/#apps'); await p.waitForTimeout(5000); await t.sinModales();
         const pr = await p.evaluate(() => ({ h: (document.querySelector('[data-app=aplicaciones] [data-a=probar]') || {}).href, t: (document.querySelector('[data-app=aplicaciones] [data-prueba]') || {}).textContent,
           otras: document.querySelectorAll('[data-a=probar]').length, bd: !!document.querySelector('[data-app=cm] [data-a=bd]'),
         }));
         await t.foto('apps-probar');
-        ok(pr.h === 'https://pruebas-aplicaciones.juanjosuecastilloloyola.workers.dev/?cfx-limpio=99.1&cfx-cero=1' && /v99\.1/.test(pr.t) && pr.otras === 1 && pr.bd, 'CM: Mis aplicaciones (cm-ramas=1) → 🧪 Probar (rama pruebas, abre limpio) y ⚡ Actualizar base siempre ' + JSON.stringify(pr));
+        ok(pr.h === 'https://pruebas-despegapyme.codefixservice.workers.dev/?cfx-limpio=99.1&cfx-cero=1' && /v99\.1/.test(pr.t) && pr.otras === 1 && pr.bd, 'CM: Mis aplicaciones (cm-ramas=1) → 🧪 Probar (rama pruebas, abre limpio) y ⚡ Actualizar base siempre ' + JSON.stringify(pr));
         // ✅ Confirmar: deshabilitado hasta abrir 🧪 Probar; con el token guardado, la base del CM mueve main a pruebas en GitHub (simulado con stub.sql).
         await t.sim.su("insert into extensions.http_respuestas (url_like, content) values ('%/repos/CodeFixService/Aplicaciones/git/ref/heads/main', '{\"object\":{\"sha\":\"aaa111\"}}'), ('%/repos/CodeFixService/Aplicaciones/git/ref/heads/pruebas', '{\"object\":{\"sha\":\"bbb222\"}}'), ('%/repos/CodeFixService/Aplicaciones/git/refs/heads/main', '{\"ref\":\"refs/heads/main\"}')");
         await p.click('#appsGh'); await p.waitForTimeout(600); await p.fill('dialog #ghT', 'github_pat_prueba'); await p.click('dialog [data-si]'); await p.waitForTimeout(1200);

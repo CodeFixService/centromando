@@ -1,6 +1,6 @@
 # APP.md · 🛸 Centro de Mando (CM)
 
-Leer esto antes que el código (G42j). Repo SaaS · id `mando` · Supabase vqevujjraisrcoirswuq.
+Leer esto antes que el código (G42j). Repo `centromando` (carpeta SaaS) · id `mando` · Supabase vqevujjraisrcoirswuq.
 ⛔ El CM es de Josué: NO lleva 🧩 módulos ni candados. Aquí vive el **núcleo original** (`nucleo/`).
 
 ## Qué hace
@@ -14,7 +14,7 @@ Leer esto antes que el código (G42j). Repo SaaS · id `mando` · Supabase vqevu
 | `/admin/#resumen` | Resumen · Empresas · 🧹 Limpiar |
 | `/admin/#apps` | Una tarjeta por app: versión, bd, 🚀 Liberar, ↗ Abrir app, 🧭 Panel (G193: acceso directo a Control → 🧭 Panel de esa app) · 🧩 venta de módulos de ESA app (precios, packs, 🎁 Campaña de lanzamiento G74 b, 🎁 Regalar) |
 | `/admin/#usuarios` `#pagos` `#mensajes` `#analitica` | Usuarios, pagos, soporte (💬 chat + 🐞 Fallas reportadas con 🎁 15 días, G55) y análisis nocturno de las 6 apps |
-| `/admin/#control` | 🧭 Panel de la app elegida (G193: el ÚNICO lugar del panel; ControlApps.ir(app, 'panel', {seccion, boton})) · 🔔 claves push (+ CM: claves nuevas y 🧪 probar servidor), 📜 Registro (CM: CSV y vaciar), ✉️ Correo, 🌐 Dominio de CodeFix (tiendas: solo mirar), 🛒 app ML de CodeFix · G145: UN solo lugar por cosa · ⚡ Optimizar (G200, admin/optimizar.js: peso, borrar avisos/registros/fotos viejas en todas o una app, cuenta, vaciar, 🌙 automático, 🗃️ historial; solo admin) |
+| `/admin/#control` | Secciones (admin/control.js SECC): 🧭 Panel (G193: el ÚNICO lugar del panel; ControlApps.ir(app, 'panel', {seccion, boton})) · 🧩 Módulos · 🏪 Negocios · 📣 Avisar · 📢 Anuncios · 📋 Planes · ✏️ Textos · 🔑 Keys · 🎁 Pruebas · 🏷️ Cupones (G212: ÚNICO lugar; ⭐ Premium + 🧩 módulos) · 🪪 Verificaciones · 🤖 Humano · 📱 Equipos · 🌐 Dominio · 🔔 Notificaciones · ✉️ Correo · 🛒 Mercado Libre · 🎁 Referidos (G212: ÚNICO lugar; días de Premium + días de módulo) · 🤝 Socios · 🔒 Datos · 🛡️ Seguridad · 🩺 Salud · ⚡ Optimizar · 📜 Registro de CodeFix (tiendas: solo mirar), 🛒 app ML de CodeFix · G145: UN solo lugar por cosa · ⚡ Optimizar (G200, admin/optimizar.js: peso, borrar avisos/registros/fotos viejas en todas o una app, cuenta, vaciar, 🌙 automático, 🗃️ historial; solo admin) |
 | `/admin/#ajustes` | Versión, Ajustes generales, Mi cuenta (`#versiones` → Versión · `#registro` → Control → 📜) |
 | `/app/#hoy` `#pedidos` `#metas` `#tablero` `#insights` `#panel` `#mas` | App personal (CM.ir(hash)) |
 
@@ -22,7 +22,7 @@ Leer esto antes que el código (G42j). Repo SaaS · id `mando` · Supabase vqevu
 - `admin/admin.js` (rutas y permisos), `apps.js` (liberar), `control.js`, `pagos.js`, `mensajes.js`, `analitica.js`.
 - `admin/panel.js` + `panel-<app>.js`: panel de cada app (solo lo propio, G42f). G193: se muestra en Control → 🧭 Panel (PanelApps.abrir con { dentro: true }); MisApps.abrirPanel solo redirige ahí. Prueba g193.js. Panel nuevo → `<script>` en admin/index.html + FILES de sw.js.
 - `app/cm.js` (núcleo de la app personal), `app/m-*.js` (una pantalla cada uno), `app/estilo.js`.
-- `shared/app.js` (conexión, sesión, push), `shared/config.js` (VERSION/DB_VERSION; ⚠️ tiene el correo: solo Edit).
+- `shared/app.js` (conexión, sesión, push), `shared/config.js` (VERSION; G212: sin DB_VERSION, la bd esperada se lee de version.json → bd; ⚠️ tiene el correo: solo Edit).
 - `shared/galaxia.css` 🌌 SOLO CM (después de tema.css): estrellas en oscuro, órbitas, degradados. Se apaga con 🎨 fondo propio y con reduced-motion.
 - `nucleo/` = original del núcleo (JS, tema.css, sql/, vendor/). `nucleo/sincronizar.py <carpeta padre>` lo copia a las 6 apps (NUNCA a Contenido). Versión en `nucleo/nucleo.json`.
 - `supabase/instalar.sql` (bd; db_version l.147) · `supabase/functions/servidor` (versión "funcion" en version.json).
@@ -33,8 +33,8 @@ Leer esto antes que el código (G42j). Repo SaaS · id `mando` · Supabase vqevu
 perfiles, espacios, items, pedidos/pagos, planes, config, textos, notificaciones, push_subs, secretos, invitaciones, vinculos, compartidos, compartido_log, cm_puentes, uso_dia, auditoria.
 
 ## Versiones
-`shared/config.js` VERSION/DB_VERSION + `version.json` (notas = SOLO categorías G44b) + `instalar.sql` l.147.
-Ahora: app 5.55 · bd 4.67 · función 3.7 · núcleo 3.22 (G114: 🐞 Tablero "Mover atrás" ya no hace Volver) (G99 a: ⚡ aviso instantáneo de Mercado Pago, núcleo cfx_mp_notif/cfx_mp_aviso; G98: Mercado Pago de cada negocio en nucleo/sql/mp_negocio.sql). Avisos: CFX_DIALOGO.confirmar/pedir/avisar (nunca confirm/prompt de Chrome).
+SIEMPRE con `python3 nucleo/versiones.py --subir <apps>` · `shared/config.js` VERSION + `version.json` (notas = SOLO categorías G44b) + `instalar.sql` l.147.
+Ahora: ver `version.json` (al cierre de G212: app 6.46 · bd 5.01 · función 3.12 · núcleo 4.16).
 
 ## Reglas propias
 - Bootstrap: solo utilidades (`vendor/`), nunca el completo (choca .btn/.card/.modal/.row/.toast). tema.css mapea --bs-* → --cfx-*.
@@ -68,7 +68,7 @@ Ahora: app 5.55 · bd 4.67 · función 3.7 · núcleo 3.22 (G114: 🐞 Tablero "
 - G189 (6.15 · núcleo 3.92): 🔎 buscador universal (CFX_BUSCAR) arriba del Resumen (admin.js buscador(): usuarios por admin_usuarios → Usuarios filtrado; atajos a Control/Mensajes/Pagos/Apps; Ajustes armados con preparar). Prueba: pruebas/g189.js cm.
 
 ## 🧩 G195 CM → Control → 🧩 Módulos
-admin/modulos.js (ModulosCM.render): Fichas · Precios · Ofertas · Cupones · Por negocio (+historial) · Lote · Métricas · Venta (🔀 transición). Apps → 🧩 = ControlApps.ir(app, "modulos"). El CM no tiene módulos.
+admin/modulos.js (ModulosCM.render): Fichas · 🚀 Lanzamientos · Precios · Ofertas · Por negocio (+historial) · Lote · Métricas · Venta (🔀 transición). G212: los 🏷️ cupones de módulos se ven en Control → 🏷️ Cupones (`ModulosCM.render(…, { solo: 'cupones' })`) y los días de módulo por referido en Control → 🎁 Referidos. Apps → 🧩 = ControlApps.ir(app, "modulos"). El CM no tiene módulos.
 - G198 (6.28 · núcleo 4.04): 🤝 días por invitar SOLO en Control → 🎁 Referidos (admin/control.js referidos(); núcleo referidos.sql + gancho cfx_ref_dias_app de Barbería/BiciTaller/Billetera; quitado de panel-barberia/bicitaller/billetera). Núcleo ayuda.js: window.CFX_INVITAR (la app abre su propia invitación). Prueba: pruebas/g198f.js.
 
 ## G206 · 🌐 Dominio propio de los negocios (núcleo 4.07 · función servidor 3.9)
@@ -102,3 +102,8 @@ admin/modulos.js (ModulosCM.render): Fichas · Precios · Ofertas · Cupones · 
 
 ## ⛓️ G210 🚀 lanzamiento de módulos uno a uno (6.42 · bd 4.99, núcleo 4.12)
 - Núcleo: estado espera + regla de oro (modulos.sql, modulos_venta.sql), propuesta/🧹 aplicar/deshacer/lanzar/programar (modulos_extras.sql), nucleo/sql/lanzamientos.sql (historial, vistos, pop-up, métricas, cron cfx-lanzamientos), pop-up en ayuda.js. CM: admin/modulos.js → pestaña 🚀 Lanzamientos. Pruebas g210p1…p5. Detalle: docs/CADENA-G210.md.
+
+## ⛓️ G212 lo que quedó de la revisión (6.46 · bd 5.01, núcleo 4.16)
+- Control: 🏷️ Cupones y 🎁 Referidos = un solo lugar cada uno (salieron de 🧩 Módulos y 💲 Precios) · "📋 Planes" (antes 🧩, chocaba con Módulos) · DB_VERSION fuera (apps.js lee version.json → bd) · CEREBRO fuera de analisis.yml/respaldo.yml.
+- Núcleo: tallas.js `{ guia }` + `CFX_TALLAS.guiaDe` · sql/fotos.sql crea cfx_fotos_viejas/cfx_foto_pasar vacías si faltan · buscar.js `extra` (palabras clave) y la opción repetida junta sus palabras · ia.js con los arreglos de Despega 7.78-7.79 (reintenta y descarga por trozos).
+- Pruebas al día con la app de hoy: g160 g163 g101 g142a g168 g116 g53 g167 g190d g193 g195 central (+ las 26 de la parte 5). El arnés mapea los repos con nombre nuevo (centromando, despegapyme, reservaki, billetera, bicitaller) al leer GitHub.

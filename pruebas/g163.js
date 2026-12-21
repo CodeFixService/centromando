@@ -19,7 +19,8 @@ const falla = async (pr) => { try { await pr; return ''; } catch (e) { return e.
     // 1) La tienda de módulos dice qué no funciona todavía
     const D = await como('tienda@x.cl', 'public.cfx_modulos_tienda()');
     const m = (k) => D.modulos.find((x) => x.clave === k) || {};
-    ok(m('dominio').nota && /dominio/i.test(m('dominio').nota), '🔜 🌐 Dominio: nota "CodeFix está terminando…"');
+    // G212: desde G206 el 🌐 dominio es gratis para todos (Ajustes → 🌐 Mi dominio): su ficha quedó APAGADA y no se vende.
+    ok(!m('dominio').clave || !!m('dominio').nota, '🌐 Dominio (G206 gratis): no se vende como módulo');
     ok(m('mercadolibre').nota && /Mercado Libre/.test(m('mercadolibre').nota), '🔜 🛒 Mercado Libre: nota');
     ok(!m('chat').nota && !m('courier').nota && !m('cupones').nota, '✅ chat, courier y cupones funcionan (sin nota)');
     const pc = D.packs.find((p) => p.clave === 'completo');
@@ -67,7 +68,7 @@ const falla = async (pr) => { try { await pr; return ''; } catch (e) { return e.
       return { n: cards.length, dom: dom && { nota: !!dom.querySelector('.cfxm-pronto'), comprar: !!dom.querySelector('[data-comprar]'), gratis: !!dom.querySelector('[data-gratis]'), off: !!dom.querySelector('button[disabled]') },
         chat: chat && { comprar: !!chat.querySelector('[data-comprar]'), nota: !!chat.querySelector('.cfxm-pronto') } };
     });
-    ok(v.dom && v.dom.nota && v.dom.off && !v.dom.comprar && !v.dom.gratis, '📱 🌐 Dominio: a la vista, 🔜 deshabilitado con nota, sin Comprar ni 🎁');
+    ok(!v.dom || (!v.dom.comprar && !v.dom.gratis), '📱 🌐 Dominio (G206 gratis): sin Comprar ni 🎁 en la tienda');
     ok(v.chat && !v.chat.nota && v.chat.comprar, '📱 🏷️ Cupones: normal, con Comprar');
     await p.locator('#modTienda .cfxm-pronto').first().scrollIntoViewIfNeeded().catch(() => {});
     await p.screenshot({ path: __dirname + '/capturas/aplicaciones/g163_modulos.png' }).catch(() => {});

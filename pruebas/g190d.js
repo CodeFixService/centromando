@@ -28,14 +28,14 @@ const STUB = (lista) => `
     await p.setContent('<!doctype html><html><body><div id="pg"></div><div id="din"></div></body></html>');
     await p.addScriptTag({ content: STUB(PAGOS) });
     await p.addScriptTag({ path: S + 'nucleo/empresa.js' });
-    if (conRut) await p.evaluate(() => { const E = window.CFX_EMPRESA; window.CFX_EMPRESA = Object.assign({}, E, { lista: () => true }); });
+    if (conRut) await p.evaluate(() => { const E = window.CFX_EMPRESA; window.CFX_EMPRESA = Object.assign({}, E, { lista: () => true, respaldo: () => ({ razon: 'CodeFix SpA', rut: '77.123.456-7' }) }); }); // G212: desde G203 Pagos lee cfx_empresa (o el respaldo)
     await p.addScriptTag({ path: S + 'admin/pagos.js' });
     await p.evaluate(() => window.PagosCentral.render(document.getElementById('pg')));
     await p.waitForTimeout(300);
     const t = await p.evaluate(() => document.getElementById('pg').innerText);
     if (!conRut) {
-      ok(/Antes de cobrar: faltan los datos de tu empresa \(RUT\)/.test(t), 'Pagos: sin RUT → ⚠️ tarjeta "Antes de cobrar"');
-      ok(/LANZAMIENTO/.test(t) && /Guardar en todas las apps/.test(t) && /Por revisar/.test(t), 'Pagos: avisa pero no bloquea (precios y lista siguen)');
+      ok(/Antes de cobrar: faltan los datos de tu empresa \(razón social y RUT\)/.test(t), 'Pagos: sin RUT → ⚠️ tarjeta "Antes de cobrar"');
+      ok(/Precios/.test(t) && /Guardar en todas las apps/.test(t) && /Por revisar/.test(t), 'Pagos: avisa pero no bloquea (precios y lista siguen)');
     } else ok(!/Antes de cobrar/.test(t), 'Pagos: con razón social y RUT → sin aviso');
   }
   // 💰 Dinero → F29

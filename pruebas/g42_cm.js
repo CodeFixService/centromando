@@ -7,7 +7,8 @@ const { crear } = require('./sim');
 const assert = (c, m) => { if (!c) throw new Error('FALLA: ' + m); console.log('ok', m); };
 const ADM = 'juanjosuecastilloloyola@gmail.com';
 const LARGO = 'tienda.de.ana.con.un.nombre.muy.largo.para.probar@correo-larguisimo.cl';
-const REPOS = { SaaS: '/home/user/SaaS', Aplicaciones: '/home/user/Aplicaciones', Barberia: '/home/user/Barberia', Emprendedor: '/home/user/Emprendedor', Taller: '/home/user/Taller', Estacionamiento: '/home/user/Estacionamiento', Contenido: '/home/user/Contenido' };
+const REPOS = { centromando: '/home/user/centromando', despegapyme: '/home/user/despegapyme', reservaki: '/home/user/reservaki', billetera: '/home/user/billetera', bicitaller: '/home/user/bicitaller', SaaS: '/home/user/SaaS',  // G212: repos con nombre nuevo
+   Aplicaciones: '/home/user/Aplicaciones', Barberia: '/home/user/Barberia', Emprendedor: '/home/user/Emprendedor', Taller: '/home/user/Taller', Estacionamiento: '/home/user/Estacionamiento', Contenido: '/home/user/Contenido' };
 // Textos que se salen de su caja o de la pantalla (lo que Josué ve "corrido/cortado").
 const salidos = (sel) => [(s) => [...document.querySelectorAll(s)].filter((n) => { const r = n.getBoundingClientRect(), w = document.documentElement.clientWidth;
   return r.width && (r.right > w + 1 || r.left < -1 || (getComputedStyle(n).overflow === 'visible' && n.scrollWidth > n.clientWidth + 1)); }).map((n) => n.textContent.trim().slice(0, 40)), sel];

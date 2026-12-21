@@ -6,7 +6,8 @@ const { abrir, servir } = require('./h');
 const { crear } = require('./sim');
 const assert = (c, m) => { if (!c) throw new Error('FALLA: ' + m); console.log('ok', m); };
 const ADM = 'juanjosuecastilloloyola@gmail.com';
-const REPOS = { SaaS: '/home/user/SaaS', Aplicaciones: '/home/user/Aplicaciones', Barberia: '/home/user/Barberia', Emprendedor: '/home/user/Emprendedor', Taller: '/home/user/Taller', Estacionamiento: '/home/user/Estacionamiento', Contenido: '/home/user/Contenido' };
+const REPOS = { centromando: '/home/user/centromando', despegapyme: '/home/user/despegapyme', reservaki: '/home/user/reservaki', billetera: '/home/user/billetera', bicitaller: '/home/user/bicitaller', SaaS: '/home/user/SaaS',  // G212: repos con nombre nuevo
+   Aplicaciones: '/home/user/Aplicaciones', Barberia: '/home/user/Barberia', Emprendedor: '/home/user/Emprendedor', Taller: '/home/user/Taller', Estacionamiento: '/home/user/Estacionamiento', Contenido: '/home/user/Contenido' };
 (async () => {
   const t = await abrir('/home/user/saas', 'g34_cm');
   const log = (m) => t.errores.push(m), llamadas = [];

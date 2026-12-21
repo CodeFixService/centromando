@@ -1,6 +1,6 @@
 {
-  "version": "6.45",
-  "bd": "5.00",
+  "version": "6.46",
+  "bd": "5.01",
   "funcion": "3.12",
-  "notas": "🛠️ Mejoras del núcleo: botón flotante del Asistente y arreglo de la IA avanzada en las apps."
+  "notas": "🛠️ Arreglos: cupones y referidos en un solo lugar (Control), ícono propio de Planes y núcleo al día."
 }

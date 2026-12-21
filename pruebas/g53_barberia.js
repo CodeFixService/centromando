@@ -57,7 +57,8 @@ const assert = (c, m) => { if (!c) throw new Error('FALLA: ' + m); console.log('
     await p.goto(t.base + '/equipo/#modulos'); await p.waitForTimeout(2500);
     const txt = (await p.textContent('#modZona')).replace(/\s+/g, ' ');
     assert(!/Básico/.test(txt), 'Premium no ve el pack Básico (ya lo trae)');
-    assert(/Incluido en tu Premium/.test(txt) && /Lista de espera/.test(txt) && /Reseñas en Google/.test(txt) && /20% menos/.test(txt), 'Módulos: incluidos ✅ + nuevos con -20%');
+    // G212: desde G195 la tienda agrupa ✅ Incluidos · Tuyos · Disponibles
+    assert(/Incluidos/.test(txt) && /algunos ya vienen incluidos/.test(txt) && /Lista de espera/.test(txt) && /Reseñas en Google/.test(txt) && /20% menos/.test(txt), 'Módulos: incluidos ✅ + nuevos con -20%');
     assert(await t.anchoOk(), 'Módulos sin salirse en ' + (process.env.ANCHO || 360));
     await t.foto('g53_modulos');
     // ⭐ Reseñas en Google: sin módulo, candado → demo ▶️ del módulo (no el aviso de Premium).

@@ -56,8 +56,9 @@ const masIgual = (p) => p.evaluate(() => { const n = document.querySelector('nav
       await t.sinModales(p);
       // #4: grupos del Más (dueño): sin "Tu trabajo", con "Vender más", y en orden
       const tabs = await p.evaluate(() => [...document.querySelectorAll('.cfx-mm-tab')].map((b) => b.textContent.trim()));
-      ok(!tabs.some((x) => /Tu trabajo/.test(x)) && tabs.some((x) => /Vender más/.test(x)) && tabs.findIndex((x) => /Tu barbería/.test(x)) < tabs.findIndex((x) => /Ventas y clientes/.test(x)),
-        'Barbería #4: Más agrupado (Tu barbería → Ventas y clientes → Vender más…; nada en «Tu trabajo») · ' + tabs.join(' | '));
+      // G212: desde G207 las categorías son universales (Tu barbería · Ventas y caja · Clientes y fidelidad · Atraer clientes…)
+      ok(!tabs.some((x) => /Tu trabajo/.test(x)) && tabs.some((x) => /Atraer clientes/.test(x)) && tabs.findIndex((x) => /Tu barbería/.test(x)) >= 0 && tabs.findIndex((x) => /Tu barbería/.test(x)) < tabs.findIndex((x) => /Ventas y caja/.test(x)),
+        'Barbería #4: Más agrupado (Tu barbería → Ventas y caja → Atraer clientes…; nada en «Tu trabajo») · ' + tabs.join(' | '));
       // #3: horario con el editor del núcleo (⚡ Rápido / 📅 Día por día) y se guarda en el formato de Barbería
       const antes = (await t.sim.su('select horario from public.barberias limit 1'))[0].horario;
       await p.goto(t.base + '/equipo/#horario'); await p.waitForTimeout(2500); await t.sinModales(p);

@@ -50,7 +50,7 @@ const RPC = RPC0;
       const hay = await p.evaluate(RPC + ' !== null && !!window.CFX_MODULOS_TIENDA');
       ok(hay, n + ': página con rpc y CFX_MODULOS_TIENDA');
       const T = await p.evaluate('(' + RPC + ')("cfx_modulos_tienda")');
-      const M = T.modulos.filter((m) => m.vende && !m.activo);
+      const M = T.modulos.filter((m) => m.vende && !m.activo && !m.nota); // G212: los 🔜 (G163, con nota) no se ofrecen a prueba
       ok(T.dueno && M.length >= 2, n + ': dueño ve ' + M.length + ' módulos para probar');
       const malos = [];
       for (const m of M) {

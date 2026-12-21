@@ -23,10 +23,8 @@ const falla = async (fn) => { try { await fn(); return null; } catch (e) { retur
     const T = await como('tienda@x.cl', 'public.cfx_modulos_tienda()');
     ok(T.modulos.some((m) => m.clave === 'mercadolibre' && m.vende && /Mercado Libre/.test(m.nombre)), 'Tienda de módulos ofrece 🛒 Mercado Libre');
     ok(/módulo/.test(await falla(() => como('tienda@x.cl', 'public.ml_estado()')) || ''), '🔒 Sin módulo: ml_estado rechazado');
-    await como('tienda@x.cl', "public.cfx_modulo_probar('mercadolibre')");
-    let e = await como('tienda@x.cl', 'public.ml_estado()');
-    ok(e.app === false && e.conectado === false, 'Sin la app del admin: "CodeFix aún lo está activando"');
-    ok(/CodeFix/.test(await falla(() => como('tienda@x.cl', 'public.ml_conectar()')) || ''), 'Conectar sin app → aviso claro');
+    // G212: desde G163 sin la app del admin el módulo sale 🔜 y no se deja probar (antes se probaba y ml_estado decía app:false).
+    ok(/no disponible/.test(await falla(() => como('tienda@x.cl', "public.cfx_modulo_probar('mercadolibre')")) || ''), 'Sin la app del admin: 🔜 no se deja probar');
     // Admin
     ok(/administrador/.test(await falla(() => como('tienda@x.cl', "public.ml_app_guardar('123456', 'secretosecreto', 'https://x.cl/')")) || ''), '🔒 Solo el admin pone la app');
     ok(/https/.test(await falla(() => como(ADM, "public.ml_app_guardar('123456', 'secretosecreto', 'http://x.cl/')")) || ''), 'Redirect sin https rechazado');
@@ -34,6 +32,9 @@ const falla = async (fn) => { try { await fn(); return null; } catch (e) { retur
     ok(a.id === '123456' && a.secreto === true && !JSON.stringify(a).includes('secretosecreto'), 'Admin guarda la app; el secreto no se vuelve a leer');
     a = await como(ADM, "public.ml_app_guardar('123456', '', 'https://despega.test/')");
     ok(a.secreto === true, 'Guardar sin secreto no lo borra');
+    await como('tienda@x.cl', "public.cfx_modulo_probar('mercadolibre')");
+    let e = await como('tienda@x.cl', 'public.ml_estado()');
+    ok(e.app === true && e.conectado === false, 'Con la app del admin: se prueba y queda por conectar');
     // OAuth
     await su("insert into extensions.http_respuestas values ($1, 200, $2), ($3, 200, $4), ($5, 200, $6), ($7, 200, $8), ($9, 200, '{\"id\":\"MLC123456\"}'), ($10, 200, $11)",
       [ML + '/oauth/token', JSON.stringify({ access_token: 'APP_USR-tok1', refresh_token: 'TG-ref1', expires_in: 21600, user_id: 777 }),

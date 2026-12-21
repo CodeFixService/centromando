@@ -87,9 +87,13 @@ const comoDe = (su) => async (email, expr, args) => (await su("select " + expr +
     ok(reg, '💳 G161 CFX_COBRO.regla: ⚡ al tiro · 🏦 verificación humana');
     await p.goto(t.base + '/#recurrentes'); await p.reload(); await p.waitForTimeout(3500);
     const H = '.cfx-hoja-m ';
-    const hay = await p.evaluate((h) => { const s = document.querySelector(h + '.gxP'); if (!s) return false; s.value = 'diag'; s.dispatchEvent(new Event('change', { bubbles: true })); return true; }, H);
+    // G212: recurrentes = CFX_RECURRENTE del núcleo (➕ Nueva → select[name=producto]; Entrega en [data-env])
+    const hay = await p.evaluate(async (h) => { const b = document.querySelector(h + '[data-a="nueva"]'); if (!b) return 'sin ➕ Nueva'; b.click(); await new Promise((x) => setTimeout(x, 300));
+      const s = document.querySelector(h + '[data-form] select[name=producto]'); if (!s) return 'sin select';
+      const o = [...s.options].find((x) => /Diagn/.test(x.textContent)); if (!o) return 'sin Diagnóstico'; s.value = o.value; s.dispatchEvent(new Event('input', { bubbles: true })); return true; }, H);
     await p.waitForTimeout(400);
-    ok(hay && !(await p.locator(H + '#gxEnt').isVisible()), '🔁 recurrentes: "Diagnóstico" NO ofrece Retiro/Despacho');
+    const env = await p.evaluate((h) => { const e = document.querySelector(h + '[data-form] [data-env]'); return !e || e.hidden; }, H);
+    ok(hay === true && env, '🔁 recurrentes: "Diagnóstico" NO ofrece Retiro/Despacho ' + (hay === true ? '' : hay));
     await p.screenshot({ path: __dirname + '/capturas/aplicaciones/g160_recurrente.png' }).catch(() => {});
   } catch (e) { ok(false, 'error: ' + (e.stack || e)); }
   await t.cerrar(); console.log(f ? '✗ ' + f + ' fallas' : '✓ G160 OK'); process.exit(f ? 1 : 0);
