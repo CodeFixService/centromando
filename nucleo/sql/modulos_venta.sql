@@ -483,7 +483,8 @@ begin
         'regalo_hasta', coalesce(q.om ->> 'hasta', case when public.cfx_campana_puede(k, n) then public.cfx_campana() ->> 'hasta' end),
         'prueba_usada', exists (select 1 from public.cfx_modulos_pruebas p where p.negocio = n and p.item = k) or public.cfx_prueba_usada(dn, k),
         'prueba_dias', coalesce(r.prueba_dias, (v ->> 'prueba_dias')::int, 7),
-        'top', k = any(top), 'recomendado', not q.activo and (coalesce(r.recomendado, false) or (rub is not null and lower(rub) = any(coalesce(r.rubros, '{}')))
+        'top', k = any(top), 'recomendado', not q.activo and ((rub is not null and lower(rub) = any(coalesce(r.rubros, '{}')))
+          or (coalesce(r.recomendado, false) and (rub is null or coalesce(cardinality(r.rubros), 0) = 0))  -- G211 🧭 ⭐ solo si calza con el rubro
           or (m.hasta is not null and m.hasta <= now())),
         'nuevo', r.creado > now() - interval '30 days' and r.creado > coalesce((select (g.valor ->> 'desde')::timestamptz from public.cfx_config g where g.clave = 'modulos_registro'), now()) + interval '1 minute',
         'links', v #> array['links', k], 'nota', public.cfx_modulo_nota(k),

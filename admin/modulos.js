@@ -92,9 +92,9 @@
           esc((c.emoji || '') + ' ' + c.nombre) + '</option>').join('') + '</select></label>' : '') +
         '<div class="stats" style="grid-template-columns:repeat(2,minmax(0,1fr))"><label>Precio al mes<input id="fPr" inputmode="numeric" placeholder="' + $(D.config.precio || 990) + ' (general)" value="' + (f.precio || '') + '"></label>' +
         '<label>Días de prueba<input id="fPd" inputmode="numeric" placeholder="' + (D.config.prueba_dias ?? 7) + ' (general)" value="' + (f.prueba_dias ?? '') + '"></label></div>' +
-        chk('fPrem', f.premium, '⭐ Incluido en Premium') + chk('fPack', f.en_packs, '📦 Entra en el pack "Completo"') + chk('fRec', f.recomendado, '💡 Recomendado para todos') +
+        chk('fPrem', f.premium, '⭐ Incluido en Premium') + chk('fPack', f.en_packs, '📦 Entra en el pack "Completo"') + chk('fRec', f.recomendado, '💡 Recomendado para todos (con rubros: solo a esos)') +
         chk('fGr', f.gratis_todos, '🎁 Gratis para todos') + '<label>…hasta el (vacío = sin fecha)<input id="fGrH" type="date" value="' + (f.gratis_hasta ? new Date(new Date(f.gratis_hasta) - 864e5).toISOString().slice(0, 10) : '') + '"></label>' +
-        '<label>Rubros recomendados (separados por coma)<input id="fRub" value="' + esc((f.rubros || []).join(', ')) + '"></label>' +
+        '<label>🧭 Rubros donde calza (coma; vacío = todos)<input id="fRub" placeholder="ej.: taller, ropa, barberia, estacionamiento" value="' + esc((f.rubros || []).join(', ')) + '"></label>' +
         '<h3>🚀 Precio de lanzamiento</h3><div class="stats" style="grid-template-columns:repeat(3,minmax(0,1fr))"><label>Precio<input id="fLp" inputmode="numeric" value="' + (la.precio || '') + '"></label>' +
         '<label>Hasta<input id="fLh" type="date" value="' + esc(la.hasta || '') + '"></label><label>N primeros<input id="fLn" inputmode="numeric" value="' + (la.primeros || '') + '"></label></div>' +
         '<h3>📅 Precio programado</h3><p class="sub">Avisa ' + (D.config.aviso_precio_dias || 7) + ' días antes a quien paga a mano. Con 🔁 renovación automática conservan su precio.</p>' +

@@ -118,6 +118,22 @@ begin
   on conflict (clave) do nothing;
   return true;
 end $$;
+-- G211 🧭 RUBROS de fábrica: dónde CALZA cada módulo (null = en todos). Claves = lo que devuelve el gancho cfx_negocio_rubro_app(uuid) de cada app:
+-- Despega (comida, restaurante, almacen, ropa, belleza, salud, oficios, tecnologia, artesania, mascotas, hogar, plantas, clases, otro) · Reservaki
+-- (barberia, spa) · BiciTaller (taller) · Billetera (almacen, feria, catalogo, emprendimiento, servicios, educacion, club, personal, otro) · Estaciona
+-- (estacionamiento). Con rubro que no calza, el módulo NO sale como "Recomendado para ti" (aunque tenga ⭐ recomendado). Josué lo cambia en la ficha.
+create or replace function public.cfx_modulo_rubros_fabrica(p_clave text) returns text[]
+language sql immutable as $$
+  select case p_clave
+    when 'ficha'     then array['taller', 'estacionamiento']  -- revisión G211: en Despega, Reservaki y Billetera sobra
+    when 'tallas'    then array['taller', 'ropa']
+    when 'arriendos' then array['taller']  -- Estaciona ya tiene 3 formas de arriendo mensual (no duplicar); Despega/Reservaki/Billetera sobra
+    when 'ofertas'   then array['taller', 'tecnologia', 'ropa', 'hogar', 'artesania', 'plantas', 'mascotas']
+    when 'garantias' then array['taller', 'tecnologia', 'oficios', 'hogar']
+    end
+$$;
+grant execute on function public.cfx_modulo_rubros_fabrica(text) to anon, authenticated;
+
 -- Lo que llama cada app con su lista (en orden) y sus módulos 🌟 incluidos en Premium de fábrica. Deja marcada la migración.
 create or replace function public.cfx_modulos_fichas(p_claves text[], p_premium text[] default '{}') returns int
 language plpgsql security definer set search_path = '' as $$
@@ -129,6 +145,9 @@ begin
   end loop;
   insert into public.cfx_config (clave, valor) values ('modulos_registro', jsonb_build_object('migrado', true, 'desde', now()))
   on conflict (clave) do update set valor = jsonb_build_object('desde', now()) || public.cfx_config.valor || '{"migrado": true}';  -- 'desde' = la 1.ª vez
+  -- G211 🧭 rubros de fábrica solo donde no hay nada (lo que Josué puso en la ficha, aunque sea vacío, se respeta)
+  update public.cfx_modulos_registro set rubros = public.cfx_modulo_rubros_fabrica(clave)
+  where rubros is null and public.cfx_modulo_rubros_fabrica(clave) is not null;
   return n;
 end $$;
 revoke all on function public.cfx_modulo_registrar(jsonb), public.cfx_modulos_fichas(text[], text[]) from public, anon, authenticated;
