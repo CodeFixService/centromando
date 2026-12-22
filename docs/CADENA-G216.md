@@ -39,9 +39,17 @@ Origen: "🧭 Josué decide" de `docs/CADENA-G212.md` / `G213`. Josué autorizó
 - Prueba `g216p2.js` (~35 s) (falla con lo viejo): sirve de molde para Billetera y Estaciona (lista de fábrica, Más, buscador, Asistente y "con datos vuelve"). Con la venta apagada (así viene la base local), Reservaki muestra los prendidos sin candado: es lo de siempre.
 - `g215b.js`: Reservaki ya no espera ver arriendos (6.º dato de CASOS = lo que debe estar oculto). **Parte 3:** ahí mismo y en `g216p1.js` (usa Estaciona y Billetera) ajustar solo lo que se oculte.
 - OK: U1 a U4, g216p1, g216p2, g215, g215b, g205b, g209p4, g209p5, g210p4, g211p1, g211p4, g211p5, g214p2.
-### 3/6 ⬜ Aplicarlo en Billetera y Estaciona; propuesta para BiciTaller
-- Estaciona, las 3 formas: (1) precio **Mensual** al reservar (propia de la app: renovación, pago automático) · (2) módulo `arriendos` (contrato firmado, depósito, atraso) · (3) módulo `suscripciones` = "Arriendos recurrentes" (solo avisa y cobra). La (1) NO es un módulo: es la reserva misma, así que no se apaga con este interruptor. Comparar y decidir.
-- Revisar que `cfx_modulo_usado` reconozca los datos de cada módulo que se oculte.
+### 3/6 ✅ Aplicado en Billetera y Estaciona; propuesta para BiciTaller (rama `claude/g216-parte3`)
+- `instalar.sql`: Billetera oculta ficha, tallas, ofertas, arriendos y garantias · Estaciona oculta arriendos y suscripciones (ficha se queda).
+- **Estaciona, por qué queda la (1) precio Mensual de la reserva:** es la única con pago en línea del arrendatario (MP/Webpay), renovación, pago automático, patente, chat y mapa. Lo que solo tenían las otras: contrato firmado, depósito y recargo por atraso (2) y cobrar a alguien sin cuenta en la app (3). Si Josué lo quiere → CM → 🧩 Módulos → 👁️ Mostrar.
+- Núcleo: `cfx_modulo_usado` ahora también cuenta a quien solo escribió su contrato (`cfx_arr_conf`); el resto de los módulos ocultos ya estaba cubierto.
+- 🐞 Núcleo `ayuda.js`/`buscar.js`: el 🔎 buscador recordaba el ☰ Más de antes y seguía nombrando lo oculto. Corregido en las 6 (sirve también para Despega y Reservaki).
+- Prueba `g216p3.js` (~45 s, falla con lo viejo). Ajustadas: g215b, g211p4 y g162b (en Estaciona "muestran" el módulo antes de probarlo).
+- OK: U1 a U4, g216p1-p3, g215, g215b, g162b, g189, g209p4, g209p5, g210p4, g211p4. `g212p5` falla en su punto 1 (exige que las copias de ia.js sean idénticas al núcleo, y desde G213 van reducidas): no es de esta cadena ni está en la lista de la parte 6.
+#### 🚲 BiciTaller: propuesta (NO aplicada, falta el OK de Josué)
+- **Ocultar solo 1: 🔁 suscripciones (Compras recurrentes)**, porque se confunde con 🔁 Plan de mantención (`plan_mant`), que es el hecho para talleres: visitas incluidas, descuento y se usa desde la orden. Ojo: el cobro automático con tarjeta solo lo tiene suscripciones.
+- **Dejar todo lo demás:** ficha, tallas, arriendos, ofertas y garantias calzan con un taller que también vende y arrienda bicis.
+- Con el OK, 1 línea en `schema.sql` tras `cfx_modulos_fichas(...)`: `do $$ begin perform public.cfx_modulos_ocultos_fabrica(array['suscripciones']); end $$;` + `node supabase/generar.mjs` y ajustar `recurrentes!` de bicitaller en g215b y g162b. También lo puede hacer Josué solo: CM → 🧩 Módulos → 🙈 Ocultar.
 ### 4/6 ⬜ Nombre Billetera
 - App, instalación, correos, avisos, textos legales, CM y páginas públicas. Si algo solo lo puede cambiar Josué (Supabase, Gmail), anotar los pasos.
 ### 5/6 ⬜ Comparar las 3 pantallas /admin/ con el CM
@@ -55,11 +63,11 @@ Solo los módulos en duda; el resto de cada app se queda. — = esa app no lo ti
 | Módulo | Despega | Reservaki | Billetera | Estaciona | BiciTaller (propuesta en la 3) |
 |---|---|---|---|---|---|
 | 📋 ficha | 🙈 vende productos, ya tienen su detalle | 🙈 atiende personas | 🙈 es cobranza | ✅ datos de cada auto | ✅ datos de la bici |
-| 📅 arriendos | 🙈 es tienda, no arrienda | 🙈 trabaja por hora agendada | 🙈 es cobranza | 🔎 una de las 3 formas | ✅ arrienda bicis |
+| 📅 arriendos | 🙈 es tienda, no arrienda | 🙈 trabaja por hora agendada | 🙈 es cobranza | 🙈 queda la reserva Mensual | ✅ arrienda bicis |
 | 📏 tallas | ✅ ropa y calzado | — | 🙈 no vende por talla | — | ✅ talla de bici |
 | 💬 ofertas | ✅ regateo de productos | — | 🙈 es cobranza | — | ✅ bicis usadas |
 | 🛡️ garantias | ✅ lo que vende | ✅ se queda (no está en la lista) | 🙈 es cobranza | — | ✅ trabajos del taller |
-| 🔁 suscripciones | ✅ | ✅ | ✅ | 🔎 una de las 3 formas | 🔎 revisar con `plan_mant` |
+| 🔁 suscripciones | ✅ | ✅ | ✅ | 🙈 queda la reserva Mensual | 🧭 propuesta: ocultar (se parece a `plan_mant`) |
 
 ## Decisiones chicas
 - Premium que trae el módulo en su plan cuenta como "ya lo tiene" (hoy ninguno de la lista base viene en Premium).

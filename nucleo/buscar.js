@@ -88,7 +88,7 @@
     const m = vivos().filter((r) => r.menu);
     if (!m.length) return;
     const L = [];
-    m.forEach((r) => (r.L() || []).forEach((s) => { if (s && s.k && s.t && s.k !== 'salir' && !/^cfx-barra-/.test(s.k)) L.push({ k: s.k, t: limpio(s.t), d: limpio(s.d || ''), e: limpio(s.extra || ''), g: s.grupo || '', ic: typeof s.ico === 'string' && !/^\s*</.test(s.ico) ? s.ico : '' }); }));
+    m.forEach((r) => (r.L() || []).forEach((s) => { if (s && s.k && s.t && s.k !== 'salir' && !/^cfx-barra-/.test(s.k)) L.push({ k: s.k, t: limpio(s.t), d: limpio(s.d || ''), e: limpio(s.extra || ''), g: s.grupo || '', ic: typeof s.ico === 'string' && !/^\s*</.test(s.ico) ? s.ico : '', m: s.modulo }); }));
     if (L.length) guardar(LLAVE + ':menu', L.slice(0, 200));
   }
 
@@ -123,7 +123,9 @@
       push({ t: s.t, d: s.d || '', extra: s.extra || '', g: s.grupo === 'Configuración' ? 'Ajustes' : s.grupo || (r.menu ? 'Más' : 'Ajustes'), ico: s.ico, accion: () => r.abrir(s.k) });
     }));
     // 4) Lo del Más visto antes en este equipo (aún no armado ahora)
-    leer(LLAVE + ':menu', []).forEach((s) => { if (!enVivo.has(s.k)) push({ t: s.t, d: s.d, extra: s.e || '', g: s.g === 'Configuración' ? 'Ajustes' : s.g || 'Más', ico: s.ic, accion: () => abrirDelMenu(s.k, cfg) }); });
+    // G216 🙈 sin lo que quedó recordado de un módulo que ahora está oculto en esta app
+    const esOc = (s) => !!(window.CFX_CATEGORIAS && CFX_CATEGORIAS.oculto && CFX_CATEGORIAS.oculto({ k: s.k, modulo: s.m, apagado: s.g === 'Apagados' }));
+    leer(LLAVE + ':menu', []).forEach((s) => { if (!enVivo.has(s.k) && !esOc(s)) push({ t: s.t, d: s.d, extra: s.e || '', g: s.g === 'Configuración' ? 'Ajustes' : s.g || 'Más', ico: s.ic, accion: () => abrirDelMenu(s.k, cfg) }); });
     // 5) Pestañas de cada pantalla ya dibujadas
     d.querySelectorAll('[data-cfx-pestanas] > button, nav.tabs.sub > button, [data-cfx-pestanas] > a').forEach((b) => {
       const t = textoDe(b); if (!t || b.disabled) return;
@@ -269,7 +271,9 @@
       sel = Math.max(-1, Math.min(i, bs.length - 1));
       if (sel >= 0) { bs[sel].classList.add('on'); bs[sel].scrollIntoView({ block: 'nearest' }); }
     }
-    const preparar = () => { if (preparado) return; preparado = true; try { if (cfg.preparar) cfg.preparar(); } catch (e) { window.CFX_ERRORES && CFX_ERRORES.falla(e, 'buscar · preparar'); /* la app sigue igual */ } setTimeout(recordarMenu, 300); };
+    const preparar = () => { if (preparado) return; preparado = true; try { if (cfg.preparar) cfg.preparar(); } catch (e) { window.CFX_ERRORES && CFX_ERRORES.falla(e, 'buscar · preparar'); /* la app sigue igual */ } setTimeout(recordarMenu, 300);
+      // G216 🙈 para saber qué está oculto (1 consulta por carga, solo si el teléfono recuerda módulos apagados)
+      if (window.CFX_MODULOS && leer(LLAVE + ':menu', []).some((s) => s.g === 'Apagados')) CFX_MODULOS.cargar().then(() => { if (I.value && !R.hidden) pintar(); }); };
 
     I.addEventListener('focus', () => { preparar(); pintar(); });
     I.addEventListener('input', () => { clearTimeout(tm); X.hidden = !I.value; Object.keys(abiertos).forEach((k) => delete abiertos[k]); tm = setTimeout(pintar, 160); });

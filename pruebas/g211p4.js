@@ -50,7 +50,7 @@ for (const app of ['Aplicaciones', 'Barberia', 'Taller', 'Emprendedor', 'Estacio
   q(`insert into auth.users (id) values ('${U}') on conflict do nothing;
      insert into public.perfiles (id, email, nombre) values ('${U}', 'a@x.cl', 'A') on conflict (id) do nothing;
      insert into public.cfx_config (clave, valor) values ('modulos_venta', '{"activo": true}') on conflict (clave) do update set valor = excluded.valor;
-     update public.cfx_modulos_registro set prendido = true, estado = 'activo' where clave in ('ficha', 'arriendos');
+     update public.cfx_modulos_registro set prendido = true, estado = 'activo', oculto = false where clave in ('ficha', 'arriendos');  -- G216: Estaciona trae arriendos oculto; aquí Josué lo mostró
      update public.cfx_modulos_registro set recomendado = true where clave = 'arriendos';
      insert into public.cfx_config (clave, valor) values ('modulos', '{"ficha": true, "arriendos": true}') on conflict (clave) do update set valor = public.cfx_config.valor || excluded.valor`);
   const t = J(q(como(U) + `select public.cfx_modulos_tienda()`));

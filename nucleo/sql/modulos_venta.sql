@@ -335,6 +335,7 @@ language sql stable security definer set search_path = '' as $$
     when 'garantias'     then public._cfx_usado_tabla('cfx_garantias', 'negocio', p_negocio)
     when 'ficha'         then public._cfx_usado_tabla('cfx_fichas', 'negocio', p_negocio) or public._cfx_usado_tabla('cfx_fichas_cfg', 'negocio', p_negocio)
     when 'arriendos'     then public._cfx_usado_tabla('cfx_arr_items', 'negocio', p_negocio) or public._cfx_usado_tabla('cfx_arriendos', 'negocio', p_negocio)
+                              or public._cfx_usado_tabla('cfx_arr_conf', 'negocio', p_negocio)  -- G216: solo escribió su contrato
     when 'ofertas'       then public._cfx_usado_tabla('cfx_ofertas', 'negocio', p_negocio)
     when 'tallas'        then public._cfx_usado_tabla('cfx_tallas_cfg', 'negocio', p_negocio)
     when 'giftcards'     then public._cfx_usado_tabla('cfx_giftcards', 'negocio', p_negocio)

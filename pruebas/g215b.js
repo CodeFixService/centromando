@@ -8,10 +8,10 @@ const ok = (c, m) => { if (!c) fallas++; console.log((c ? '✓ ' : '✗ ') + m);
 const menu = (p) => p.evaluate(() => { const r = {}; document.querySelectorAll('.cfx-mm-pag').forEach((x) => { r[x.dataset.cfxOi] = [...x.querySelectorAll('.cfx-fila')].map((b) => b.dataset.k + ((d) => (!d || !(/🔒/.test(d.textContent) || d.querySelector('svg')) ? '' : /PRO/.test(d.textContent) ? '*' : '!'))(b.querySelector('.cfx-fila-dato'))); }); return r; });
 // app → [ruta del Más, opción que se enciende, su módulo, algunas que deben estar apagadas, algunas que nunca]
 const CASOS = {
-  billetera: ['/app/#mas', 'encargos', 'encargos', ['encargos!', 'fijos!', 'contador!', 'pagar!', 'recurrentes!', 'cobranza*'], ['comprobantes', 'productos', 'reportes', 'modulos', 'ajustes']],
+  billetera: ['/app/#mas', 'encargos', 'encargos', ['encargos!', 'fijos!', 'contador!', 'pagar!', 'recurrentes!', 'cobranza*'], ['comprobantes', 'productos', 'reportes', 'modulos', 'ajustes'], ['ficha', 'tallas', 'ofertas', 'arriendos', 'garantias']],  // G216
   barberia: ['/equipo/#mas', 'estudio', 'estudio', ['estudio!', 'promos!', 'recurrentes!', 'encargos!', 'giftcards!', 'redes!', 'estadisticas*'], ['caja', 'equipo', 'servicios', 'modulos'], ['ficha', 'arriendos']],  // G216: ocultos en Reservaki
   bicitaller: ['/taller/#mas', 'planes', 'plan_mant', ['planes!', 'usadas!', 'stock!', 'puntos!', 'promoapp!', 'recurrentes!', 'stats*'], ['caja', 'servicios', 'ordenes', 'equipo', 'modulos']],
-  estaciona: ['/#/mas', 'caja', 'cierre_caja', ['caja!', 'acceso!', 'tarifas!', 'promoapp!', 'avisame!', 'estadisticas*'], ['estacionamientos', 'links', 'favoritos', 'patentes', 'modulos']],
+  estaciona: ['/#/mas', 'caja', 'cierre_caja', ['caja!', 'acceso!', 'tarifas!', 'promoapp!', 'avisame!', 'estadisticas*'], ['estacionamientos', 'links', 'favoritos', 'patentes', 'modulos'], ['arriendos', 'recurrentes']],  // G216
 };
 (async () => {
   for (const app of process.argv[2] ? [process.argv[2]] : Object.keys(CASOS)) {

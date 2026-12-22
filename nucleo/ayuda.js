@@ -989,7 +989,7 @@
     const sumar = (xs) => { [].concat(xs || []).filter((x) => x && !L.some((y) => y.k === x.k)).forEach((x) => {
       const i = L.findIndex((y) => y.cfxCat === 'plan' || y.cfxCat === 'otros' || /^(Configuración|Cuenta y ayuda)$/.test(y.grupo || ''));
       L.splice(i < 0 ? L.length : i, 0, x); }); grilla(); };
-    const quitar = (f) => { const n = L.length; for (let i = n - 1; i >= 0; i--) if (f(L[i])) L.splice(i, 1); if (L.length !== n) grilla(); };  // G216 🙈
+    const quitar = (f) => { const n = L.length; for (let i = n - 1; i >= 0; i--) if (f(L[i])) L.splice(i, 1); if (L.length !== n) { grilla(); if (o.menu) document.dispatchEvent(new CustomEvent('cfx-buscar-menu')); } };  // G216 🙈 (y el 🔎 buscador olvida lo que se sacó)
     return { abrir, grilla, sumar, quitar, cerrar: cerrarHojas };
   }
   // G116 · ⋯ Más va directo a este menú: los botones de la barra que no caben (barra.js → nav.cfxExtras) se agregan
@@ -2587,6 +2587,7 @@
   const CFX_CATEGORIAS = {
     lista: CATS,
     de: (k) => CAT_DE[k] || null,  // null = sin categoría de fábrica
+    oculto: (x) => esOculto(x, MOD_V),  // G216 🙈 lo usa buscar.js con lo que el teléfono recordaba (false si aún no se sabe)
     nombre: (c, N) => (N && N[c]) || (CATS.find((x) => x.k === c) || CATS[CATS.length - 1]).nombre,
     // Pone grupo = nombre de su categoría y ordena (estable) por categoría; lo de la app que no calza va después, Configuración al final (ajustes lo deja último).
     agrupar(items, o) {
