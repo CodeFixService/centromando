@@ -43,9 +43,10 @@
           h('div', null, h('b', null, c.codigo), ' · −' + c.porcentaje + '%', h('div', { class: 'cfx-cu-sut' },
             (c.hasta ? (c.hasta < hoy ? 'Venció el ' : 'Hasta el ') + fecha(c.hasta) : 'Sin vencimiento') + ' · usado ' + (+c.usos || 0) + ' vez/veces')),
           h('button', { class: 'cfx-cu-bt', type: 'button', 'aria-label': 'Borrar ' + c.codigo, onclick: async (ev) => {
-            if (!confirm('¿Borrar el cupón ' + c.codigo + '?')) return;
-            ev.currentTarget.disabled = true;
-            try { await o.rpc('cfx_desc_borrar', { p_id: c.id }); cargar(); } catch (e) { window.CFX_ERRORES && CFX_ERRORES.falla(e, 'cupones'); aviso((e && e.message) || 'No se pudo borrar'); }
+            const b = ev.currentTarget;  // después del await ya no existe
+            if (!(await (window.CFX_DIALOGO ? CFX_DIALOGO.confirmar('¿Borrar el cupón ' + c.codigo + '?', { si: 'Borrar', peligro: true }) : Promise.resolve(false)))) return;
+            b.disabled = true;
+            try { await o.rpc('cfx_desc_borrar', { p_id: c.id }); cargar(); } catch (e) { window.CFX_ERRORES && CFX_ERRORES.falla(e, 'cupones'); b.disabled = false; aviso((e && e.message) || 'No se pudo borrar'); }
           } }, '✕'))) : [h('li', null, h('div', { class: 'cfx-cu-sut' }, 'Aún no creas cupones'))]));
       } catch (e) { window.CFX_ERRORES && CFX_ERRORES.falla(e, 'cupones');
         const m = (e && e.message) || 'No se pudo cargar';

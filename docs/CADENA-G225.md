@@ -28,12 +28,13 @@ Origen: Josué (22/12/2026) pidió dividir en 6 todo lo que salió de la revisi�
 12. Respuestas cortas, en español, pasos fáciles.
 
 ## Partes
-### 1/6 ⬜ Errores confirmados
-- **BiciTaller #23 (color del cliente):** `cliente/index.html` ~l.105 solo respeta el color si hay Premium, pero elegirlo es gratis desde G185 c; al cambiar de menú o recargar vuelve al del taller. Probado en una copia: `App.tema((App.cuenta || yo).color || t.color)`. Revisar también que `requerir` (`shared/app.js` ~l.265) no lo haga parpadear.
-- **Reservaki, cupón sin cuenta:** `b/b.js` ~l.272 se come el error de `reserva_cupon`. La hora se reserva igual, pero hay que decirle al cliente que el cupón no se aplicó y por qué. Con cuenta (`cliente/cliente.js` ~l.441) ya avisa: igualar. Mostrar en `r/` el cupón aplicado.
-- **Borrar un cupón:** `nucleo/cupones.js:46` usa `confirm()` → `CFX_DIALOGO.confirmar`.
-- **Capturador:** Despega `apps/caja/app.js:1278` no avisa (g217p3). BiciTaller `taller/taller.js:2493` (g217p4) vuelve a lanzar el error: si ya avisa quien lo recibe, corregir la prueba y no la app.
-- **Push de Estaciona:** su tarea `estaciona-push` llama a `enviar` sin `Authorization`; con "Verify JWT" prendido da 401 cada minuto. Mandar la clave anon pública como hace `bt-push` del CM, y revisar las otras 4 apps. El aviso de Mercado Pago igual necesita "Verify JWT" apagado: ese paso sigue siendo de Josué.
+### 1/6 ✅ Errores confirmados · rama `claude/g225-parte1` (en los 6)
+- BiciTaller #23: el color del cliente manda siempre (`cliente/index.html` cargar) y desde el primer momento (`shared/app.js` requerir), sin parpadeo.
+- Reservaki sin cuenta: si el cupón no sirve, `b/b.js` lo deja en `cuponNo` y `/r/` avisa una vez qué cupón y por qué; el aplicado sale en el detalle (`reserva_ver` trae `cupon` y `descuento`).
+- Borrar un cupón: CFX_DIALOGO (núcleo `cupones.js`; copiado a Despega, Reservaki y BiciTaller).
+- Capturador: Despega Caja ya avisa. BiciTaller estaba bien (avisa la hoja del núcleo): se corrigió g217p4, no la app.
+- Push: Estaciona, Despega y Reservaki (tarea + `despertar_enviador`, con `enviar_cabeceras()`) mandan la clave anon pública. CM, BiciTaller y Billetera ya la mandaban.
+- Prueba `g225p1.js` (`node g225p1.js 2` corre solo esa). Cambió SQL en Despega, Reservaki y Estaciona: subir bd en la parte 6.
 ### 2/6 ⬜ Cuentas borradas + pruebas y notas al día
 - **Datos sin dueño:** no hay nada que limpie `cfx_giftcards` al eliminar la cuenta de un negocio. Revisar en cada app cómo se elimina una cuenta y qué tablas `cfx_*` del núcleo con `negocio`/`cuenta` quedan sueltas (giftcards, encargos, garantías, fichas, arriendos, ofertas, claves, notas). Que se limpien SOLO al eliminar esa cuenta y como ya se hace con el resto de sus datos. Pagos, boletas y lo que pida la ley: se conserva. Lo que ya quedó suelto en producción NO se borra: solo anotarlo.
 - **Pruebas viejas:** g209b y g209d (cargan SQL con `<CHK>` sin reemplazar), g210p1 (espera 12 módulos en espera y hay 10: comprobar si es por G216 antes de cambiar el número), g212p5 (busca un texto que ya no está). También g208, si sigue fallando. Si una muestra un error real, arreglar la app.
@@ -57,7 +58,7 @@ Origen: Josué (22/12/2026) pidió dividir en 6 todo lo que salió de la revisi�
 - Cerrar con un resumen corto: qué quedó hecho, qué no y sus pasos. No abrir otro chat.
 
 ## Encontrado en el camino
-(nada aún)
+- (parte 3, visto en el código, sin probar) Reservaki `reserva_cupon` (instalar.sql, G205 e) baja el total pero no el abono: con un cupón grande el abono podría quedar mayor que el total.
 
 ## Fuera de esta cadena
 - Borrar tablas viejas (necesita respaldo y un OK propio de Josué) · encender la oferta PRIMERACOMPRA en Portafolio.

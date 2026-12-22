@@ -11,6 +11,8 @@ process.env.ANCHO = '320';
 const nucleo = new Set(fs.readdirSync(__dirname + '/../nucleo'));
 // A propósito sin avisar: vuelven a lanzar el mismo error (avisa quien lo recibe).
 const LANZA = /^\{\s*if \((!\/Sin conexión\/\.test\(\w+\.message\)|!\w+\.cola|navigator\.onLine)\) throw \w+;/;
+// Lo mismo al final del catch (asistente de BiciTaller: la hoja del núcleo ia.js recibe el error y ahí se avisa).
+const LANZA_FIN = /^\{\s*if \((\w+)\.cola\) return \{ cola: true \}; throw [^;]*: \1; \}$/;
 const sinFalla = (raiz, app) => {
   const mal = []; let n = 0;
   const core = app === 'billetera' && /function error\(e\) \{\s*window\.CFX_ERRORES && CFX_ERRORES\.falla\(/.test(fs.readFileSync(raiz + '/js/core.js', 'utf8'));
@@ -19,7 +21,7 @@ const sinFalla = (raiz, app) => {
     while ((m = re.exec(s))) {
       let i = re.lastIndex, k = i; if (s[i] === '{') { let p = 0; do { if (s[k] === '{') p++; if (s[k] === '}') p--; k++; } while (p && k < s.length); } else k = s.indexOf('\n', i);
       const c = s.slice(i, k), e = m[1], muestra = c.includes(e + '.message') || new RegExp('\\b(nf|err|error|traducir)\\(' + e + '\\)|\\bfallo\\(.*, ' + e + '\\)').test(c);
-      if (!muestra || LANZA.test(c) || /taller_ingreso_nueva\|function/.test(c)) continue;
+      if (!muestra || LANZA.test(c) || LANZA_FIN.test(c) || /taller_ingreso_nueva\|function/.test(c)) continue;
       n++; if (!c.includes('CFX_ERRORES.falla(') && !(core && new RegExp('\\berror\\(' + e + '\\)').test(c))) mal.push(f + ':' + s.slice(0, i).split('\n').length);
     }
   }
