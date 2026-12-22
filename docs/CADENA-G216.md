@@ -73,6 +73,7 @@ Solo cambió el CM (`admin/panel-*.js` y `admin/control.js`) y sus pruebas; las 
 - main no avanzó desde la parte 1: nada que unir. Versiones: núcleo 4.21 · CM 6.51 bd 5.03 · Despega 7.86 bd 6.29 · Reservaki 4.43 bd 3.59 · Billetera 1.21.197 bd 110 · BiciTaller 3.123 bd 3.05 · Estaciona 2.111 bd 105. Funciones (Edge) sin cambio.
 - OK: U1 a U4 · g216p1-p5 · g213p1-p6 · g214p1-p6 · g215 · g215b.
 - Pasos para el teléfono: LANZAMIENTO.md "G216 🙈".
+- Cloudflare: la 1.ª publicación del CM (e9a259e) falló sin decir por qué (el motivo solo se ve en el panel de Cloudflare). `npx wrangler deploy --dry-run` arma bien y la configuración no cambió; se reintentó con este commit.
 #### 🧭 Josué decide (nada de esto se hizo)
 1. BiciTaller: ¿ocultar 🔁 Compras recurrentes? (detalle en la parte 3)
 2. Billetera: ¿su /admin/ lleva directo al CM? (detalle en la parte 5)
