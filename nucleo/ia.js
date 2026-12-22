@@ -1202,6 +1202,14 @@
     const B = window.CFX_BUSCAR; if (!B || !B.faltaMenu || !B.faltaMenu()) return abrirYa(o);
     return B.conocerMenu().catch((e) => { window.CFX_ERRORES && CFX_ERRORES.falla(e, 'ia'); }).then(() => abrirYa(o));
   }
+  // G224: cierra la hoja y espera su "atrás" (popstate); si el navegador no avisa, sigue igual a los 600 ms.
+  function cerrarHoja(H) {
+    if (!H) return Promise.resolve();
+    return new Promise((ok) => {
+      let t = 0; const listo = () => { clearTimeout(t); removeEventListener('popstate', listo); setTimeout(ok, 0); };
+      addEventListener('popstate', listo); t = setTimeout(listo, 600); H.cerrar();
+    });
+  }
   function abrirYa(o) {
     o = o || {};
     const H = window.CFX_MENU && window.CFX_MENU.hoja ? window.CFX_MENU.hoja(IC('🧠 ', 'chispa') + 'Asistente') : null;
@@ -1319,25 +1327,26 @@
         verR();
       } catch (e) { window.CFX_ERRORES && CFX_ERRORES.falla(e, 'ia'); R.innerHTML = '<p class="cfxia-sub">⚠️ ' + esc(e.message || e) + '</p>'; }
     };
+    // G224: cerrar la hoja hace history.back(), que llega un momento después. Si la opción cambia la dirección (#misredes) antes, ese "atrás" la deshace y se vuelve al inicio.
     w.addEventListener('click', async (ev) => {
       const b = ev.target.closest('button'); if (!b || b.disabled) return;
       if (b.dataset.listo) { const x = dia[+b.dataset.listo]; if (x) { coach.listo(x.k); dia = dia.filter((y) => y !== x); pintarDia(); } return; }
       if (b.dataset.coach) { const x = dia[+b.dataset.coach]; if (x && x.pregunta) { q.value = x.pregunta; return ir(); } if (!x || !x.accion) return;
-        try { const e = await entender(x.accion); if (e.intencion) { if (H) H.cerrar(); await hacer(e.intencion.k, {}, x.accion); } else { q.value = x.accion; C.innerHTML = ''; pintar(e); } } catch (z) { window.CFX_ERRORES && CFX_ERRORES.falla(z, 'ia'); aviso('⚠️ ' + (z.message || z)); } return; }
+        try { const e = await entender(x.accion); if (e.intencion) { await cerrarHoja(H); await hacer(e.intencion.k, {}, x.accion); } else { q.value = x.accion; C.innerHTML = ''; pintar(e); } } catch (z) { window.CFX_ERRORES && CFX_ERRORES.falla(z, 'ia'); aviso('⚠️ ' + (z.message || z)); } return; }
       if (b.dataset.ff != null) { q.value = b.dataset.ft; return ir(b.dataset.ff === 'total' ? 'total' : +b.dataset.ff); }
       if (b.dataset.ej) { q.value = b.dataset.ej; return ir(); }
-      if (b.dataset.k) { const t = ultT || q.value.trim(), x = ult && ult.aprende && (ult.alternativas || []).find((y) => y.k === b.dataset.k); if (x) anotarFrase(ult.aprende, x.k, x.t); if (H) H.cerrar(); try { await hacer(b.dataset.k, ult && ult.datos, t); } catch (e) { window.CFX_ERRORES && CFX_ERRORES.falla(e, 'ia'); aviso('⚠️ ' + (e.message || e)); } return; }
-      if (b.dataset.dato) { const x = datos[+b.dataset.dato]; if (!x) return; if (H) H.cerrar();
+      if (b.dataset.k) { const t = ultT || q.value.trim(), x = ult && ult.aprende && (ult.alternativas || []).find((y) => y.k === b.dataset.k); if (x) anotarFrase(ult.aprende, x.k, x.t); await cerrarHoja(H); try { await hacer(b.dataset.k, ult && ult.datos, t); } catch (e) { window.CFX_ERRORES && CFX_ERRORES.falla(e, 'ia'); aviso('⚠️ ' + (e.message || e)); } return; }
+      if (b.dataset.dato) { const x = datos[+b.dataset.dato]; if (!x) return; await cerrarHoja(H);
         if (x.ir) { if (/^#/.test(x.ir)) { if (location.hash === x.ir) window.dispatchEvent(new HashChangeEvent('hashchange')); else location.hash = x.ir; } else location.href = x.ir; }
         else if (x.accion) x.accion(); return; }
-      if (b.dataset.uso) { const u = (OYENTES['foto:' + ult.foto.tipo] || [])[+b.dataset.uso]; if (u) { if (H) H.cerrar(); (u.fn || u)(ult.foto); } return; }
+      if (b.dataset.uso) { const u = (OYENTES['foto:' + ult.foto.tipo] || [])[+b.dataset.uso]; if (u) { await cerrarHoja(H); (u.fn || u)(ult.foto); } return; }
       const a = b.dataset.ia;
       if (a === 'ir') return ir();
       if (a === 'ninguna') { R.innerHTML = ''; decir('ia', ENTRENA); burbujas(); verR(); return; }
       if (a === 'volver' && fotoAct) { if (ord && ord.viva()) ord.orden.estado = 'cancelado'; ord = null; return pintarFoto(fotoAct); }
       if (a === 'notas') { if (ord && ord.viva()) ord.orden.estado = 'cancelado'; ord = null; C.innerHTML = ''; return pintarNotas(R); }
       if (a === 'olvidar') { if (ord && ord.viva()) ord.orden.estado = 'cancelado'; ord = null; olvidar(); burbujas(); R.innerHTML = ''; return q.focus(); }
-      if (a === 'resp' && resp && resp.accion) { try { const e = await entender(resp.accion); if (e.intencion) { if (H) H.cerrar(); await hacer(e.intencion.k, {}, resp.accion); } else pintar(e); } catch (x) { window.CFX_ERRORES && CFX_ERRORES.falla(x, 'ia'); aviso('⚠️ ' + (x.message || x)); } return; }
+      if (a === 'resp' && resp && resp.accion) { try { const e = await entender(resp.accion); if (e.intencion) { await cerrarHoja(H); await hacer(e.intencion.k, {}, resp.accion); } else pintar(e); } catch (x) { window.CFX_ERRORES && CFX_ERRORES.falla(x, 'ia'); aviso('⚠️ ' + (x.message || x)); } return; }
       if (a === 'voz') { try { const t = await window.CodeFixVoz.escuchar(); if (t) { q.value = t; ir(); } } catch (e) { window.CFX_ERRORES && CFX_ERRORES.falla(e, 'ia'); aviso('🎤 ' + (e.message || 'No se pudo escuchar')); } return; }
       if (a === 'foto') return w.querySelector('#cfxiaF').click();
       if (a === 'copiar' && ult) { const D = ult.foto ? [ult.foto.lineas.map((x) => x.nombre + '\t' + (x.abono ? '-' : '') + (x.monto || x.precio)).join('\n'), ult.foto.total ? 'Total\t' + ult.foto.total : ''].filter(Boolean).join('\n') || ult.foto.texto : Object.entries(ult.datos || {}).map(([k, v]) => k + ': ' + v).join('\n');
