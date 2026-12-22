@@ -27,6 +27,22 @@
     aplicaciones: ['shared/core.js', /\bconst APP_VERSION = '([^']+)'/], barberia: ['shared/core.js', /\bconst VERSION = '([^']+)'/],
     bicitaller: ['shared/config.js', /\bVERSION:\s*'([^']+)'/], estaciona: ['js/config.js', /\bVERSION:\s*'([^']+)'/] };
 
+  const codDe = (a, t) => (String(t).match(COD[a.id][1]) || [])[1] || '';
+  // G217 · version.json y el código se leen por separado y la caché de GitHub puede dar uno nuevo y otro viejo (falso "⛔ mal publicada").
+  // Si no calzan, se releen los dos del MISMO commit (esa dirección nunca cambia) y se decide con eso. null = no se pudo comprobar.
+  async function mismoCommit(a, pub, cod) {
+    try {
+      const leer = async (u, o) => { const r = await aTiempo(fetch(u, Object.assign({ cache: 'no-store' }, o)), 10000); if (!r.ok) throw new Error('GitHub ' + r.status); return r.text(); };
+      const sha = (await leer('https://api.github.com/repos/CodeFixService/' + a.repo + '/commits/main', { headers: { Accept: 'application/vnd.github.sha' } })).trim();
+      if (!/^[0-9a-f]{40}$/.test(sha)) return null;
+      const [v, c] = await Promise.all([leer(RAW(a.repo, 'version.json', sha)), leer(RAW(a.repo, COD[a.id][0], sha))]);
+      const vj = JSON.parse(v), p = String(vj.version || ''), k = codDe(a, c);
+      if (!p || !k) return null;
+      if (p === k && (menor(p, pub) || menor(p, cod))) return null;  // ese commit es más viejo que lo ya visto: GitHub aún no termina
+      return { vj, cod: k };
+    } catch (x) { return null; }
+  }
+
   // Cómo se lee y se libera la versión en cada app (cada una lo guarda a su manera).
   const APPS = [
     { id: 'cm', nombre: 'Centro de Mando', ico: 'diana', repo: 'centromando', propia: true, worker: 'centromando', sub: 'cm', admin: 'admin/',
@@ -101,11 +117,12 @@
     const e = E[a.id] = Object.assign(E[a.id] || {}, { cargando: true, error: '' });
     pintarTarjeta(a);
     try {
-      const [vj, conf] = await Promise.all([
+      let [vj, conf] = await Promise.all([
         fetch(RAW(a.repo, 'version.json'), { cache: 'no-store' }).then((r) => r.json()).catch(() => ({})),
         a.propia ? Promise.resolve('') : fetch(RAW(a.repo, a.cfg), { cache: 'no-store' }).then((r) => r.text()).catch(() => '')]);
-      e.pub = String(vj.version || ''); e.notas = String(vj.notas || '');
-      e.cod = !COD[a.id] ? '' : await fetch(RAW(a.repo, COD[a.id][0]), { cache: 'no-store' }).then((r) => r.ok ? r.text() : '').then((t) => (t.match(COD[a.id][1]) || [])[1] || '').catch(() => '');
+      let cod = !COD[a.id] ? '' : await fetch(RAW(a.repo, COD[a.id][0]), { cache: 'no-store' }).then((r) => r.ok ? r.text() : '').then((t) => codDe(a, t)).catch(() => ''), duda = false;
+      if (vj.version && cod && cod !== String(vj.version)) { const r = await mismoCommit(a, String(vj.version), cod); if (r) { vj = r.vj; cod = r.cod; } else duda = true; }
+      e.pub = String(vj.version || ''); e.notas = String(vj.notas || ''); e.cod = cod; e.duda = duda;
       e.prueba = !ramas() ? null : await fetch(RAW(a.repo, 'version.json', RAMA_PRUEBAS), { cache: 'no-store' }).then((r) => r.ok ? r.json() : null).catch(() => null);
       if (e.prueba && !(e.prueba.version && (!e.pub || menor(e.pub, String(e.prueba.version))))) e.prueba = null;  // rama igual o más vieja que main: nada que probar
       e.nucleo = await fetch(RAW(a.repo, 'nucleo.json'), { cache: 'no-store' }).then((r) => r.json()).then((j) => String(j.nucleo || '')).catch(() => '');
@@ -134,9 +151,9 @@
     const e = E[a.id] || {};
     const faltaBd = !!(e.bdPide && e.bd && menor(e.bd, e.bdPide));
     const alDia = !!(e.pub && e.lib && !menor(e.lib, e.pub));
-    const desfase = !!(e.pub && e.cod && e.cod !== e.pub);
-    const lista = !!(a.liberar && e.conectado && e.pub && !alDia && !faltaBd && !desfase);
-    return { faltaBd, alDia, lista, desfase };
+    const desfase = !!(e.pub && e.cod && e.cod !== e.pub && !e.duda);
+    const lista = !!(a.liberar && e.conectado && e.pub && !alDia && !faltaBd && !desfase && !e.duda);
+    return { faltaBd, alDia, lista, desfase, duda: !!e.duda };
   }
   const NOMBRES = { mrr: 'Ingreso mensual', ingresos_mes: 'Cobrado este mes', premium: 'Pro', pro: 'Pro', en_prueba: 'En prueba', prueba: 'En prueba',
     nuevos7: 'Nuevos 7 días', activos7: 'Activos 7 días', pagos_pendientes: 'Pagos por revisar', convertidos: 'Han pagado' };
@@ -157,6 +174,7 @@
     const pill = (t, cls) => '<span class="pill ' + (cls || '') + '">' + t + '</span>';
     const est = e.cargando ? pill('Revisando…') : e.error && !e.pub ? pill('⚠️ Sin datos', 'bad')
       : s.desfase ? pill('⛔ v' + esc(e.pub) + ' mal publicada: el código dice v' + esc(e.cod) + '. No la liberes (quedaría pidiendo Actualizar sin fin); pídele a Claude que la vuelva a subir.', 'bad')
+      : s.duda ? pill('⏳ GitHub se está actualizando: reintenta en unos minutos con ↻', 'warn')
       : !a.liberar ? pill('🔁 Se actualiza sola al publicar', 'info') : s.faltaBd ? pill('🗄️ La base se está actualizando sola (máx. 10 min)', 'warn')
       : s.alDia ? pill('✅ Al día', 'ok') : s.lista ? pill('🚀 Lista para liberar v' + esc(e.pub), 'warn') : !e.conectado ? pill('🔌 Conéctate para liberar', 'warn') : pill('Revisa la versión', 'warn');
     n.innerHTML = '<div class="fila"><span class="app-ico">' + A.ico(a.ico, 24) + '</span><div class="grow"><h3 style="margin:0">' + esc(a.nombre) + '</h3>' +
@@ -227,6 +245,7 @@
   async function liberar(a, sinPreguntar) {
     const e = E[a.id];
     if (estadoDe(a).desfase) return toast('⛔ ' + a.nombre + ': la v' + e.pub + ' quedó mal publicada (el código dice v' + e.cod + '). No se libera.');
+    if (e.duda) return toast('⏳ ' + a.nombre + ': GitHub se está actualizando. Toca ↻ en unos minutos y libera después.');
     const sel = sinPreguntar ? { notas: e.notas || '', detalle: '' } : await pedirNotas(a, e);
     if (sel === null) return;
     e.liberando = true; pintarTarjeta(a);

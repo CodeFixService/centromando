@@ -27,9 +27,14 @@ Josué dijo "corrige todo" después de ver las recomendaciones; se aplican las r
 12. Respuestas cortas, en español, pasos fáciles.
 
 ## Partes
-### 1/6 ⬜ CM: falsa alarma de versiones + bug chico de Estaciona
+### 1/6 ✅ CM: falsa alarma de versiones + bug chico de Estaciona
 - `admin/apps.js` (`desfase`): el CM lee version.json y el código por separado en raw.githubusercontent.com y la caché puede dar uno nuevo y otro viejo ("⛔ mal publicada" falso). Antes de marcar desfase, releer los dos archivos del MISMO commit y decidir con eso. Si no se pudo comprobar: aviso suave ("GitHub se está actualizando, reintenta") y sin 🚀 Liberar. Un desfase real debe seguir bloqueando.
 - Estaciona: error de consola en `navAdmin` al entrar un socio (docs/CADENA-G213.md, "Lo que falta" 4).
+- **Hecho** (rama `claude/g217-parte1`, prueba `g217p1.js`, núcleo sin cambios):
+  - `admin/apps.js` `mismoCommit`: si version.json y código no calzan, pide el commit de main a api.github.com y relee los dos de ESE commit. Calza → normal · no calza → ⛔ · commit más viejo que lo visto o GitHub no contesta → `duda`: ⏳ y sin 🚀. Si calzan de entrada no se pide nada extra.
+  - Igual que antes: si el archivo del código no se pudo leer, no se marca desfase (no se comprueba nada).
+  - Estaciona `navAdmin`: el botón ⋯ Más que dibuja barra.js no tiene `.i`; ahora solo cambia a dónde lleva (antes, además del error, el socio quedaba con `#/mas`).
+  - Pruebas: g217p1, U1 a U4 bien en 5 repos. **Despega SIN probar** (ver "Bloqueado"): correr U1 a U4 con ella en cuanto esté.
 ### 2/6 ⬜ Decisiones: BiciTaller y Billetera
 - BiciTaller: receta en docs/CADENA-G216.md, parte 3, "🚲 propuesta" (1 línea en schema.sql + generar.mjs + ajustar g215b y g162b). Comprobar que un negocio con recurrentes activas la sigue viendo y cobrando.
 - Billetera: `/admin/` desvía al CM igual que `apps/admin/` de Despega. Antes, revisar que nada enlace a una pantalla que solo exista ahí (avisos push, correos, CM) y anotar lo que se pierde (tabla de G216 parte 5).
@@ -51,4 +56,4 @@ Josué dijo "corrige todo" después de ver las recomendaciones; se aplican las r
 - Borrar tablas viejas · más velocidad (ideas opcionales de G213) · Contenido, Reservehub y Capstone.
 
 ## Bloqueado
-(nada aún)
+- Parte 1: el permiso para conectar `despegapyme` fue denegado en ese chat. No se tocó, y ahí NO existe `claude/g217-parte1`: la siguiente parte que la tenga parte desde `main` en ese repo.
