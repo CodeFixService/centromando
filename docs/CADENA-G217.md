@@ -1,0 +1,54 @@
+# 🧹 CADENA G217 · Cerrar todo lo pendiente (6 chats seguidos, cada uno abre el siguiente)
+
+Origen: Josué (22/12/2026) pidió corregir todo lo pendiente en 6 partes, un chat por parte, y que la **parte 6 publique directo en main de los 6 repos** (push normal, nunca forzado) sin volver a preguntar. Rama anterior de la parte 1: `claude/g217-plan` en centromando; `main` en los otros 5 (núcleo 4.21).
+
+## Decisiones para esta cadena
+Josué dijo "corrige todo" después de ver las recomendaciones; se aplican las recomendadas, que se pueden revertir:
+- **BiciTaller:** ocultar 🔁 suscripciones (Compras recurrentes). Quien ya la usa la sigue viendo y sus cobros automáticos siguen igual.
+- **Billetera:** su `/admin/` pasa a desviar al CM (como Despega). No se borran datos ni funciones de la base.
+- **Tablas viejas: NO se borran** (borrar datos no tiene vuelta atrás; necesita respaldo y un OK propio de Josué).
+- **Capturador G214:** se completa el código, pero NO se prende: lo prende Josué, partiendo por Estaciona.
+- Ningún chat libera versiones, toca bases en vivo ni publica funciones Edge: son pasos de Josué y van en LANZAMIENTO.md "G217 🧹".
+
+## Reglas para cada chat
+1. **Ahorrar contexto:** las partes 2 a 6 leen SOLO este archivo y el APP.md de los repos que tocan. PROMPT.md, PLAN.md y MEMORIA.md: solo grep. Sin subagentes. No releer ni imprimir archivos enteros. Cada parte deja aquí máx. 10 líneas con lo que la siguiente necesita.
+2. **Repos** en /home/user: centromando (CM + núcleo), despegapyme, reservaki, bicitaller, billetera, estacionamiento. ⛔ Contenido NO se toca. Falta alguno → `add_repo` (CodeFixService, access push) y clonar con `--depth 50`. Enlaces (los usan sincronizar.py y las pruebas): `cd /home/user; for p in SaaS:centromando saas:centromando Aplicaciones:despegapyme Barberia:reservaki barberia:reservaki Taller:bicitaller taller:bicitaller Emprendedor:billetera emprendedor:billetera Estacionamiento:estacionamiento; do ln -sfn ${p#*:} ${p%%:*}; done`
+3. **Ramas** `claude/g217-parteN` en los 6 repos, desde la parte anterior: `git fetch origin <RAMA_ANTERIOR> && git checkout -B claude/g217-parteN FETCH_HEAD`. Empujar los 6 aunque no se toquen. **Main solo en la parte 6.**
+4. **Núcleo:** se edita solo en `nucleo/` → `python3 centromando/nucleo/sincronizar.py /home/user` → `git checkout icons/badge.png` en cada repo. SQL re-ejecutable; si cambia, subir bd en las 6 (en la parte 6).
+5. **Pruebas por parte:** `pruebas/g217pN.js` (máx. 3 verificaciones, que falle con lo viejo) + `node universales.js U1 U2` y luego `U3 U4` + las g217 anteriores. Parte 6 además: g213p1-p6, g214p1-p6, g215, g215b y g216p1-p5. En paralelo solo si no comparten base (g215* y U4 comparten las de apps6.js).
+6. **Preparar pruebas:** Postgres 16 como en `docs/CADENA-G214.md` regla 6 (y `export PATH=/usr/lib/postgresql/16/bin:$PATH`) · `cd centromando/pruebas && npm i && mkdir -p capturas` · `cd /home/user && npm init -y && npm i pg`.
+7. **Versiones:** solo en la parte 6 y DESPUÉS de `git fetch` de main en los 6 (otro chat puede haber usado los mismos números). Main avanzó → unir sin perder nada (el clon es corto: antes `git fetch --unshallow origin main`). Choque en copias del núcleo: resolver `nucleo/` y volver a sincronizar. Hubo rebase → subir a una rama nueva: NUNCA forzar un push.
+8. **Permiso bloqueado:** no rodearlo; anotarlo en "Bloqueado" y seguir con lo demás.
+9. 320 px, modo oscuro, nunca confirm/alert. Nada de datos personales de Josué en commits ni textos públicos; archivos con su correo (config.js, instalar.sql, schema.sql): cambios puntuales sin imprimirlo.
+10. **Duda chica:** decidir lo más simple y anotarlo. No frenar la cadena.
+11. **Al terminar:** commit, push, marcar ✅ y abrir el siguiente chat con `create_session` (mismo entorno, sin source_url), título "CodeFix G217 · Parte N/6" y este prompt:
+    `Continúa la CADENA G217. Eres la parte N de 6. Rama anterior: <TU_RAMA>. Si falta algún repo en /home/user, conéctalo con add_repo (CodeFixService, access push) y clónalo. Lee centromando/docs/CADENA-G217.md en esa rama y sigue sus reglas.`
+    Si no se puede abrir, darle a Josué ese prompt listo para pegar.
+12. Respuestas cortas, en español, pasos fáciles.
+
+## Partes
+### 1/6 ⬜ CM: falsa alarma de versiones + bug chico de Estaciona
+- `admin/apps.js` (`desfase`): el CM lee version.json y el código por separado en raw.githubusercontent.com y la caché puede dar uno nuevo y otro viejo ("⛔ mal publicada" falso). Antes de marcar desfase, releer los dos archivos del MISMO commit y decidir con eso. Si no se pudo comprobar: aviso suave ("GitHub se está actualizando, reintenta") y sin 🚀 Liberar. Un desfase real debe seguir bloqueando.
+- Estaciona: error de consola en `navAdmin` al entrar un socio (docs/CADENA-G213.md, "Lo que falta" 4).
+### 2/6 ⬜ Decisiones: BiciTaller y Billetera
+- BiciTaller: receta en docs/CADENA-G216.md, parte 3, "🚲 propuesta" (1 línea en schema.sql + generar.mjs + ajustar g215b y g162b). Comprobar que un negocio con recurrentes activas la sigue viendo y cobrando.
+- Billetera: `/admin/` desvía al CM igual que `apps/admin/` de Despega. Antes, revisar que nada enlace a una pantalla que solo exista ahí (avisos push, correos, CM) y anotar lo que se pierde (tabla de G216 parte 5).
+### 3/6 ⬜ Capturador: catch propios de Despega y Reservaki
+- REGLA G214 (PROMPT.md): catch que muestra un mensaje → `CFX_ERRORES.falla(e, 'dónde')`. Modelo: Estaciona. Incluye el `ia.js` de Despega si sigue sin `falla` (hoy vive en el núcleo). Vacíos a propósito: storage, portapapeles, vibrar, cerrar diálogos y consultas a la base. El dinero nunca se repite solo.
+### 4/6 ⬜ Capturador: Billetera, BiciTaller, CM y sus funciones `servidor`
+- Los mismos catch en Billetera, BiciTaller y CM.
+- Funciones `servidor` de CM y BiciTaller: `anotarFalla` y `anotarPushFallido`, copiados de `supabase/functions/enviar/index.ts` de Estaciona. Tienen el correo de la cuenta: no imprimirlo. Si un permiso o plugin no deja leerlas, NO rodearlo: anotarlo en "Bloqueado" y seguir. Subir su versión y dejar `corto.ts` listo para la parte 6.
+### 5/6 ⬜ Ingreso confiable (aviso rojo de Google) + pruebas viejas
+- Lo que Despega ya tiene desde 7.80, en las que les falte (Reservaki, BiciTaller, Billetera, Estaciona): "Contraseña de <App>", decir que es un servicio de CodeFix y que no se usa la clave del correo, enlaces a términos y privacidad.
+- `robots.txt`: Reservaki bloquea todo; dejar que Google revise el sitio como en Despega, con `noindex` en las pantallas privadas. Revisar las demás.
+- Pruebas viejas (docs/CADENA-G213.md "Lo que falta" 4): pasar a `alDia` las que piden copia igual al original (y g212p5). De las que ya fallaban, arreglar las que sean de la prueba; si una muestra un bug real, corregirlo o anotarlo.
+### 6/6 ⬜ Cierre: unir, probar y publicar en main de los 6
+- Regla 7 (fetch antes de elegir versiones) y todas las pruebas de la regla 5. Si algo falla, corregir antes de publicar; si no se puede, dejar ESO fuera de main y decirlo.
+- PROMPT.md, PLAN.md y APP.md al día · LANZAMIENTO.md "G217 🧹" con los pasos de Josué: Cloudflare, ⬆️ Actualizar base, 🚀 Liberar, funciones Edge que cambiaron, y lo que ya tenía pendiente (Search Console de Despega, prender el capturador en Estaciona, remitente de correos de Billetera).
+- Confirmar que Cloudflare publicó las 6 y cerrar con un resumen corto: qué quedó hecho, qué no y sus pasos.
+
+## Fuera de esta cadena
+- Borrar tablas viejas · más velocidad (ideas opcionales de G213) · Contenido, Reservehub y Capstone.
+
+## Bloqueado
+(nada aún)
