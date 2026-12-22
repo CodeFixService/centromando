@@ -14,7 +14,7 @@
   };
   const REGLAS = [['retencion_min', 'Minutos que el pedido queda apartado esperando el pago'], ['cancel_min', 'Minutos para cancelar con devolución (desde que paga)'],
     ['comprobantes_dias', 'Días que se guardan los comprobantes'], ['aviso1_dias', 'Primer aviso de vencimiento (días antes)'], ['aviso2_dias', 'Segundo aviso de vencimiento (días antes)'],
-    ['dias_regalo', 'Días de Pro gratis para cada negocio nuevo (0 = sin prueba)'], ['max_rechazos', 'Comprobantes que se pueden rechazar por pedido antes de cerrarlo'],
+    ['dias_regalo', 'Días de Pro para cada negocio nuevo (ya no se usa: la prueba es con el botón 🎁)'], ['max_rechazos', 'Comprobantes que se pueden rechazar por pedido antes de cerrarlo'],
     ['registro_negocios', 'Registro abierto de negocios (1 = cualquiera crea su cuenta Gratis con el link/QR; 0 = solo tú los creas)']];
   const clave = () => { const L = 'abcdefghjkmnpqrstuvwxyz', r = crypto.getRandomValues(new Uint32Array(9)), l = (i) => L[r[i] % L.length], n = (i) => String(r[i] % 10); return l(0).toUpperCase() + l(1) + l(2) + n(3) + n(4) + n(5) + n(6) + l(7) + l(8); };
 
@@ -199,7 +199,7 @@
       } },
       { k: 'registro_abierto', ico: '🆕', t: 'Registro abierto', d: 'Link y QR para que los negocios se registren solos', abrir: (z) => {
         z.innerHTML = '';
-        X.tarjetaLink(z, { titulo: '🆕 Crea tu tienda gratis', texto: 'Publícalo donde quieras (redes, ferias, afiches): cualquier negocio crea su cuenta Gratis sola, elige su rubro y parte con los días de Pro de regalo. Se cierra en ⚖️ Reglas.',
+        X.tarjetaLink(z, { titulo: '🆕 Crea tu tienda gratis', texto: 'Publícalo donde quieras (redes, ferias, afiches): cualquier negocio crea su cuenta Gratis sola, elige su rubro y prueba Pro con el botón 🎁. Se cierra en ⚖️ Reglas.',
           link: X.a.web + 'n/', archivo: 'qr-crea-tu-tienda', mensaje: '🏪 ¿Tienes un negocio o emprendimiento? Crea tu tienda online gratis (link, QR, pedidos y caja)' });
       } },
       { k: 'inactivas', ico: '🧹', t: 'Cuentas que no se usan', d: 'Buscar y borrar negocios vacíos', abrir: (z) => {

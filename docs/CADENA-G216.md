@@ -57,8 +57,18 @@ Origen: "🧭 Josué decide" de `docs/CADENA-G212.md` / `G213`. Josué autorizó
 - Parte 6: `instalar.sql` de Billetera cambió (mensajes) → bd sube, como ya estaba previsto.
 - Prueba `g216p4.js` (~50 s, falla con lo viejo). OK: U1 a U4, g216p1-p4. `g34_panel2` falla en BiciTaller (+30 días) también sin estos cambios: no es de esta cadena, y por eso no llega a probar el panel de Billetera.
 - 🧭 **Solo Josué:** (1) Supabase → proyecto de Billetera → Authentication → Emails → SMTP Settings → *Sender name* = `Billetera` → Save; (2) ahí mismo, *Templates*: si algún correo dice "Libreta", cambiarlo; (3) iPhone con la app ya instalada: el nombre bajo el ícono cambia al borrarla e instalarla de nuevo (Android suele cambiarlo solo). No se pudo mirar desde aquí si (1) y (2) hacen falta.
-### 5/6 ⬜ Comparar las 3 pantallas /admin/ con el CM
-- Tabla de qué tiene cada una que el CM no. Lo que falte y sea simple, sumarlo al CM. Decir en palabras fáciles si conviene borrarlas.
+### 5/6 ✅ Las 3 pantallas /admin/ comparadas con el CM (rama `claude/g216-parte5`)
+Solo cambió el CM (`admin/panel-*.js` y `admin/control.js`) y sus pruebas; las otras 5 ramas van igual que la parte 4. Sin SQL ni núcleo. **No se borró ninguna pantalla.**
+
+| Pantalla | Le faltaba al CM → ya sumado | Sigue solo en /admin/ | ¿Conviene borrarla? |
+|---|---|---|---|
+| **Reservaki** | filtros Cobra abono y Referida · 📜 Registro por 🤝 Socios / 🗑️ Borrados (quedó para todas las apps) | la entrada de los **socios** · cambiar claves push ya creadas · Mi perfil | **No**: tus socios trabajan ahí (el CM no los deja entrar) |
+| **BiciTaller** | filtro Invitado por otro taller · orden Sin entrar hace más tiempo | la entrada de los **socios** (con motivo) · afiche con QR (el CM baja solo el QR) · cambiar claves push · Mi perfil | **No**: igual que Reservaki |
+| **Billetera** | filtro por rubro y fecha · orden por clientes, movimientos o uso (el CSV sale filtrado) | abrir la ficha tocando el nombre en Resumen · cambiar claves push · Mi perfil | **Se puede**: no tiene socios. Mejor dejarla como desvío al CM (como Despega) que borrarla |
+- 🐞 Corregido en el CM: seguía ofreciendo "X días de Premium de regalo" al crear cuentas (también en el WhatsApp de BiciTaller y los links para invitar), pero desde G95 no se regalan: ahora dice que se prueba con el botón 🎁. También en Despega y Estaciona.
+- Prueba `g216p5.js` (~50 s, falla con lo viejo; `CM=` y `BD=` sirven para compararla con otra copia). `g34_panel2` puesta al día (pedía el regalo viejo y la dirección vieja del CM): ahora pasa entera (~140 s).
+- OK: U1 a U4, g216p1-p5, g34_panel2.
+- 🧭 **Josué decide:** ¿el /admin/ de Billetera pasa a desviar al CM? Sin su OK, no tocar.
 ### 6/6 ⬜ Unir, probar, versiones y publicar
 - Unir lo nuevo de main, probar todo, subir versiones, dejar al día LANZAMIENTO, PROMPT, PLAN y APP.md, publicar en main de los 6 y comprobar que quedó. Entregar a Josué pasos cortos para el teléfono y lo que falte decidir. bd sube en las 6 (el SQL del núcleo cambió).
 

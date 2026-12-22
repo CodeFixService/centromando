@@ -10,7 +10,7 @@
     ['minutos_devolucion', '💸 Minutos para cancelar con devolución del abono', ''],
     ['horas_cancelacion', '🕐 Horas de anticipación para cancelar o reagendar con saldo a favor', 'Con menos de estas horas, pierde el abono.'],
     ['dias_saldo', '💰 Días que dura el saldo a favor (clientes sin cuenta)', ''],
-    ['dias_regalo', '🎁 Días de Premium de regalo al crear una barbería', '0 = parte en Free.'],
+    ['dias_regalo', '🎁 Días de Premium de regalo al crear una barbería', 'Ya no se usa: todas parten en Free y prueban Premium con el botón 🎁.'],
     ['dias_aviso', '⏳ Días antes del vencimiento para avisar', ''],
     ['dias_comprobantes', '🧾 Días que se guardan los comprobantes', 'Nunca se borran los que están en revisión.'],
     ['dias_anuladas', '❌ Días que se guardan las horas anuladas', ''],
@@ -116,12 +116,13 @@
       const si = (k) => (b) => (FILTROS[k](b) ? 'si' : 'no');
       const fx = X.barra(z.querySelector('#bbFx'), { buscar: 'Buscar barbería…', clave: 'cm-bb-bar', grupos: [
         { k: 'plan', t: 'Plan', op: [['premium', 'Premium'], ['vence', 'Premium por vencer (7 días)'], ['free', 'Free']] }, { k: 'act', t: 'Actividad', op: [['no', 'Entró en 14 días'], ['si', 'Inactiva (14+ días)']] },
-        { k: 'cuenta', t: 'Cuenta', op: [['ok', 'Habilitada'], ['susp', 'Suspendida']] }, { k: 'origen', t: 'Origen', op: [['sola', 'Se registró sola'], ['admin', 'Creada por ti']] }],
+        { k: 'cuenta', t: 'Cuenta', op: [['ok', 'Habilitada'], ['susp', 'Suspendida']] }, { k: 'origen', t: 'Origen', op: [['sola', 'Se registró sola'], ['referida', 'Referida'], ['admin', 'Creada por ti']] },
+        { k: 'abono', t: 'Cobra abono', op: [['si', 'Sí'], ['no', 'No']] }],
         fecha: true, orden: true, ordenes: [['ventas', 'Más ventas del mes'], ['reservas', 'Más reservas'], ['clientes', 'Más clientes']], vacio: 'Ninguna barbería coincide' }, () => pintar());
       const pintar = () => {
         if (!z.querySelector('#bbL')) return;
         const l = fx.filtrar(L, { texto: (b) => [b.nombre, b.dueno, b.email, b.codigo, b.socio, b.referida].join(' '), nombre: (b) => b.nombre, fecha: (b) => b.created_at,
-          plan: (b) => (b.premium ? ['premium'].concat(FILTROS.vence(b) ? ['vence'] : []) : ['free']), act: si('inactivas'), cuenta: (b) => (b.suspended ? 'susp' : 'ok'), origen: (b) => (b.registro_solo ? 'sola' : 'admin'),
+          plan: (b) => (b.premium ? ['premium'].concat(FILTROS.vence(b) ? ['vence'] : []) : ['free']), act: si('inactivas'), cuenta: (b) => (b.suspended ? 'susp' : 'ok'), origen: (b) => (b.referida ? ['referida'].concat(b.registro_solo ? ['sola'] : []) : b.registro_solo ? 'sola' : 'admin'), abono: (b) => (b.cobra_abono ? 'si' : 'no'),
           ventas: (b) => b.ventas, reservas: (b) => b.reservas, clientes: (b) => b.clientes });
         z.querySelector('#bbCt').textContent = l.length + ' barbería(s)';
         z.querySelector('#bbL').innerHTML = l.map((b) => { const rec = recomendaciones(b).length;
@@ -135,8 +136,8 @@
       const cargar = async () => { try { L = await rpc('admin_barberias'); pintar(); } catch (x) { fallo(z.querySelector('#bbL'), x); } };
       z.querySelector('#bbL').onclick = (ev) => { const b = ev.target.closest('button'); if (!b) return; const n = L.find((x) => x.id === (b.dataset.ver || b.dataset.msg)); if (!n) return;
         if (b.dataset.ver) ficha(n, cargar); else tip(n, ''); };
-      z.querySelector('#bbMas').onclick = () => { const fm = z.querySelector('#bbForm'); fm.hidden = !fm.hidden; const g = regla('dias_regalo');
-        z.querySelector('#bbReg').textContent = g ? 'Parte con ' + g + ' días de Premium de regalo (Reglas). Te dejamos el mensaje listo con su acceso.' : 'Parte en Free. Te dejamos el mensaje listo con su acceso.'; };
+      z.querySelector('#bbMas').onclick = () => { const fm = z.querySelector('#bbForm'); fm.hidden = !fm.hidden;
+        z.querySelector('#bbReg').textContent = 'Parte en Free; puede probar ⭐ Premium una vez con el botón 🎁. Te dejamos el mensaje listo con su acceso.'; };  // G95: ya no hay días de regalo al crear
       z.querySelector('#bbOk').onclick = async (ev) => {
         const v = (id) => z.querySelector(id).value.trim(), er = z.querySelector('#bbErr');
         const d = { barberia: v('#bbB'), nombre: v('#bbN'), email: v('#bbE').toLowerCase(), telefono: v('#bbT'), clave: clave(), tipo: 'owner' };
@@ -278,10 +279,10 @@
       { k: 'resumen', ico: '📊', t: 'Resumen', d: 'Números, ranking, 💡 tips y cobros', abrir: resumen },
       { k: 'barberias', ico: '✅', t: 'Negocios', d: 'Barberías y spas: ficha, Premium, agenda, suspender y crear', abrir: barberias },
       { k: 'usuarios', ico: '👥', t: 'Usuarios', d: 'Clientes y barberos', abrir: usuarios },
-      { k: 'registro_abierto', ico: '🔳', t: 'Link y QR para barberías', d: 'Registro abierto con regalo', abrir: async (z) => {
+      { k: 'registro_abierto', ico: '🔳', t: 'Link y QR para barberías', d: 'Registro gratis y abierto', abrir: async (z) => {
         z.innerHTML = ''; await cargarAj();
         if (!regla('registro_barberias')) z.insertAdjacentHTML('beforeend', '<p class="sub warn">⚠️ El registro está cerrado: ábrelo en ⚖️ Reglas (registro_barberias = 1).</p>');
-        X.tarjetaLink(z, { titulo: '🔳 Nuevos negocios', texto: 'Con este link o QR cualquier barbería o spa crea su cuenta en Reservaki sola' + (regla('dias_regalo') ? ', con ' + regla('dias_regalo') + ' días de Premium de regalo' : '') + '.', link: linkRegistro(''), archivo: 'qr-registro-barberias', mensaje: '💈 Crea gratis la app de reservas de tu barbería' });
+        X.tarjetaLink(z, { titulo: '🔳 Nuevos negocios', texto: 'Con este link o QR cualquier barbería o spa crea su cuenta en Reservaki sola: parte en Free y prueba Premium con el botón 🎁.', link: linkRegistro(''), archivo: 'qr-registro-barberias', mensaje: '💈 Crea gratis la app de reservas de tu barbería' });
       } },
       { k: 'limpieza', ico: '🧹', t: 'Limpieza', d: 'Comprobantes, fotos, avisos y horas', abrir: async (z) => {
         z.innerHTML = '<p class="sub">Cargando…</p>'; let u; try { [u] = await Promise.all([rpc('admin_uso'), cargarAj()]); } catch (x) { return fallo(z, x); }

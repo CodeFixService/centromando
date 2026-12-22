@@ -105,20 +105,26 @@
         z.innerHTML = '<div class="btns" style="margin-top:0"><button type="button" class="small" id="ngMas">➕ Crear cuenta</button><button type="button" class="small ghost" id="ngCsv">📄 Exportar lista (CSV)</button><button type="button" class="small ghost" id="ngAv">📣 Aviso a todas</button></div>' +
           '<div id="ngFx"></div><p class="sub" id="ngCt"></p><div id="ngL"><p class="sub">Cargando…</p></div>';
         // QA 1.8 🔎 barra: texto y "Mostrar" se buscan en el servidor.
-        let N = [], f = 'todos', q = null, t;
-        const cargar = async () => { try { N = await rpc('admin_negocios', { p_buscar: q || '', p_filtro: f }); } catch (x) { return fallo(z.querySelector('#ngL'), x); }
-          z.querySelector('#ngCt').textContent = N.length + ' billetera(s)';
-          z.querySelector('#ngL').innerHTML = N.length ? '<ul class="list">' + N.map((n) => '<li><div class="grow"><b>' + esc(n.nombre) + '</b>' + (n.soporte ? ' 💬' : '') + ' <span class="pill ' + (n.estado !== 'activo' ? 'bad' : { pro: 'pro', prueba: 'info', free: '' }[n.plan] || '') + '">' + esc(n.estado !== 'activo' ? n.estado : PLAN[n.plan] || n.plan) + '</span>' +
-            '<div class="sub" style="overflow-wrap:break-word">' + App.correo(n.email) + ' · ' + n.clientes + ' clientes · ' + (n.movimientos_mes || 0) + ' mov/mes · entró ' + hace(n.ultimo_uso) + '</div></div><button type="button" class="small ghost" data-id="' + esc(n.id) + '">👁️ Ver</button></li>').join('') + '</ul>' : vacio('Sin resultados.'); };
+        // G216: rubro, fecha y orden (los traía /admin/ de la app) filtran lo que llegó.
+        let N = [], V = [], f = 'todos', q = null, t, fx = null;
+        const acc = { texto: (n) => [n.nombre, n.email, n.rubro, n.whatsapp].join(' '), nombre: (n) => n.nombre, fecha: (n) => n.creado, f: () => (fx && fx.estado.g.f) || '', rubro: (n) => n.rubro || '',
+          clientes: (n) => n.clientes || 0, movs: (n) => n.movimientos_mes || 0, uso: (n) => Date.parse(n.ultimo_uso || 0) || 0 };
+        const pintar = () => { if (!z.querySelector('#ngL')) return; V = fx ? fx.filtrar(N, acc) : N;
+          z.querySelector('#ngCt').textContent = V.length + ' billetera(s)';
+          z.querySelector('#ngL').innerHTML = V.length ? '<ul class="list">' + V.map((n) => '<li><div class="grow"><b>' + esc(n.nombre) + '</b>' + (n.soporte ? ' 💬' : '') + ' <span class="pill ' + (n.estado !== 'activo' ? 'bad' : { pro: 'pro', prueba: 'info', free: '' }[n.plan] || '') + '">' + esc(n.estado !== 'activo' ? n.estado : PLAN[n.plan] || n.plan) + '</span>' +
+            '<div class="sub" style="overflow-wrap:break-word">' + App.correo(n.email) + ' · ' + n.clientes + ' clientes · ' + (n.movimientos_mes || 0) + ' mov/mes · entró ' + hace(n.ultimo_uso) + '</div></div><button type="button" class="small ghost" data-id="' + esc(n.id) + '">👁️ Ver</button></li>').join('') + '</ul>' : vacio('Sin resultados.');
+        };
+        const cargar = async () => { try { N = await rpc('admin_negocios', { p_buscar: q || '', p_filtro: f }); } catch (x) { return fallo(z.querySelector('#ngL'), x); } pintar(); };
         const conFx = !!global.CFX_FILTRO;
         if (conFx) CFX_FILTRO.montar(z.querySelector('#ngFx'), { buscar: 'Nombre o correo', clave: 'cm-bi-neg', grupos: [{ k: 'f', t: 'Mostrar', todos: 'Todas', op: [['pro', 'Pro'], ['prueba', 'En prueba'], ['free', 'Free'],
-          ['vence', 'Por vencer'], ['inactivos', 'Sin actividad 7 días'], ['suspendido', 'Suspendidas'], ['eliminado', 'Por borrar']] }],
-          alCambiar: (e) => { const nf = e.g.f || 'todos', nq = e.q.trim(), ini = q === null; if (nf === f && nq === q) return; f = nf; q = nq; clearTimeout(t); t = setTimeout(cargar, ini ? 0 : 300); } });
+          ['vence', 'Por vencer'], ['inactivos', 'Sin actividad 7 días'], ['suspendido', 'Suspendidas'], ['eliminado', 'Por borrar']] }, { k: 'rubro', t: 'Rubro', op: RUB }],
+          fecha: true, orden: true, ordenes: [['clientes', 'Más clientes'], ['movs', 'Más movimientos del mes'], ['uso', 'Uso más reciente']],
+          alCambiar: (e, ctl) => { fx = ctl; const nf = e.g.f || 'todos', nq = e.q.trim(), ini = q === null; if (nf === f && nq === q) return pintar(); f = nf; q = nq; clearTimeout(t); t = setTimeout(cargar, ini ? 0 : 300); } });
         z.querySelector('#ngL').onclick = (ev) => { const b = ev.target.closest('[data-id]'); if (b) ficha(N.find((n) => n.id === b.dataset.id), cargar); };
         z.querySelector('#ngMas').onclick = () => crearCuenta(cargar);
         z.querySelector('#ngAv').onclick = () => aviso('todos', null);
         z.querySelector('#ngCsv').onclick = () => {
-          const txt = csv(N, [{ t: 'Negocio', v: (n) => n.nombre }, { t: 'Correo', v: (n) => n.email }, { t: 'WhatsApp', v: (n) => n.whatsapp || '' }, { t: 'Rubro', v: (n) => n.rubro }, { t: 'Plan', v: (n) => PLAN[n.plan] }, { t: 'Activación pagada', v: (n) => n.activado ? 'Sí' : 'No' },
+          const txt = csv(V, [{ t: 'Negocio', v: (n) => n.nombre }, { t: 'Correo', v: (n) => n.email }, { t: 'WhatsApp', v: (n) => n.whatsapp || '' }, { t: 'Rubro', v: (n) => n.rubro }, { t: 'Plan', v: (n) => PLAN[n.plan] }, { t: 'Activación pagada', v: (n) => n.activado ? 'Sí' : 'No' },
             { t: 'Prueba hasta', v: (n) => n.prueba_hasta || '' }, { t: 'Pro hasta', v: (n) => n.premium_hasta || '' }, { t: 'Clientes', v: (n) => n.clientes }, { t: 'Movimientos del mes', v: (n) => n.movimientos_mes || 0 }, { t: 'Último uso', v: (n) => n.ultimo_uso || '' }, { t: 'Creada', v: (n) => n.creado }]);
           const u = URL.createObjectURL(new Blob([txt], { type: 'text/csv;charset=utf-8' })), a = document.createElement('a'); a.href = u; a.download = 'billeteras-' + new Date().toISOString().slice(0, 10) + '.csv'; a.click(); setTimeout(() => URL.revokeObjectURL(u), 2000);
         };

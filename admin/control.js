@@ -578,8 +578,15 @@
     P = (Array.isArray(P) ? P : []).filter((r) => !ya.has(r.accion + '|' + Math.round(new Date(r.created_at || r.at || r.creado) / 1000)));
     if (!P.length) return;
     const det = (d) => d == null ? '' : typeof d === 'string' ? d : JSON.stringify(d).slice(0, 160);
-    caja().insertAdjacentHTML('beforeend', '<div class="card"><h2>En el 🧭 Panel de ' + esc(app().nombre.split(' ·')[0]) + '</h2>' + P.slice(0, 200).map((r) => '<div style="padding:4px 0;border-top:1px solid var(--line)"><b>' + esc(r.accion + (r.negocio ? ' · ' + r.negocio : '')) + '</b>' +
-      ((r.rol || r.quien_rol) === 'socio' ? ' <span class="pill">socio</span>' : '') + ' <span class="sub">' + esc(r.quien || r.quien_nombre || '') + ' · ' + A.hace(r.created_at || r.at || r.creado) + '</span>' + (det(r.detalle) ? '<div class="sub">' + esc(det(r.detalle)) + '</div>' : '') + '</div>').join('') + '</div>');
+    const fila = (r) => '<div style="padding:4px 0;border-top:1px solid var(--line)"><b>' + esc(r.accion + (r.negocio ? ' · ' + r.negocio : '')) + '</b>' +
+      ((r.rol || r.quien_rol) === 'socio' ? ' <span class="pill">socio</span>' : '') + ' <span class="sub">' + esc(r.quien || r.quien_nombre || '') + ' · ' + A.hace(r.created_at || r.at || r.creado) + '</span>' + (det(r.detalle) ? '<div class="sub">' + esc(det(r.detalle)) + '</div>' : '') + '</div>';
+    // G216: filtro que solo tenía el /admin/ de Reservaki.
+    const F = { todo: () => true, socios: (r) => (r.rol || r.quien_rol) === 'socio', borrados: (r) => /elimin|limpi|borr|quit|suspend|desactiv/i.test(r.accion) };
+    const z = document.createElement('div'); z.className = 'card'; z.id = 'rgPanel';
+    z.innerHTML = '<h2>En el 🧭 Panel de ' + esc(app().nombre.split(' ·')[0]) + '</h2><div class="seg">' + [['todo', 'Todo'], ['socios', '🤝 Socios'], ['borrados', '🗑️ Borrados y cortes']].map(([k, t]) => '<button type="button" data-f="' + k + '">' + t + '</button>').join('') + '</div><div data-l></div>';
+    const ver = (k) => { z.querySelectorAll('[data-f]').forEach((b) => b.classList.toggle('on', b.dataset.f === k)); z.querySelector('[data-l]').innerHTML = P.filter(F[k]).slice(0, 200).map(fila).join('') || '<p class="empty">Nada por aquí.</p>'; };
+    z.onclick = (ev) => { const b = ev.target.closest('[data-f]'); if (b) ver(b.dataset.f); };
+    ver('todo'); caja().appendChild(z);
   }
 
   // 🔔 Notificaciones: revisa en cada app si tiene las claves push y, si faltan, las crea desde aquí (una sola vez por app).

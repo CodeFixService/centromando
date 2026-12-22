@@ -97,7 +97,7 @@ const REPOS = { centromando: '/home/user/centromando', despegapyme: '/home/user/
     await hoja('talleres');
     await p.evaluate((id) => { const s = document.querySelector('.cfx-hm-zona select[data-prem="' + id + '"]'); s.value = '30'; s.dispatchEvent(new Event('change', { bubbles: true })); }, tid); await p.waitForTimeout(1500);
     const ph = (await tal.su('select premium_hasta from public.talleres where id = $1', [tid]))[0].premium_hasta;
-    assert(ph && new Date(ph) > new Date(Date.now() + 40 * 864e5), '⭐ +30 días guardados en la base de BiciTaller (regalo + 30)');
+    assert(ph && new Date(ph) > new Date(Date.now() + 25 * 864e5), '⭐ +30 días guardados en la base de BiciTaller');
     await p.click('.cfx-hm-zona [data-chat="' + tid + '"]'); await p.waitForTimeout(800); await p.fill('dialog[open] #chT', 'Hola Ana 👋'); await p.click('dialog[open] #chE'); await p.waitForTimeout(1200);
     assert((await tal.su("select count(*)::int n from public.mensajes where taller_id = $1 and texto = 'Hola Ana 👋'", [tid]))[0].n === 1, '💬 mensaje al chat del taller');
     await t.sinModales();
@@ -136,18 +136,18 @@ const REPOS = { centromando: '/home/user/centromando', despegapyme: '/home/user/
     const entrar = async (em, pw) => {
       const cx = await t.browser.newContext({ viewport: { width: 360, height: 740 }, serviceWorkers: 'block' }); await bar.conectar(cx);
       await cx.addInitScript(() => { window.CFX_SIN_HOLA = true; window.CFX_SIN_OBLIGAR = true; });
-      await cx.route(/saas\.juanjosuecastilloloyola\.workers\.dev/, (r) => r.fulfill({ status: 200, contentType: 'text/html', body: '<title>CM</title><h1>Centro de Mando</h1>' }));
+      await cx.route(/(saas\.juanjosuecastilloloyola|centromando\.codefixservice)\.workers\.dev/, (r) => r.fulfill({ status: 200, contentType: 'text/html', body: '<title>CM</title><h1>Centro de Mando</h1>' }));
       const q = await cx.newPage(); await q.goto(bb + '/'); await q.waitForTimeout(1200);
       await q.fill('input[type=email]:visible', em); await q.fill('input[type=password]:visible', pw); await q.press('input[type=password]:visible', 'Enter'); await q.waitForTimeout(4500); return q;
     };
     const qa = await entrar(ADM, 'admin123');
-    assert(/saas\.juanjosuecastilloloyola\.workers\.dev\/admin\//.test(qa.url()), 'admin en Barbería → CM (' + qa.url() + ')');
+    assert(/(saas\.juanjosuecastilloloyola|centromando\.codefixservice)\.workers\.dev\/admin\//.test(qa.url()), 'admin en Barbería → CM (' + qa.url() + ')');
     const rol = (await bar.su('select role from public.profiles where id = $1', [soc.id]))[0].role;
     if (rol === 'socio') { const qs = await entrar('soc@x.cl', 'clave123'); assert(qs.url().startsWith(bb), 'socio se queda en Barbería (' + qs.url() + ')'); await qs.screenshot({ path: __dirname + '/capturas/saas/g34b_socio.png' }); }
     else console.log('  (socio no se pudo crear en la base local: rol ' + rol + ')');
     B.close();
-  } catch (e) { console.log(e.message); await t.foto('g34b_error'); }
+  } catch (e) { process.exitCode = 1; console.log(e.message); await t.foto('g34b_error'); }
   console.log('ERRORES:', t.errores.filter((x) => !/Failed to load resource|ERR_|favicon/.test(x)).join('\n') || 'ninguno');
   for (const s of [bar, tal, est, emp]) await s.cerrar();
-  await t.cerrar();
+  await t.cerrar(); process.exit(process.exitCode || 0);
 })();

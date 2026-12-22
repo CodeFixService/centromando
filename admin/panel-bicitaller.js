@@ -4,7 +4,7 @@
   'use strict';
   const CAMPOS = [['minutos_pago', 'Minutos para pagar el abono y subir el comprobante'], ['minutos_devolucion', 'Minutos para cancelar con devolución del abono'],
     ['horas_cancelacion', 'Horas mínimas para cancelar/reagendar con saldo a favor'], ['dias_saldo', 'Días que dura el saldo a favor'],
-    ['dias_regalo_taller', 'Días de Premium de regalo al crear un taller (también si se registra solo)'], ['dias_aviso_vencimiento', 'Días antes del vencimiento para avisar'],
+    ['dias_regalo_taller', 'Días de Premium de regalo al crear un taller (ya no se usa: la prueba es con el botón 🎁)'], ['dias_aviso_vencimiento', 'Días antes del vencimiento para avisar'],
     ['dias_comprobantes', 'Días que se guardan los comprobantes'],  // G198: dias_referido → Control → 🎁 Referidos
     ['horas_libera_premium', 'Horas antes de la cita en que una hora exclusiva Premium se abre a todos'], ['dias_fotos', 'Días que se guardan las fotos antes/después']];
   const clave = () => { const L = 'abcdefghjkmnpqrstuvwxyz', r = crypto.getRandomValues(new Uint32Array(9)), l = (i) => L[r[i] % L.length], n = (i) => String(r[i] % 10); return l(0).toUpperCase() + l(1) + l(2) + n(3) + n(4) + n(5) + n(6) + l(7) + l(8); };
@@ -56,15 +56,15 @@
           ['💰 Ingresos del mes', plata(r.ingresos_mes)], ['🆕 Talleres nuevos (7 días)', r.talleres_nuevos_7d == null ? '—' : r.talleres_nuevos_7d], ['🗄️ Base de datos', esc(r.version)]].map((x) => item(x[0], x[1])).join('') + '</div>';
       } },
       { k: 'talleres', ico: '🚲', t: 'Talleres', d: 'Premium, chat, suspender, eliminar y crear', abrir: async (z) => {
-        await cargarPub(); const regalo = pub.config.dias_regalo_taller || 30;
-        z.innerHTML = '<div class="btns" style="margin-top:0"><button type="button" class="small" id="taMas">➕ Crear taller</button></div><div class="card" id="taForm" hidden><h2>➕ Crear taller</h2><p class="sub">Parte con ' + regalo + ' días de Premium de regalo. Le mandas el acceso por WhatsApp.</p>' +
+        // G95: ya no hay días de regalo al crear; la prueba Premium es con el botón 🎁.
+        z.innerHTML = '<div class="btns" style="margin-top:0"><button type="button" class="small" id="taMas">➕ Crear taller</button></div><div class="card" id="taForm" hidden><h2>➕ Crear taller</h2><p class="sub">Parte gratis y prueba Premium con un botón 🎁 (una vez). Le mandas el acceso por WhatsApp.</p>' +
           '<label>Nombre del taller<input id="taT" maxlength="80" placeholder="Bici Sur"></label><label>Nombre del dueño<input id="taD" maxlength="80"></label><label>Correo del dueño<input id="taE" type="email" autocomplete="off"></label>' +
           '<label>WhatsApp<input id="taW" inputmode="tel"></label><label>Contraseña inicial<input id="taP" autocomplete="off" value="' + clave() + '"></label><div class="btns"><button type="button" id="taOk">Crear taller</button></div><p class="err" id="taErr"></p></div>' +
           '<div id="taFx" style="margin-top:10px"></div><p class="sub" id="taCt"></p><div id="taL"><p class="sub">Cargando…</p></div>';
         let T = [];
         const fx = X.barra(z.querySelector('#taFx'), { buscar: 'Buscar taller…', clave: 'cm-bt-tal', grupos: [
           { k: 'plan', t: 'Plan', op: [['premium', 'Premium'], ['vence', 'Premium por vencer (7 días)'], ['free', 'Gratis']] }, { k: 'act', t: 'Actividad', op: [['si', 'Entró en 7 días'], ['no', 'Sin actividad 7 días']] },
-          { k: 'cuenta', t: 'Cuenta', op: [['ok', 'Habilitada'], ['susp', 'Suspendida']] }, { k: 'origen', t: 'Origen', op: [['solo', 'Se registró solo'], ['admin', 'Creado por ti']] },
+          { k: 'cuenta', t: 'Cuenta', op: [['ok', 'Habilitada'], ['susp', 'Suspendida']] }, { k: 'origen', t: 'Origen', op: [['solo', 'Se registró solo'], ['referido', 'Invitado por otro taller'], ['admin', 'Creado por ti']] },
           { k: 'abono', t: 'Cobro', op: [['si', 'Con link de abono'], ['no', 'Sin link de abono']] }, { k: 'comuna', t: 'Comuna', auto: true }],
           fecha: true, orden: true, ordenes: [['reservas', 'Más reservas del mes'], ['clientes', 'Más clientes']], vacio: 'Ningún taller coincide' }, () => pintar());
         const pintar = () => {
@@ -72,7 +72,7 @@
           const semana = Date.now() - 7 * 864e5, siete = Date.now() + 7 * 864e5;
           const l = fx.filtrar(T, { texto: (t) => [t.nombre, t.email, t.comuna, t.dueno, t.slug, t.telefono].join(' '), nombre: (t) => t.nombre, fecha: (t) => t.created_at,
             plan: (t) => (t.premium ? ['premium'].concat(new Date(t.premium_hasta) < siete ? ['vence'] : []) : ['free']), act: (t) => (t.visto_at && new Date(t.visto_at) >= semana ? 'si' : 'no'),
-            cuenta: (t) => (t.suspendido ? 'susp' : 'ok'), origen: (t) => (t.autoregistro ? 'solo' : 'admin'), abono: (t) => (t.cobra_abono ? 'si' : 'no'), comuna: (t) => t.comuna || '',
+            cuenta: (t) => (t.suspendido ? 'susp' : 'ok'), origen: (t) => (t.referido_por ? ['referido'].concat(t.autoregistro ? ['solo'] : []) : t.autoregistro ? 'solo' : 'admin'), abono: (t) => (t.cobra_abono ? 'si' : 'no'), comuna: (t) => t.comuna || '',
             reservas: (t) => t.reservas_mes, clientes: (t) => t.clientes });
           z.querySelector('#taCt').textContent = l.length + ' taller(es)';
           z.querySelector('#taL').innerHTML = l.map((t) => '<div class="card"><b>' + esc(t.icono || '🚲') + ' ' + esc(t.nombre) + '</b> ' + (t.premium ? '<span class="pill pro">PREMIUM</span>' : '<span class="pill">GRATIS</span>') + (t.suspendido ? ' <span class="pill bad">Suspendido</span>' : '') +
@@ -107,7 +107,7 @@
           const v = (id) => z.querySelector(id).value.trim(), er = z.querySelector('#taErr'), d = { taller_nombre: v('#taT'), nombre: v('#taD'), email: v('#taE'), telefono: v('#taW'), password: v('#taP'), rol: 'taller' };
           er.textContent = ''; if (!d.taller_nombre || !d.nombre || !d.email) { er.textContent = 'Completa el nombre del taller, del dueño y el correo'; return; }
           ev.target.disabled = true;
-          try { await crear(d); X.acceso('✅ Taller creado', mensajeAcceso({ nombre: d.nombre.split(' ')[0], email: d.email, password: d.password, lugar: 'BiciTaller (' + d.taller_nombre + ')' }) + '\n\nTienes ' + regalo + ' días de Premium de regalo 🎁', d.telefono);
+          try { await crear(d); X.acceso('✅ Taller creado', mensajeAcceso({ nombre: d.nombre.split(' ')[0], email: d.email, password: d.password, lugar: 'BiciTaller (' + d.taller_nombre + ')' }) + '\n\n🎁 Puedes probar Premium gratis una vez desde Mi plan.', d.telefono);
             ['#taT', '#taD', '#taE', '#taW'].forEach((k) => { z.querySelector(k).value = ''; }); z.querySelector('#taP').value = clave(); cargar(); }
           catch (x) { er.textContent = x.message; }
           ev.target.disabled = false;
@@ -121,11 +121,11 @@
         const fx = X.barra(z.querySelector('#clFx'), { buscar: 'Buscar cliente…', clave: 'cm-bt-cli', grupos: [
           { k: 'rol', t: 'Tipo', op: [['cliente', 'Clientes'], ['equipo', 'Equipo']] }, { k: 'plan', t: 'Plan', op: [['premium', 'Premium'], ['normal', 'Normal']] },
           { k: 'cuenta', t: 'Cuenta', op: [['ok', 'Habilitada'], ['susp', 'Suspendida']] }, { k: 'tal', t: 'Taller', op: opTal }],
-          fecha: true, orden: true, ordenes: [['visitas', 'Más visitas']], vacio: 'Ningún usuario coincide' }, () => pintar());
+          fecha: true, orden: true, ordenes: [['visitas', 'Más visitas'], ['dormido', 'Sin entrar hace más tiempo']], vacio: 'Ningún usuario coincide' }, () => pintar());
         const pintar = () => {
           if (!z.querySelector('#clL')) return;
           const l = fx.filtrar(C, { texto: (c) => [c.nombre, c.email, c.telefono, c.taller].join(' '), nombre: (c) => c.nombre || c.email, fecha: (c) => c.created_at, rol: (c) => c.rol,
-            plan: (c) => (c.premium ? 'premium' : 'normal'), cuenta: (c) => (c.suspendido ? 'susp' : 'ok'), tal: (c) => c.taller_id || '', visitas: (c) => c.visitas });
+            plan: (c) => (c.premium ? 'premium' : 'normal'), cuenta: (c) => (c.suspendido ? 'susp' : 'ok'), tal: (c) => c.taller_id || '', visitas: (c) => c.visitas, dormido: (c) => Date.now() - (Date.parse(c.visto_at || 0) || 0) });
           z.querySelector('#clCt').textContent = l.length + ' usuarios · ' + l.filter((c) => c.premium).length + ' Premium';
           z.querySelector('#clL').innerHTML = l.length ? '<ul class="list">' + l.slice(0, 500).map((c) => '<li><div class="grow"><b>' + esc(c.nombre || c.email) + '</b> ' + (c.rol === 'equipo' ? '<span class="pill info">Equipo</span> ' : '') + (c.premium ? '<span class="pill pro">PREMIUM</span> ' : '') + (c.suspendido ? '<span class="pill bad">Suspendido</span> ' : '') + nota(c.nota) +
             '<div class="sub" style="overflow-wrap:break-word">' + App.correo(c.email) + ' · ' + esc(c.telefono) + ' · ' + esc(c.taller || '') + ' · ' + c.visitas + ' visitas · visto ' + hace(c.visto_at) + (c.premium ? ' · Premium hasta ' + fecha(c.premium_hasta) : '') + '</div></div>' +
@@ -149,7 +149,7 @@
       { k: 'registro_abierto', ico: '📣', t: 'Link y QR para talleres', d: 'Registro gratis de talleres y ciclistas', abrir: async (z) => {
         z.innerHTML = ''; await cargarPub();
         if (String(pub.config.registro_talleres) === '0') z.insertAdjacentHTML('beforeend', '<p class="sub warn">⛔ El registro abierto está apagado. Actívalo en ⚖️ Reglas.</p>');
-        X.tarjetaLink(z, { titulo: '🚲 Invita talleres', texto: 'Cualquier taller crea su cuenta solo, gratis y con ' + (pub.config.dias_regalo_taller || 30) + ' días de Premium de regalo. Los ciclistas usan el mismo link para buscar su taller.', link: web + 'n/', archivo: 'bicitaller-registro', mensaje: '🚲 ¿Tienes un taller de bicicletas? Crea tu cuenta gratis en BiciTaller y recibe reservas online. ¿Eres ciclista? Encuentra tu taller aquí' });
+        X.tarjetaLink(z, { titulo: '🚲 Invita talleres', texto: 'Cualquier taller crea su cuenta solo, gratis (y prueba Premium con un botón 🎁, una vez). Los ciclistas usan el mismo link para buscar su taller.', link: web + 'n/', archivo: 'bicitaller-registro', mensaje: '🚲 ¿Tienes un taller de bicicletas? Crea tu cuenta gratis en BiciTaller y recibe reservas online. ¿Eres ciclista? Encuentra tu taller aquí' });
         z.insertAdjacentHTML('beforeend', '<div class="btns"><a class="btn small ghost" target="_blank" rel="noopener" href="' + esc(web + 'd/') + '">🗺️ Directorio de talleres</a></div>');
       } },
       { k: 'limpieza', ico: '🧹', t: 'Limpieza', d: 'Comprobantes, avisos, fotos y reservas', abrir: async (z) => {
