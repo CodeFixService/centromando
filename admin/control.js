@@ -475,7 +475,7 @@
     const n = L.reduce((a, x) => a + x.veces, 0), prom = n ? Math.round(L.reduce((a, x) => a + x.ms * x.veces, 0) / n) : 0;
     return '<div class="card"><h2>⚡ Carga (últimos 7 días)</h2>' + (!n ? '<p class="empty">Aún sin mediciones: se anotan solas cuando alguien abre la app.</p>' :
       '<p>' + ico(prom) + ' Abre en <b>' + seg(prom) + '</b> en promedio · ' + n + ' aperturas</p>' +
-      // G221: igual que los errores: nombre arriba y el detalle DEBAJO (al lado aplastaba el nombre letra por letra en el teléfono).
+      // G222: igual que los errores: nombre arriba y el detalle DEBAJO (al lado aplastaba el nombre letra por letra en el teléfono).
       L.map((x) => '<div data-carga style="padding:8px 0;border-top:1px solid var(--line)"><div style="overflow-wrap:anywhere"><b>' + ico(x.lcp || x.ms) + ' ' + (x.pagina === '/' ? 'Inicio' : esc(x.pagina)) + '</b></div>' +
         '<div class="sub">Abre en ' + seg(x.ms) + (x.lcp ? ' · se ve en ' + seg(x.lcp) : '') + ' · ' + (x.veces === 1 ? '1 vez' : x.veces + ' veces') + (x.lentas ? ' · ' + Math.round(x.lentas * 100 / x.veces) + '% lentas' : '') +
         ' · ' + Math.round(x.cache * 100 / x.veces) + '% guardada</div></div>').join('') +

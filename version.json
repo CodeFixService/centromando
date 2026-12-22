@@ -1,6 +1,6 @@
 {
-  "version": "6.56",
+  "version": "6.57",
   "bd": "5.06",
   "funcion": "3.13",
-  "notas": "🩺 Salud: la carga de cada página se lee bien en el teléfono y el contador de errores de 24 h ahora es exacto."
+  "notas": "🩺 Salud: la carga de cada página se lee bien en el teléfono y el contador de errores de 24 h ahora es exacto. · 🧠 Asistente en el Centro de Mando: anota tareas, ideas y recordatorios por ti y te dice qué tienes hoy."
 }

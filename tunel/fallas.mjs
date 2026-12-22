@@ -4,7 +4,7 @@
 // o la variable TUNEL_KEY. Josué la crea en CM → Mensajes → 🐞 Fallas → 🔧 Túnel para Claude.
 //   node tunel/fallas.mjs                      → fallas abiertas de las 6 (nuevo, revisando, listo)
 //   node tunel/fallas.mjs todas                → también las cerradas
-//   node tunel/fallas.mjs errores [app]        → G221: errores del capturador (🩺 Salud), del más repetido al menos; solo lee
+//   node tunel/fallas.mjs errores [app]        → G222: errores del capturador (🩺 Salud), del más repetido al menos; solo lee
 //   node tunel/fallas.mjs foto <app> <id>      → guarda la foto en $SALIDA (o /tmp)
 //   node tunel/fallas.mjs listo <app> <id> "qué se arregló (versión)"
 import { execFileSync } from 'node:child_process';

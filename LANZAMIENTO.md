@@ -90,6 +90,11 @@ Logo y nombre → WhatsApp → productos con foto → link de pago o ⚡ Mercado
 - Boleta automática (OpenFactura) va como **beta**: prueba 1 boleta real antes de ofrecerla.
 - Mercado Pago automático para tu cobro: falta tu **Access Token de producción**.
 
+## G221 ✨ El botón del Asistente sale solo al abrir (núcleo 4.26 · CM 6.56 · Despega 7.91 · Reservaki 4.48 · Billetera 1.21.202 · BiciTaller 3.128 · Estaciona 2.116; bases y funciones sin cambio)
+1. Cloudflare → espera "Listo" en las 6.
+2. CM → Apps → 🚀 Liberar en las 6.
+3. En el teléfono: cierra la app, ábrela y mira que el botón ✨ aparezca sin tocar ☰ Más.
+
 ## G220 🧠 El Asistente hace, en las 6 (núcleo 4.25 · CM 6.55 bd 5.05 · Despega 7.90 bd 6.32 · Reservaki 4.47 bd 3.62 · Billetera 1.21.201 bd 112 · BiciTaller 3.127 bd 3.09 · Estaciona 2.115 bd 107; funciones sin cambio)
 Si no alcanzaste a hacer G218 y G219, los pasos 1 a 3 de aquí sirven para los tres (después comprueba el cupón: G219, pasos 4 a 6).
 1. Cloudflare → las 6 en **Listo**.
