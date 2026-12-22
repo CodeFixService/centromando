@@ -90,6 +90,15 @@ Logo y nombre → WhatsApp → productos con foto → link de pago o ⚡ Mercado
 - Boleta automática (OpenFactura) va como **beta**: prueba 1 boleta real antes de ofrecerla.
 - Mercado Pago automático para tu cobro: falta tu **Access Token de producción**.
 
+## G218 🧠 El Asistente hace las cosas (núcleo 4.23 · CM 6.53 bd 5.04 · Despega 7.88 bd 6.30 · Reservaki 4.45 bd 3.60 · Billetera 1.21.199 bd 111 · BiciTaller 3.125 bd 3.07 · Estaciona 2.113 bd 106; funciones sin cambio)
+1. Cloudflare → las 6 en **Listo**.
+2. CM → **Apps** → ⬆️ **Actualizar base** en las 6 (cambiaron todas).
+3. CM → **Apps** → 🚀 **Liberar** en las 6. En tu teléfono abre cada app y toca **Actualizar**.
+4. CM → **Control** → 🧩 **Módulos** → 🧠 **Asistente IA** → prender donde lo quieras (Billetera y Despega primero).
+5. En el teléfono: 🧠 Asistente → "recuérdame en 5 minutos probar" → **Sí, guardar** → si lo pide, **Activar avisos** → bloquea el teléfono y espera el aviso.
+6. Billetera: "vendí 1 (un producto tuyo)" → revisa → **Sí, guardar** → míralo en Caja → **Deshacer**. Despega: lo mismo en Caja.
+7. Reservaki, BiciTaller y Estaciona: notas, recordatorios y respuestas sí; guardar ventas por ti todavía NO (lo dice en pantalla).
+
 ## G217 🧹 Todo lo pendiente (núcleo 4.22 · CM 6.52 bd 5.03 función 3.13 · Despega 7.87 bd 6.29 · Reservaki 4.44 bd 3.59 · Billetera 1.21.198 bd 110 · BiciTaller 3.124 bd 3.06 función 2.6 · Estaciona 2.112 bd 105)
 1. Cloudflare → las 6 en **Listo**.
 2. CM → **Apps** → **BiciTaller** → ⬆️ **Actualizar base** (es la única base que cambió).

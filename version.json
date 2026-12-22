@@ -1,6 +1,6 @@
 {
-  "version": "6.52",
-  "bd": "5.03",
+  "version": "6.53",
+  "bd": "5.04",
   "funcion": "3.13",
-  "notas": "🐞 Arreglos: Apps ya no avisa por error que una versión está mal publicada · los términos se leen sin ventanas encima."
+  "notas": "⚙️ Funcionamiento: base al día para el nuevo 🧠 Asistente de las apps."
 }

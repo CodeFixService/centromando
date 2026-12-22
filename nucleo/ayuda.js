@@ -1499,7 +1499,7 @@
     const listo = () => (cargaIa = cargaIa || new Promise((ok, no) => { const s = document.createElement('script'); s.src = String(yo || '').replace(/[^/]*$/, '') + 'ia.js';
       s.onload = () => (window.CFX_IA.cargador ? no(new Error('Actualiza la app')) : ok(window.CFX_IA)); s.onerror = () => { cargaIa = null; no(new Error('No se pudo cargar el asistente. Revisa tu conexión.')); }; document.head.appendChild(s); }));
     window.CFX_IA = { _pend: pend, listo, cargador: true,
-      registrar(a) { pend.push(['registrar', a]); }, al(ev, fn) { pend.push(['al', ev, fn]); },
+      registrar(a) { pend.push(['registrar', a]); }, al(ev, fn) { pend.push(['al', ev, fn]); }, ejecutor(x) { pend.push(['ejecutor', x]); },
       abrir(o) { return listo().then((I) => I.abrir(o)).catch((e) => aviso('⚠️ ' + (e.message || e))); } };
     ['entender', 'extraer', 'buscar', 'responder', 'coach', 'conversar', 'hacer', 'foto', 'acciones'].forEach((f) => { window.CFX_IA[f] = (...a) => listo().then((I) => I[f](...a)); });
   }

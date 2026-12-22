@@ -18,6 +18,7 @@
       (burbujas tú/asistente; últimos 20 en sessionStorage). CFX_IA.historial() · CFX_IA.olvidar().
    UI: CFX_IA.abrir({ texto }) → hoja 🧠 Asistente (escribir, 🎤 dictar, 📸 foto). También sale en el 🔎 buscador del inicio, en el ☰ Más (🧠 Inteligencia)
        y en el ✨ botón flotante (G211 b, ayuda.js: se mueve, se agranda/achica, se quita y se vuelve a poner en ☰ Más → Botón flotante).
+   7) ✅ ÓRDENES · 8) 📊 NÚMEROS EN VIVO y 🔮 predicción · 9) TARJETA de confirmación (G218): ver cada sección. Nada se guarda sin el "Sí" de la persona.
    IA avanzada: transformers.min.js (trae onnxruntime adentro; transformers.web.min.js es para bundlers y falla en el navegador).
    Eventos: 'cfx-ia-datos' (detail: { k, datos, texto }) al abrir una opción con datos, para que cualquier módulo los use. */
 (function () {
@@ -369,7 +370,14 @@
     '.cfxia-bar i{display:block;height:100%;background:var(--brand,#7c3aed)}.cfxia-tab{width:100%;border-collapse:collapse;font-size:14px}.cfxia-tab td{padding:6px 4px;border-bottom:1px solid var(--cfx-borde,rgba(100,116,139,.2))}' +
     '.cfxia-tab td:last-child{text-align:right;white-space:nowrap}.cfxia details summary{cursor:pointer;font-weight:600}' +
     '.cfxia-chat{display:flex;flex-direction:column;gap:6px;max-height:40vh;overflow-y:auto}.cfxia-chat:empty{display:none}.cfxia-chat p{max-width:85%;margin:0;padding:8px 12px;border-radius:14px;overflow-wrap:anywhere;white-space:pre-wrap}' +
-    '.cfxia-chat .yo{align-self:flex-end;background:var(--brand,#7c3aed);color:#fff;border-bottom-right-radius:4px}.cfxia-chat .ia{align-self:flex-start;background:var(--cfx-fondo-2,rgba(100,116,139,.14));border-bottom-left-radius:4px}';
+    '.cfxia-chat .yo{align-self:flex-end;background:var(--brand,#7c3aed);color:#fff;border-bottom-right-radius:4px}.cfxia-chat .ia{align-self:flex-start;background:var(--cfx-fondo-2,rgba(100,116,139,.14));border-bottom-left-radius:4px}' +
+    '#cfxiaR:not(:empty),#cfxiaC:not(:empty){margin:0 0 12px}.cfxia .cfxia-btns button,.cfxia .cfxia-lt button,.cfxia .cfxia-nt button{border:1px solid var(--cfx-borde,rgba(100,116,139,.35));background:transparent;color:inherit;border-radius:12px;font:inherit;font-weight:600;cursor:pointer;box-shadow:none}.cfxia .cfxia-btns button.si{background:var(--brand,var(--marca,#7c3aed));border-color:transparent;color:#fff}.cfxia .cfxia-btns button.si *{color:inherit}' +
+    '.cfxia-t{display:flex;justify-content:space-between;gap:8px;align-items:center;font-size:17px}.cfxia-t small{font-size:12px;padding:3px 9px;border-radius:99px;background:rgba(245,158,11,.18)}' +
+    '.cfxia-c{display:grid;gap:3px;font-size:13px;min-width:0}.cfxia-c input,.cfxia-c select,.cfxia-c textarea,.cfxia-lf input{width:100%;min-width:0;min-height:44px;font:inherit;font-size:16px;padding:8px 10px;border-radius:10px;margin:0}' +
+    '.cfxia-l{display:grid;gap:6px;padding:8px 0;border-bottom:1px solid var(--cfx-borde,rgba(100,116,139,.2))}.cfxia-lt{display:flex;justify-content:space-between;gap:8px;align-items:center;overflow-wrap:anywhere}.cfxia-lt button{min-width:44px;min-height:40px;flex:none}' +
+    '.cfxia-lf{display:grid;grid-template-columns:minmax(52px,64px) auto minmax(0,1fr) auto;gap:6px;align-items:center}.cfxia-chs{display:flex;flex-wrap:wrap;gap:6px}.cfxia-ch{min-height:44px;padding:8px 12px;border-radius:99px;font:inherit;cursor:pointer;border:1px solid var(--brand,#7c3aed);background:transparent;color:inherit}' +
+    '.cfxia-mal{color:#b45309}.dark .cfxia-mal,[data-theme=dark] .cfxia-mal,[data-tema=oscuro] .cfxia-mal{color:#fbbf24}.cfxia-falta{font-weight:600}.cfxia-tot{display:flex;justify-content:space-between;font-size:18px}.cfxia-btns button:disabled{opacity:.5;cursor:not-allowed}' +
+    '.cfxia-nt{display:flex;justify-content:space-between;gap:8px;align-items:center;padding:8px 0;border-bottom:1px solid var(--cfx-borde,rgba(100,116,139,.2))}.cfxia-nt span{min-width:0;overflow-wrap:anywhere}.cfxia-nt button{min-width:44px;min-height:44px;flex:none}';
   document.head.appendChild(css);
   const DATO = { fecha: ['📅', 'calendario', (v) => new Date(v + 'T12:00').toLocaleDateString('es-CL', { weekday: 'short', day: 'numeric', month: 'short' })], hora: ['🕐', 'reloj', (v) => v],
     monto: ['💵', 'billete', pesos], telefono: ['📞', 'telefono', (v) => v], correo: ['✉️', 'correo', (v) => v], rut: ['🪪', 'carnet', (v) => v], patente: ['🚗', 'auto', (v) => v],
@@ -434,6 +442,7 @@
     o = o || {};
     const n = norm(texto).replace(/[¿?¡!.,]/g, ' ').replace(/\s+/g, ' ').trim();
     if (!PREGUNTA.test(n) && !/\?/.test(String(texto)) && !/^(dime|muestrame|mostrar|ver|quiero saber)\b/.test(n)) return null;
+    const vv = await responderVivo(texto, o); if (vv) return vv;  // G218: números del momento; sin ellos, los de la noche
     const T = TEMAS.find((x) => x[1].test(n)); if (!T) return null;
     const tema = T[0];
     if (tema === 'debe') {
@@ -487,6 +496,521 @@
   coach.listo = (k) => { const L = ocultos(); if (!L.includes(k)) L.push(k); try { localStorage.setItem('cfx-ia-coach', JSON.stringify({ f: hoyS(), k: L })); } catch (e) { /* sin almacenamiento */ } };
   const waUrl = (x) => 'https://wa.me/' + String(x.tel || '').replace(/\D/g, '') + (x.wa ? '?text=' + encodeURIComponent(x.wa) : '');
 
+  // ---------- 7) ✅ ÓRDENES (G218): el asistente HACE, siempre con un "Sí" de la persona ----------
+  // CFX_IA.ejecutor({ productos(), clientes(), categorias(tipo), medios: { venta, abono, gasto }, guardar: { venta, gasto, fiado, abono }, deshacer(orden, res), preparar(), ir: { venta: fn(texto) } })
+  //   Lo pone la app en la pantalla donde esos datos ya están cargados. guardar.* usa las MISMAS funciones que la pantalla normal (caja, stock, 📴 cola).
+  // CFX_IA.orden(texto, { hoy?, ej? }) → null (no es una orden) o { tipo: 'venta'|'gasto'|'fiado'|'abono'|'nota'|'varias'|'anular', id, … , dudas: [] }
+  //   REGLAS: nunca guarda · nunca elige entre dos parecidos (deja la duda y la persona toca cuál) · los ids nacen con la tarjeta (reintentar no duplica).
+  // CFX_IA.falta(orden) → [textos] lo que impide guardar ([] = se puede).
+  // guardar.* puede devolver { pregunta, si?, acepta } (ej. "parece repetido"): la tarjeta pregunta y vuelve a llamar con orden.acepta. { cola: true } = quedó en 📴 · { fijo: 'motivo' } = guardado pero no se deshace desde aquí.
+  // ejecutor.no = { gasto: 'motivo' }: lo que esta pantalla no hace (se dice claro). Si una venta falla a medias, guardar.* debe dejar TODO como estaba y cambiar los ids.
+  let EJ = null;
+  function ejecutor(x) { EJ = x || null; }
+  PEND.forEach((p) => { if (p[0] === 'ejecutor') ejecutor(p[1]); });
+  const uuid = () => (window.crypto && crypto.randomUUID ? crypto.randomUUID() : 'xxxxxxxx-xxxx-4xxx-8xxx-xxxxxxxxxxxx'.replace(/x/g, () => (Math.random() * 16 | 0).toString(16)));
+  const plano = (s) => String(s == null ? '' : s).normalize('NFC').replace(/[<>]/g, ' ').replace(/\s+/g, ' ').trim();
+  const nrm = (s) => plano(s).split('').map((c) => { const x = c.toLowerCase().normalize('NFD').replace(/[\u0300-\u036f]/g, ''); return x.length === 1 ? x : c; }).join('');  // mismo largo que el original
+  // Números en palabras ("veinticinco mil", "treinta y cinco lucas", "cien mil") → dígitos, solo cuando son números claros.
+  const NUM2 = Object.assign({}, NUM, { trece: 13, catorce: 14, dieciseis: 16, diecisiete: 17, dieciocho: 18, diecinueve: 19, veintiun: 21, veintiuno: 21, veintiuna: 21, veintidos: 22, veintitres: 23, veinticuatro: 24, veinticinco: 25,
+    veintiseis: 26, veintisiete: 27, veintiocho: 28, veintinueve: 29, sesenta: 60, setenta: 70, ochenta: 80, noventa: 90, ciento: 100, doscientos: 200, doscientas: 200, trescientos: 300, trescientas: 300, cuatrocientos: 400, cuatrocientas: 400,
+    quinientos: 500, quinientas: 500, seiscientos: 600, seiscientas: 600, setecientos: 700, setecientas: 700, ochocientos: 800, ochocientas: 800, novecientos: 900, novecientas: 900 });
+  function digitos(n) {
+    const W = n.split(' '), out = []; let i = 0;
+    while (i < W.length) {
+      const w = W[i].replace(/[,.;:]$/, ''), cola = W[i].slice(w.length);
+      // "a mil quinientos" → 1500 · "mil" suelto → 1000 (si antes hay un número, "2 mil", queda igual)
+      if (w === 'mil' && !/^[\d.,]+$/.test(out[out.length - 1] || '')) { const x = NUM2[(W[i + 1] || '').replace(/[,.;:]$/, '')]; if (!cola && x >= 100) { out.push(String(1000 + x) + W[i + 1].replace(/.*[a-z]/, '')); i += 2; } else { out.push('1000' + cola); i++; } continue; }
+      if (NUM2[w] == null || (/^(un|uno|una)$/.test(w) && !/^(mil|lucas?|gambas?|millon|palo)$/.test((W[i + 1] || '').replace(/[,.;:]$/, '')))) { out.push(W[i++]); continue; }
+      let v = NUM2[w]; i++; let fin = cola;
+      while (!fin && i < W.length) {
+        const y = W[i] === 'y' && v % 10 === 0 && v % 100 >= 30, k = (y ? W[i + 1] || '' : W[i]).replace(/[,.;:]$/, ''), x = NUM2[k];
+        if (x == null || !(y ? x < 10 : v >= 100 && v % 100 === 0 && x < 100)) break;
+        fin = (y ? W[i + 1] : W[i]).slice(k.length); v += x; i += y ? 2 : 1;
+      }
+      out.push(v + fin);
+    }
+    return out.join(' ');
+  }
+  // Montos: "$1.500" · "5 lucas" · "5 lucas y media" · "15 mil 500" · "2 gambas" · "1 millón" · "500 pesos" · 4 a 8 dígitos.
+  const M_RE = '(?:\\$ ?(?:\\d{1,3}(?:\\.\\d{3})+|\\d+(?:[.,]\\d)?)(?: ?(?:mil|lucas?|k)\\b)?|\\d+(?:[.,]\\d)? ?(?:millon(?:es)?|palos?)\\b|\\d+(?:[.,]\\d)? ?(?:mil|lucas?|k)\\b(?: y media\\b| (?:y )?\\d{3}\\b(?! ?(?:lucas?|mil)))?|\\bmedia luca\\b|\\d+ ?gambas?\\b|\\b\\d{1,3}(?:\\.\\d{3})+\\b(?: ?pesos\\b)?|\\b\\d{4,8}\\b(?: ?pesos\\b)?|\\b\\d{2,3} ?pesos\\b)';
+  function valor(s) {
+    s = s.trim(); let m;
+    if (s === 'media luca') return 500;
+    if ((m = s.match(/^(\d+(?:[.,]\d)?) ?(?:millon|palo)/))) return Math.round(+m[1].replace(',', '.') * 1e6);
+    if ((m = s.match(/^(\d+) ?gamba/))) return +m[1] * 100;
+    if ((m = s.match(/^\$? ?(\d+(?:[.,]\d)?) ?(?:mil|lucas?|k)\b(?: y (media)| (?:y )?(\d{3}))?/))) return Math.round(+m[1].replace(',', '.') * 1000) + (m[2] ? 500 : m[3] ? +m[3] : 0);
+    return +s.replace(/pesos|\$|\s|\./g, '') || 0;
+  }
+  const montosDe = (n) => (n.match(new RegExp(M_RE, 'g')) || []).map(valor).filter((x) => x > 0);
+
+  // --- Parecido entre lo dicho y un nombre guardado: 1 = igual · 0.8 = una letra mal · 0.7 = comienzo · 0 = no es ---
+  const pal = (s) => nrm(s).replace(/[^a-z0-9ñ.]+/g, ' ').split(' ').map((w) => w.replace(/^\.+|\.+$/g, '')).filter((w) => w && !/^(de|del|la|el|los|las|con|y|a|un|una|al|para|don|dona|senor|senora|sr|sra)$/.test(w));
+  const formas = (w) => [w].concat(w.length > 3 && /s$/.test(w) ? w.slice(0, -1) : [], w.length > 4 && /es$/.test(w) ? w.slice(0, -2) : []);  // panes → pan
+  const casi = (a, b) => (formas(a).some((x) => formas(b).includes(x)) ? 1 : /\d/.test(a + b) ? 0 : a.length >= 5 && b.length >= 5 && lev1(raiz(a), raiz(b)) ? 0.8 : a.length >= 4 && b.startsWith(a) ? 0.7 : 0);
+  // → { ok: item } seguro · { ops: [items] } hay que preguntar · {} no está
+  function buscarProducto(dicho, lista) {
+    const q = pal(dicho); if (!q.length) return {};
+    const L = (lista || []).map((p) => {
+      const t = pal(p.nombre + ' ' + (p.alias || '')), solo = pal(p.nombre), v = q.map((w) => Math.max(0, ...t.map((x) => casi(w, x))));
+      return { p, todas: v.every((x) => x > 0), exacto: v.every((x) => x === 1), n: v.filter((x) => x > 0).length, igual: v.every((x) => x === 1) && solo.length === q.length && solo.every((x) => q.some((w) => casi(w, x) === 1)) };
+    });
+    const ig = L.filter((x) => x.igual); if (ig.length === 1) return { ok: ig[0].p }; if (ig.length > 1) return { ops: ig.map((x) => x.p) };
+    const ex = L.filter((x) => x.exacto); if (ex.length === 1) return { ok: ex[0].p }; if (ex.length > 1) return { ops: ex.map((x) => x.p) };
+    const td = L.filter((x) => x.todas); if (td.length) return { ops: td.map((x) => x.p) };
+    const algo = L.filter((x) => x.n && x.n >= q.length / 2).sort((a, b) => b.n - a.n); return algo.length ? { ops: algo.map((x) => x.p), lejos: true } : {};
+  }
+  function buscarCliente(n, lista) {
+    const W = pal(n).filter((w) => w.length >= 2 && !/^\d/.test(w));
+    const L = (lista || []).map((c) => {
+      const t = pal(c.nombre), ap = pal(c.apodo || ''), usa = new Set();
+      const uno = (x) => { let b = 0, k = -1; W.forEach((w, i) => { const v = w === x ? 1 : w.length >= 5 && x.length >= 5 && lev1(w, x) ? 0.8 : 0; if (v > b && !usa.has(i)) { b = v; k = i; } }); if (b) usa.add(k); return b; };
+      const v = t.map(uno), va = ap.length ? ap.map(uno) : [], apodo = va.length && va.every((x) => x > 0) ? Math.min(...va) : 0;
+      const largo = v.some((x, i) => i > 0 && x && t[i].length >= 4), base = v[0] || apodo || (largo ? 0.6 : 0);
+      return { c, s: base ? v.reduce((a, b) => a + b, 0) + (apodo && !v[0] ? apodo : 0) : 0, seguro: base === 1 && v.every((x) => x === 0 || x === 1), pal: [...usa].map((i) => W[i]) };
+    }).filter((x) => x.s > 0);
+    if (!L.length) return {};
+    const max = Math.max(...L.map((x) => x.s)), top = L.filter((x) => x.s >= max - 0.001);
+    if (top.length === 1 && top[0].seguro) return { ok: top[0].c, pal: top[0].pal };
+    return { ops: (top.length === 1 ? L.sort((a, b) => b.s - a.s) : top).map((x) => x.c), pal: top[0].pal };
+  }
+
+  // --- Fecha de algo que YA pasó ("el viernes" = el viernes que pasó) ---
+  function fechaPasada(texto, hoy) {
+    const H = hoy ? new Date(hoy) : new Date(), n = nrm(texto), hoyI = iso(H); let f = null, m;
+    if (/\b(anteayer|antes de ayer|antier)\b/.test(n)) f = new Date(H.getFullYear(), H.getMonth(), H.getDate() - 2);
+    else if (/\bayer\b/.test(n)) f = new Date(H.getFullYear(), H.getMonth(), H.getDate() - 1);
+    else if ((m = n.match(new RegExp('\\b(?:el|este) (?:dia )?(' + DIAS.join('|') + ')\\b')))) f = new Date(H.getFullYear(), H.getMonth(), H.getDate() - ((H.getDay() - DIAS.indexOf(m[1]) + 7) % 7));
+    else { const x = extraer(texto, hoy).fecha; if (x && x !== hoyI) { f = new Date(x + 'T12:00'); if (iso(f) > hoyI && /\bel (?:dia )?\d{1,2}\b/.test(n) && !new RegExp('\\d{1,2} de (?:' + MESES.join('|') + ')|\\d/\\d').test(n)) f = new Date(f.getFullYear(), f.getMonth() - 1, f.getDate()); else if ((f - H) / 864e5 > 60) f.setFullYear(f.getFullYear() - 1); } }
+    return f ? iso(f) : hoyI;
+  }
+  const FECHA_RE = new RegExp('\\b(?:hoy(?: dia)?|anteayer|antes de ayer|antier|ayer|pasado manana|manana(?: en la manana| por la manana| en la tarde| en la noche)?|(?:para )?(?:el|este|proximo|el proximo) (?:dia )?(?:' + DIAS.join('|') + ')(?: que viene)?|(?:para )?(?:el )?\\d{1,2} de (?:' + MESES.join('|') + ')(?: (?:de |del )?\\d{4})?|(?:para )?(?:el )?\\d{1,2}[/-]\\d{1,2}(?:[/-]\\d{2,4})?|el (?:dia )?\\d{1,2}(?! ?(?:lucas?|mil|pesos)))\\b', 'g');
+  const HORA_RE = /\b(?:(?:como |tipo )?a las? (?:\d{1,2}(?:[:.]\d{2})?|una|dos|tres|cuatro|cinco|seis|siete|ocho|nueve|diez|once|doce)(?: y (?:media|cuarto|\d{1,2}))?(?: ?(?:am|pm|hrs?|horas))?(?: (?:de|en) la (?:manana|tarde|noche))?|\d{1,2}:\d{2}(?: ?(?:am|pm|hrs?))?|\d{1,2} ?(?:am|pm)|al? mediodia|(?:en|de|por) la (?:manana|tarde|noche))\b/g;
+  const quitar = (t, re) => { const n = nrm(t); let out = '', i = 0, m; re.lastIndex = 0; while ((m = re.exec(n))) { out += t.slice(i, m.index) + ' '; i = m.index + m[0].length; if (!m[0].length) re.lastIndex++; } return plano(out + t.slice(i)); };
+
+  // --- 📝 Notas y ⏰ recordatorios ---
+  const R_REC = /^(?:oye |porfa |por favor |hola )*(?:recuerdame|recordarme|me recuerdas|puedes recordarme|acuerdame|avisame|alertame|hazme acordar|ponme (?:un )?(?:recordatorio|aviso|alarma)|(?:crea|agrega|anota|pon)(?:me)? (?:un )?recordatorio|recordatorio)\b(?: (?:de |para )?que\b| de\b| para\b|:)? ?/;
+  const R_NOTA = /^(?:oye |porfa |por favor |hola )*(?:(?:anota|apunta|escribe)(?:me|r)?(?: esto| una nota| que)\b|(?:anota|apunta|escribe)(?:me)? ?:|(?:nueva |crea una |agrega una |toma )?nota\b(?: que| de)?:?|tengo que|hay que|no olvidar|pendiente:?)[: ]*/;
+  function cuandoDe(texto, hoy) {
+    const H = hoy ? new Date(hoy) : new Date(), n = digitos(nrm(texto)); let m, repite = null;
+    if ((m = n.match(/\ben (\d{1,3}|un|una|media) (minutos?|min|horas?|hrs?|dias?|semanas?)\b/))) {
+      const c = m[1] === 'media' ? 0.5 : NUM[m[1]] || +m[1], u = m[2][0] === 'm' ? 6e4 : m[2][0] === 'h' ? 36e5 : m[2][0] === 'd' ? 864e5 : 6048e5;
+      return { cuando: new Date(H.getTime() + c * u), resto: quitar(texto, /\ben (?:\S+) (?:minutos?|min|horas?|hrs?|dias?|semanas?)\b/g) };
+    }
+    if (/\b(?:todos los dias|cada dia|diariamente|a diario)\b/.test(n)) repite = 'dia';
+    else if ((m = n.match(new RegExp('\\b(?:todos los|cada|los) (' + DIAS.join('|') + ')s?\\b')))) repite = 'semana';
+    else if (/\b(?:todas las semanas|cada semana|semanalmente)\b/.test(n)) repite = 'semana';
+    else if (/\b(?:todos los meses|cada mes|mensualmente|de cada mes)\b/.test(n)) repite = 'mes';
+    const D = extraer(m && repite === 'semana' ? texto + ' el ' + m[1] : texto, hoy); let f = D.fecha, h = D.hora;
+    const y = n.match(/\ba las? (\d{1,2}) y (\d{1,2})\b/); if (y && h && +y[2] < 60) h = h.slice(0, 3) + y[2].padStart(2, '0');
+    if (!h && f) h = /\b(?:en|por|de) la tarde\b/.test(n) ? '16:00' : /\b(?:en|por|de) la noche\b/.test(n) ? '20:00' : '09:00';
+    if (h && /\b(?:en|por) la (?:tarde|noche)\b/.test(n) && +h.slice(0, 2) < 12) h = String(+h.slice(0, 2) + 12).padStart(2, '0') + h.slice(3);
+    if (!f && !h && !repite) return { cuando: null, resto: texto };
+    if (!h) h = '09:00'; if (!f) f = iso(H);
+    let c = new Date(f + 'T' + h + ':00');
+    // "a las 8" dicho a las 15:00 = las 8 de la noche; si igual ya pasó, mañana (o la próxima si se repite)
+    if (c <= H && f === iso(H)) { if (c.getHours() < 12 && !/\bam\b|\ba las \d{1,2}[:.]\d{2}|de la manana/.test(n)) c = new Date(c.getTime() + 432e5); if (c <= H) { c = new Date(f + 'T' + h + ':00'); c.setDate(c.getDate() + (repite === 'semana' ? 7 : 1)); } }
+    const RP = new RegExp('\\b(?:todos los dias|cada dia|diariamente|a diario|(?:todos los|cada|los) (?:' + DIAS.join('|') + ')s?|todas las semanas|cada semana|semanalmente|todos los meses|(?:de )?cada mes|mensualmente)\\b', 'g');
+    return { cuando: c, repite, resto: quitar(quitar(quitar(texto, HORA_RE), RP), FECHA_RE) };
+  }
+  function notaDe(texto, hoy) {
+    const n = nrm(texto), r = n.match(R_REC), a = !r && n.match(R_NOTA); if (!r && !a) return null;
+    const cuerpo = plano(texto.slice((r || a)[0].length)), c = r || !/^(?:tengo que|hay que)/.test(n) ? cuandoDe(cuerpo, hoy) : cuandoDe(cuerpo, hoy);
+    let t = plano(c.resto).replace(/^[\s,.:;-]*(?:(?:de )?que |de |para )?/i, '').replace(/[\s,;:-]+$/, '').replace(/\s+(?:a|para|el|en|de)$/i, '');
+    if (!t && c.cuando && cuerpo) t = cuerpo;
+    t = t ? t[0].toUpperCase() + t.slice(1) : '';
+    return { tipo: 'nota', id: uuid(), texto: t.slice(0, 300), cuando: c.cuando || null, repite: c.repite || null, aviso: !!r, dudas: [] };
+  }
+
+  // --- Venta, gasto, fiado, abono ---
+  const V_VENTA = /\b(?:vendi|vende|vender|vendo|vendemos|vendimos|vendio|vendieron|vendeme|vendele|venta|ventas|compro|compraron|llevo|llevaron)\b/;
+  const V_GASTO = /\b(?:gaste|gastamos|gastar|gasto|gastos|pague|pagamos|compre|compramos|desembolse)\b/;
+  const V_FIADO = /\b(?:fia|fiar|fiado|fiados|fiada|fiadas|fie|fio|fiale|fiame|fiaron|debe|deben|quedo debiendo|queda debiendo|preste|prestamos|prestado|me debe|anotale|anotaselo|anotasela)\b/;
+  const V_ABONO = /\b(?:abono|abona|abonar|abonaron|abonos|cancelo|deposito|transfirio|me pago|me pagaron|pagaron|nos pago)\b/;
+  const MEDIO_RE = /\b(?:(?:me |nos )?(?:pago|pagaron|pagando|pagado|pagada|pago) )?(?:con|en|por|x) (?:una )?(efectivo|cash|transferencia|transfer|tarjeta(?: de (?:debito|credito))?|debito|credito|redcompra|transbank)\b|\b(efectivo|transferencia|tarjeta|debito|redcompra)\b/g;
+  const LEAD = /^(?:(?:oye|porfa|por favor|hola|asistente|ya|ok|ayer|hoy|quiero|necesito|puedes|podrias|me puedes|hazme|haz|has|registra(?:r|me)?|anota(?:r|me)?|apunta(?:r|me)?|ingresa(?:r)?|agrega(?:r)?|guarda(?:r)?|una?(?= (?:venta|gasto|fiado|abono|pago))|la|el|nueva?|otra?|por|de)[ ,:]+)*/;
+  function medioDe(n) {
+    if (/\b(?:transferencia|transfer|transfirio|deposito)\b/.test(n)) return 'transferencia';
+    if (/\b(?:tarjeta|debito|credito|redcompra|transbank)\b/.test(n)) return 'tarjeta';
+    return /\b(?:efectivo|cash)\b/.test(n) ? 'efectivo' : '';
+  }
+  // "2 bebidas a 1.500 y 1 pan" → [{ cant, cantDicha, dicho, precio, modo }]
+  function partirItems(n, productos) {
+    let t = ' ' + n.replace(/\s+/g, ' ').trim() + ' ';
+    // Un producto que se llama "pan y queso" no se parte en dos.
+    (productos || []).forEach((p) => { const x = nrm(p.nombre); if (/ (y|mas) /.test(x) && t.includes(' ' + x + ' ')) t = t.replace(' ' + x + ' ', ' ' + x.replace(/ (y|mas) /g, ' \u0001$1\u0001 ') + ' '); });
+    t = t.replace(new RegExp('(' + M_RE + ')', 'g'), (x) => x.replace(/ /g, '\u0002'));
+    // "2 bebidas 1 pan" (dictado sin comas): corta antes de un número que no es precio ni parte del nombre
+    t = t.replace(/ (\d{1,3}|una?|media docena|un par) (?=[a-zñ]{2,})/g, (x, num, i, todo) => {
+      const antes = todo.slice(0, i).trim(), ult = antes.split(' ').pop(), sig = todo.slice(i + x.length).split(' ')[0];
+      if (!antes || /^(a|en|por|de|x|con|\$|cada|la|n|numero)$/.test(ult) || /[,;+]$/.test(antes) || /^(y|mas)$/.test(ult) || /^(lts?|litros?|kg|kilos?|gr?|gramos?|ml|cc|cm|mm|mts?|pulgadas?|cada|c|unidad)$/.test(sig)) return x;
+      return ' , ' + num + ' ';
+    });
+    return t.split(/\s*[,;+]\s*(?!\d{3}\b)|\s+(?:y|mas|e)\s+/).map((s) => s.replace(/\u0001/g, '').replace(/\u0002/g, ' ').trim()).filter(Boolean).map((s) => {
+      let x = s.replace(/^(?:de|del|la|el|los|las|unos|unas|tambien) /, ''), cant = 1, dicha = false, precio = null, modo = '';
+      const m = x.match(/^(\d{1,4})(?: ?x| unidades?(?: de)?| cajas? de(?= ))? (?=\S)/);
+      if (/^media docena(?: de)? /.test(x)) { cant = 6; dicha = true; x = x.replace(/^media docena(?: de)? /, ''); }
+      else if (/^(?:una? )?docena(?: de)? /.test(x)) { cant = 12; dicha = true; x = x.replace(/^(?:una? )?docena(?: de)? /, ''); }
+      else if (/^(?:un )?par(?: de)? /.test(x)) { cant = 2; dicha = true; x = x.replace(/^(?:un )?par(?: de)? /, ''); }
+      else if (/^una? /.test(x)) { dicha = true; x = x.replace(/^una? /, ''); }
+      else if (m && !new RegExp('^' + M_RE).test(x)) { cant = +m[1]; dicha = true; x = x.slice(m[0].replace(/ cajas? de $/, ' ').length).trim(); }
+      const P = new RegExp('(?:^| )(a|en|por|x|de|total|son)? ?(' + M_RE + '|(?<=\\b(?:a|por|en) )\\d{2,3}(?= ?(?:cada|c/u|la unidad|$)))(?: ?(cada un[oa]|c/u|cu|la unidad|cada|total|en total|por tod[oa]s?))?(?= |$)').exec(x);
+      if (P) {
+        // ¿El número es parte del nombre de un producto ("coca 1500", "aceite 1000")? Entonces no es precio.
+        const num = P[2].replace(/\D/g, ''), prep = P[1] || '';
+        const enNombre = !prep && !P[3] && !/\$|luca|mil|peso/.test(P[2]) && (productos || []).some((p) => pal(p.nombre).includes(num));
+        if (!enNombre) { precio = valor(P[2]); modo = /^c/.test(P[3] || '') || P[3] === 'la unidad' ? 'uno' : P[3] || prep === 'total' || prep === 'son' ? 'total' : prep === 'a' || prep === 'x' ? 'uno' : prep === 'por' || prep === 'en' ? 'total' : cant === 1 ? 'uno' : '?'; x = plano(x.slice(0, P.index) + ' ' + x.slice(P.index + P[0].length)); }
+      }
+      return { cant, cantDicha: dicha, dicho: plano(x.replace(/^(?:de|la|el) /, '').replace(/ (?:a|en|por|de|cada|al|para)$/, '')), precio, modo };
+    }).filter((x) => x.dicho || x.precio);
+  }
+  function lineaDe(x, E) {
+    const l = { id: uuid(), dicho: x.dicho, cant: x.cant, prod: null, nombre: x.dicho ? x.dicho[0].toUpperCase() + x.dicho.slice(1) : 'Venta', precio: 0, ops: null, nota: '' };
+    const r = x.dicho ? buscarProducto(x.dicho, E.productos) : {};
+    if (r.ok) ponerProd(l, r.ok); else if (r.ops) { l.ops = r.ops.slice(0, 6); l.lejos = !!r.lejos; }
+    // Kilos con decimales van como línea libre: "a 2.000" puede ser el kilo o todo → se escribe el total
+    if (!l.prod && x.precio && x.modo === 'uno' && /^(?:\d+[.,]\d+ |medio |media |\d+ y medio )?(?:kilos?|kg|litros?|metros?)\b/.test(x.dicho)) { l.nota = '¿' + pesos(x.precio) + ' es por kilo o por todo? Escribe el total'; l.ops = null; l.libre = true; return l; }
+    if (l.cant >= 100 && !x.precio) l.dudaCant = l.cant;  // "500 de pan": ¿500 unidades o $500?
+    if (x.precio) {
+      l.dichoPrecio = { v: x.precio, modo: x.modo };
+      if (x.modo === '?') { if (l.prod && l.prod.precio === x.precio) fijar(l, x.precio); else if (l.prod && l.prod.precio * l.cant === x.precio) fijar(l, l.prod.precio); else l.dudaPrecio = x.precio; }
+      else if (x.modo === 'total') { if (x.precio % l.cant) { l.nota = pesos(x.precio) + ' no se reparte justo entre ' + l.cant + ': escribe el precio de cada uno'; l.precio = 0; l.fijo = true; } else fijar(l, x.precio / l.cant); }
+      else fijar(l, x.precio);
+    }
+    return l;
+  }
+  // "2 panes y 2 bebidas en 3.400": ¿todo o solo las bebidas? Si calza con la lista, todo; si no, se pregunta.
+  function totalDeVarios(R, it) {
+    const k = it.length - 1, u = it[k]; if (k < 1 || !u.precio || u.modo !== 'total' || it.slice(0, k).some((x) => x.precio)) return;
+    const l = R.lineas[k]; l.fijo = false; l.nota = ''; l.precio = l.prod ? Math.round(+l.prod.precio || 0) : 0;
+    if (totalDe(R) !== u.precio || R.lineas.some((x) => !x.prod)) R.dudaTotal = { v: u.precio, n: l.nombre };
+  }
+  const fijar = (l, v) => { l.precio = Math.round(v); l.fijo = true; };
+  function ponerProd(l, p) { l.prod = p; l.nombre = p.nombre; l.ops = null; if (!l.fijo) l.precio = Math.round(+p.precio || 0); }
+  const totalDe = (o) => (o.lineas ? o.lineas.reduce((s, l) => s + l.precio * l.cant, 0) : o.monto || 0);
+
+  function orden(texto, o) {
+    o = o || {};
+    const T = plano(texto).replace(/[!¡]/g, ''), n0 = nrm(T).replace(/[.?¿]+$/g, '').replace(/^¿/, ''); if (!n0) return null;
+    if (/^(?:anula|anular|borra|borrar|deshaz|deshace|deshacer|elimina)(?:la|lo)?(?: (?:la |el |lo )?(?:ultim[oa]|anterior|venta|gasto|fiado|abono|eso|esa|ese)\b.*)?$/.test(n0)) return { tipo: 'anular', dudas: [] };
+    const nota = notaDe(T.replace(/^¿/, ''), o.hoy);
+    // "anota que Juan me debe 5 lucas" es plata, no una nota; "recuérdame cobrarle a Juan" sí es recordatorio
+    if (nota && (nota.aviso || !(V_FIADO.test(n0) || V_ABONO.test(n0) || /\b(?:vendi|gaste|pague|compre)\b/.test(n0)) || !montosDe(digitos(n0)).length)) return nota;
+    let n = digitos(n0.replace(/^(?:(?:anota|apunta)(?:me)? que )/, '').replace(/\s+/g, ' '));
+    const pide = /^(?:me |puedes |podrias |me puedes )*(?:anotas?|registras?|vendes?|agregas?|anotar|registrar)\b/.test(n);
+    if (!pide && (/\?\s*$/.test(T) || /^(?:cuant[oa]s?|que|cual(?:es)?|quien(?:es)?|como|donde|cuando|por que|a quien|muestrame|ver|busca|dime)\b/.test(n))) return null;
+    if (/\bno (?:me |le |se |lo |la )*(?:vendi|vendimos|gaste|fie|pago|pague|compre|anotes|guardes|registres|abono)\b/.test(n)) return { tipo: 'no', dudas: [] };
+    const E = o.ej || EJ || {}, prods = (typeof E.productos === 'function' ? E.productos() : E.productos) || [], clis = (typeof E.clientes === 'function' ? E.clientes() : E.clientes) || [];
+    const acento = /\bpagó\b/i.test(T), sinMedio = n.replace(MEDIO_RE, ' ');
+    const cliP = buscarCliente(sinMedio, clis), hayCli = !!(cliP.ok || cliP.ops);
+    let v = V_VENTA.test(sinMedio), g = V_GASTO.test(sinMedio), f = V_FIADO.test(sinMedio), a = V_ABONO.test(sinMedio) || acento;
+    if (!g && !a && /\bpago\b/.test(sinMedio)) { if (hayCli) a = true; else g = true; }            // "pago de Juan" (cliente) / "pago de la luz"
+    if (!g && !v && /\bcompra de\b/.test(sinMedio)) g = true;
+    if (v && a && /\b(?:pago|pagaron)\b/.test(sinMedio) && !montosDe(sinMedio.split(/\b(?:me |nos )?(?:pago|pagaron)\b/).pop()).length) a = false;  // "vendí X, me pagó con tarjeta"
+    if (v && f) v = false;                                                                             // "vendí 2 bebidas fiadas a Juan"
+    if (a && f) f = false;                                                                             // "Juan abonó 5 lucas del fiado"
+    const cuantas = [v, g, f, a].filter(Boolean).length;
+    if (cuantas > 1) return { tipo: 'varias', dudas: [] };
+    if (!cuantas) {
+      // Sin verbo, solo si TODO lo dicho son productos del negocio con cantidad: "2 bebidas y 1 pan"
+      const P = prods.length && !hayCli && /^(?:\d|una? )/.test(n) ? partirItems(sinMedio, prods) : [];
+      if (!P.length || !P.every((x) => x.cantDicha && x.dicho && buscarProducto(x.dicho, prods).ok)) return null; v = true;
+    }
+    const tipo = v ? 'venta' : g ? 'gasto' : f ? 'fiado' : 'abono', medio = medioDe(n);
+    // "ver ventas", "gastos", "caja", "venta": es ir a una pantalla, no una orden
+    const M = montosDe(sinMedio), conDato = M.length || /\d|\buna? /.test(sinMedio) || (tipo !== 'gasto' && hayCli);
+    if (!conDato && !/^(?:vendi|gaste|pague|compre|fiale|anotale)\b/.test(n) && !(v && prods.some((p) => buscarProducto(p.nombre, prods).ok && n.includes(nrm(p.nombre))))) return null;
+    const R = { tipo, id: uuid(), dicho: T, medio: medio || 'efectivo', medioDicho: !!medio, fecha: fechaPasada(T, o.hoy), hoy: iso(o.hoy ? new Date(o.hoy) : new Date()), detalle: '', cliente: null, dudas: [] };
+    if (tipo !== 'gasto') {
+      // En una venta la persona es opcional: solo si viene con "a/para/don…" o abre la frase
+      const cer = tipo !== 'venta' || (cliP.pal || []).some((w) => new RegExp('(?:^|\\b(?:a|al|para|don|dona|cliente|senora?|la|el) )' + w.replace(/[^a-zñ0-9]/g, '') + '\\b').test(sinMedio));
+      if (cliP.ok && cer) R.cliente = cliP.ok; else if (cliP.ops && cer) { R.cliOps = cliP.ops.slice(0, 8); }
+      if (!hayCli) { const x = T.match(/\b(?:a|de|para|don|do[ñn]a|cliente)\s+([A-ZÁÉÍÓÚÑ][a-záéíóúñ]+(?:\s+[A-ZÁÉÍÓÚÑ][a-záéíóúñ]+)?)/) || (tipo !== 'venta' && T.match(/^([A-ZÁÉÍÓÚÑ][a-záéíóúñ]+(?:\s+[A-ZÁÉÍÓÚÑ][a-záéíóúñ]+)?)\s+(?:me |nos )?(?:pag|abon|deb|qued|cancel|deposit|transf)/)); if (x) R.noEsta = x[1]; }
+    }
+    // Lo que queda después de sacar verbos, medio, fecha y persona
+    let r = quitar(sinMedio, FECHA_RE).replace(HORA_RE, ' ');
+    const nomb = (R.cliente || R.cliOps ? cliP.pal || [] : []).concat(R.noEsta ? pal(R.noEsta) : []);
+    if (nomb.length) { const j = nomb.map((w) => w.replace(/[^a-zñ0-9]/g, '')).filter(Boolean).join('|'); r = r.replace(new RegExp('(?:\\b(?:a|al|para|de|del|don|dona|cliente|senora?|la|el|le) )*\\b(?:' + j + ')\\b(?: (?:' + j + ')\\b)*', 'g'), ' '); }
+    r = plano(r).replace(LEAD, '').replace(/\b(?:me|nos|le|se|lo) (?=(?:pago|pagaron|debe|deben|vendi|compro|llevo|quedo|fie|fio|abono|cancelo|deposito)\b)/g, '');
+    r = plano(r.replace(tipo === 'venta' ? V_VENTA : tipo === 'gasto' ? V_GASTO : tipo === 'fiado' ? V_FIADO : V_ABONO, ' ').replace(tipo === 'fiado' ? V_VENTA : /$^/, ' ').replace(/\b(?:fiad[oa]s?|al fiado|quedo debiendo|debiendo|pago|pagaron|una venta|un gasto|por un total|en total(?= *$))\b/g, ' ')).replace(LEAD, '').replace(/^(?:a|al|de|en|por|que|le|me|,)+ /, '').replace(/ (?:a|al|de|en|por|para|y|,)$/, '').replace(/^[\s,.]+|[\s,.]+$/g, '');
+    if (tipo === 'venta') {
+      const it = partirItems(r, prods);
+      R.lineas = (it.length ? it : M.length ? [{ cant: 1, dicho: '', precio: M[0], modo: 'uno' }] : []).map((x) => lineaDe(x, { productos: prods }));
+      totalDeVarios(R, it);
+      // "vendí 5 lucas de pan": el monto va primero → es el total de esa venta
+      const m1 = r.match(new RegExp('^(' + M_RE + ') (?:de|en) (.+)$')); if (m1 && it.length === 1) { const c = buscarProducto(m1[2], prods), l = R.lineas[0]; l.cant = 1; fijar(l, valor(m1[1])); l.nota = c.ok && c.ok.stock != null ? 'Sin cantidad: no baja el stock' : ''; l.prod = null; l.ops = null; l.dudaPrecio = null; l.nombre = plano(m1[2]).replace(/^./, (x) => x.toUpperCase()); }
+    } else {
+      // "5 lucas en pan y 3 lucas en queso": son dos, no uno
+      if (new Set(M).size > 1 && new RegExp(M_RE + '.* (?:y|mas) (?:otros? |de )?' + M_RE).test(r)) return { tipo: 'varias', dudas: [] };
+      const it = tipo === 'fiado' && !M.length && /\d|\buna? /.test(r) ? partirItems(r, prods) : [];
+      if (it.length) { R.lineas = it.map((x) => lineaDe(x, { productos: prods })); totalDeVarios(R, it); }
+      else if (tipo === 'fiado' && M.length === 1 && /\d{1,3} [a-z]/.test(r.replace(new RegExp(M_RE, 'g'), ' ')) && /\b(?:a|c\/u|cada)\b/.test(r)) R.lineas = partirItems(r, prods).map((x) => lineaDe(x, { productos: prods }));
+      else {
+        const dif = [...new Set(M)]; const cu = tipo === 'gasto' && dif.length === 1 && r.match(new RegExp('^(\\d{1,3}) [a-zñ].*?(?: a ' + M_RE + '| ' + M_RE + ' (?:cada|c/u|la unidad))'));
+        if (cu && +cu[1] > 1) R.montoOps = [dif[0] * +cu[1], dif[0]]; else if (dif.length > 1) R.montoOps = dif; else R.monto = dif[0] || 0;
+        let d = plano(r.replace(new RegExp(M_RE, 'g'), ' ').replace(/\b(?:pesos|total)\b/g, ' ')).replace(/^(?:(?:en|de|por|con|para|a|la|el|los|las|un|una|que|del|al) )+/, '').replace(/(?: (?:en|de|por|con|para|a|del|al|y|le|me|se|lo))+$/, '').replace(/^(?:en|de|del|al|la|el|por|con|para|a|y|lo|su)$/, '');
+        // vuelve a poner tildes y mayúsculas como las escribió la persona
+        if (d) { const i = nrm(T).indexOf(d); R.detalle = i >= 0 ? T.slice(i, i + d.length) : d; R.detalle = (R.detalle[0].toUpperCase() + R.detalle.slice(1)).slice(0, 90); }
+      }
+    }
+    return R;
+  }
+  function falta(o) {
+    const F = [];
+    if (o.tipo === 'nota') { if (!o.texto) F.push('Escribe qué quieres anotar'); if (o.aviso && !o.cuando) F.push('Elige cuándo te aviso'); if (o.cuando && new Date(o.cuando) <= new Date()) F.push('Esa hora ya pasó: elige otra'); return F; }
+    if (o.lineas) {
+      if (!o.lineas.length) F.push('Di qué vendiste o el monto');
+      o.lineas.forEach((l) => { if (!(l.cant > 0)) F.push('Revisa la cantidad de ' + l.nombre); else if (l.ops) F.push('Elige cuál es "' + (l.dicho || 'producto') + '"'); else if (l.dudaCant) F.push('¿Son ' + l.dudaCant + ' unidades o ' + pesos(l.dudaCant) + '?'); else if (l.dudaPrecio) F.push('¿' + pesos(l.dudaPrecio) + ' es cada uno o el total?'); else if (!(l.precio > 0)) F.push('Falta el precio de ' + l.nombre); });
+    } else if (o.montoOps) F.push('Elige cuál es el monto'); else if (!(o.monto > 0)) F.push('Falta el monto');
+    if (o.dudaTotal && !F.some((x) => /^Elige cuál/.test(x))) F.unshift('¿' + pesos(o.dudaTotal.v) + ' es por todo o solo por ' + o.dudaTotal.n + '?');
+    if (!F.length && o.totalDicho && totalDe(o) !== o.totalDicho) F.push('Dijiste ' + pesos(o.totalDicho) + ' y suma ' + pesos(totalDe(o)) + ': ajusta un precio');
+    if (!F.length && totalDe(o) > 99999999) F.push('El monto es demasiado alto');
+    if ((o.tipo === 'fiado' || o.tipo === 'abono') && !o.cliente) F.push(o.cliOps ? 'Elige a cuál cliente' : 'Elige el cliente');
+    if (o.tipo === 'gasto' && o.pideCat && !o.categoria) F.push('Elige la categoría');
+    if (o.fecha > o.hoy) F.push('Esa fecha todavía no llega');
+    return F;
+  }
+
+  // ---------- 8) 📊 Números EN VIVO y 🔮 predicción (G218) ----------
+  // cfx_ia_datos() (gancho de cada app) → { palabra, dias: [{ f, m, n, gasto?, fiado?, abono? }], productos, clientes, deudas?, deuda_total?, hoy }. Todo se calcula aquí, al momento.
+  let VIVO = null, VIVO_T = 0;
+  async function vivos(o) {
+    o = o || {}; if (o.vivo !== undefined) return o.vivo;
+    const rpc = o.rpc || (window.CFX_AYUDA && window.CFX_AYUDA.rpc); if (!rpc) return null;
+    if (!o.rpc && VIVO && Date.now() - VIVO_T < 60000) return VIVO;
+    try { const d = await rpc('cfx_ia_datos'); const v = d && Array.isArray(d.dias) ? d : null; if (!o.rpc) { VIVO = v; VIVO_T = v ? Date.now() : 0; } return v; } catch (e) { return null; }
+  }
+  const masDias = (f, k) => { const d = new Date(f + 'T12:00'); d.setDate(d.getDate() + k); return iso(d); };
+  const semanaDe = (f) => new Date(f + 'T12:00').getDay();
+  const difDias = (a, b) => Math.round((new Date(b + 'T12:00') - new Date(a + 'T12:00')) / 864e5);
+  // Predicción por día: promedio de los MISMOS días de la semana (las últimas 8 semanas; lo reciente pesa más). El margen sale de probarla contra tus últimos 28 días.
+  function pronostico(dias, hoy) {
+    const M = {}; (dias || []).forEach((d) => { M[d.f] = +d.m || 0; });
+    const con = Object.keys(M).filter((f) => M[f] > 0 && f < hoy).sort(); if (!con.length) return { ok: false, dias: 0, faltan: 14 };
+    const ini = con[0], hist = difDias(ini, hoy); if (hist < 14 || con.length < 5) return { ok: false, dias: con.length, faltan: Math.max(14 - hist, 5 - con.length, 1) };
+    const de = (f, tope) => { let s = 0, w = 0; for (let k = 1; k <= 9; k++) { const g = masDias(f, -7 * k); if (g >= tope) continue; if (g < ini) break; const p = Math.pow(0.85, k); s += (M[g] || 0) * p; w += p; } return w ? s / w : null; };
+    const err = []; for (let k = 1; k <= 28; k++) { const f = masDias(hoy, -k); if (f < ini) break; const e = de(f, f); if (e != null) err.push(Math.abs(e - (M[f] || 0))); }
+    err.sort((a, b) => a - b); const q = err.length ? err[Math.min(err.length - 1, Math.floor(err.length * 0.8))] : 0;
+    const dia = (f) => { const e = de(f, hoy) || 0; return { f, monto: Math.round(e), min: Math.round(Math.max(0, e - q)), max: Math.round(e + q) }; };
+    const L = [1, 2, 3, 4, 5, 6, 7].map((k) => dia(masDias(hoy, k))), t = L.reduce((s, x) => s + x.monto, 0), qs = q * Math.sqrt(7);
+    return { ok: true, dia, manana: L[0], semana: { monto: t, min: Math.round(Math.max(0, t - qs)), max: Math.round(t + qs), dias: L, mejor: L.slice().sort((a, b) => b.monto - a.monto)[0] }, historia: hist };
+  }
+  // Qué reponer: lo vendido en 28 días (o desde la primera venta, mínimo 7) contra el stock. pedir = para dos semanas.
+  const reponer = (V) => (V.productos || []).filter((p) => p.stock != null && +p.u28 > 0).map((p) => {
+    const d = Math.min(28, Math.max(7, p.desde ? difDias(p.desde, V.hoy) + 1 : 28)), r = p.u28 / d;
+    return { nombre: p.nombre, stock: +p.stock, dias: Math.max(0, Math.floor(p.stock / r)), semana: Math.round(r * 70) / 10, pedir: Math.max(0, Math.ceil(r * 14 - p.stock)) };
+  }).filter((p) => p.dias <= 14).sort((a, b) => a.dias - b.dias);
+  const seVan = (V) => (V.clientes || []).map((c) => {
+    const f = (c.fechas || []).slice().sort(), g = f.slice(1).map((x, i) => difDias(f[i], x)).sort((a, b) => a - b); if (!g.length) return null;
+    const cada = Math.max(7, g[g.length >> 1]), hace = difDias(f[f.length - 1], V.hoy); return hace >= Math.max(2 * cada, cada + 14) && hace <= 180 ? { nombre: c.nombre, tel: c.tel || '', cada, hace, total: c.total } : null;
+  }).filter(Boolean).sort((a, b) => b.total - a.total);
+  const DIA_L = (f) => new Date(f + 'T12:00').toLocaleDateString('es-CL', { weekday: 'long', day: 'numeric', month: 'long' });
+  const rango = (x, a, b) => (x.max - x.min < 1 ? '' : a + pesos(x.min) + ' y ' + pesos(x.max) + b);
+  const nDe = (n, u, p) => n + ' ' + (n === 1 ? u : p);
+  function periodo(n, hoy) {
+    let m; const w = (semanaDe(hoy) + 6) % 7;
+    if (/\bhoy\b/.test(n)) return ['Hoy', hoy, hoy];
+    if (/\b(anteayer|antes de ayer|antier)\b/.test(n)) return ['Anteayer', masDias(hoy, -2), masDias(hoy, -2)];
+    if (/\bayer\b/.test(n)) return ['Ayer', masDias(hoy, -1), masDias(hoy, -1)];
+    if (/semana pasada|ultima semana/.test(n)) return ['La semana pasada', masDias(hoy, -w - 7), masDias(hoy, -w - 1)];
+    if (/semana/.test(n)) return ['Esta semana', masDias(hoy, -w), hoy];
+    if (/mes pasado|ultimo mes/.test(n)) { const f = masDias(hoy.slice(0, 8) + '01', -1); return ['El mes pasado', f.slice(0, 8) + '01', f]; }
+    if ((m = n.match(/ultimos (\d{1,3}) dias/))) { const k = Math.min(+m[1] || 1, 119); return ['Últimos ' + k + ' días', masDias(hoy, 1 - k), hoy]; }
+    if ((m = n.match(new RegExp('\\b(?:el|este) (' + DIAS.join('|') + ')\\b')))) { const k = (semanaDe(hoy) - DIAS.indexOf(m[1]) + 7) % 7, f = masDias(hoy, -k); return ['El ' + DIA_L(f), f, f]; }
+    const x = /\d{1,2} de |\d{1,2}[/-]\d{1,2}/.test(n) ? fechaPasada(n, hoy + 'T12:00') : ''; if (x) return ['El ' + DIA_L(x), x, x];
+    return ['Este mes', hoy.slice(0, 8) + '01', hoy];
+  }
+  async function responderVivo(texto, o) {
+    const n = nrm(texto).replace(/[¿?!.,]/g, ' ').replace(/\s+/g, ' ').trim(), V = await vivos(o); if (!V) return null;
+    const hoy = V.hoy, pal1 = V.palabra === 'ingresos' ? 'Entraron' : 'Vendiste', B = (tema, titulo, t, filas, accion) => ({ tema, titulo, texto: t, filas: filas || [], accion: accion || null, vivo: true });
+    const E = (o && o.ej) || EJ || {}, prods = ((E.productos && E.productos()) || []).length ? E.productos() : V.productos || [];
+    // ¿Quién me debe? / ¿cuánto me debe Juan?
+    if (/\b(debe|deben|deuda|deudas|deudor(es)?|fiados?)\b/.test(n)) {
+      if (!V.deudas && !E.clientes) return null;
+      const CL = E.clientes ? E.clientes() : V.deudas, r = buscarCliente(n.replace(/\b(cuanto|cuanta|quien|quienes|me|debe|deben|mas|deuda|deudas|de|fiado|fiados|total|tiene)\b/g, ' '), CL), L = r.ok ? [r.ok] : r.ops;
+      if (L) return B('debe', '💰 Lo que debe', L.length === 1 ? L[0].nombre + (L[0].saldo > 0 ? ' debe ' + pesos(L[0].saldo) + '.' : ' está al día.') : 'Hay más de uno con ese nombre:', L.length > 1 ? L.slice(0, 6).map((c) => ({ t: c.nombre, d: c.saldo > 0 ? pesos(c.saldo) : 'Al día' })) : [], 'fiado cobrar');
+      const x = texto.match(/(?:debe|deuda de|de)\s+([A-ZÁÉÍÓÚÑ][a-záéíóúñ]+)/); if (x) return B('debe', '💰 Lo que debe', 'No encuentro a ' + x[1] + ' en tus clientes.');
+      const D = V.deudas || []; return B('debe', '💰 ¿Quién te debe?', D.length ? 'Te deben ' + pesos(V.deuda_total || 0) + ' en total. El que más debe es ' + D[0].nombre + ', ' + pesos(D[0].saldo) + '.' : 'Nadie te debe. 👏', D.slice(0, 5).map((c) => ({ t: c.nombre, d: pesos(c.saldo) })), 'fiado cobrar');
+    }
+    if (/(que|cual|cuales).*(reponer|comprar|pedir|falta)|\breponer\b|se (me )?(esta |estan )?(acab|agot)|por acabarse|queda poco|quedan pocos/.test(n)) {
+      const L = reponer(V), cero = (V.productos || []).filter((p) => p.stock != null && p.stock <= 0 && !L.some((x) => x.nombre === p.nombre));
+      return B('acaba', '📦 Qué reponer', L.length ? 'Al ritmo que vendes, ' + (L.length === 1 ? 'esto se acaba' : 'esto se te acaba') + ' en menos de 2 semanas:' : cero.length ? 'Estos están en cero:' : (V.productos || []).some((p) => p.stock != null) ? 'Con tu stock actual te alcanza para más de 2 semanas.' : 'Tus productos no tienen stock anotado. Ponles stock y te aviso qué reponer.',
+        L.slice(0, 8).map((p) => ({ t: p.nombre, d: (p.stock <= 0 ? 'Agotado' : 'Quedan ' + p.stock + ' · ~' + nDe(p.dias, 'día', 'días')) + (p.pedir ? ' · pide ' + p.pedir : '') })).concat(cero.slice(0, 5).map((p) => ({ t: p.nombre, d: 'Agotado' }))), 'productos stock');
+    }
+    if (/cuant[oa]s? .*\b(quedan?|hay|tengo|stock)\b|\bstock de\b|\bme quedan?\b/.test(n)) {
+      const q = n.replace(/\b(cuant[oa]s?|me|quedan?|hay|tengo|stock|de|en|unidades|todavia|aun|bodega)\b/g, ' ').trim(), r = q ? buscarProducto(q, prods) : {}, L = r.ok ? [r.ok] : r.lejos ? null : r.ops;
+      if (L) return B('stock', '📦 Stock', L.length === 1 ? (L[0].stock == null || L[0].stock === '' ? L[0].nombre + ' no tiene stock anotado.' : 'Quedan ' + L[0].stock + ' de ' + L[0].nombre + '.') : 'Tengo varios parecidos:', L.length > 1 ? L.slice(0, 8).map((p) => ({ t: p.nombre, d: p.stock == null || p.stock === '' ? 'Sin stock anotado' : 'Quedan ' + p.stock })) : [], 'productos stock');
+      if (q && prods.length) return B('stock', '📦 Stock', 'No encuentro "' + q + '" en tus productos.');
+      return null;
+    }
+    if (/(no (han )?(vuelve|vuelven|vuelto|viene|vienen|regresa|regresan)|dejaron de|en riesgo|se fueron|clientes perdidos)/.test(n)) {
+      const L = seVan(V); return B('riesgo', '👥 Clientes que no vuelven', L.length ? 'Compraban seguido y hace rato no vienen:' : 'Ningún cliente frecuente se ha alejado, con lo que hay anotado.', L.slice(0, 6).map((c) => ({ t: c.nombre, d: 'Hace ' + c.hace + ' días (venía cada ' + c.cada + ')', tel: c.tel })), 'clientes');
+    }
+    if (/(voy a vender|vendere|venderemos|vamos a vender|pronostico|prediccion|predice|proyeccion|estimacion|proxima semana|semana que viene|voy a ganar|va a ir)/.test(n) || (/\bmanana\b/.test(n) && /\b(vend|venta)/.test(n))) {
+      const P = pronostico(V.dias, hoy);
+      if (!P.ok) return B('prediccion', '🔮 Predicción', 'Todavía no puedo predecir en serio: necesito al menos 2 semanas con ventas anotadas (te faltan ~' + nDe(P.faltan, 'día', 'días') + '). Sigue anotando y te digo.');
+      if (/semana|7 dias/.test(n)) return B('prediccion', '🔮 Tus próximos 7 días', 'Cerca de ' + pesos(P.semana.monto) + rango(P.semana, ' (entre ', ')') + '. Tu mejor día sería el ' + DIA_L(P.semana.mejor.f) + '.', P.semana.dias.map((x) => ({ t: DIA_L(x.f), d: '~' + pesos(x.monto) })), 'ventas');
+      let d = P.manana, cual = 'Mañana'; const m = n.match(new RegExp('\\b(' + DIAS.join('|') + ')\\b')); if (m && !/\bmanana\b/.test(n)) { d = P.semana.dias.find((x) => semanaDe(x.f) === DIAS.indexOf(m[1])); cual = 'El ' + DIA_L(d.f); }
+      return B('prediccion', '🔮 ' + cual, cual + ' venderías cerca de ' + pesos(d.monto) + rango(d, ' (lo normal: entre ', ')') + ', según tus ' + DIAS[semanaDe(d.f)].replace(/([^s])$/, '$1s') + ' anteriores.', [], 'ventas');
+    }
+    if (/(mejor|peor) dia|que dia (se )?vend/.test(n)) {
+      const S = DIAS.map((x, i) => ({ i, s: 0, c: 0 })), con = V.dias.filter((d) => d.m > 0).map((d) => d.f).sort(); if (con.length < 5) return B('mejor', '📅 Tu mejor día', 'Aún hay pocas ventas anotadas para saberlo.');
+      const M = {}; V.dias.forEach((d) => { M[d.f] = +d.m; }); for (let f = con[0]; f <= masDias(hoy, -1); f = masDias(f, 1)) { const x = S[semanaDe(f)]; x.s += M[f] || 0; x.c++; }
+      const L = S.filter((x) => x.c).map((x) => ({ i: x.i, p: x.s / x.c })).sort((a, b) => b.p - a.p); return B('mejor', '📅 Tu mejor día', 'En promedio vendes más los ' + DIAS[L[0].i].replace(/([^s])$/, '$1s') + ': ' + pesos(L[0].p) + ' por día.', L.map((x) => ({ t: DIAS[x.i], d: pesos(x.p) })));
+    }
+    const gas = /\b(gaste|gasto|gastos|gastado|gastamos)\b/.test(n), gan = /\b(gane|ganado|ganancia|ganancias|utilidad|me queda|quedo)\b/.test(n), ven = /\b(vendi|vendido|vendimos|venta|ventas|facture|facturado|ingresos?|entro|cuanto llevo|como (voy|vamos|me fue|va el dia))\b/.test(n);
+    if (!gas && !gan && !ven) return null;
+    const [cual, d, h] = periodo(n, hoy), S = { m: 0, n: 0, gasto: 0, fiado: 0, abono: 0 }; V.dias.forEach((x) => { if (x.f >= d && x.f <= h) Object.keys(S).forEach((k) => { S[k] += +x[k] || 0; }); });
+    const tieneG = V.dias.some((x) => x.gasto != null), filas = [];
+    if (gas && !ven) return tieneG ? B('ventas', '💸 ' + cual, 'Gastaste ' + pesos(S.gasto) + '.', [{ t: V.palabra === 'ingresos' ? 'Entró' : 'Vendido', d: pesos(S.m) }], 'gastos caja') : B('ventas', '💸 Gastos', 'En esta app no hay gastos anotados.');
+    if (S.fiado) filas.push({ t: 'Fiado', d: pesos(S.fiado) }); if (S.abono) filas.push({ t: 'Te pagaron de fiados', d: pesos(S.abono) }); if (S.gasto) filas.push({ t: 'Gastos', d: '− ' + pesos(S.gasto) });
+    if (gan) return B('ventas', '💵 ' + cual, tieneG ? 'Te quedan ' + pesos(S.m + S.abono - S.gasto) + ': lo que entró menos los gastos anotados (sin contar el costo de los productos).' : pal1 + ' ' + pesos(S.m) + '. No hay gastos anotados para sacar la ganancia.', [{ t: 'Entró', d: pesos(S.m) }].concat(filas), 'ventas');
+    let cmp = '';
+    if (d === h) { const P = pronostico(V.dias, d); if (P.ok) { const e = P.dia(d).monto; if (e > 0 && d < hoy) cmp = ' Un ' + DIAS[semanaDe(d)] + ' normal son ' + pesos(e) + '.'; else if (e > 0) cmp = ' Un ' + DIAS[semanaDe(d)] + ' completo suele llegar a ' + pesos(e) + '.'; } }
+    return B('ventas', '💵 ' + cual, S.n ? pal1 + ' ' + pesos(S.m) + ' en ' + nDe(S.n, V.palabra === 'ingresos' ? 'movimiento' : 'venta', V.palabra === 'ingresos' ? 'movimientos' : 'ventas') + '.' + cmp : 'No hay ' + (V.palabra || 'ventas') + ' anotad' + (V.palabra === 'ingresos' ? 'os.' : 'as.') + cmp, filas, 'ventas');
+  }
+  // ☀️ Tu día en vivo (si el Análisis nocturno no dejó consejos)
+  const D3 = (f) => f && Date.now() - new Date(f) < 2 * 864e5;  // consejos de la noche: solo si son frescos
+  async function coachVivo(o) {
+    const V = await vivos(o); if (!V) return [];
+    const L = [], R = reponer(V), C = seVan(V), P = pronostico(V.dias, V.hoy);
+    if (R.length) L.push({ k: 'v-acaba', ico: '📦', t: 'Repón ' + R[0].nombre + (R[0].stock <= 0 ? ': está agotado' : ': quedan ' + R[0].stock), d: 'Vendes ~' + R[0].semana + ' por semana' + (R.length > 1 ? ' · y ' + (R.length - 1) + ' más por reponer' : ''), pregunta: '¿Qué tengo que reponer?' });
+    if (C.length) L.push({ k: 'v-riesgo', ico: '👋', t: 'Escríbele a ' + C[0].nombre, d: 'No compra hace ' + C[0].hace + ' días (solía cada ' + C[0].cada + ')', tel: String(C[0].tel || '').replace(/\D/g, ''), wa: '¡Hola ' + String(C[0].nombre).split(' ')[0] + '! Hace tiempo que no te vemos. ¿Te podemos ayudar con algo?' });
+    if (P.ok && P.manana.monto > 0) L.push({ k: 'v-manana', ico: '🔮', t: 'Mañana: cerca de ' + pesos(P.manana.monto), d: rango(P.manana, 'Entre ', '') || 'Según tus semanas anteriores', pregunta: '¿Cuánto voy a vender la próxima semana?' });
+    return L;
+  }
+
+  // ---------- 9) ✅ Tarjeta de confirmación (G218): muestra TODO lo que se va a guardar, se corrige ahí mismo y solo "Sí, guardar" guarda ----------
+  const fechaHoraL = (d) => { d = new Date(d); return iso(d) + 'T' + String(d.getHours()).padStart(2, '0') + ':' + String(d.getMinutes()).padStart(2, '0'); };
+  const cuandoL = (d) => new Date(d).toLocaleString('es-CL', { weekday: 'long', day: 'numeric', month: 'long', hour: '2-digit', minute: '2-digit', hour12: false });
+  const REP = { dia: 'todos los días', semana: 'todas las semanas', mes: 'todos los meses' };
+  const TIT = { venta: ['🛒', 'Venta'], gasto: ['💸', 'Gasto'], fiado: ['📒', 'Fiado'], abono: ['💰', 'Pago de fiado'] };
+  function resumenDe(o) {
+    if (o.tipo === 'nota') return (o.cuando ? '⏰ ' : '📝 ') + o.texto + (o.cuando ? ' · ' + cuandoL(o.cuando) + (o.repite ? ' y ' + REP[o.repite] : '') : '');
+    return TIT[o.tipo][1] + ' ' + pesos(totalDe(o)) + (o.cliente ? ' · ' + o.cliente.nombre : '') + (o.lineas ? ' · ' + o.lineas.map((l) => (l.cant > 1 ? l.cant + ' × ' : '') + l.nombre).join(', ') : o.detalle ? ' · ' + o.detalle : '');
+  }
+  async function guardarNota(o) {
+    const rpc = window.CFX_AYUDA && window.CFX_AYUDA.rpc; if (!rpc) throw new Error('Sin conexión con tu cuenta');
+    const r = await rpc('cfx_nota_guardar', { p_id: o.id, p_texto: o.texto, p_cuando: o.cuando ? new Date(o.cuando).toISOString() : null, p_repite: o.repite || null });
+    if (!r || r.error) throw new Error((r && r.error) || 'No se pudo guardar'); return { ok: true };
+  }
+  // Un solo camino para guardar: doble toque o reintento usan el mismo id. o.estado: '' → 'guardando' → 'listo' | '' (si falló)
+  async function guardarOrden(o) {
+    if (o.estado) return null; const F = falta(o); if (F.length) throw new Error(F[0]);
+    const g = o.tipo === 'nota' ? guardarNota : EJ && EJ.guardar && EJ.guardar[o.tipo]; if (!g) throw new Error('Esto no se puede guardar desde esta pantalla');
+    o.estado = 'guardando';
+    try { const r = (await g(o)) || {}; if (r.pregunta) { o.estado = ''; return r; } o.estado = 'listo'; o.res = r; VIVO = null; return r; } catch (e) { o.estado = ''; throw e; }
+  }
+  async function deshacerOrden(o) {
+    if (o.estado !== 'listo' || (o.res && (o.res.cola || o.res.fijo))) return false; o.estado = 'deshaciendo';
+    try {
+      if (o.tipo === 'nota') { const r = await window.CFX_AYUDA.rpc('cfx_nota_borrar', { p_id: o.id }); if (!r || !r.ok) throw new Error('No se pudo deshacer'); }
+      else await EJ.deshacer(o, o.res);
+      o.estado = 'deshecho'; VIVO = null; return true;
+    } catch (e) { o.estado = 'listo'; throw e; }
+  }
+  function tarjeta(zona, o, H) {   // H = { alGuardar(o), alCancelar(o), alDeshacer(o) }
+    const d = document.createElement('div'); d.className = 'cfxia-res cfxia-ord'; d.setAttribute('role', 'group'); zona.innerHTML = ''; zona.appendChild(d);
+    const falla = (e) => { window.CFX_ERRORES && CFX_ERRORES.falla(e, 'ia'); err = e.message || String(e); pinta(); };
+    let err = '', preg = null, cats = null;
+    const opt = (v, t, s) => '<option value="' + esc(v) + '"' + (s ? ' selected' : '') + '>' + esc(t) + '</option>';
+    const chip = (a, v, t) => '<button type="button" class="cfxia-ch" data-o="' + a + '" data-v="' + esc(v) + '">' + esc(t) + '</button>';
+    const campo = (t, c) => '<label class="cfxia-c"><span>' + esc(t) + '</span>' + c + '</label>';
+    function pinta() {
+      if (o.estado === 'listo' || o.estado === 'deshaciendo' || o.estado === 'deshecho') {
+        d.innerHTML = '<p>' + (o.estado === 'deshecho' ? '↩️ <b>Deshecho</b>' : o.res && o.res.cola ? '⏳ <b>Guardado sin internet</b>: se sube solo' : '✅ <b>Guardado</b>') + '<br>' + esc(resumenDe(o)) + '</p>' + (err ? '<p class="cfxia-mal">⚠️ ' + esc(err) + '</p>' : '') + '<div data-push></div>' +
+          (o.estado === 'deshecho' || (o.res && o.res.cola) ? '' : o.res && o.res.fijo ? '<p class="cfxia-sub">' + esc(o.res.fijo) + '</p>' : '<div class="cfxia-btns"><button type="button" data-o="deshacer"' + (o.estado === 'deshaciendo' ? ' disabled' : '') + '>↩️ Deshacer</button></div>');
+        if (o.tipo === 'nota' && o.cuando && o.estado === 'listo') avisosPush(d.querySelector('[data-push]')); return;
+      }
+      const F = falta(o), T = o.tipo === 'nota' ? [o.cuando || o.aviso ? '⏰' : '📝', o.cuando || o.aviso ? 'Recordatorio' : 'Nota'] : TIT[o.tipo], oc = o.estado === 'guardando';
+      let h = '<p class="cfxia-t"><b>' + T[0] + ' ' + T[1] + '</b><small>Aún no se guarda</small></p>';
+      if (o.tipo === 'nota') h += campo('Qué', '<textarea rows="2" maxlength="300" data-c="texto" data-sin-voz>' + esc(o.texto) + '</textarea>') + campo('Cuándo te aviso' + (o.aviso ? '' : ' (opcional)'), '<input type="datetime-local" data-c="cuando" value="' + (o.cuando ? fechaHoraL(o.cuando) : '') + '">') +
+        (o.cuando ? campo('Se repite', '<select data-c="repite">' + opt('', 'No', !o.repite) + Object.keys(REP).map((k) => opt(k, REP[k], o.repite === k)).join('') + '</select>') : '');
+      else {
+        if (o.lineas) h += o.lineas.map((l, i) => '<div class="cfxia-l" data-i="' + i + '"><div class="cfxia-lt"><b>' + esc(l.ops ? '"' + l.dicho + '"' : l.nombre) + '</b><button type="button" data-o="quitar" aria-label="Quitar">✖</button></div>' +
+          (l.ops ? '<p class="cfxia-sub">¿Cuál es?</p><div class="cfxia-chs">' + l.ops.map((p) => chip('prod', p.id, p.nombre + ' · ' + pesos(p.precio))).join('') + chip('prod', '', 'Ninguno: es otro') + '</div>' : '') +
+          (l.dudaCant ? '<div class="cfxia-chs">' + chip('cant', 'u', l.dudaCant + ' unidades') + chip('cant', 'p', pesos(l.dudaCant) + ' en total') + '</div>' : '') +
+          (l.dudaPrecio ? '<div class="cfxia-chs">' + chip('precio', 'u', pesos(l.dudaPrecio) + ' cada uno') + (l.dudaPrecio % l.cant ? '' : chip('precio', 't', pesos(l.dudaPrecio) + ' en total')) + '</div>' : '') +
+          '<div class="cfxia-lf"><input type="number" inputmode="numeric" min="1" max="9999" data-c="cant" value="' + l.cant + '" aria-label="Cantidad de ' + esc(l.nombre) + '"><span>×</span><input inputmode="numeric" data-c="precio" value="' + (l.precio || '') + '" placeholder="Precio" aria-label="Precio de ' + esc(l.nombre) + '"><span>= ' + pesos(l.cant * l.precio) + '</span></div>' +
+          (l.prod && l.fijo && l.prod.precio && l.prod.precio !== l.precio && l.precio ? '<small class="cfxia-sub">En tu lista vale ' + pesos(l.prod.precio) + '</small>' : '') + (l.nota && !(l.precio > 0 && /reparte|Escribe el total/.test(l.nota)) ? '<small class="cfxia-sub">' + esc(l.nota) + '</small>' : '') +
+          (l.prod && o.tipo === 'venta' && l.prod.stock != null && l.prod.stock !== '' ? '<small class="' + (l.cant > l.prod.stock ? 'cfxia-mal' : 'cfxia-sub') + '">' + (l.cant > l.prod.stock ? '⚠️ Solo quedan ' + l.prod.stock : 'Stock: ' + l.prod.stock + ' → ' + (l.prod.stock - l.cant)) + '</small>' : !l.prod && !l.ops && l.dicho && prodHay() ? '<small class="cfxia-sub">No está en tus productos: se guarda con ese nombre, sin stock</small>' : '') + '</div>').join('');
+        if (o.dudaTotal) h += '<p class="cfxia-sub">¿' + pesos(o.dudaTotal.v) + ' es por…?</p><div class="cfxia-chs">' + chip('total', 't', 'Todo') + chip('total', 'u', 'Solo ' + o.dudaTotal.n) + '</div>';
+        if (!o.lineas) h += (o.montoOps ? '<p class="cfxia-sub">¿Cuál es el monto?</p><div class="cfxia-chs">' + o.montoOps.map((m) => chip('monto', m, pesos(m))).join('') + '</div>' : '') + campo('Monto', '<input inputmode="numeric" data-c="monto" value="' + (o.monto || '') + '" placeholder="$">');
+        if (o.tipo === 'fiado' || o.tipo === 'abono' || o.cliOps) {
+          const C = EJ && EJ.clientes ? EJ.clientes() : [];
+          h += (o.cliOps && !o.cliente ? '<p class="cfxia-sub">¿A cuál cliente?' + (o.tipo === 'venta' ? ' (opcional)' : '') + '</p><div class="cfxia-chs">' + o.cliOps.map((c) => chip('cli', c.id, c.nombre + (c.saldo > 0 ? ' · debe ' + pesos(c.saldo) : ''))).join('') + '</div>' : '') + (o.noEsta && !o.cliente ? '<p class="cfxia-mal">No encuentro a "' + esc(o.noEsta) + '" en tus clientes. Elígelo o créalo primero.</p>' : '') +
+            campo('Cliente', '<select data-c="cliente">' + opt('', o.tipo === 'venta' ? 'Sin cliente' : 'Elige…', !o.cliente) + C.slice().sort((a, b) => a.nombre.localeCompare(b.nombre)).map((c) => opt(c.id, c.nombre, o.cliente && o.cliente.id === c.id)).join('') + '</select>') +
+            (o.cliente && o.tipo !== 'venta' && o.cliente.saldo != null ? '<small class="cfxia-sub">Hoy debe ' + pesos(Math.max(0, +o.cliente.saldo)) + ' → quedará en ' + pesos(+o.cliente.saldo + (o.tipo === 'fiado' ? 1 : -1) * totalDe(o)) + '</small>' : '') + (o.tipo === 'abono' && o.cliente && o.cliente.saldo != null && totalDe(o) > Math.max(0, +o.cliente.saldo) ? '<small class="cfxia-mal">⚠️ Es más de lo que debe</small>' : '');
+        } else if (o.cliente) h += '<p class="cfxia-sub">👤 ' + esc(o.cliente.nombre) + '</p>';
+        if (o.tipo === 'gasto' && o.pideCat) h += campo('Categoría', '<select data-c="categoria">' + opt('', 'Elige…', !o.categoria) + (cats || []).map((c) => opt(c, c, c === o.categoria)).join('') + '</select>');
+        if (o.tipo !== 'fiado' && medios().length) h += campo(o.tipo === 'gasto' ? 'Pagaste con' : 'Te pagaron con', '<select data-c="medio">' + medios().map((m) => opt(m[0], m[1], m[0] === o.medio)).join('') + '</select>');
+        if (!o.lineas) h += campo('Detalle', '<input maxlength="90" data-c="detalle" data-sin-voz value="' + esc(o.detalle) + '" placeholder="Opcional">');
+        h += campo('Fecha', '<input type="date" data-c="fecha" max="' + o.hoy + '" value="' + o.fecha + '">');
+        h += '<p class="cfxia-tot">Total <b>' + pesos(totalDe(o)) + '</b></p>' + (totalDe(o) >= 1000000 ? '<p class="cfxia-mal">⚠️ Es un monto alto: revísalo bien</p>' : '') + (o.tipo === 'fiado' && o.lineas ? '<small class="cfxia-sub">El fiado no baja el stock, igual que cuando lo anotas a mano.</small>' : '');
+      }
+      h += (preg ? '<p class="cfxia-mal">⚠️ ' + esc(preg.pregunta) + '</p>' : '') + (err ? '<p class="cfxia-mal">⚠️ ' + esc(err) + '</p>' : '') + (F.length ? '<p class="cfxia-falta">👉 ' + esc(F[0]) + '</p>' : '') +
+        '<div class="cfxia-btns"><button type="button" class="si" data-o="si"' + (F.length || oc ? ' disabled' : '') + '>' + (oc ? 'Guardando…' : preg ? preg.si || 'Sí, igual' : '✅ Sí, guardar') + '</button><button type="button" data-o="no"' + (oc ? ' disabled' : '') + '>No</button></div>';
+      d.innerHTML = h;
+    }
+    const medios = () => { const M = (EJ && EJ.medios && EJ.medios[o.tipo]) || []; if (M.length && !M.some((m) => m[0] === o.medio)) o.medio = M[0][0]; return M; };
+    const prodHay = () => !!(EJ && EJ.productos && EJ.productos().length);
+    async function si() {
+      if (o.estado || falta(o).length) return; err = '';
+      const p = guardarOrden(o); pinta();
+      try { const r = await p; if (r && r.pregunta) { preg = r; o.acepta = Object.assign(o.acepta || {}, r.acepta); } else { preg = null; if (r) H.alGuardar(o); } pinta(); } catch (e) { falla(e); }
+    }
+    const no = () => { if (o.estado) return; o.estado = 'cancelado'; d.innerHTML = '<p class="cfxia-sub">No guardé nada.</p>'; H.alCancelar(o); };
+    d.addEventListener('click', async (ev) => {
+      const b = ev.target.closest('[data-o]'); if (!b) return; ev.stopPropagation(); if (b.disabled) return;
+      const a = b.dataset.o, v = b.dataset.v, li = b.closest('[data-i]'), l = li ? o.lineas[+li.dataset.i] : null;
+      if (a === 'si') return si(); if (a === 'no') return no();
+      if (a === 'deshacer') { err = ''; const p = deshacerOrden(o); pinta(); try { if (await p) H.alDeshacer(o); } catch (e) { return falla(e); } return pinta(); }
+      if (o.estado) return; preg = null; o.acepta = null;
+      if (a === 'quitar') { o.lineas.splice(+li.dataset.i, 1); o.dudaTotal = null; o.totalDicho = null; }
+      if (a === 'prod') { const p = v && l.ops.find((x) => String(x.id) === v); if (p) { ponerProd(l, p); if (l.dudaPrecio === p.precio) { fijar(l, p.precio); l.dudaPrecio = null; } } else { l.ops = null; l.prod = null; } }
+      if (a === 'cant') { if (v === 'p') { const x = l.dudaCant; l.cant = 1; fijar(l, x); l.prod = null; l.nota = 'Sin cantidad: no baja el stock'; } l.dudaCant = null; }
+      if (a === 'precio') { fijar(l, v === 'u' ? l.dudaPrecio : l.dudaPrecio / l.cant); l.dudaPrecio = null; }
+      if (a === 'total') { const x = o.dudaTotal, z = o.lineas[o.lineas.length - 1]; o.dudaTotal = null; if (v === 't') o.totalDicho = x.v; else if (z) { if (x.v % z.cant) { z.nota = pesos(x.v) + ' no se reparte justo entre ' + z.cant + ': escribe el precio de cada uno'; z.precio = 0; z.fijo = true; } else fijar(z, x.v / z.cant); } }
+      if (a === 'monto') { o.monto = +v; o.montoOps = null; }
+      if (a === 'cli') o.cliente = o.cliOps.find((c) => String(c.id) === v) || null;
+      pinta();
+    });
+    d.addEventListener('change', (ev) => {
+      const i = ev.target, k = i.dataset.c; if (!k || o.estado) return; const li = i.closest('[data-i]'), l = li ? o.lineas[+li.dataset.i] : null, num = Math.max(0, Math.round(+String(i.value).replace(/[^\d]/g, '')) || 0);
+      err = ''; preg = null; o.acepta = null;
+      if (l) { o.totalDicho = null; o.dudaTotal = null; }
+      if (k === 'cant') { l.cant = Math.min(9999, Math.max(1, num)); l.dudaCant = null; } else if (k === 'precio') { fijar(l, num); l.dudaPrecio = null; } else if (k === 'monto') { o.monto = num; o.montoOps = null; }
+      else if (k === 'cliente') o.cliente = EJ.clientes().find((c) => String(c.id) === i.value) || null;
+      else if (k === 'cuando') o.cuando = i.value ? new Date(i.value) : null; else if (k === 'fecha') o.fecha = i.value || o.hoy; else o[k] = i.value.trim();
+      if (k === 'cuando' && !o.cuando) o.repite = null;
+      pinta();
+    });
+    d.addEventListener('keydown', (e) => e.stopPropagation());
+    pinta();
+    if (o.tipo === 'gasto' && EJ && EJ.categorias) { o.pideCat = true; Promise.resolve(EJ.categorias('gasto')).then((L) => { cats = L || []; if (!o.categoria) o.categoria = categoriaPara(o.detalle, cats); if (!o.estado) pinta(); }).catch(() => { cats = []; }); }
+    return { si, no, orden: o, viva: () => !o.estado };
+  }
+  // Categoría del gasto: solo si calza con una que YA existe; si no, la persona elige.
+  const CAT = [[/luz|agua|gas\b|internet|telefono|celular|plan|cuenta/, /servicio|cuenta|basico/], [/bencina|combustible|pasaje|uber|flete|envio|peaje|taxi|metro|petroleo/, /transporte|flete|bencina|traslado/], [/arriendo|local/, /arriendo/], [/sueldo|ayudante|trabajador/, /sueldo|personal/], [/mercaderia|proveedor|compra|producto|insumo|harina/, /mercader|insumo|compra/], [/almuerzo|comida|cafe|colacion/, /comida|aliment/]];
+  function categoriaPara(det, L) {
+    const n = nrm(det || ''); if (!n) return ''; const d = L.find((c) => pal(c).some((x) => pal(n).some((w) => casi(w, x) >= 0.8))); if (d) return d;
+    const r = CAT.find((x) => x[0].test(n)); return (r && L.find((c) => r[1].test(nrm(c)))) || '';
+  }
+  async function avisosPush(z) {
+    const I = window.CodeFixInstalar; if (!z) return; let on = false; try { on = !!(I && I.pushActiva && await I.pushActiva()); } catch (e) { /* no se sabe */ }
+    if (on) { z.innerHTML = '<p class="cfxia-sub">🔔 Te llega al celular aunque la app esté cerrada.</p>'; return; }
+    z.innerHTML = '<p class="cfxia-mal">🔕 Los avisos están apagados en este celular: actívalos para que te llegue.</p>' + (I && I.activarPush ? '<div class="cfxia-btns"><button type="button" class="si">🔔 Activar avisos</button></div>' : '');
+    const b = z.querySelector('button'); if (b) b.onclick = async (ev) => { ev.stopPropagation(); b.disabled = true; try { await I.activarPush(); avisosPush(z); } catch (e) { window.CFX_ERRORES && CFX_ERRORES.falla(e, 'ia'); b.disabled = false; z.querySelector('p').textContent = '⚠️ ' + (e.message || e); } };
+  }
+  async function pintarNotas(zona) {
+    const rpc = window.CFX_AYUDA && window.CFX_AYUDA.rpc; zona.innerHTML = '<p class="cfxia-sub">Cargando…</p>';
+    let L; try { L = await rpc('cfx_notas_lista'); if (!Array.isArray(L)) throw new Error('No se pudieron cargar tus notas'); } catch (e) { window.CFX_ERRORES && CFX_ERRORES.falla(e, 'ia'); zona.innerHTML = '<p class="cfxia-mal">⚠️ ' + esc(e.message || e) + '</p>'; return; }
+    const d = document.createElement('div'); d.className = 'cfxia-res'; zona.innerHTML = ''; zona.appendChild(d);
+    const pinta = () => { d.innerHTML = '<p><b>📝 Notas y recordatorios</b></p>' + (L.length ? L.map((x) => '<div class="cfxia-nt"><span>' + (x.cuando ? '⏰ ' : '• ') + esc(x.texto) + (x.cuando ? '<br><small class="' + (new Date(x.cuando) < new Date() ? 'cfxia-mal' : 'cfxia-sub') + '">' + esc(cuandoL(x.cuando)) + (x.repite ? ' · ' + REP[x.repite] : '') + '</small>' : '') + '</span><button type="button" data-nh="' + esc(x.id) + '" aria-label="Marcar lista: ' + esc(x.texto) + '">✔️</button></div>').join('') : '<p class="cfxia-sub">No tienes nada pendiente. Prueba: "recuérdame mañana a las 9 llamar al proveedor".</p>'); };
+    d.addEventListener('click', async (ev) => { const b = ev.target.closest('[data-nh]'); if (!b) return; ev.stopPropagation(); b.disabled = true;
+      try { const r = await rpc('cfx_nota_hecha', { p_id: b.dataset.nh, p_hecha: true }); if (!r || !r.ok) throw new Error('No se pudo marcar'); const x = L.find((y) => y.id === b.dataset.nh); L = L.filter((y) => y !== x); pinta(); aviso('✔️ Listo: ' + x.texto); } catch (e) { window.CFX_ERRORES && CFX_ERRORES.falla(e, 'ia'); b.disabled = false; aviso('⚠️ ' + (e.message || e)); } });
+    pinta();
+  }
+
   // ---------- 6) 💬 Conversación (G209) ----------
   // CFX_IA.conversar(texto, { acciones?, fuentes?, rpc?, resumen?, hoy? }) → un turno del chat con contexto:
   //   { tipo: 'respuesta'|'accion'|'opciones'|'datos'|'capacidades'|'ayuda', texto (burbuja), entender?, respuesta?, datos?, filas?, seguido? }
@@ -502,6 +1026,11 @@
   const olvidar = () => { CHAT = { h: [], c: null }; try { sessionStorage.removeItem(CHAT_K); } catch (e) { /* nada */ } };
   const CAPAZ = /(que (puedes|sabes|podes) hacer|que haces|para que sirves|como (te uso|funcionas|funciona esto)|^ayuda$|^help$|en que me (puedes )?ayudar)/;
   const SEGUIR = /^(y|e)\s|^(tambien|lo mismo|igual|otra vez|de nuevo|ahora)\b|\btambien\b|\blo mismo\b|\bigual que\b/;
+  function ejemplosDe() {
+    const G = (EJ && EJ.guardar) || (EJ && EJ.ir) || {}, P = EJ && EJ.productos && EJ.productos()[0], C = EJ && EJ.clientes && EJ.clientes()[0], n1 = C ? C.nombre.split(' ')[0] : 'Juan';
+    return [G.venta && [P ? 'vendí 1 ' + P.nombre.toLowerCase() : 'vendí 5 lucas', 'Anotar una venta'], G.gasto && ['gasté 5 lucas en bencina', 'Anotar un gasto'], G.fiado && ['fiado a ' + n1 + ' 3 lucas', 'Anotar un fiado'], G.abono && [n1 + ' me pagó 2 lucas', 'Anotar un pago'],
+      ['recuérdame mañana a las 9 llamar al proveedor', 'Aviso al celular'], ['¿Cuánto vendí hoy?', 'Tus números al momento'], ['¿Cuánto voy a vender mañana?', 'Predicción'], ['¿Qué tengo que reponer?', 'Según lo que vendes']].filter(Boolean).map((x) => ({ t: x[0], d: x[1] }));
+  }
   const ejemplo = (a) => (a.frases && a.frases[0]) || a.t.toLowerCase();
   async function conversar(texto, o) {
     o = o || {};
@@ -510,8 +1039,23 @@
     const A = o.acciones || acciones();
     if (CAPAZ.test(n)) {
       const L = A.filter((a) => a.origen === 'modulo').concat(A.filter((a) => a.origen !== 'modulo')).slice(0, 6);
-      return { tipo: 'capacidades', texto: 'Abro opciones de esta app con los datos listos (tú guardas), respondo sobre tus números y busco en tus datos. Por ejemplo:',
-        filas: L.map((a) => ({ k: a.k, t: a.t, d: '«' + ejemplo(a) + '»' })).concat([{ t: '¿Cuánto vendí este mes?', d: 'Tus números (se calculan cada noche)' }]) };
+      return { tipo: 'capacidades', texto: (EJ ? 'Anoto por ti (siempre te pregunto antes de guardar), te recuerdo cosas' : 'Te recuerdo cosas') + ', respondo sobre tus números y abro cualquier opción. Por ejemplo:',
+        filas: ejemplosDe().concat(L.slice(0, 3).map((a) => ({ k: a.k, t: a.t, d: '«' + ejemplo(a) + '»' }))) };
+    }
+    if (/\b(mis notas|notas|recordatorios|pendientes?|que tengo que hacer)\b/.test(n) && /^(ver|muestrame|mis|que|cuales|notas|recordatorios|pendientes|lista|dime)\b/.test(n) && !orden(t, o)) return { tipo: 'notas', texto: 'Esto tienes anotado:' };
+    const ord = orden(t, o);
+    if (ord) {
+      const E = o.ej || EJ || {};
+      if (ord.tipo === 'varias') return { tipo: 'ayuda', texto: 'Escuché varias cosas a la vez. Dímelas de a una para no equivocarme: primero la venta, después el gasto.' };
+      if (ord.tipo === 'no') return { tipo: 'ayuda', texto: 'Entendido, no anoté nada.' };
+      if (ord.tipo === 'anular') return { tipo: 'anular', texto: '' };
+      if (ord.tipo === 'nota' || (E.guardar && E.guardar[ord.tipo])) return { tipo: 'orden', orden: ord, texto: falta(ord).length ? falta(ord)[0] + '.' : '¿Lo guardo? ' + resumenDe(ord) };
+      if (E.no && E.no[ord.tipo]) return { tipo: 'ayuda', texto: E.no[ord.tipo] };
+      if (E.ir && E.ir[ord.tipo]) return { tipo: 'ir', ir: () => E.ir[ord.tipo](t), texto: 'Eso se guarda en otra pantalla. Te llevo con todo listo.' };
+      // App sin ejecutor (barbería, taller, estacionamiento): se dice claro y se ofrece la pantalla. Nunca parece guardado.
+      const e = await entender(t, Object.assign({}, o, { acciones: A }));
+      if (e.intencion) { C.c = { int: e.intencion, datos: e.datos }; guardarChat(); }
+      return { tipo: 'accion', texto: 'No lo guardé: en esta app todavía no anoto ' + { venta: 'ventas', gasto: 'gastos', fiado: 'fiados', abono: 'pagos' }[ord.tipo] + ' por ti. ' + (e.intencion || e.alternativas.length ? 'Ábrelo aquí y guárdalo tú:' : 'Hazlo desde su pantalla.'), entender: e, datos: [] };
     }
     const nuevos = extraer(t, o.hoy);
     if (!nuevos.nombre) { const m = t.match(/^\s*[yYeE]\s+(?:a\s+|al\s+|de\s+)?([A-ZÁÉÍÓÚÑ][a-záéíóúñ]+)/); if (m && !DIAS.includes(norm(m[1])) && !MESES.includes(norm(m[1]))) nuevos.nombre = m[1]; }
@@ -542,14 +1086,14 @@
     const z = H ? H.zona : document.body.appendChild(document.createElement('div'));
     const w = document.createElement('div'); w.className = 'cfxia'; z.prepend(w);
     const voz = !!(window.CodeFixVoz && window.CodeFixVoz.escuchar);
-    w.innerHTML = '<p class="cfxia-sub">Escribe o dicta lo que necesitas, o saca una foto. Te llevo a la opción con los datos listos (tú revisas y guardas).</p>' +
+    w.innerHTML = '<p class="cfxia-sub">Dime qué anotar, qué recordarte o qué quieres saber. Nada se guarda sin tu Sí.</p>' +
       '<div class="cfxia-chat" id="cfxiaH" aria-live="polite"></div>' +
-      '<div class="cfxia-caja"><textarea id="cfxiaQ" data-sin-voz rows="2" placeholder="Ej.: anotar fiado de Juan 5 lucas · reservar mañana a las 5 · abrir caja"></textarea></div>' +
-      '<div class="cfxia-btns"><button type="button" class="si" data-ia="ir">' + IC('✨ ', 'chispa') + 'Entender</button>' +
+      '<div id="cfxiaC"></div><div id="cfxiaR"></div>' +  // G218: la respuesta va ARRIBA del cuadro (el "Sí, guardar" se ve sin bajar)
+      '<div class="cfxia-caja"><textarea id="cfxiaQ" data-sin-voz rows="2" placeholder="' + esc('Ej.: ' + ejemplosDe()[0].t) + '"></textarea></div>' +
+      '<div class="cfxia-btns"><button type="button" class="si" data-ia="ir">' + IC('✨ ', 'chispa') + 'Enviar</button>' +
       (voz ? '<button type="button" data-ia="voz">' + IC('🎤 ', 'microfono') + 'Dictar</button>' : '') +
-      '<button type="button" data-ia="foto">' + IC('📸 ', 'camara') + 'Foto</button><input type="file" accept="image/*" capture="environment" hidden id="cfxiaF"></div>' +
+      '<button type="button" data-ia="foto">' + IC('📸 ', 'camara') + 'Foto</button><button type="button" data-ia="notas">📝 Mis notas</button><input type="file" accept="image/*" capture="environment" hidden id="cfxiaF"></div>' +
       '<div class="cfxia-btns" id="cfxiaHb" hidden><button type="button" data-ia="olvidar">🗑️ Nueva conversación</button></div>' +
-      '<div id="cfxiaC"></div><div id="cfxiaR"></div>' +
       '<details class="cfxia-av"><summary>' + IC('🧠 ', 'chispa') + 'IA avanzada <span class="cfxia-sub" id="cfxiaMs"></span></summary>' +
       '<p class="cfxia-sub">Entiende mejor frases distintas. Corre en tu teléfono: se descarga una sola vez (~120 MB, mejor con wifi). Tus datos no salen del teléfono.</p>' +
       '<div class="cfxia-btns"><button type="button" data-ia="mod">Activar</button></div><div id="cfxiaMb"></div></details>';
@@ -562,7 +1106,7 @@
       if (!dia.length) { C.innerHTML = ''; return; }
       C.innerHTML = '<div class="cfxia-res" style="margin-bottom:10px"><p><b>☀️ Tu día</b></p>' + dia.map((x, i) => '<div style="display:grid;gap:4px;padding:6px 0;border-bottom:1px solid var(--cfx-borde,rgba(100,116,139,.2))">' +
         '<p style="margin:0">' + esc(x.ico || '•') + ' <b>' + esc(x.t) + '</b>' + (x.d ? '<br><small class="cfxia-sub">' + esc(x.d) + '</small>' : '') + '</p><div class="cfxia-btns">' +
-        (x.accion ? '<button type="button" class="si" data-coach="' + i + '">' + IC('➡️ ', 'flecha') + 'Abrir</button>' : '') +
+        (x.accion || x.pregunta ? '<button type="button" class="si" data-coach="' + i + '">' + IC('➡️ ', 'flecha') + 'Abrir</button>' : '') +
         (x.tel ? '<a class="btn" style="text-decoration:none" target="_blank" rel="noopener" href="' + esc(waUrl(x)) + '">💬 WhatsApp</a>' : '') +
         '<button type="button" data-listo="' + i + '">✔️ Listo</button></div></div>').join('') + '</div>';
     };
@@ -593,33 +1137,63 @@
       if (r.texto) responder(r.texto).then(conResp, () => {});
       if (r.texto) buscar(r.texto).then(conDatos, () => {});
     };
+    // G218 📸 → anota: cada línea del cuaderno (fiado/abono) y el total de la boleta (gasto) pasan por la MISMA tarjeta con "Sí, guardar".
+    let fotoAct = null, fotoI = null;
+    const frasesFoto = (f) => { const G = (EJ && EJ.guardar) || {}; f.hechos = f.hechos || {};
+      if (f.tipo === 'cuaderno' && G.fiado && G.abono) return f.lineas.map((x, i) => ({ i, t: x.abono ? x.nombre + ' abonó $' + (x.monto || 0) : 'fiado a ' + x.nombre + ' $' + (x.monto || 0), b: (x.abono ? '💰 Anotar pago de ' : '📒 Anotar fiado de ') + x.nombre + ' · ' + pesos(x.monto) })).filter((x) => f.lineas[x.i].monto > 0);
+      return f.tipo === 'boleta' && f.total > 0 && G.gasto ? [{ i: 'total', t: 'gasté $' + f.total + ' en compra con boleta', b: '💸 Anotar gasto ' + pesos(f.total) }] : []; };
+    const volverFoto = () => { if (!fotoAct) return; const Z = R.querySelector('.cfxia-ord'); if (Z && !R.querySelector('[data-ia=volver]')) Z.insertAdjacentHTML('afterend', '<div class="cfxia-btns" style="margin-top:8px"><button type="button" data-ia="volver">📸 Seguir con la foto</button></div>'); };
     const pintarFoto = (f) => {
-      ult = { datos: f.datos, foto: f };
+      ult = { datos: f.datos, foto: f }; fotoAct = f; fotoI = null; const FF = frasesFoto(f);
       const usos = OYENTES['foto:' + f.tipo] || [];
       const NOM = { cuaderno: '📒 Cuaderno de cuentas', boleta: '🧾 Boleta', patente: '🚗 Patente', producto: '🏷️ Productos', texto: '📄 Texto' };
       R.innerHTML = '<div class="cfxia-res"><p><b>' + esc(NOM[f.tipo] || f.tipo) + '</b>' + (f.total ? ' · total ' + pesos(f.total) : '') + '</p>' + chips(f.datos) +
         (f.lineas.length ? '<table class="cfxia-tab">' + f.lineas.map((x) => '<tr><td>' + esc(x.nombre) + (x.abono ? ' <small class="cfxia-sub">abono</small>' : '') + '</td><td>' + (x.abono ? '− ' : '') + pesos(x.monto || x.precio) + '</td></tr>').join('') + '</table>' : '') +
+        (FF.length ? '<p class="cfxia-sub">Toca una para revisarla y guardarla:</p><div class="cfxia-chs">' + FF.map((x) => '<button type="button" class="cfxia-ch" data-ff="' + x.i + '" data-ft="' + esc(x.t) + '"' + (f.hechos[x.i] ? ' disabled>✅ ' : '>') + esc(x.b) + '</button>').join('') + '</div>' : '') +
         '<details><summary>Texto leído</summary><pre style="white-space:pre-wrap;font-size:12px">' + esc(f.texto) + '</pre></details>' +
         '<div class="cfxia-btns">' + usos.map((u, i) => '<button type="button" class="si" data-uso="' + i + '">' + esc(u.t || 'Usar en la app') + '</button>').join('') +
         '<button type="button" data-ia="copiar">' + '📋 Copiar</button><button type="button" data-ia="buscar">' + IC('✨ ', 'chispa') + '¿Dónde lo uso?</button></div></div>';
     };
     const pintarCap = (c) => { ult = { datos: {} }; R.innerHTML = '<div class="cfxia-res">' + c.filas.map((f) => '<button type="button" class="cfxia-op" ' + (f.k ? 'data-k="' + esc(f.k) + '"' : 'data-ej="' + esc(f.t) + '"') + '><span>' + esc(f.t) + '<br><small>' + esc(f.d) + '</small></span></button>').join('') + '</div>'; };
     // Cada mensaje es un turno de conversación (CFX_IA.conversar): burbuja tuya → burbuja del asistente → tarjeta con lo que se puede hacer.
-    const ir = async () => {
+    let ord = null, ultOrd = null;
+    const verR = () => { const m = HL.lastElementChild; if (m) setTimeout(() => m.scrollIntoView({ block: 'start', behavior: matchMedia('(prefers-reduced-motion: reduce)').matches ? 'auto' : 'smooth' }), 60); };
+    const alT = { alGuardar: (x) => { ultOrd = x; if (fotoAct && fotoI != null && x.deFoto === fotoI) fotoAct.hechos[fotoI] = 1; setTimeout(volverFoto, 0); decir('ia', (x.res && x.res.cola ? '⏳ Guardado sin internet: ' : '✅ Guardado: ') + resumenDe(x)); burbujas(); }, alCancelar: () => { decir('ia', 'No guardé nada.'); burbujas(); setTimeout(volverFoto, 0); }, alDeshacer: (x) => { if (ultOrd === x) ultOrd = null; if (fotoAct && x.deFoto != null) delete fotoAct.hechos[x.deFoto]; setTimeout(volverFoto, 0); decir('ia', '↩️ Deshecho: ' + resumenDe(x)); burbujas(); } };
+    const ir = async (deF) => {
       const t = q.value.trim(); if (!t) return q.focus();
+      if (typeof deF !== 'number' && deF !== 'total') { fotoAct = null; deF = null; } fotoI = deF;
+      // "sí" / "no" (escrito o dictado) contesta la tarjeta que está esperando
+      if (ord && ord.viva()) {
+        const c = nrm(t).replace(/[^a-z ]/g, '').trim();
+        if (/^(si|si guardalo|si guardala|guardalo|guardala|si guardar|dale|confirmo|confirmar|correcto|ok)$/.test(c)) { q.value = ''; decir('yo', t); burbujas(); const F = falta(ord.orden); if (F.length) { decir('ia', 'Todavía no puedo: ' + F[0] + '.'); burbujas(); return; } return ord.si(); }
+        if (/^(no|no gracias|cancela|cancelar|cancelalo|no guardes|no lo guardes)$/.test(c)) { q.value = ''; decir('yo', t); return ord.no(); }
+      }
+      if (ord && ord.orden.estado === 'guardando') return aviso('⏳ Espera, estoy guardando lo anterior');
       ultT = t; q.value = ''; C.innerHTML = ''; decir('yo', t); burbujas(); R.innerHTML = '<p class="cfxia-sub">Pensando…</p>';
       try {
-        const c = await conversar(t); decir('ia', c.texto); burbujas();
+        if (EJ && EJ.preparar) await EJ.preparar().catch(() => {});
+        const c = await conversar(t);
+        if (c.tipo === 'anular') {
+          ord = null; R.innerHTML = ''; if (!ultOrd) { decir('ia', 'Solo puedo deshacer lo último que guardé yo en esta conversación. Lo demás se anula desde su pantalla (Caja o el cliente).'); burbujas(); return; }
+          decir('ia', 'Esto fue lo último. Toca Deshacer si quieres borrarlo.'); burbujas(); tarjeta(R, ultOrd, alT); verR(); return;
+        }
+        const pend = ord && ord.viva(); if (pend) ord.orden.estado = 'cancelado'; ord = null;
+        decir('ia', (pend ? 'Lo anterior no se guardó. ' : '') + c.texto); burbujas();
+        if (c.tipo === 'orden') { R.innerHTML = ''; c.orden.deFoto = fotoI; ord = tarjeta(R, c.orden, alT); verR(); return; }
+        if (c.tipo === 'notas') return pintarNotas(R);
+        if (c.tipo === 'ir') { R.innerHTML = ''; setTimeout(c.ir, 500); return; }
         if (c.tipo === 'capacidades') pintarCap(c);
         else if (c.tipo === 'ayuda') R.innerHTML = '';
         else pintar(c.entender, c);
+        verR();
       } catch (e) { window.CFX_ERRORES && CFX_ERRORES.falla(e, 'ia'); R.innerHTML = '<p class="cfxia-sub">⚠️ ' + esc(e.message || e) + '</p>'; }
     };
     w.addEventListener('click', async (ev) => {
       const b = ev.target.closest('button'); if (!b || b.disabled) return;
       if (b.dataset.listo) { const x = dia[+b.dataset.listo]; if (x) { coach.listo(x.k); dia = dia.filter((y) => y !== x); pintarDia(); } return; }
-      if (b.dataset.coach) { const x = dia[+b.dataset.coach]; if (!x || !x.accion) return;
+      if (b.dataset.coach) { const x = dia[+b.dataset.coach]; if (x && x.pregunta) { q.value = x.pregunta; return ir(); } if (!x || !x.accion) return;
         try { const e = await entender(x.accion); if (e.intencion) { if (H) H.cerrar(); await hacer(e.intencion.k, {}, x.accion); } else { q.value = x.accion; C.innerHTML = ''; pintar(e); } } catch (z) { window.CFX_ERRORES && CFX_ERRORES.falla(z, 'ia'); aviso('⚠️ ' + (z.message || z)); } return; }
+      if (b.dataset.ff != null) { q.value = b.dataset.ft; return ir(b.dataset.ff === 'total' ? 'total' : +b.dataset.ff); }
       if (b.dataset.ej) { q.value = b.dataset.ej; return ir(); }
       if (b.dataset.k) { const t = ultT || q.value.trim(); if (H) H.cerrar(); try { await hacer(b.dataset.k, ult && ult.datos, t); } catch (e) { window.CFX_ERRORES && CFX_ERRORES.falla(e, 'ia'); aviso('⚠️ ' + (e.message || e)); } return; }
       if (b.dataset.dato) { const x = datos[+b.dataset.dato]; if (!x) return; if (H) H.cerrar();
@@ -628,7 +1202,9 @@
       if (b.dataset.uso) { const u = (OYENTES['foto:' + ult.foto.tipo] || [])[+b.dataset.uso]; if (u) { if (H) H.cerrar(); (u.fn || u)(ult.foto); } return; }
       const a = b.dataset.ia;
       if (a === 'ir') return ir();
-      if (a === 'olvidar') { olvidar(); burbujas(); R.innerHTML = ''; return q.focus(); }
+      if (a === 'volver' && fotoAct) { if (ord && ord.viva()) ord.orden.estado = 'cancelado'; ord = null; return pintarFoto(fotoAct); }
+      if (a === 'notas') { if (ord && ord.viva()) ord.orden.estado = 'cancelado'; ord = null; C.innerHTML = ''; return pintarNotas(R); }
+      if (a === 'olvidar') { if (ord && ord.viva()) ord.orden.estado = 'cancelado'; ord = null; olvidar(); burbujas(); R.innerHTML = ''; return q.focus(); }
       if (a === 'resp' && resp && resp.accion) { try { const e = await entender(resp.accion); if (e.intencion) { if (H) H.cerrar(); await hacer(e.intencion.k, {}, resp.accion); } else pintar(e); } catch (x) { window.CFX_ERRORES && CFX_ERRORES.falla(x, 'ia'); aviso('⚠️ ' + (x.message || x)); } return; }
       if (a === 'voz') { try { const t = await window.CodeFixVoz.escuchar(); if (t) { q.value = t; ir(); } } catch (e) { window.CFX_ERRORES && CFX_ERRORES.falla(e, 'ia'); aviso('🎤 ' + (e.message || 'No se pudo escuchar')); } return; }
       if (a === 'foto') return w.querySelector('#cfxiaF').click();
@@ -649,11 +1225,11 @@
       try { pintarFoto(await foto(f, { alAvance: (p) => { const i = R.querySelector('.cfxia-bar i'); if (i) i.style.width = p + '%'; } })); } catch (e) { window.CFX_ERRORES && CFX_ERRORES.falla(e, 'ia'); R.innerHTML = '<p class="cfxia-sub">⚠️ ' + esc(e.message || e) + '</p>'; }
     };
     q.addEventListener('keydown', (e) => { if (e.key === 'Enter' && !e.shiftKey) { e.preventDefault(); ir(); } });
-    if (o.texto) { q.value = o.texto; ir(); } else { setTimeout(() => q.focus(), 120); coach().then((c) => { if (c && c.consejos.length && !R.innerHTML) { dia = c.consejos; pintarDia(); } }, () => {}); }
+    if (o.texto) { q.value = o.texto; ir(); } else { setTimeout(() => q.focus(), 120); coach().then(async (c) => { let L = (c && c.consejos) || []; if (!c || !(D3(c.calculado))) L = (await coachVivo()).filter((x) => !ocultos().includes(x.k)); if (L.length && !R.innerHTML) { dia = L; pintarDia(); } }).catch(() => {}); }
     if (quiereModelo() && !MODELO) modelo.cargar().then(estMod, estMod);
     return { zona: w, cerrar: H ? H.cerrar : () => w.remove() };
   }
 
-  window.CFX_IA = { listo: () => Promise.resolve(window.CFX_IA), registrar, acciones, entender, extraer, buscar, responder, coach, conversar, historial, olvidar, hacer, llenar, foto, leerTexto, al, abrir, modelo, rutOk, norm, version: 1 };
+  window.CFX_IA = { listo: () => Promise.resolve(window.CFX_IA), registrar, ejecutor, orden, falta, resumenDe, vivos, pronostico, tarjeta, notas: pintarNotas, acciones, entender, extraer, buscar, responder, coach, conversar, historial, olvidar, hacer, llenar, foto, leerTexto, al, abrir, modelo, rutOk, norm, version: 1 };
   if (quiereModelo()) setTimeout(() => { if (!MODELO) modelo.cargar().catch(() => {}); }, 4000);  // ya la activó antes: se prepara sola (está en caché)
 })();
