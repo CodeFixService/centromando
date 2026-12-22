@@ -2712,14 +2712,14 @@
   //   Ahora: si ya se sabe que 'ia' está prendido entra al tiro (sin parpadeo); si el núcleo aún no inicia, espera a iniciar(); y solo se salta un menú que fue reemplazado.
   let iaFuente = false, MOD_V = null; const IA_PEND = [];
   const conIA = (el, h, o) => { if (!el || !h || !h.sumar) return; el.cfxMenuH = h;
-    const poner = (m) => { if (!m || el.cfxMenuH !== h) return; h.quitar((x) => esOculto(x, m)); if (m.ia !== true) return; h.sumar([IA_ITEM(o), IAF_ITEM(o)]); iafMontar();
+    const poner = (m) => { if (!m || el.cfxMenuH !== h) return; h.quitar((x) => esOculto(x, m)); if (m.ia !== true && !o.ia) return; h.sumar([IA_ITEM(o), IAF_ITEM(o)]); iafMontar();
       if (!iaFuente && window.CFX_BUSCAR && window.CFX_BUSCAR.fuente) { iaFuente = true;
         window.CFX_BUSCAR.fuente({ k: 'ia', t: 'Asistente IA', ico: 'chispa', min: 4, buscar: async (q) => [{ t: '🧠 Preguntarle al asistente: “' + q + '”', d: 'Te llevo a la opción con los datos listos', accion: () => window.CFX_IA.abrir({ texto: q }) }] }); } };
     if (MOD_V) return poner(MOD_V);
     const ir = () => window.CFX_MODULOS.cargar().then(poner);
     if (R) ir(); else IA_PEND.push(ir); };
   window.CFX_MENU = { montar: (el, items, o) => { MENU_USADO = true; o = o || {}; if (o.categorias) items = CFX_CATEGORIAS.agrupar(items, o);
-    const h = perfil(el, o.perfil, { items, menu: true, buscarEn: o.buscarEn, buscar: o.buscar }); conIA(el, h, o); return h; }, hoja, cerrar: cerrarHojas };
+    const h = perfil(el, o.perfil, { items, menu: true, buscarEn: o.buscarEn, buscar: o.buscar }); conIA(el, h, o); return h; }, hoja, cerrar: cerrarHojas, asistente: () => iafMontar() };  // asistente: G220, la app que lo trae siempre (CM) pone el botón flotante sin esperar el ☰ Más
 
   window.CFX_AJUSTES = { montar: ajustes, registro };
   // 🧩 Módulos que el Centro de Mando tiene prendidos en esta app (cfx_modulos). Si la base aún no lo tiene, todo queda prendido.

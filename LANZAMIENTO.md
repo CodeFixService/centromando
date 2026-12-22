@@ -90,6 +90,16 @@ Logo y nombre → WhatsApp → productos con foto → link de pago o ⚡ Mercado
 - Boleta automática (OpenFactura) va como **beta**: prueba 1 boleta real antes de ofrecerla.
 - Mercado Pago automático para tu cobro: falta tu **Access Token de producción**.
 
+## G220 🧠 El Asistente hace, en las 6 (núcleo 4.25 · CM 6.55 bd 5.05 · Despega 7.90 bd 6.32 · Reservaki 4.47 bd 3.62 · Billetera 1.21.201 bd 112 · BiciTaller 3.127 bd 3.09 · Estaciona 2.115 bd 107; funciones sin cambio)
+Si no alcanzaste a hacer G218 y G219, los pasos 1 a 3 de aquí sirven para los tres (después comprueba el cupón: G219, pasos 4 a 6).
+1. Cloudflare → las 6 en **Listo**.
+2. CM → **Apps** → ⬆️ **Actualizar base** en las 6 (cambiaron Despega, Reservaki y BiciTaller; las otras 3 si falta G218 o G219).
+3. CM → **Apps** → 🚀 **Liberar** en las 6. En tu teléfono abre cada app y toca **Actualizar**.
+4. CM → **Control** → 🧩 **Módulos** → 🧠 **Asistente IA** → prender en cada app. En el Centro de Mando ya viene prendido (solo tú y tus socios).
+5. Probar (siempre: revisa la tarjeta → **Sí, guardar** → **Deshacer**): Reservaki "vendí 1 (un servicio tuyo)" · BiciTaller "vendí 1 (un repuesto tuyo)" · Billetera y Despega "vendí 1 (un producto tuyo)" · Estaciona "pausa mi estacionamiento" · Centro de Mando "tarea: probar el asistente mañana".
+6. Avisos: "recuérdame en 5 minutos probar" → **Activar avisos** → bloquea el teléfono y espera.
+7. Ojo: las ventas de Despega hechas antes de esta versión no guardaron cuánto stock bajó; al anularlas te avisa que lo revises.
+
 ## G219 🏷️ Cupón PRIMERACOMPRA, 40% en el primer pago de Premium (núcleo 4.24 · CM 6.54 bd 5.05 · Despega 7.89 bd 6.31 · Reservaki 4.46 bd 3.61 · Billetera 1.21.200 bd 112 · BiciTaller 3.126 bd 3.08 · Estaciona 2.114 bd 107; funciones sin cambio)
 1. Cloudflare → las 6 en **Listo**.
 2. CM → **Apps** → ⬆️ **Actualizar base** en las 6 (cambiaron todas; el cupón se crea solo).
@@ -106,7 +116,7 @@ Vale en Premium mensual, por meses o anual, una vez por cuenta o negocio. No val
 4. CM → **Control** → 🧩 **Módulos** → 🧠 **Asistente IA** → prender donde lo quieras (Billetera y Despega primero).
 5. En el teléfono: 🧠 Asistente → "recuérdame en 5 minutos probar" → **Sí, guardar** → si lo pide, **Activar avisos** → bloquea el teléfono y espera el aviso.
 6. Billetera: "vendí 1 (un producto tuyo)" → revisa → **Sí, guardar** → míralo en Caja → **Deshacer**. Despega: lo mismo en Caja.
-7. Reservaki, BiciTaller y Estaciona: notas, recordatorios y respuestas sí; guardar ventas por ti todavía NO (lo dice en pantalla).
+7. Reservaki, BiciTaller y Estaciona: notas, recordatorios y respuestas sí; guardar ventas por ti: llegó en G220.
 
 ## G217 🧹 Todo lo pendiente (núcleo 4.22 · CM 6.52 bd 5.03 función 3.13 · Despega 7.87 bd 6.29 · Reservaki 4.44 bd 3.59 · Billetera 1.21.198 bd 110 · BiciTaller 3.124 bd 3.06 función 2.6 · Estaciona 2.112 bd 105)
 1. Cloudflare → las 6 en **Listo**.

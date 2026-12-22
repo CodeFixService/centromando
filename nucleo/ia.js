@@ -442,6 +442,7 @@
     o = o || {};
     const n = norm(texto).replace(/[¿?¡!.,]/g, ' ').replace(/\s+/g, ' ').trim();
     if (!PREGUNTA.test(n) && !/\?/.test(String(texto)) && !/^(dime|muestrame|mostrar|ver|quiero saber)\b/.test(n)) return null;
+    const Er = o.ej || EJ; if (Er && Er.responde) { const x = await Er.responde(n, texto); if (x) return Object.assign({ tema: 'app', filas: [], accion: null, vivo: true }, x); }
     const vv = await responderVivo(texto, o); if (vv) return vv;  // G218: números del momento; sin ellos, los de la noche
     const T = TEMAS.find((x) => x[1].test(n)); if (!T) return null;
     const tema = T[0];
@@ -503,6 +504,12 @@
   //   REGLAS: nunca guarda · nunca elige entre dos parecidos (deja la duda y la persona toca cuál) · los ids nacen con la tarjeta (reintentar no duplica).
   // CFX_IA.falta(orden) → [textos] lo que impide guardar ([] = se puede).
   // guardar.* puede devolver { pregunta, si?, acepta } (ej. "parece repetido"): la tarjeta pregunta y vuelve a llamar con orden.acepta. { cola: true } = quedó en 📴 · { fijo: 'motivo' } = guardado pero no se deshace desde aquí.
+  // G220 · opciones del ejecutor: sinMontos (quien vende no ve ni escribe precios: solo elige de la lista) · stockJusto (no deja vender más que el stock) ·
+  //   soloHoy (las ventas son siempre de hoy) · campos(orden, frase) → campos extra de la venta (ej. qué barbero) · preguntas [[texto, qué hace]] (ejemplos) ·
+  //   responde(n, frase) → { titulo, texto, filas } o null (preguntas propias de la app) ·
+  //   notas { guardar(o), borrar(o), lista(), hecha(id) } (la app ya tiene sus tareas y recordatorios: se usan esas) ·
+  //   propias [{ k, ico, t, ej, leer(frase, n, { producto, plano }) → null | { dice: 'texto' } | { campos }, resumen(v), hacer(v, o) → res, deshacer(v, res, o) }]
+  //   campo = { k, t, tipo: 'lista'|'texto'|'fecha'|'hora', ops: [[valor, texto]], v, falta, opcional, ok(v) → '' | motivo }. v = { k: valor } de los campos.
   // ejecutor.no = { gasto: 'motivo' }: lo que esta pantalla no hace (se dice claro). Si una venta falla a medias, guardar.* debe dejar TODO como estaba y cambiar los ids.
   let EJ = null;
   function ejecutor(x) { EJ = x || null; }
@@ -618,7 +625,7 @@
     let t = plano(c.resto).replace(/^[\s,.:;-]*(?:(?:de )?que |de |para )?/i, '').replace(/[\s,;:-]+$/, '').replace(/\s+(?:a|para|el|en|de)$/i, '');
     if (!t && c.cuando && cuerpo) t = cuerpo;
     t = t ? t[0].toUpperCase() + t.slice(1) : '';
-    return { tipo: 'nota', id: uuid(), texto: t.slice(0, 300), cuando: c.cuando || null, repite: c.repite || null, aviso: !!r, dudas: [] };
+    return { tipo: 'nota', id: uuid(), dicho: plano(texto), texto: t.slice(0, 300), cuando: c.cuando || null, repite: c.repite || null, aviso: !!r, dudas: [] };
   }
 
   // --- Venta, gasto, fiado, abono ---
@@ -692,6 +699,8 @@
     o = o || {};
     const T = plano(texto).replace(/[!¡]/g, ''), n0 = nrm(T).replace(/[.?¿]+$/g, '').replace(/^¿/, ''); if (!n0) return null;
     if (/^(?:anula|anular|borra|borrar|deshaz|deshace|deshacer|elimina)(?:la|lo)?(?: (?:la |el |lo )?(?:ultim[oa]|anterior|venta|gasto|fiado|abono|eso|esa|ese)\b.*)?$/.test(n0)) return { tipo: 'anular', dudas: [] };
+    const E = o.ej || EJ || {};
+    for (const a of E.propias || []) { const x = a.leer(T, n0, { producto: buscarProducto, plano }); if (x) return x.dice ? { tipo: 'dicho', texto: x.dice, dudas: [] } : { tipo: 'propia', id: uuid(), a, dicho: T, campos: x.campos, dudas: [] }; }
     const nota = notaDe(T.replace(/^¿/, ''), o.hoy);
     // "anota que Juan me debe 5 lucas" es plata, no una nota; "recuérdame cobrarle a Juan" sí es recordatorio
     if (nota && (nota.aviso || !(V_FIADO.test(n0) || V_ABONO.test(n0) || /\b(?:vendi|gaste|pague|compre)\b/.test(n0)) || !montosDe(digitos(n0)).length)) return nota;
@@ -699,7 +708,7 @@
     const pide = /^(?:me |puedes |podrias |me puedes )*(?:anotas?|registras?|vendes?|agregas?|anotar|registrar)\b/.test(n);
     if (!pide && (/\?\s*$/.test(T) || /^(?:cuant[oa]s?|que|cual(?:es)?|quien(?:es)?|como|donde|cuando|por que|a quien|muestrame|ver|busca|dime)\b/.test(n))) return null;
     if (/\bno (?:me |le |se |lo |la )*(?:vendi|vendimos|gaste|fie|pago|pague|compre|anotes|guardes|registres|abono)\b/.test(n)) return { tipo: 'no', dudas: [] };
-    const E = o.ej || EJ || {}, prods = (typeof E.productos === 'function' ? E.productos() : E.productos) || [], clis = (typeof E.clientes === 'function' ? E.clientes() : E.clientes) || [];
+    const prods = (typeof E.productos === 'function' ? E.productos() : E.productos) || [], clis = (typeof E.clientes === 'function' ? E.clientes() : E.clientes) || [];
     const acento = /\bpagó\b/i.test(T), sinMedio = n.replace(MEDIO_RE, ' ');
     const cliP = buscarCliente(sinMedio, clis), hayCli = !!(cliP.ok || cliP.ops);
     let v = V_VENTA.test(sinMedio), g = V_GASTO.test(sinMedio), f = V_FIADO.test(sinMedio), a = V_ABONO.test(sinMedio) || acento;
@@ -752,14 +761,24 @@
         if (d) { const i = nrm(T).indexOf(d); R.detalle = i >= 0 ? T.slice(i, i + d.length) : d; R.detalle = (R.detalle[0].toUpperCase() + R.detalle.slice(1)).slice(0, 90); }
       }
     }
+    // Un medio que esta app no tiene ("con tarjeta" donde solo hay efectivo y transferencia) no se cambia solo: se pregunta.
+    const MD = (E.medios && E.medios[tipo]) || []; if (MD.length && !MD.some((m) => m[0] === R.medio)) { if (R.medioDicho) { R.medioMal = R.medio; R.medio = ''; } else R.medio = MD[0][0]; }
+    if (tipo === 'venta') {
+      R.soloHoy = !!E.soloHoy; R.stockJusto = !!E.stockJusto; if (E.campos) R.campos = E.campos(R, T) || [];
+      if (E.sinMontos) { R.sinMontos = true; R.dudaTotal = null; R.lineas.forEach((l) => { l.precio = 0; l.dudaPrecio = l.dudaCant = null; l.nota = ''; }); }
+    }
     return R;
   }
+  const valores = (o) => Object.fromEntries((o.campos || []).map((c) => [c.k, c.v]));
   function falta(o) {
     const F = [];
+    (o.campos || []).forEach((c) => { const v = String(c.v == null ? '' : c.v).trim(); if (!v) { if (!c.opcional) F.push(c.falta || 'Falta: ' + c.t); } else if (c.ok && c.ok(v)) F.push(c.ok(v)); });
+    if (o.tipo === 'propia') return F;
     if (o.tipo === 'nota') { if (!o.texto) F.push('Escribe qué quieres anotar'); if (o.aviso && !o.cuando) F.push('Elige cuándo te aviso'); if (o.cuando && new Date(o.cuando) <= new Date()) F.push('Esa hora ya pasó: elige otra'); return F; }
     if (o.lineas) {
       if (!o.lineas.length) F.push('Di qué vendiste o el monto');
-      o.lineas.forEach((l) => { if (!(l.cant > 0)) F.push('Revisa la cantidad de ' + l.nombre); else if (l.ops) F.push('Elige cuál es "' + (l.dicho || 'producto') + '"'); else if (l.dudaCant) F.push('¿Son ' + l.dudaCant + ' unidades o ' + pesos(l.dudaCant) + '?'); else if (l.dudaPrecio) F.push('¿' + pesos(l.dudaPrecio) + ' es cada uno o el total?'); else if (!(l.precio > 0)) F.push('Falta el precio de ' + l.nombre); });
+      o.lineas.forEach((l) => { if (!(l.cant > 0)) F.push('Revisa la cantidad de ' + l.nombre); else if (l.ops) F.push('Elige cuál es "' + (l.dicho || 'producto') + '"'); else if (l.dudaCant) F.push('¿Son ' + l.dudaCant + ' unidades o ' + pesos(l.dudaCant) + '?'); else if (l.dudaPrecio) F.push('¿' + pesos(l.dudaPrecio) + ' es cada uno o el total?'); else if (o.sinMontos) { if (!l.prod) F.push(l.dicho ? '"' + l.dicho + '" no está en la lista: elige cuál es' : 'Elige qué vendiste'); } else if (!(l.precio > 0)) F.push('Falta el precio de ' + l.nombre); });
+      if (o.stockJusto && !F.length) { const S = new Map(); o.lineas.forEach((l) => { if (l.prod && l.prod.stock != null && l.prod.stock !== '') S.set(l.prod, (S.get(l.prod) || 0) + l.cant); }); S.forEach((c, p) => { if (c > p.stock) F.push(p.stock > 0 ? 'Solo quedan ' + p.stock + ' de ' + p.nombre : 'No queda ' + p.nombre); }); }
     } else if (o.montoOps) F.push('Elige cuál es el monto'); else if (!(o.monto > 0)) F.push('Falta el monto');
     if (o.dudaTotal && !F.some((x) => /^Elige cuál/.test(x))) F.unshift('¿' + pesos(o.dudaTotal.v) + ' es por todo o solo por ' + o.dudaTotal.n + '?');
     if (!F.length && o.totalDicho && totalDe(o) !== o.totalDicho) F.push('Dijiste ' + pesos(o.totalDicho) + ' y suma ' + pesos(totalDe(o)) + ': ajusta un precio');
@@ -767,6 +786,8 @@
     if ((o.tipo === 'fiado' || o.tipo === 'abono') && !o.cliente) F.push(o.cliOps ? 'Elige a cuál cliente' : 'Elige el cliente');
     if (o.tipo === 'gasto' && o.pideCat && !o.categoria) F.push('Elige la categoría');
     if (o.fecha > o.hoy) F.push('Esa fecha todavía no llega');
+    if (o.soloHoy && o.fecha !== o.hoy) F.push('Aquí solo se anotan ventas de hoy: cambia la fecha');
+    if (o.medioMal && !o.medio) F.push('Aquí no hay "' + o.medioMal + '": elige cómo te pagaron');
     return F;
   }
 
@@ -886,9 +907,11 @@
   const TIT = { venta: ['🛒', 'Venta'], gasto: ['💸', 'Gasto'], fiado: ['📒', 'Fiado'], abono: ['💰', 'Pago de fiado'] };
   function resumenDe(o) {
     if (o.tipo === 'nota') return (o.cuando ? '⏰ ' : '📝 ') + o.texto + (o.cuando ? ' · ' + cuandoL(o.cuando) + (o.repite ? ' y ' + REP[o.repite] : '') : '');
-    return TIT[o.tipo][1] + ' ' + pesos(totalDe(o)) + (o.cliente ? ' · ' + o.cliente.nombre : '') + (o.lineas ? ' · ' + o.lineas.map((l) => (l.cant > 1 ? l.cant + ' × ' : '') + l.nombre).join(', ') : o.detalle ? ' · ' + o.detalle : '');
+    if (o.tipo === 'propia') return o.a.resumen(valores(o));
+    return TIT[o.tipo][1] + (o.sinMontos ? '' : ' ' + pesos(totalDe(o))) + (o.cliente ? ' · ' + o.cliente.nombre : '') + (o.lineas ? ' · ' + o.lineas.map((l) => (l.cant > 1 ? l.cant + ' × ' : '') + l.nombre).join(', ') : o.detalle ? ' · ' + o.detalle : '');
   }
   async function guardarNota(o) {
+    if (EJ && EJ.notas) return EJ.notas.guardar(o);
     const rpc = window.CFX_AYUDA && window.CFX_AYUDA.rpc; if (!rpc) throw new Error('Sin conexión con tu cuenta');
     const r = await rpc('cfx_nota_guardar', { p_id: o.id, p_texto: o.texto, p_cuando: o.cuando ? new Date(o.cuando).toISOString() : null, p_repite: o.repite || null });
     if (!r || r.error) throw new Error((r && r.error) || 'No se pudo guardar'); return { ok: true };
@@ -896,14 +919,16 @@
   // Un solo camino para guardar: doble toque o reintento usan el mismo id. o.estado: '' → 'guardando' → 'listo' | '' (si falló)
   async function guardarOrden(o) {
     if (o.estado) return null; const F = falta(o); if (F.length) throw new Error(F[0]);
-    const g = o.tipo === 'nota' ? guardarNota : EJ && EJ.guardar && EJ.guardar[o.tipo]; if (!g) throw new Error('Esto no se puede guardar desde esta pantalla');
+    const g = o.tipo === 'nota' ? guardarNota : o.tipo === 'propia' ? () => o.a.hacer(valores(o), o) : EJ && EJ.guardar && EJ.guardar[o.tipo]; if (!g) throw new Error('Esto no se puede guardar desde esta pantalla');
     o.estado = 'guardando';
     try { const r = (await g(o)) || {}; if (r.pregunta) { o.estado = ''; return r; } o.estado = 'listo'; o.res = r; VIVO = null; return r; } catch (e) { o.estado = ''; throw e; }
   }
   async function deshacerOrden(o) {
     if (o.estado !== 'listo' || (o.res && (o.res.cola || o.res.fijo))) return false; o.estado = 'deshaciendo';
     try {
-      if (o.tipo === 'nota') { const r = await window.CFX_AYUDA.rpc('cfx_nota_borrar', { p_id: o.id }); if (!r || !r.ok) throw new Error('No se pudo deshacer'); }
+      if (o.tipo === 'propia') await o.a.deshacer(valores(o), o.res, o);
+      else if (o.tipo === 'nota' && EJ && EJ.notas) await EJ.notas.borrar(o);
+      else if (o.tipo === 'nota') { const r = await window.CFX_AYUDA.rpc('cfx_nota_borrar', { p_id: o.id }); if (!r || !r.ok) throw new Error('No se pudo deshacer'); }
       else await EJ.deshacer(o, o.res);
       o.estado = 'deshecho'; VIVO = null; return true;
     } catch (e) { o.estado = 'listo'; throw e; }
@@ -921,18 +946,20 @@
           (o.estado === 'deshecho' || (o.res && o.res.cola) ? '' : o.res && o.res.fijo ? '<p class="cfxia-sub">' + esc(o.res.fijo) + '</p>' : '<div class="cfxia-btns"><button type="button" data-o="deshacer"' + (o.estado === 'deshaciendo' ? ' disabled' : '') + '>↩️ Deshacer</button></div>');
         if (o.tipo === 'nota' && o.cuando && o.estado === 'listo') avisosPush(d.querySelector('[data-push]')); return;
       }
-      const F = falta(o), T = o.tipo === 'nota' ? [o.cuando || o.aviso ? '⏰' : '📝', o.cuando || o.aviso ? 'Recordatorio' : 'Nota'] : TIT[o.tipo], oc = o.estado === 'guardando';
+      const F = falta(o), T = o.tipo === 'nota' ? [o.cuando || o.aviso ? '⏰' : '📝', o.cuando || o.aviso ? 'Recordatorio' : 'Nota'] : o.tipo === 'propia' ? [o.a.ico, o.a.t] : TIT[o.tipo], oc = o.estado === 'guardando';
       let h = '<p class="cfxia-t"><b>' + T[0] + ' ' + T[1] + '</b><small>Aún no se guarda</small></p>';
       if (o.tipo === 'nota') h += campo('Qué', '<textarea rows="2" maxlength="300" data-c="texto" data-sin-voz>' + esc(o.texto) + '</textarea>') + campo('Cuándo te aviso' + (o.aviso ? '' : ' (opcional)'), '<input type="datetime-local" data-c="cuando" value="' + (o.cuando ? fechaHoraL(o.cuando) : '') + '">') +
         (o.cuando ? campo('Se repite', '<select data-c="repite">' + opt('', 'No', !o.repite) + Object.keys(REP).map((k) => opt(k, REP[k], o.repite === k)).join('') + '</select>') : '');
+      else if (o.tipo === 'propia') h += extras();
       else {
         if (o.lineas) h += o.lineas.map((l, i) => '<div class="cfxia-l" data-i="' + i + '"><div class="cfxia-lt"><b>' + esc(l.ops ? '"' + l.dicho + '"' : l.nombre) + '</b><button type="button" data-o="quitar" aria-label="Quitar">✖</button></div>' +
-          (l.ops ? '<p class="cfxia-sub">¿Cuál es?</p><div class="cfxia-chs">' + l.ops.map((p) => chip('prod', p.id, p.nombre + ' · ' + pesos(p.precio))).join('') + chip('prod', '', 'Ninguno: es otro') + '</div>' : '') +
+          (l.ops ? '<p class="cfxia-sub">¿Cuál es?</p><div class="cfxia-chs">' + l.ops.map((p) => chip('prod', p.id, p.nombre + (o.sinMontos ? '' : ' · ' + pesos(p.precio)))).join('') + chip('prod', '', 'Ninguno: es otro') + '</div>' : '') +
           (l.dudaCant ? '<div class="cfxia-chs">' + chip('cant', 'u', l.dudaCant + ' unidades') + chip('cant', 'p', pesos(l.dudaCant) + ' en total') + '</div>' : '') +
           (l.dudaPrecio ? '<div class="cfxia-chs">' + chip('precio', 'u', pesos(l.dudaPrecio) + ' cada uno') + (l.dudaPrecio % l.cant ? '' : chip('precio', 't', pesos(l.dudaPrecio) + ' en total')) + '</div>' : '') +
-          '<div class="cfxia-lf"><input type="number" inputmode="numeric" min="1" max="9999" data-c="cant" value="' + l.cant + '" aria-label="Cantidad de ' + esc(l.nombre) + '"><span>×</span><input inputmode="numeric" data-c="precio" value="' + (l.precio || '') + '" placeholder="Precio" aria-label="Precio de ' + esc(l.nombre) + '"><span>= ' + pesos(l.cant * l.precio) + '</span></div>' +
+          (o.sinMontos && !l.prod && !l.ops ? campo(l.dicho ? '"' + l.dicho + '" es…' : 'Qué vendiste', '<select data-c="elige">' + opt('', 'Elige…', true) + ((EJ && EJ.productos && EJ.productos()) || []).map((p) => opt(p.id, p.nombre)).join('') + '</select>') : '') +
+          '<div class="cfxia-lf"><input type="number" inputmode="numeric" min="1" max="9999" data-c="cant" value="' + l.cant + '" aria-label="Cantidad de ' + esc(l.nombre) + '">' + (o.sinMontos ? '<span>' + (l.cant === 1 ? 'vez' : 'veces') + '</span>' : '<span>×</span><input inputmode="numeric" data-c="precio" value="' + (l.precio || '') + '" placeholder="Precio" aria-label="Precio de ' + esc(l.nombre) + '"><span>= ' + pesos(l.cant * l.precio) + '</span>') + '</div>' +
           (l.prod && l.fijo && l.prod.precio && l.prod.precio !== l.precio && l.precio ? '<small class="cfxia-sub">En tu lista vale ' + pesos(l.prod.precio) + '</small>' : '') + (l.nota && !(l.precio > 0 && /reparte|Escribe el total/.test(l.nota)) ? '<small class="cfxia-sub">' + esc(l.nota) + '</small>' : '') +
-          (l.prod && o.tipo === 'venta' && l.prod.stock != null && l.prod.stock !== '' ? '<small class="' + (l.cant > l.prod.stock ? 'cfxia-mal' : 'cfxia-sub') + '">' + (l.cant > l.prod.stock ? '⚠️ Solo quedan ' + l.prod.stock : 'Stock: ' + l.prod.stock + ' → ' + (l.prod.stock - l.cant)) + '</small>' : !l.prod && !l.ops && l.dicho && prodHay() ? '<small class="cfxia-sub">No está en tus productos: se guarda con ese nombre, sin stock</small>' : '') + '</div>').join('');
+          (l.prod && o.tipo === 'venta' && l.prod.stock != null && l.prod.stock !== '' ? '<small class="' + (l.cant > l.prod.stock ? 'cfxia-mal' : 'cfxia-sub') + '">' + (l.cant > l.prod.stock ? '⚠️ Solo quedan ' + l.prod.stock : 'Stock: ' + l.prod.stock + ' → ' + (l.prod.stock - l.cant)) + '</small>' : !l.prod && !l.ops && l.dicho && !o.sinMontos && prodHay() ? '<small class="cfxia-sub">No está en tus productos: se guarda con ese nombre, sin stock</small>' : '') + '</div>').join('');
         if (o.dudaTotal) h += '<p class="cfxia-sub">¿' + pesos(o.dudaTotal.v) + ' es por…?</p><div class="cfxia-chs">' + chip('total', 't', 'Todo') + chip('total', 'u', 'Solo ' + o.dudaTotal.n) + '</div>';
         if (!o.lineas) h += (o.montoOps ? '<p class="cfxia-sub">¿Cuál es el monto?</p><div class="cfxia-chs">' + o.montoOps.map((m) => chip('monto', m, pesos(m))).join('') + '</div>' : '') + campo('Monto', '<input inputmode="numeric" data-c="monto" value="' + (o.monto || '') + '" placeholder="$">');
         if (o.tipo === 'fiado' || o.tipo === 'abono' || o.cliOps) {
@@ -940,18 +967,20 @@
           h += (o.cliOps && !o.cliente ? '<p class="cfxia-sub">¿A cuál cliente?' + (o.tipo === 'venta' ? ' (opcional)' : '') + '</p><div class="cfxia-chs">' + o.cliOps.map((c) => chip('cli', c.id, c.nombre + (c.saldo > 0 ? ' · debe ' + pesos(c.saldo) : ''))).join('') + '</div>' : '') + (o.noEsta && !o.cliente ? '<p class="cfxia-mal">No encuentro a "' + esc(o.noEsta) + '" en tus clientes. Elígelo o créalo primero.</p>' : '') +
             campo('Cliente', '<select data-c="cliente">' + opt('', o.tipo === 'venta' ? 'Sin cliente' : 'Elige…', !o.cliente) + C.slice().sort((a, b) => a.nombre.localeCompare(b.nombre)).map((c) => opt(c.id, c.nombre, o.cliente && o.cliente.id === c.id)).join('') + '</select>') +
             (o.cliente && o.tipo !== 'venta' && o.cliente.saldo != null ? '<small class="cfxia-sub">Hoy debe ' + pesos(Math.max(0, +o.cliente.saldo)) + ' → quedará en ' + pesos(+o.cliente.saldo + (o.tipo === 'fiado' ? 1 : -1) * totalDe(o)) + '</small>' : '') + (o.tipo === 'abono' && o.cliente && o.cliente.saldo != null && totalDe(o) > Math.max(0, +o.cliente.saldo) ? '<small class="cfxia-mal">⚠️ Es más de lo que debe</small>' : '');
-        } else if (o.cliente) h += '<p class="cfxia-sub">👤 ' + esc(o.cliente.nombre) + '</p>';
+        } else if (o.cliente || (o.noEsta && o.tipo === 'venta' && !(EJ && EJ.clientes))) h += '<p class="cfxia-sub">👤 ' + esc(o.cliente ? o.cliente.nombre : o.noEsta) + '</p>';
         if (o.tipo === 'gasto' && o.pideCat) h += campo('Categoría', '<select data-c="categoria">' + opt('', 'Elige…', !o.categoria) + (cats || []).map((c) => opt(c, c, c === o.categoria)).join('') + '</select>');
-        if (o.tipo !== 'fiado' && medios().length) h += campo(o.tipo === 'gasto' ? 'Pagaste con' : 'Te pagaron con', '<select data-c="medio">' + medios().map((m) => opt(m[0], m[1], m[0] === o.medio)).join('') + '</select>');
+        if (o.tipo !== 'fiado' && medios().length) h += campo(o.tipo === 'gasto' ? 'Pagaste con' : 'Te pagaron con', '<select data-c="medio">' + (o.medio ? '' : opt('', 'Elige…', true)) + medios().map((m) => opt(m[0], m[1], m[0] === o.medio)).join('') + '</select>');
         if (!o.lineas) h += campo('Detalle', '<input maxlength="90" data-c="detalle" data-sin-voz value="' + esc(o.detalle) + '" placeholder="Opcional">');
         h += campo('Fecha', '<input type="date" data-c="fecha" max="' + o.hoy + '" value="' + o.fecha + '">');
-        h += '<p class="cfxia-tot">Total <b>' + pesos(totalDe(o)) + '</b></p>' + (totalDe(o) >= 1000000 ? '<p class="cfxia-mal">⚠️ Es un monto alto: revísalo bien</p>' : '') + (o.tipo === 'fiado' && o.lineas ? '<small class="cfxia-sub">El fiado no baja el stock, igual que cuando lo anotas a mano.</small>' : '');
+        h += extras(); if (!o.sinMontos) h += '<p class="cfxia-tot">Total <b>' + pesos(totalDe(o)) + '</b></p>' + (totalDe(o) >= 1000000 ? '<p class="cfxia-mal">⚠️ Es un monto alto: revísalo bien</p>' : '') + (o.tipo === 'fiado' && o.lineas ? '<small class="cfxia-sub">El fiado no baja el stock, igual que cuando lo anotas a mano.</small>' : '');
       }
       h += (preg ? '<p class="cfxia-mal">⚠️ ' + esc(preg.pregunta) + '</p>' : '') + (err ? '<p class="cfxia-mal">⚠️ ' + esc(err) + '</p>' : '') + (F.length ? '<p class="cfxia-falta">👉 ' + esc(F[0]) + '</p>' : '') +
         '<div class="cfxia-btns"><button type="button" class="si" data-o="si"' + (F.length || oc ? ' disabled' : '') + '>' + (oc ? 'Guardando…' : preg ? preg.si || 'Sí, igual' : '✅ Sí, guardar') + '</button><button type="button" data-o="no"' + (oc ? ' disabled' : '') + '>No</button></div>';
       d.innerHTML = h;
     }
-    const medios = () => { const M = (EJ && EJ.medios && EJ.medios[o.tipo]) || []; if (M.length && !M.some((m) => m[0] === o.medio)) o.medio = M[0][0]; return M; };
+    const extras = () => (o.campos || []).map((c, i) => campo(c.t + (c.opcional ? ' (opcional)' : ''), c.tipo === 'lista' ? '<select data-p="' + i + '">' + (c.v ? '' : opt('', 'Elige…', true)) + c.ops.map((x) => opt(x[0], x[1], String(x[0]) === String(c.v))).join('') + '</select>'
+      : '<input data-p="' + i + '" data-sin-voz maxlength="' + (c.max || 90) + '"' + (c.tipo === 'fecha' ? ' type="date"' : c.tipo === 'hora' ? ' type="time"' : '') + ' value="' + esc(c.v || '') + '">')).join('');
+    const medios = () => { const M = (EJ && EJ.medios && EJ.medios[o.tipo]) || []; if (M.length && !o.medioMal && !M.some((m) => m[0] === o.medio)) o.medio = M[0][0]; return M; };
     const prodHay = () => !!(EJ && EJ.productos && EJ.productos().length);
     async function si() {
       if (o.estado || falta(o).length) return; err = '';
@@ -975,10 +1004,11 @@
       pinta();
     });
     d.addEventListener('change', (ev) => {
-      const i = ev.target, k = i.dataset.c; if (!k || o.estado) return; const li = i.closest('[data-i]'), l = li ? o.lineas[+li.dataset.i] : null, num = Math.max(0, Math.round(+String(i.value).replace(/[^\d]/g, '')) || 0);
+      const i = ev.target, k = i.dataset.c; if (o.estado) return; if (i.dataset.p != null) { err = ''; preg = null; o.acepta = null; o.campos[+i.dataset.p].v = i.value.trim(); return pinta(); } if (!k) return; const li = i.closest('[data-i]'), l = li ? o.lineas[+li.dataset.i] : null, num = Math.max(0, Math.round(+String(i.value).replace(/[^\d]/g, '')) || 0);
       err = ''; preg = null; o.acepta = null;
       if (l) { o.totalDicho = null; o.dudaTotal = null; }
-      if (k === 'cant') { l.cant = Math.min(9999, Math.max(1, num)); l.dudaCant = null; } else if (k === 'precio') { fijar(l, num); l.dudaPrecio = null; } else if (k === 'monto') { o.monto = num; o.montoOps = null; }
+      if (k === 'elige') { const p = EJ.productos().find((x) => String(x.id) === i.value); if (p) ponerProd(l, p); }
+      else if (k === 'cant') { l.cant = Math.min(9999, Math.max(1, num)); l.dudaCant = null; } else if (k === 'precio') { fijar(l, num); l.dudaPrecio = null; } else if (k === 'monto') { o.monto = num; o.montoOps = null; }
       else if (k === 'cliente') o.cliente = EJ.clientes().find((c) => String(c.id) === i.value) || null;
       else if (k === 'cuando') o.cuando = i.value ? new Date(i.value) : null; else if (k === 'fecha') o.fecha = i.value || o.hoy; else o[k] = i.value.trim();
       if (k === 'cuando' && !o.cuando) o.repite = null;
@@ -1002,7 +1032,7 @@
     const b = z.querySelector('button'); if (b) b.onclick = async (ev) => { ev.stopPropagation(); b.disabled = true; try { await I.activarPush(); avisosPush(z); } catch (e) { window.CFX_ERRORES && CFX_ERRORES.falla(e, 'ia'); b.disabled = false; z.querySelector('p').textContent = '⚠️ ' + (e.message || e); } };
   }
   async function pintarNotas(zona) {
-    const rpc = window.CFX_AYUDA && window.CFX_AYUDA.rpc; zona.innerHTML = '<p class="cfxia-sub">Cargando…</p>';
+    const N = EJ && EJ.notas, rpc = N ? (f, a) => (f === 'cfx_notas_lista' ? N.lista() : N.hecha(a.p_id)) : window.CFX_AYUDA && window.CFX_AYUDA.rpc; zona.innerHTML = '<p class="cfxia-sub">Cargando…</p>';
     let L; try { L = await rpc('cfx_notas_lista'); if (!Array.isArray(L)) throw new Error('No se pudieron cargar tus notas'); } catch (e) { window.CFX_ERRORES && CFX_ERRORES.falla(e, 'ia'); zona.innerHTML = '<p class="cfxia-mal">⚠️ ' + esc(e.message || e) + '</p>'; return; }
     const d = document.createElement('div'); d.className = 'cfxia-res'; zona.innerHTML = ''; zona.appendChild(d);
     const pinta = () => { d.innerHTML = '<p><b>📝 Notas y recordatorios</b></p>' + (L.length ? L.map((x) => '<div class="cfxia-nt"><span>' + (x.cuando ? '⏰ ' : '• ') + esc(x.texto) + (x.cuando ? '<br><small class="' + (new Date(x.cuando) < new Date() ? 'cfxia-mal' : 'cfxia-sub') + '">' + esc(cuandoL(x.cuando)) + (x.repite ? ' · ' + REP[x.repite] : '') + '</small>' : '') + '</span><button type="button" data-nh="' + esc(x.id) + '" aria-label="Marcar lista: ' + esc(x.texto) + '">✔️</button></div>').join('') : '<p class="cfxia-sub">No tienes nada pendiente. Prueba: "recuérdame mañana a las 9 llamar al proveedor".</p>'); };
@@ -1028,6 +1058,8 @@
   const SEGUIR = /^(y|e)\s|^(tambien|lo mismo|igual|otra vez|de nuevo|ahora)\b|\btambien\b|\blo mismo\b|\bigual que\b/;
   function ejemplosDe() {
     const G = (EJ && EJ.guardar) || (EJ && EJ.ir) || {}, P = EJ && EJ.productos && EJ.productos()[0], C = EJ && EJ.clientes && EJ.clientes()[0], n1 = C ? C.nombre.split(' ')[0] : 'Juan';
+    const PR = ((EJ && EJ.propias) || []).filter((a) => a.ej).map((a) => [a.ej, a.t]);
+    if (EJ && EJ.preguntas) return PR.concat([['recuérdame mañana a las 9 llamar al proveedor', 'Aviso al celular']], EJ.preguntas).map((x) => ({ t: x[0], d: x[1] }));
     return [G.venta && [P ? 'vendí 1 ' + P.nombre.toLowerCase() : 'vendí 5 lucas', 'Anotar una venta'], G.gasto && ['gasté 5 lucas en bencina', 'Anotar un gasto'], G.fiado && ['fiado a ' + n1 + ' 3 lucas', 'Anotar un fiado'], G.abono && [n1 + ' me pagó 2 lucas', 'Anotar un pago'],
       ['recuérdame mañana a las 9 llamar al proveedor', 'Aviso al celular'], ['¿Cuánto vendí hoy?', 'Tus números al momento'], ['¿Cuánto voy a vender mañana?', 'Predicción'], ['¿Qué tengo que reponer?', 'Según lo que vendes']].filter(Boolean).map((x) => ({ t: x[0], d: x[1] }));
   }
@@ -1049,7 +1081,8 @@
       if (ord.tipo === 'varias') return { tipo: 'ayuda', texto: 'Escuché varias cosas a la vez. Dímelas de a una para no equivocarme: primero la venta, después el gasto.' };
       if (ord.tipo === 'no') return { tipo: 'ayuda', texto: 'Entendido, no anoté nada.' };
       if (ord.tipo === 'anular') return { tipo: 'anular', texto: '' };
-      if (ord.tipo === 'nota' || (E.guardar && E.guardar[ord.tipo])) return { tipo: 'orden', orden: ord, texto: falta(ord).length ? falta(ord)[0] + '.' : '¿Lo guardo? ' + resumenDe(ord) };
+      if (ord.tipo === 'dicho') return { tipo: 'ayuda', texto: ord.texto };
+      if (ord.tipo === 'nota' || ord.tipo === 'propia' || (E.guardar && E.guardar[ord.tipo])) return { tipo: 'orden', orden: ord, texto: falta(ord).length ? falta(ord)[0] + '.' : '¿Lo guardo? ' + resumenDe(ord) };
       if (E.no && E.no[ord.tipo]) return { tipo: 'ayuda', texto: E.no[ord.tipo] };
       if (E.ir && E.ir[ord.tipo]) return { tipo: 'ir', ir: () => E.ir[ord.tipo](t), texto: 'Eso se guarda en otra pantalla. Te llevo con todo listo.' };
       // App sin ejecutor (barbería, taller, estacionamiento): se dice claro y se ofrece la pantalla. Nunca parece guardado.

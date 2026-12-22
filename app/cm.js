@@ -608,5 +608,59 @@
     return d;
   };
 
+  /* ---------- G220 🧠 Asistente (núcleo CFX_IA): guarda en TUS tareas, recordatorios, notas e ideas de aquí (no en una lista aparte), siempre con un "Sí" ---------- */
+  CM.conectarIA = async () => {
+    if (!CM.cuenta || CM.cuenta.rol === 'usuario') return;
+    if (!global.CFX_IA && document.readyState !== 'complete') await new Promise((ok) => global.addEventListener('load', ok, { once: true }));
+    if (!global.CFX_IA || !global.CFX_IA.ejecutor) return;
+    // El id nace con la tarjeta: si la red se cortó pero igual quedó guardado, no se repite.
+    const crear = async (tipo, o) => {
+      if (CM.get(o.id)) return {};
+      try { await CM.add(tipo, o); } catch (e) { const r = await sb.from('items').select('*').eq('id', o.id).maybeSingle(); if (!r.data) throw e; if (!CM.get(o.id)) { CM.items.push(r.data); CM.emit(); } }
+      return {};
+    };
+    const quitar = async (id) => { const { error } = await sb.from('items').delete().eq('id', id); if (error) throw new Error(A.friendly(error)); CM.items = CM.items.filter((i) => i.id !== id); CM.emit(); };
+    const REP = { dia: 'diario', semana: 'semanal', mes: 'mensual' }, PER = { diario: 'dia', semanal: 'semana', mensual: 'mes' };
+    const cuando = (i) => (i.tipo === 'recordatorio' ? i.aviso_at : i.fecha ? new Date(i.fecha + 'T' + ((i.datos && i.datos.hora) || '09:00')).toISOString() : null);
+    const abiertos = () => CM.items.filter((i) => !i.hecho_at && i.estado !== 'hecho' && !CM.ajeno(i)), hora = (i) => (i.tipo === 'recordatorio' ? pad(new Date(i.aviso_at).getHours()) + ':' + pad(new Date(i.aviso_at).getMinutes()) : (i.datos && i.datos.hora) || '');
+    const diaI = (i) => (i.tipo === 'recordatorio' ? (i.aviso_at ? iso(new Date(i.aviso_at)) : '') : i.fecha || '');
+    global.CFX_IA.ejecutor({
+      preguntas: [['¿Qué tengo hoy?', 'Tareas, pedidos y recordatorios'], ['¿Qué tengo esta semana?', 'Tu agenda'], ['mis notas', 'Lo que tienes anotado']],
+      no: { venta: 'El Centro de Mando no lleva ventas: anótala en la app del negocio.', gasto: 'El Centro de Mando no lleva gastos: anótalo en la app del negocio.', fiado: 'El Centro de Mando no lleva fiados: anótalo en Billetera.', abono: 'El Centro de Mando no lleva fiados: anótalo en Billetera.' },
+      notas: {
+        guardar: (o) => (o.cuando ? crear('recordatorio', { id: o.id, titulo: o.texto.slice(0, 200), cuerpo: o.texto.length > 200 ? o.texto : '', aviso_at: new Date(o.cuando).toISOString(), repite: REP[o.repite] || '' })
+          : crear(/^\s*(tengo que|hay que|no olvidar|pendiente)/i.test(o.dicho || '') ? 'tarea' : 'nota', { id: o.id, titulo: o.texto.slice(0, 200), cuerpo: o.texto.length > 200 ? o.texto : '' })),
+        borrar: (o) => quitar(o.id),
+        lista: async () => abiertos().filter((i) => ['tarea', 'recordatorio', 'nota'].includes(i.tipo)).map((i) => ({ id: i.id, texto: (i.tipo === 'nota' ? '📝 ' : '') + (i.titulo || i.cuerpo.slice(0, 80)), cuando: cuando(i), repite: i.tipo === 'recordatorio' ? PER[i.repite] : null, c: i.created_at, n: i.tipo === 'nota' }))
+          .sort((a, b) => (a.n - b.n) || (a.cuando ? 0 : 1) - (b.cuando ? 0 : 1) || String(a.cuando || b.c).localeCompare(String(b.cuando || a.c))).slice(0, 40),
+        hecha: async (id) => { const it = CM.get(id); if (it) await CM.completar(it); return { ok: true }; }
+      },
+      responde: (n) => {
+        if (/\b(gane|ganado|vendi|vendido|ventas|ingresos|plata|dinero|entro)\b/.test(n)) return { tema: 'dinero', titulo: '💰 Dinero', texto: 'La plata de tus apps se ve en el Panel → Dinero, con cada app conectada.' };
+        if (!/\b(tengo|hay|toca|viene|agenda|pendientes?|atrasad[oa]s?|vence|entregar|entregas?)\b/.test(n)) return null;
+        const h = hoy(), w = (fechaDe(h).getDay() + 6) % 7, R = /\batrasad|\bvencid/.test(n) ? ['Atrasado', '', sumarDias(h, -1)] : /pasado manana/.test(n) ? ['Pasado mañana', sumarDias(h, 2), sumarDias(h, 2)] : /\bmanana\b/.test(n) ? ['Mañana', sumarDias(h, 1), sumarDias(h, 1)]
+          : /(proxima semana|semana que viene)/.test(n) ? ['La próxima semana', sumarDias(h, 7 - w), sumarDias(h, 13 - w)] : /semana/.test(n) ? ['Esta semana', h, sumarDias(h, 6 - w)] : /\bhoy\b|agenda|toca/.test(n) ? ['Hoy', h, h] : null;
+        if (!R) return null;
+        const L = abiertos().filter((i) => ['tarea', 'pedido', 'recordatorio'].includes(i.tipo) && diaI(i) && diaI(i) >= R[1] && diaI(i) <= R[2]).sort((a, b) => (diaI(a) + hora(a)).localeCompare(diaI(b) + hora(b)));
+        const atr = R[0] === 'Hoy' ? abiertos().filter((i) => ['tarea', 'pedido'].includes(i.tipo) && i.fecha && i.fecha < h).length : 0;
+        return { tema: 'agenda', titulo: '📅 ' + R[0], texto: (L.length ? 'Tienes ' + L.length + (L.length === 1 ? ' cosa:' : ' cosas:') : R[0] === 'Atrasado' ? 'No tienes nada atrasado.' : 'No tienes nada con fecha.') + (atr ? ' Además hay ' + atr + ' de días anteriores sin cerrar.' : ''),
+          filas: L.slice(0, 12).map((i) => ({ t: i.titulo, d: (R[1] === R[2] ? '' : A.fCorta(diaI(i)) + ' ') + (hora(i) || (i.tipo === 'pedido' ? 'pedido' : '')) })) };
+      },
+      propias: [
+        { k: 'tarea', ico: '✅', t: 'Tarea', ej: 'tarea: comprar tinta mañana',
+          leer: (T) => {
+            const m = T.match(/^\s*(?:(?:nueva|crea(?:r|me)?|agrega(?:r|me)?|anota(?:r|me)?|pon(?:me)?)\s+)?(?:una?\s+)?(?:nueva\s+)?tarea\b[\s:,-]*(?:de\s+|para\s+)?(.*)$/i); if (!m || (!m[1] && !/^\s*(nueva|crea|agrega|anota|pon)/i.test(T))) return null;
+            const r = CM.entender('tarea ' + m[1]);
+            return { campos: [{ k: 'titulo', t: 'Qué hay que hacer', tipo: 'texto', max: 200, v: r.titulo, falta: 'Escribe la tarea' }, { k: 'fecha', t: 'Fecha', tipo: 'fecha', v: r.fecha || (r.hora ? hoy() : ''), opcional: true }, { k: 'hora', t: 'Hora', tipo: 'hora', v: r.hora || '', opcional: true }] };
+          },
+          resumen: (v) => v.titulo + (v.fecha ? ' · ' + A.fCorta(v.fecha) : '') + (v.hora ? ' ' + v.hora : ''),
+          hacer: (v, o) => crear('tarea', { id: o.id, titulo: v.titulo.slice(0, 200), fecha: v.fecha || (v.hora ? hoy() : null), datos: v.hora ? { hora: v.hora } : {} }), deshacer: (v, r, o) => quitar(o.id) },
+        { k: 'idea', ico: '💡', t: 'Idea', ej: 'idea: vender packs de verano',
+          leer: (T) => { const m = T.match(/^\s*(?:(?:nueva|agrega(?:r|me)?|anota(?:r|me)?|guarda(?:r|me)?)\s+)?(?:una?\s+|esta\s+)?idea\b\s*[:,-]?\s*(?:de\s+)?(.*)$/i); return m && m[1] ? { campos: [{ k: 'titulo', t: 'Tu idea', tipo: 'texto', max: 200, v: m[1][0].toUpperCase() + m[1].slice(1), falta: 'Escribe la idea' }] } : null; },
+          resumen: (v) => v.titulo, hacer: (v, o) => crear('idea', { id: o.id, titulo: v.titulo.slice(0, 200), datos: { impacto: 3, ganas: 3, esfuerzo: 3 } }), deshacer: (v, r, o) => quitar(o.id) }
+      ] });
+    if (global.CFX_MENU && global.CFX_MENU.asistente) global.CFX_MENU.asistente();
+  };
+
   global.addEventListener('hashchange', () => { const h = location.hash.slice(1).split('?')[0]; if (h && h !== CM.actual) CM.ir(h); });
 })(window);

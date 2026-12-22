@@ -131,7 +131,7 @@
       A.pedirInstalar && { k: 'inst', ico: '📲', t: 'Instalar en el teléfono', grupo: 'Cuenta y ayuda', accion: async () => { if (!(await A.pedirInstalar())) toast('Usa "Agregar a pantalla de inicio" en el menú del navegador'); } },
       { k: 'reparar', ico: '🛠️', t: 'Reparar la app', d: 'No borra tus datos', dato: 'v' + BT_CONFIG.VERSION, grupo: 'Cuenta y ayuda', accion: async () => { if (await A.confirmar('Se vuelve a descargar la app en este teléfono. No se borra ningún dato.', 'Reparar')) A.repararApp(); } }
     ]);
-    window.CFX_MENU.montar(el.querySelector('#menuMas'), items);
+    window.CFX_MENU.montar(el.querySelector('#menuMas'), items, { ia: !usuario });  // G220 🧠 Asistente: administrador y socio
   }
   CM.mod.mas = { render };
 })();

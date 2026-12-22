@@ -113,4 +113,13 @@ const T = [
 ];
 let mal = 0;
 for (const [q, e] of T) { let r; try { r = ver(I.orden(q, { ej, hoy: HOY })); } catch (x) { r = 'ERROR ' + x.message; } if (!(r === e || (/undefined/.test(e) && r.split('|')[0] === e.split('|')[0]))) { mal++; console.log('✗ ' + q + '\n    debe: ' + e + '\n    dio : ' + r); } }
+// G220 · opciones de cada app: medio que no existe, vendedor sin montos, ventas solo de hoy, stock justo, órdenes propias
+const R = { productos: () => [['Corte clásico', 8000, null], ['Barba', 5000, null], ['Cera mate', 6000, 2]].map(([nombre, precio, stock], i) => ({ id: 'r' + i, nombre, precio, stock })), clientes: () => C, medios: { venta: [['efectivo', 'Efectivo'], ['transferencia', 'Transferencia']] } };
+const X = [
+  ['vendí una barba con tarjeta', {}, (o, f) => o.medio === '' && f.some((x) => /no hay "tarjeta"/.test(x))], ['vendí una barba con transferencia', {}, (o, f) => o.medio === 'transferencia' && !f.length], ['vendí una barba', {}, (o, f) => o.medio === 'efectivo' && !f.length],
+  ['vendí una barba a 9 lucas', { sinMontos: true }, (o, f) => o.lineas[0].precio === 0 && o.lineas[0].prod.nombre === 'Barba' && !f.length], ['vendí un masaje a 9 lucas', { sinMontos: true }, (o, f) => f.some((x) => /no está en la lista/.test(x))],
+  ['ayer vendí una barba', { soloHoy: true }, (o, f) => f.some((x) => /ventas de hoy/.test(x))], ['vendí 3 ceras mate', { stockJusto: true }, (o, f) => f.some((x) => /Solo quedan 2/.test(x))], ['vendí 2 ceras mate', { stockJusto: true }, (o, f) => !f.length],
+  ['vendí 3 ceras mate', {}, (o, f) => !f.length], ['vendí 1 barba y 2 lucas de propina', {}, (o, f) => o.lineas.some((l) => !l.prod && /propina/i.test(l.nombre) && l.precio * l.cant === 2000) && !f.length],
+];
+for (const [q, op, v] of X) { let b = false, o; try { o = I.orden(q, { ej: Object.assign({}, R, op), hoy: HOY }); b = v(o, [].concat(I.falta(o))); } catch (x) { o = x.message; } if (!b) { mal++; console.log('✗ G220 ' + q + ' ' + JSON.stringify(op) + ' → ' + JSON.stringify(o).slice(0, 300)); } T.push(q); }
 console.log(mal ? '❌ ' + mal + ' de ' + T.length : '✅ G218 a OK · ' + T.length + ' frases'); process.exit(mal ? 1 : 0);

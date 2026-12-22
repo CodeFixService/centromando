@@ -1,0 +1,29 @@
+// G220 c · 💵 Despega: "Anular venta" de siempre devuelve el stock justo (opciones, vendido de más, doble toque, sin internet, venta antigua, vendedor). Uso: node g220c.js
+process.env.ANCHO = process.env.ANCHO || '320';
+const { abrir } = require('./h'); const { APPS, entrar, execSync } = require('./apps6');
+let f = 0; const ok = (c, m) => { console.log((c ? '✓ ' : '✗ ') + m); if (!c) f++; };
+(async () => {
+  const [repo, , prep] = APPS.despega, db = 'g220c_dp'; execSync(__dirname + '/base.sh ' + repo + ' ' + db, { stdio: 'ignore' });
+  const t = await abrir(repo, db, { dialogosApp: true }), p = t.page, su = (q, a) => t.sim.su(q, a);
+  const st = async () => (await su("select stock from public.catalog_items where client_key = 'k1'"))[0].stock, reg = async () => (await su("select id from public.caja_registros where tipo = 'venta' and not borrado")).length;
+  const aviso = () => p.evaluate(() => (window.__av || []).join(' | '));
+  const vende = async (n) => { await p.click('nav.tabs button[data-v="vender"]'); await p.waitForTimeout(300); if (await p.locator('#prods .cj.abierto').count() === 0) await p.click('#prods .cj-btn'); for (let i = 0; i < n; i++) await p.click('#prods [data-cj-id]:has-text("Taza")'); await p.waitForTimeout(400); await p.click('#bCobrar'); await p.waitForTimeout(2000); };
+  const anula = async (dos) => { await p.evaluate(() => { window.__av = []; if (!Core.__t) { Core.__t = Core.toast; Core.toast = (x, y) => { window.__av.push(String(x)); return Core.__t(x, y); }; } }); await p.evaluate(() => document.querySelectorAll('dialog[open]').forEach((x) => x.close()));  await p.click('nav.tabs button[data-v="reporte"]'); await p.waitForTimeout(500); await p.evaluate(() => { const b = [...document.querySelectorAll('#r-lista [data-id]')].filter((x) => !x.dataset.comp && !x.dataset.bol)[0]; if (!b) throw new Error('sin lista: ' + document.querySelector('#r-lista').innerHTML.slice(0, 300)); b.click(); }); await p.waitForTimeout(600);
+    const d = await p.locator('dialog[open]').last().innerText().catch(() => ''); await p.evaluate((dd) => { const b = [...document.querySelectorAll('dialog[open] button')].filter((x) => !/no|cancelar|volver|✕|×/i.test(x.textContent))[0]; if (!b) throw new Error('sin dialogo: ' + [...document.querySelectorAll('dialog')].map((x) => x.outerHTML.slice(0, 400)).join()); b.click(); if (dd) b.click(); }, dos); await p.waitForTimeout(1800); return d; };
+  try {
+    const [url, email] = await prep(t), id = (await su('select id from public.profiles where email = $1', [email]))[0].id, c = await t.sim.pool.connect();
+    await c.query("select set_config('request.jwt.claim.sub', $1, false)", [id]);
+    await c.query("select public.catalog_upsert(p_key => 'k1', p_nombre => 'Taza', p_precio => 4000, p_premium => null, p_categoria => '', p_vip => false, p_descripcion => '', p_opciones => '')").catch(async () => { await su("insert into public.catalog_items (owner_id, client_key, nombre, precio) values ($1, 'k1', 'Taza', 4000)", [id]); });
+    await c.query("select public.stock_sumar('k1', null, 5)"); c.release();
+    await entrar(p, t.base, url, email, 'clave123'); await p.goto(t.base + '/apps/caja/'); await p.waitForTimeout(3500); await t.sinModales(p);
+    await vende(2); ok(await st() === 3 && await reg() === 1, '1) vende 2 tazas: stock 5 → ' + await st());
+    const d = await anula(true); ok(/stock vuelve/.test(d) && await st() === 5 && await reg() === 0, '2) Anular (doble toque): vuelve a 5 una sola vez → ' + await st());
+    await su("update public.catalog_items set stock = 1"); await p.reload(); await p.waitForTimeout(3000); await t.sinModales(p);
+    await t.ctx.setOffline(true); await vende(1); await anula(); await t.ctx.setOffline(false); await p.waitForTimeout(3000); await p.evaluate(() => CFX_COLA.enviar()); await p.waitForTimeout(1500); ok(await st() === 1 && await reg() === 0, '3) vender y anular sin internet: al volver la señal queda igual (stock ' + await st() + ')');
+    await vende(1); await su('delete from public.caja_bajas'); await anula(); ok(/Revisa el stock/.test(await aviso()) && await reg() === 0 && await st() === 0, '4) venta de antes de G220: se anula y avisa que revises el stock (' + await aviso() + ' · ' + await reg() + '/' + await st() + ')');
+    await su('update public.catalog_items set stock = 4'); await p.reload(); await p.waitForTimeout(3000); await t.sinModales(p); await vende(1); await su('alter function public.caja_devolver(text) rename to caja_devolver_x'); await anula(); ok(/falta actualizar la base/.test(await aviso()) && await reg() === 0, '5) base sin actualizar: anula y lo dice claro (' + await aviso() + ')'); await su('alter function public.caja_devolver_x(text) rename to caja_devolver');
+    await vende(1); await su("alter table public.catalog_items add constraint xmal check (stock < 3)").catch(() => {}); const s0 = await st(); await su("create or replace function public.caja_devolver(p_venta text) returns jsonb language plpgsql as $$ begin raise exception 'xmal'; end $$"); const r0 = await reg(); await anula(); ok(/No se anuló/.test(await aviso()) && await reg() === r0 && await st() === s0, '6) si falla devolver el stock, la venta NO se borra (' + await aviso() + ' · ' + r0 + '→' + await reg() + ' · ' + s0 + '→' + await st() + ')');
+    ok(await p.evaluate(() => document.documentElement.scrollWidth - innerWidth) <= 0, '7) sin desborde a 320 px'); const er = t.errores.filter((e) => !/favicon|404|net::|ERR_INTERNET|Failed to fetch|xmal|400|caja_devolver/.test(e)); ok(!er.length, '8) sin errores de consola ' + er.slice(0, 3).join(' | '));
+  } catch (e) { ok(false, e.message.split('\n').slice(0, 3).join(' ')); await t.foto('g220c-error').catch(() => {}); }
+  await t.cerrar(); console.log(f ? '❌ ' + f : '✅ G220 c OK'); process.exit(f ? 1 : 0);
+})();
