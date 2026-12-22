@@ -52,9 +52,16 @@ Josué dijo "corrige todo" después de ver las recomendaciones; se aplican las r
   - Sin avisar a propósito: storage, portapapeles, compartir, notificación del sistema, archivo de respaldo no válido, consultas sueltas a la base y los `.catch(() => {})`.
   - Para la parte 4: la verificación 1 de `g217p3.js` (`sinFalla`) dice archivo y línea de lo que falta en cualquier repo. Ojo: al filtrar `min.js`, usar `\.min\.js` o se salta `admin.js`.
   - OK: g217p1, g217p2, g217p3 y U1 a U4 en las **6** (Despega incluida: queda probado lo que faltaba de las partes 1 y 2).
-### 4/6 ⬜ Capturador: Billetera, BiciTaller, CM y sus funciones `servidor`
+### 4/6 ✅ Capturador: Billetera, BiciTaller, CM y sus funciones `servidor`
 - Los mismos catch en Billetera, BiciTaller y CM.
 - Funciones `servidor` de CM y BiciTaller: `anotarFalla` y `anotarPushFallido`, copiados de `supabase/functions/enviar/index.ts` de Estaciona. Tienen el correo de la cuenta: no imprimirlo. Si un permiso o plugin no deja leerlas, NO rodearlo: anotarlo en "Bloqueado" y seguir. Subir su versión y dejar `corto.ts` listo para la parte 6.
+- **Hecho** (rama `claude/g217-parte4` en los 6, prueba `g217p4.js`, ~12 s; núcleo y SQL sin cambios):
+  - `CFX_ERRORES.falla` en los catch de Billetera (30 + todos los que pasan por `error(e)` de `js/core.js`, que ahora avisa), BiciTaller (158) y CM (249). La pantalla muestra lo mismo; ningún reintento nuevo.
+  - Sin avisar a propósito: lo mismo de la parte 3 y los catch que vuelven a lanzar el mismo error (avisa quien lo recibe).
+  - Función `servidor`: CM 3.13 y BiciTaller 2.6 (index.ts, version.json, SERVER_VERSION) con `anotarFalla` y `anotarPushFallido`: push rechazado, claves que faltan, pago, QR, crear/borrar cuenta, base y Cloudflare. Un celular dado de baja (404/410) no se anota.
+  - ⚠️ Parte 6: `corto.ts` ya apunta al commit de esta rama. **BiciTaller hay que volver a fijarlo** después de subir bd (cambia `instalar.ts`, que viaja dentro de la función); CM solo si cambia su `index.ts`.
+  - Paso de Josué: volver a pegar `corto.ts` en `servidor` de CM y BiciTaller (sumarlo a LANZAMIENTO "G217 🧹").
+  - OK: g217p1 a p4 y U1 a U4 en las 6.
 ### 5/6 ⬜ Ingreso confiable (aviso rojo de Google) + pruebas viejas
 - Lo que Despega ya tiene desde 7.80, en las que les falte (Reservaki, BiciTaller, Billetera, Estaciona): "Contraseña de <App>", decir que es un servicio de CodeFix y que no se usa la clave del correo, enlaces a términos y privacidad.
 - `robots.txt`: Reservaki bloquea todo; dejar que Google revise el sitio como en Despega, con `noindex` en las pantallas privadas. Revisar las demás.
@@ -71,3 +78,4 @@ Josué dijo "corrige todo" después de ver las recomendaciones; se aplican las r
 - Parte 1: el permiso para conectar `despegapyme` fue denegado en ese chat. No se tocó, y ahí NO existe `claude/g217-parte1`: la siguiente parte que la tenga parte desde `main` en ese repo.
 - Parte 2: no se volvió a pedir `despegapyme` (denegado en la parte 1) y no hacía falta aquí. **La parte 3 sí la necesita**: Josué tiene que dar ese permiso; sin él, hacer solo Reservaki y dejar Despega anotada.
 - Parte 3: ✅ resuelto. `despegapyme` se conectó sin problema; su `claude/g217-parte3` parte desde `main`.
+- Parte 4: el plugin de privacidad rechazó UNA consulta que juntaba `instalar.ts`, `generar.mjs`, `g214p4.js` y otros archivos (alguno lleva el correo de la cuenta). No se insistió y no hizo falta. Las dos `index.ts` se editaron sin bloqueo. Si la parte 6 choca con lo mismo al correr g214p4 o generar.mjs: anotarlo, no rodearlo.
