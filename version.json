@@ -1,6 +1,6 @@
 {
-  "version": "6.50",
-  "bd": "5.02",
+  "version": "6.51",
+  "bd": "5.03",
   "funcion": "3.12",
-  "notas": "⚙️ Funcionamiento: la app abre más rápido · ✏️ Mejoras: lista de lanzamientos más clara."
+  "notas": "✏️ Mejoras: más filtros en Negocios y botón para ocultar o mostrar módulos por app."
 }

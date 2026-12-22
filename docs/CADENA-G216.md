@@ -69,8 +69,14 @@ Solo cambió el CM (`admin/panel-*.js` y `admin/control.js`) y sus pruebas; las 
 - Prueba `g216p5.js` (~50 s, falla con lo viejo; `CM=` y `BD=` sirven para compararla con otra copia). `g34_panel2` puesta al día (pedía el regalo viejo y la dirección vieja del CM): ahora pasa entera (~140 s).
 - OK: U1 a U4, g216p1-p5, g34_panel2.
 - 🧭 **Josué decide:** ¿el /admin/ de Billetera pasa a desviar al CM? Sin su OK, no tocar.
-### 6/6 ⬜ Unir, probar, versiones y publicar
-- Unir lo nuevo de main, probar todo, subir versiones, dejar al día LANZAMIENTO, PROMPT, PLAN y APP.md, publicar en main de los 6 y comprobar que quedó. Entregar a Josué pasos cortos para el teléfono y lo que falte decidir. bd sube en las 6 (el SQL del núcleo cambió).
+### 6/6 ✅ Cierre: unido, probado y publicado (rama `claude/g216-parte6` → main de los 6)
+- main no avanzó desde la parte 1: nada que unir. Versiones: núcleo 4.21 · CM 6.51 bd 5.03 · Despega 7.86 bd 6.29 · Reservaki 4.43 bd 3.59 · Billetera 1.21.197 bd 110 · BiciTaller 3.123 bd 3.05 · Estaciona 2.111 bd 105. Funciones (Edge) sin cambio.
+- OK: U1 a U4 · g216p1-p5 · g213p1-p6 · g214p1-p6 · g215 · g215b.
+- Pasos para el teléfono: LANZAMIENTO.md "G216 🙈".
+#### 🧭 Josué decide (nada de esto se hizo)
+1. BiciTaller: ¿ocultar 🔁 Compras recurrentes? (detalle en la parte 3)
+2. Billetera: ¿su /admin/ lleva directo al CM? (detalle en la parte 5)
+3. Tablas viejas: siguen sin tocar.
 
 ## Inventario (módulo × app)
 Solo los módulos en duda; el resto de cada app se queda. — = esa app no lo tiene.

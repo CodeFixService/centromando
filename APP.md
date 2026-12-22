@@ -35,7 +35,7 @@ perfiles, espacios, items, pedidos/pagos, planes, config, textos, notificaciones
 
 ## Versiones
 SIEMPRE con `python3 nucleo/versiones.py --subir <apps>` · `shared/config.js` VERSION + `version.json` (notas = SOLO categorías G44b) + `instalar.sql` l.147.
-Ahora: ver `version.json` (al cierre de G213: app 6.50 · bd 5.02 · función 3.12 · núcleo 4.20).
+Ahora: ver `version.json` (al cierre de G216: app 6.51 · bd 5.03 · función 3.12 · núcleo 4.21).
 
 ## Reglas propias
 - Bootstrap: solo utilidades (`vendor/`), nunca el completo (choca .btn/.card/.modal/.row/.toast). tema.css mapea --bs-* → --cfx-*.
@@ -110,3 +110,4 @@ admin/modulos.js (ModulosCM.render): Fichas · 🚀 Lanzamientos · Precios · O
 - Pruebas al día con la app de hoy: g160 g163 g101 g142a g168 g116 g53 g167 g190d g193 g195 central (+ las 26 de la parte 5). El arnés mapea los repos con nombre nuevo (centromando, despegapyme, reservaki, billetera, bicitaller) al leer GitHub.
 - 🎨 Íconos (6.48 · núcleo 4.18 · bd y función sin cambio): emoji de la interfaz sin dibujo → se agrega en centromando/nucleo/iconos.js (catálogo P + asignar) y se sincroniza; nunca a mano en la app. Avatares y selectores de emojis quedan a color (contenido).
 - 🛟 G214 (6.47 · bd 5.02 · núcleo 4.17 · función sin cambio): capturador universal de errores = nucleo/errores.js + nucleo/sw-errores.js + nucleo/sql/salud.sql. Llega APAGADO. Se prende por app en CM → Control → 🩺 Salud. Error que un catch esconde → CFX_ERRORES.falla(e, 'dónde'). Función nueva que solo lee → node SaaS/pruebas/lecturas.js. Detalle: SaaS/docs/CADENA-G214.md.
+- 🙈 G216 (6.51 · bd 5.03 · núcleo 4.21 · función sin cambio): ocultar o mostrar un módulo por app = CM → 🧩 Módulos (admin/modulos.js, cfx_modulo_ocultar; interruptor `oculto` de cfx_modulos_registro). Los filtros que solo tenían los /admin/ de Reservaki, BiciTaller y Billetera ya están en admin/panel-*.js. Detalle: SaaS/docs/CADENA-G216.md.

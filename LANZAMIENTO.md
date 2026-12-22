@@ -90,6 +90,15 @@ Logo y nombre → WhatsApp → productos con foto → link de pago o ⚡ Mercado
 - Boleta automática (OpenFactura) va como **beta**: prueba 1 boleta real antes de ofrecerla.
 - Mercado Pago automático para tu cobro: falta tu **Access Token de producción**.
 
+## G216 🙈 Cada app con lo suyo (núcleo 4.21 · CM 6.51 bd 5.03 · Despega 7.86 bd 6.29 · Reservaki 4.43 bd 3.59 · Billetera 1.21.197 bd 110 · BiciTaller 3.123 bd 3.05 · Estaciona 2.111 bd 105; Edge SIN cambio)
+1. Cloudflare → las 6 en **Listo**.
+2. CM → **Apps** → ⬆️ **Actualizar base** en las 6 → 🚀 **Liberar**.
+3. En tu teléfono abre cada app y toca **Actualizar**.
+4. Mira ☰ **Más**: Despega y Reservaki ya no muestran Ficha técnica ni Arriendos · Billetera tampoco Tallas, Ofertas ni Garantías · Estaciona ya no muestra Arriendos ni Compras recurrentes (queda el precio **Mensual** de la reserva). Si un negocio ya usaba uno, lo sigue viendo con sus datos.
+5. ¿Quieres uno de vuelta? CM → Control → elige la app → 🧩 **Módulos** → 🧩 **Fichas** → 🙈 **Ocultos** → 👁️ **Mostrar**.
+6. Billetera: el nombre dice **Billetera** en todas partes. En iPhone, el nombre bajo el ícono cambia al borrar la app e instalarla de nuevo (hazlo con internet y sin cobros pendientes por subir; vuelves a entrar con tu cuenta).
+7. Correos de Billetera: Supabase → proyecto de Billetera → **Authentication → Emails → SMTP Settings** → *Sender name* = `Billetera` → Save. En **Templates**, si alguno dice "Libreta", cámbialo.
+
 ## G213 🪶 Rendimiento (núcleo 4.20 · CM 6.50 · Despega 7.85 · Reservaki 4.42 · Billetera 1.21.196 · BiciTaller 3.122 · Estaciona 2.110; bd y Edge SIN cambio)
 1. Cloudflare → las 6 en **Listo** → CM → **Apps** → 🚀 **Liberar**. No hay base ni funciones que tocar por esto.
 2. En tu teléfono abre cada app y toca **Actualizar**. Después entra y recorre la barra de abajo: debe verse igual que siempre, un poco más rápido.
