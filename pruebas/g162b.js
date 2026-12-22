@@ -59,7 +59,7 @@ const APPS = {
       const hoy = (await su("select (now() at time zone 'America/Santiago')::date::text d"))[0].d;
       ok((await su("select 'suscripciones' = any(public.cfx_modulos_de_app()) a"))[0].a, n + ': 🧩 🔁 es módulo de la app');
       await su("update public.cfx_config set valor = jsonb_set(valor, '{activo}', 'true') where clave = 'modulos_venta'");
-      await su("update public.cfx_modulos_registro set oculto = false where clave = 'suscripciones'");  // G216: Estaciona lo trae oculto; aquí Josué lo mostró
+      await su("update public.cfx_modulos_registro set oculto = false where clave = 'suscripciones'");  // G216 Estaciona y G217 BiciTaller lo traen oculto; aquí Josué lo mostró
       const P = (x) => JSON.stringify(Object.assign({ nombre: 'Pepe', whatsapp: '912345678', items: [{ nombre: 'Mensualidad', precio: 30000, cant: 1 }], cada: 30, aviso: 1 }, x));
       ok(/módulo/.test((await como('dueno@x.cl', 'public.cfx_recurrente_guardar($2::jsonb)', [P({})])).error || ''), n + ': 🔒 sin el módulo no se crea');
       await como('dueno@x.cl', "public.cfx_modulo_probar('suscripciones')");

@@ -10,7 +10,7 @@ const menu = (p) => p.evaluate(() => { const r = {}; document.querySelectorAll('
 const CASOS = {
   billetera: ['/app/#mas', 'encargos', 'encargos', ['encargos!', 'fijos!', 'contador!', 'pagar!', 'recurrentes!', 'cobranza*'], ['comprobantes', 'productos', 'reportes', 'modulos', 'ajustes'], ['ficha', 'tallas', 'ofertas', 'arriendos', 'garantias']],  // G216
   barberia: ['/equipo/#mas', 'estudio', 'estudio', ['estudio!', 'promos!', 'recurrentes!', 'encargos!', 'giftcards!', 'redes!', 'estadisticas*'], ['caja', 'equipo', 'servicios', 'modulos'], ['ficha', 'arriendos']],  // G216: ocultos en Reservaki
-  bicitaller: ['/taller/#mas', 'planes', 'plan_mant', ['planes!', 'usadas!', 'stock!', 'puntos!', 'promoapp!', 'recurrentes!', 'stats*'], ['caja', 'servicios', 'ordenes', 'equipo', 'modulos']],
+  bicitaller: ['/taller/#mas', 'planes', 'plan_mant', ['planes!', 'usadas!', 'stock!', 'puntos!', 'promoapp!', 'stats*'], ['caja', 'servicios', 'ordenes', 'equipo', 'modulos'], ['recurrentes']],  // G217: oculto en BiciTaller
   estaciona: ['/#/mas', 'caja', 'cierre_caja', ['caja!', 'acceso!', 'tarifas!', 'promoapp!', 'avisame!', 'estadisticas*'], ['estacionamientos', 'links', 'favoritos', 'patentes', 'modulos'], ['arriendos', 'recurrentes']],  // G216
 };
 (async () => {

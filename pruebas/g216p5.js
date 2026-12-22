@@ -1,7 +1,7 @@
 // G216 parte 5 · 🧭 Lo que tenían los /admin/ de Reservaki, BiciTaller y Billetera y le faltaba al CM. 3 verificaciones (320 px, oscuro), todas FALLAN con lo viejo:
 //   1) Billetera → 👛 Billeteras: filtro por rubro y orden "Más clientes" / "Uso más reciente";
 //   2) Reservaki y BiciTaller: filtros Cobra abono / Referida / Invitado, y NADA promete días de Premium de regalo al crear (desde G95 no existen);
-//   3) Control → 📜 Registro de Reservaki se filtra por 🤝 Socios y 🗑️ Borrados · los 3 /admin/ siguen en su app (no se borran).
+//   3) Control → 📜 Registro de Reservaki se filtra por 🤝 Socios y 🗑️ Borrados · los 3 paneles siguen en su app (Billetera: G217 en admin/socio/, para sus socios).
 // Uso: node g216p5.js
 const { execSync } = require('child_process'), fs = require('fs');
 const { abrir } = require('./h'), { crear } = require('./sim');
@@ -63,7 +63,7 @@ process.env.ANCHO = '320'; const BD = process.env.BD || 'g216p5_';  // CM=/otra/
     const t1 = await chip('Invitado por otro taller'), t1n = await nombres('Bici (Ana|Beto)'); await mide('bicitaller');
     ok(b1 && b1n === 'Barbería Ana' && b2 && b2n === 'Barbería Ana' && t1 && t1n === 'Bici Ana' && !textos.some((x) => REG.test(x)) && textos.filter((x) => /pr(ueb|ob)ar?[^.]* Premium/i.test(x)).length >= 4,
       '2) Referida → ' + b1n + ' · sin abono → ' + b2n + ' · Invitado → ' + t1n + ' · promete regalo: ' + textos.filter((x) => REG.test(x)).length + ' · dicen 🎁: ' + textos.filter((x) => /pr(ueb|ob)ar?[^.]* Premium/i.test(x)).length);
-    const vivos = ['reservaki/admin/admin.js', 'bicitaller/admin/admin.js', 'billetera/js/admin.js', 'billetera/admin/index.html'].every((x) => fs.existsSync(H + x));
+    const vivos = ['reservaki/admin/admin.js', 'bicitaller/admin/admin.js', 'billetera/js/admin.js', 'billetera/admin/socio/index.html'].every((x) => fs.existsSync(H + x));
     const errs = t.errores.filter((e) => !/Failed to load resource|ERR_|favicon|rpc\/db_version: permission denied/.test(e));
     ok(hayF && /uno normal/.test(r0) && /uno del socio/.test(r1) && !/uno (normal|borrado)/.test(r1) && /uno borrado/.test(r2) && !/uno (normal|del socio)/.test(r2) && vivos && ancho.every((w) => w <= 320) && !errs.length,
       '3) registro filtrado ' + hayF + ' · /admin/ siguen ' + vivos + ' · ancho ' + ancho + ' ' + errs.slice(0, 2).join('|'));

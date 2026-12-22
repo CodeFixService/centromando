@@ -75,7 +75,8 @@ SALTAR = re.compile(r'(^docs/|guia|legal|actualizar\.html|^contador/|^apps/admin
 
 def paginas(repo):
     out = subprocess.check_output(['git', '-C', repo, 'ls-files', '*.html']).decode().split()
-    return [f for f in out if not SALTAR.search(f)]
+    # G217: Billetera admin/index.html también es solo un desvío al CM; su panel de socios vive en admin/socio/.
+    return [f for f in out if not SALTAR.search(f) and not (f == 'admin/index.html' and 'admin/socio/index.html' in out)]
 
 
 def diferir(s):

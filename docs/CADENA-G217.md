@@ -35,9 +35,15 @@ Josué dijo "corrige todo" después de ver las recomendaciones; se aplican las r
   - Igual que antes: si el archivo del código no se pudo leer, no se marca desfase (no se comprueba nada).
   - Estaciona `navAdmin`: el botón ⋯ Más que dibuja barra.js no tiene `.i`; ahora solo cambia a dónde lleva (antes, además del error, el socio quedaba con `#/mas`).
   - Pruebas: g217p1, U1 a U4 bien en 5 repos. **Despega SIN probar** (ver "Bloqueado"): correr U1 a U4 con ella en cuanto esté.
-### 2/6 ⬜ Decisiones: BiciTaller y Billetera
+### 2/6 ✅ Decisiones: BiciTaller y Billetera
 - BiciTaller: receta en docs/CADENA-G216.md, parte 3, "🚲 propuesta" (1 línea en schema.sql + generar.mjs + ajustar g215b y g162b). Comprobar que un negocio con recurrentes activas la sigue viendo y cobrando.
 - Billetera: `/admin/` desvía al CM igual que `apps/admin/` de Despega. Antes, revisar que nada enlace a una pantalla que solo exista ahí (avisos push, correos, CM) y anotar lo que se pierde (tabla de G216 parte 5).
+- **Hecho** (rama `claude/g217-parte2`, prueba `g217p2.js`, ~40 s; núcleo sin cambios salvo `sincronizar.py`):
+  - BiciTaller: 🔁 suscripciones oculta de fábrica (schema.sql + generar.mjs). Quien ya la usa la ve y su cobro del día corre igual. bd sube en la parte 6. Ajustada g215b (g162b ya la mostraba sola).
+  - Billetera `/admin/`: página liviana que desvía al CM; los avisos push `#pagos`, `#soporte/…` y `#negocios` caen en Pagos, Mensajes y Apps del CM (no abren la ficha exacta).
+  - ⚠️ G216 decía "Billetera no tiene socios", pero CM → Control → 🤝 Socios sí permite agregarlos, y el CM no los deja entrar. Su panel sigue vivo en `/admin/socio/` (nueva; `js/admin.js`): al entrar, el socio va ahí y el admin al CM. `sincronizar.py` salta solo el desvío. Un socio que guardó `/admin/` como favorito debe entrar por la portada.
+  - Lo que pierde el admin: tocar el nombre en Resumen para abrir la ficha y "Regenerar claves push" ya creadas (el CM solo crea las que faltan). Mi perfil está en el CM.
+  - OK: g217p1, g217p2, g215b, g162b (Billetera y BiciTaller), g216p5, U1 a U4 en 5 repos. **Despega SIN probar ni rama** (ver "Bloqueado"): las universales se cortan sin ella; se corrió una copia temporal sin Despega.
 ### 3/6 ⬜ Capturador: catch propios de Despega y Reservaki
 - REGLA G214 (PROMPT.md): catch que muestra un mensaje → `CFX_ERRORES.falla(e, 'dónde')`. Modelo: Estaciona. Incluye el `ia.js` de Despega si sigue sin `falla` (hoy vive en el núcleo). Vacíos a propósito: storage, portapapeles, vibrar, cerrar diálogos y consultas a la base. El dinero nunca se repite solo.
 ### 4/6 ⬜ Capturador: Billetera, BiciTaller, CM y sus funciones `servidor`
@@ -57,3 +63,4 @@ Josué dijo "corrige todo" después de ver las recomendaciones; se aplican las r
 
 ## Bloqueado
 - Parte 1: el permiso para conectar `despegapyme` fue denegado en ese chat. No se tocó, y ahí NO existe `claude/g217-parte1`: la siguiente parte que la tenga parte desde `main` en ese repo.
+- Parte 2: no se volvió a pedir `despegapyme` (denegado en la parte 1) y no hacía falta aquí. **La parte 3 sí la necesita**: Josué tiene que dar ese permiso; sin él, hacer solo Reservaki y dejar Despega anotada.
