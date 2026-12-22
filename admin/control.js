@@ -179,18 +179,23 @@
     caja().innerHTML = '<div class="card"><h2>Cupón de descuento</h2><p class="sub">Descuenta el precio del plan al pagar Premium (no aplica a "otro monto"). Los de módulos, más abajo.</p>' +
       '<div class="grid2"><label>Código<input id="cC" maxlength="20" placeholder="FERIA20" autocapitalize="characters"></label><label>% descuento<input id="cP" type="number" value="20" min="1" max="100"></label>' +
       '<label>Usos máximos<input id="cU" type="number" placeholder="sin límite"></label><label>Vence<input id="cV" type="date"></label></div>' +
+      '<label class="fila" style="gap:8px"><input type="checkbox" id="cPri" style="width:auto"> Solo para la primera compra de cada cuenta</label>' +
       '<label class="fila" style="gap:8px"><input type="checkbox" id="cTodas" style="width:auto" checked> Guardar en las 7 apps</label><button type="button" class="block" id="cG">Guardar cupón</button><div id="cR"></div></div>' +
       '<div class="card"><h2>⭐ Cupones de Premium de ' + esc(app().nombre) + '</h2>' + (L.map((x) => '<div class="fila" style="padding:4px 0;border-top:1px solid var(--line)"><span class="grow"><b>' + esc(x.codigo) + '</b> · ' + x.pct + '%' +
-        '<br><span class="sub">' + x.usos + (x.usos_max ? ' de ' + x.usos_max : '') + ' usos' + (x.vence ? ' · vence ' + A.fCorta(x.vence) : '') + (x.activo ? '' : ' · pausado') + '</span></span>' +
+        '<br><span class="sub">' + x.usos + (x.usos_max ? ' de ' + x.usos_max : '') + ' usos' + (x.vence ? ' · vence ' + A.fCorta(x.vence) : '') + (x.primera ? ' · solo primera compra' : '') + (x.activo ? '' : ' · pausado') + '</span></span>' +
         '<button type="button" class="small ghost" data-b="' + esc(x.codigo) + '">Borrar</button></div>').join('') || '<p class="empty">Sin cupones</p>') + '</div>' +
       // G212 (REGLA G145): los cupones de módulos viven aquí también (antes en 🧩 Módulos → 🏷️ Cupones): UN solo lugar para cupones.
       '<div class="card" id="cMod"><h2>🧩 Cupones de módulos</h2><div id="cModC"></div></div>';
     const cMod = raiz.querySelector('#cModC');
     pantalla(cMod, () => global.ModulosCM.render(cMod, { rpc, nf, nombre: app().nombre.split(' ·')[0], solo: 'cupones' }), 'modulos');
+    // Al escribir el código de un cupón que ya existe, la casilla parte como está guardado (así no se le quita la regla sin querer).
+    raiz.querySelector('#cC').onchange = (e) => { const x = L.find((c) => c.codigo === e.target.value.trim().toUpperCase()); if (x) raiz.querySelector('#cPri').checked = !!x.primera; };
     raiz.querySelector('#cG').onclick = async () => {
       const apps = raiz.querySelector('#cTodas').checked ? M().APPS.filter(conectada) : [app()], res = [];
       const args = { p_codigo: raiz.querySelector('#cC').value.trim().toUpperCase(), p_pct: +raiz.querySelector('#cP').value, p_usos_max: raiz.querySelector('#cU').value ? +raiz.querySelector('#cU').value : null,
         p_vence: raiz.querySelector('#cV').value || null, p_activo: true };
+      // Una base sin actualizar no conoce p_primera: se manda solo si hace falta.
+      if (raiz.querySelector('#cPri').checked || L.some((c) => c.codigo === args.p_codigo && c.primera)) args.p_primera = raiz.querySelector('#cPri').checked;
       for (const a of apps) { try { await M().rpcDe(M().cliente(a), 'cfx_cupon_guardar', args); res.push(a.nombre + ': ✓'); } catch (x) { res.push(a.nombre + ': ' + nf(x)); } }
       toast('Cupón guardado'); cupones().then(() => { raiz.querySelector('#cR').innerHTML = res.map((t) => '<p class="sub">' + esc(t) + '</p>').join(''); });
     };

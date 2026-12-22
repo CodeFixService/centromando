@@ -16,6 +16,13 @@ alter table public.cfx_keys add column if not exists item text not null default 
 create table if not exists public.cfx_cupones (
   codigo text primary key check (codigo ~ '^[A-Z0-9-]{3,20}$'), pct int not null check (pct between 1 and 100), usos_max int, usos int not null default 0,
   vence date, activo boolean not null default true, creado timestamptz not null default now());
+-- 🏷️ primera = solo sirve si la cuenta (o su negocio) no tiene ningún pago aprobado. Se revisa al aplicarlo y otra vez al aprobar (pagos.sql).
+alter table public.cfx_cupones add column if not exists primera boolean not null default false;
+-- PRIMERACOMPRA viene de fábrica UNA sola vez: si después se cambia, pausa o borra en el CM, volver a correr este SQL no lo toca.
+do $$ begin
+  insert into public.cfx_config (clave, valor) values ('cupon_fabrica', '"PRIMERACOMPRA"') on conflict (clave) do nothing;
+  if found then insert into public.cfx_cupones (codigo, pct, primera) values ('PRIMERACOMPRA', 40, true) on conflict (codigo) do nothing; end if;
+end $$;
 create table if not exists public.cfx_verificaciones (
   cuenta uuid primary key, email text not null default '', nombre text not null default '', rut text not null, documento text not null default '',
   frente text, reverso text, selfie text, estado text not null default 'pendiente' check (estado in ('pendiente', 'aprobada', 'rechazada')),
@@ -221,12 +228,17 @@ end $$;
 -- ---------- Cupones de descuento (se aplican al pagar Premium) ----------
 create or replace function public.cfx_cupon_ver(p_codigo text) returns int
 language plpgsql stable security definer set search_path = '' as $$
-declare c public.cfx_cupones;
+declare c public.cfx_cupones; y jsonb;
 begin
   if auth.uid() is null then raise exception 'Inicia sesión'; end if;
   select * into c from public.cfx_cupones where codigo = upper(trim(coalesce(p_codigo, '')));
   if c.codigo is null or not c.activo or (c.vence is not null and c.vence < current_date) or (c.usos_max is not null and c.usos >= c.usos_max) then
     raise exception 'Cupón no válido o vencido';
+  end if;
+  if c.primera then
+    y := public.cfx_yo();
+    if public.cfx_compro_antes(coalesce((y ->> 'id')::uuid, auth.uid()), y ->> 'rol') then
+      raise exception 'El cupón % es solo para tu primera compra, y ya tienes un pago aprobado. Puedes pagar al precio normal.', c.codigo; end if;
   end if;
   return c.pct;
 end $$;
@@ -236,12 +248,14 @@ begin
   perform <CHK>;
   return (select coalesce(jsonb_agg(to_jsonb(c) order by c.creado desc), '[]') from public.cfx_cupones c);
 end $$;
-create or replace function public.cfx_cupon_guardar(p_codigo text, p_pct int, p_usos_max int default null, p_vence date default null, p_activo boolean default true) returns void
+drop function if exists public.cfx_cupon_guardar(text, int, int, date, boolean);
+-- p_primera null = dejar como está (un CM sin actualizar no le quita la regla al cupón).
+create or replace function public.cfx_cupon_guardar(p_codigo text, p_pct int, p_usos_max int default null, p_vence date default null, p_activo boolean default true, p_primera boolean default null) returns void
 language plpgsql security definer set search_path = '' as $$
 begin
   perform <CHK>;
-  insert into public.cfx_cupones (codigo, pct, usos_max, vence, activo) values (upper(trim(p_codigo)), p_pct, p_usos_max, p_vence, coalesce(p_activo, true))
-  on conflict (codigo) do update set pct = excluded.pct, usos_max = excluded.usos_max, vence = excluded.vence, activo = excluded.activo;
+  insert into public.cfx_cupones as x (codigo, pct, usos_max, vence, activo, primera) values (upper(trim(p_codigo)), p_pct, p_usos_max, p_vence, coalesce(p_activo, true), coalesce(p_primera, false))
+  on conflict (codigo) do update set pct = excluded.pct, usos_max = excluded.usos_max, vence = excluded.vence, activo = excluded.activo, primera = coalesce(p_primera, x.primera);
   perform public.cfx_anotar('cupón', upper(trim(p_codigo)) || ' ' || p_pct || '%');
 end $$;
 create or replace function public.cfx_cupon_borrar(p_codigo text) returns void
@@ -371,11 +385,11 @@ grant execute on function public.cfx_humano_guardar(text, text) to authenticated
 revoke all on function public.cfx_anotar(text, text), public.cfx_cupon_usado() from public, anon, authenticated;
 revoke all on function public.cfx_registro_lista(int), public.cfx_planes(), public.cfx_plan_guardar(text, text, jsonb, jsonb), public.cfx_textos(), public.cfx_texto_guardar(text, text),
   public.cfx_aviso_masivo(text, text, text), public.cfx_keys_crear(int, text, int, text, text), public.cfx_keys_lista(), public.cfx_key_revocar(uuid), public.cfx_key_canjear(text),
-  public.cfx_cupon_ver(text), public.cfx_cupones_lista(), public.cfx_cupon_guardar(text, int, int, date, boolean), public.cfx_cupon_borrar(text),
+  public.cfx_cupon_ver(text), public.cfx_cupones_lista(), public.cfx_cupon_guardar(text, int, int, date, boolean, boolean), public.cfx_cupon_borrar(text),
   public.cfx_verif_estado(), public.cfx_verif_enviar(text, text, text, text, text), public.cfx_verif_lista(text), public.cfx_verif_fotos(uuid), public.cfx_verif_resolver(uuid, boolean, text) from public, anon;
 grant execute on function public.cfx_registro_lista(int), public.cfx_planes(), public.cfx_plan_guardar(text, text, jsonb, jsonb), public.cfx_textos(), public.cfx_texto_guardar(text, text),
   public.cfx_aviso_masivo(text, text, text), public.cfx_keys_crear(int, text, int, text, text), public.cfx_keys_lista(), public.cfx_key_revocar(uuid), public.cfx_key_canjear(text),
-  public.cfx_cupon_ver(text), public.cfx_cupones_lista(), public.cfx_cupon_guardar(text, int, int, date, boolean), public.cfx_cupon_borrar(text),
+  public.cfx_cupon_ver(text), public.cfx_cupones_lista(), public.cfx_cupon_guardar(text, int, int, date, boolean, boolean), public.cfx_cupon_borrar(text),
   public.cfx_verif_estado(), public.cfx_verif_enviar(text, text, text, text, text), public.cfx_verif_lista(text), public.cfx_verif_fotos(uuid), public.cfx_verif_resolver(uuid, boolean, text) to authenticated;
 revoke all on function public.cfx_planes_app(), public.cfx_plan_guardar_app(text, text, jsonb, jsonb), public.cfx_textos_app(), public.cfx_texto_guardar_app(text, text),
   public.cfx_destinatarios(text), public.cfx_marcar_verificado(uuid, boolean) from public, anon, authenticated;
