@@ -34,6 +34,7 @@ const APPS = {
 (async () => {
   const pedidas = process.argv.slice(2), inf = [];
   for (const [app, A] of Object.entries(APPS)) {
+    if (!require('fs').existsSync('/home/user/' + app)) { console.log('· ' + app + ': no está en este computador, se salta'); continue; }  // Contenido no va en todas las cadenas
     if (pedidas.length && !pedidas.includes(app)) continue;
     if (A.base !== false) require('child_process').execSync(A.sh || __dirname + '/base.sh /home/user/' + app, { stdio: 'ignore' });
     const t = await abrir('/home/user/' + app, A.db);
@@ -41,6 +42,7 @@ const APPS = {
       for (const c of await A.cuentas(t)) {
         const { ctx, page: p } = await t.nuevo(); const malos = []; const foto = (x) => t.foto(ANCHO + '-menu-' + c.rol + '-' + x, p);
         try {
+          await ctx.addInitScript(() => { try { localStorage.setItem('cfx:tour:orbita-inicio', '1'); } catch (e) { /* nada */ } });  // el recorrido de bienvenida tapa el menú
           await p.goto(t.base + c.url); await p.waitForTimeout(1200); if (c.sel) { await p.click(c.sel).catch(() => {}); await p.waitForTimeout(300); }
           await p.fill('input[type=email]:visible', c.email); await p.fill('input[type=password]:visible', 'clave123'); await p.press('input[type=password]:visible', 'Enter');
           await p.waitForTimeout(3500); await t.sinModales(p);
@@ -82,7 +84,7 @@ const APPS = {
           }
           // Perfil compacto arriba: abre Foto y nombre
           await p.locator('.cfx-mmas [data-pf-cab]').first().click(); await p.waitForTimeout(700);
-          if (!(await p.locator('.cfx-hoja-m [data-pf=guardar]').count())) malos.push('el perfil de arriba no abre Foto y nombre'); else await p.click('.cfx-hoja-m .cfx-hm-x');
+          if (!(await p.getByText(/^\W*Mi perfil$/).last().isVisible().catch(() => false)) || !(await p.evaluate(() => /Foto y nombre/.test([...document.querySelectorAll('dialog[open], .cfx-hoja, .cfx-hoja-m')].map((x) => x.textContent).join(' '))))) malos.push('el perfil de arriba no abre Mi perfil');
           inf.push(app + ' · ' + c.rol + ' · ' + ks.length + ' opciones, ' + conf.length + ' en Configuración' + (malos.length ? ' · ⚠️ ' + malos.join(' | ') : ' · ok'));
         } catch (e) { inf.push(app + ' · ' + c.rol + ' · FALLA ' + e.message.split('\n')[0]); await foto('error').catch(() => {}); }
         await ctx.close();

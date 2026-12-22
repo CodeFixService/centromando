@@ -8,12 +8,12 @@ const H = '/home/user/', N = H + 'saas/nucleo/';
 const leer = (p) => { try { return fs.readFileSync(p, 'utf8'); } catch (e) { return ''; } };
 
 // ---------- 1) Las 5 apps usan el mismo "Mi plan" del núcleo ----------
-const APPS = [['Despega', 'aplicaciones/index.html'], ['Barbería', 'barberia/shared/perfil.js'], ['Billetera', 'emprendedor/js/app.js'],
+const APPS = [['Despega', 'Aplicaciones/index.html'], ['Barbería', 'barberia/shared/perfil.js'], ['Billetera', 'emprendedor/js/app.js'],
   ['BiciTaller', 'taller/taller/taller.js'], ['Estaciona', 'estacionamiento/js/app.js']];
 for (const [n, p] of APPS) ok(/CFX_PLAN\.pintar\(/.test(leer(H + p)), n + ': Mi plan usa CFX_PLAN.pintar (núcleo)');
-for (const r of ['saas/admin', 'aplicaciones/shared', 'barberia/shared', 'emprendedor/js', 'taller/shared', 'estacionamiento/js']) {
+for (const r of ['saas/admin', 'Aplicaciones/shared', 'barberia/shared', 'emprendedor/js', 'taller/shared', 'estacionamiento/js']) {
   const a = leer(H + r + '/premium.js');
-  if (a) ok(a === leer(N + 'premium.js'), r + '/premium.js = núcleo (sincronizado)');
+  if (a) ok(require('./nucleo').alDia(H + r + '/premium.js'), r + '/premium.js = núcleo (sincronizado)');
 }
 // Billetera y BiciTaller (las maquetas) además muestran los módulos dentro de Mi plan; Billetera conserva su tabla Free/Pro.
 ok(/modulos: esDueno\(\) &&/.test(leer(H + 'emprendedor/js/app.js')) && /comparar: comp/.test(leer(H + 'emprendedor/js/app.js')), 'Billetera: tabla Free/Pro + Módulos en Mi plan');

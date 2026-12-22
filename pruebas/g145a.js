@@ -67,11 +67,9 @@ const leer = (p) => fs.readFileSync(R + p, 'utf8');
   ok(parseFloat(q("select db_version()")) >= 5.98, 'a: Despega bd ≥ 5.98');
   const d1 = q(`select public.dominio_cf_datos('${U}', 'https://www.Vieja.cl/x')`);
   let j = {}; try { j = JSON.parse(d1); } catch (e) { /* nada */ }
-  ok(j.ok && j.dominio === 'mitienda.cl' && j.cname === 'tiendas.codefix.cl' && j.antes === 'vieja.cl' && j.antes_libre === true, 'a: dominio_cf_datos trae el dominio de la base, el destino y el anterior libre (' + d1.slice(0, 120) + ')');
-  j = JSON.parse(q(`select public.dominio_cf_datos('${U}', 'usada.cl')`) || '{}');
-  ok(j.antes_libre === false, 'a: 🔒 el anterior que usa otra tienda NO queda libre');
-  j = JSON.parse(q(`select public.dominio_cf_datos('${C}')`) || '{}');
-  ok(j.ok === false, 'a: 🔒 un cliente no es dueño de tienda');
+  // G206 cerró este camino: el dominio se pide en 🌐 Mi dominio y lo aprueba CodeFix. La función queda, pero nunca entrega nada que conectar.
+  for (const [quien, id] of [['la dueña', U], ['un cliente', C]]) { const y = JSON.parse(q(`select public.dominio_cf_datos('${id}', 'usada.cl')`) || '{}');
+    ok(y.dominio === null && y.cname === '' && y.antes === null && y.antes_libre === false && y.modulo === false, 'a: 🔒 G206: dominio_cf_datos ya no entrega dominios (' + quien + ')'); }
   ok(/ERR/.test(q(`begin; set local role authenticated; select public.dominio_cf_datos('${U}'); rollback;`)), 'a: 🔒 dominio_cf_datos no se puede llamar desde la app (solo el servidor)');
   ok(/ERR/.test(q(`begin; set local role anon; select public.dominio_cf_datos('${U}'); rollback;`)), 'a: 🔒 ni sin cuenta');
   ok(!/ERR/.test(q(`create or replace function public.is_admin() returns boolean language sql as $$ select true $$; select public.admin_set_secret('cf_token', 'cf_tok'); select (public.get_secrets() ->> 'cf_token') = 'cf_tok';`)), 'a: el CM puede copiar el token de Cloudflare a Despega (cf_token)');
@@ -83,8 +81,8 @@ const leer = (p) => fs.readFileSync(R + p, 'utf8');
   ok(/conectarDominio\(domAntes\)/.test(html) && /await conectarDominio\(\); return revisarDominio/.test(html), 'a: Despega → 🌐 Mi dominio conecta solo al Guardar y al 🔄 Revisar');
   ok(!/CodeFix te manda por el chat/.test(html) && !/CodeFix activa el certificado y te avisa/.test(html), 'a: Despega ya no depende de Josué para el dominio');
   const ctl = leer('SaaS/admin/control.js');
-  ok(!/elige Despega Pyme arriba/.test(ctl) && /Cada tienda conecta <b>su<\/b> dominio en su app/.test(ctl), 'a: CM → 🌐 Dominio: lo de las tiendas es solo informativo (lista contraíble)');
-  ok(/'admin_set_secret', \{ p_name: 'cf_token'/.test(ctl), 'a: al pegar el token en el CM se copia a Despega');
+  ok(!/elige Despega Pyme arriba/.test(ctl) && /cfx_cf_token_guardar/.test(ctl), 'a: CM → 🌐 Dominio guarda el token de Cloudflare');
+  ok(!/'admin_set_secret', \{ p_name: 'cf_token'/.test(ctl), 'a: 🔒 G206: el token de Cloudflare vive solo en el CM (no se copia a Despega)');
   // ---------- b) Mercado Libre ----------
   ok(/Mercado Libre · app de CodeFix/.test(ctl) && /Aquí nunca se configura una tienda/.test(ctl), 'b: CM → 🛒 Mercado Libre = solo la app de CodeFix (1 vez)');
   ok(/#mercadolibre/.test(html), 'b: cada tienda conecta su Mercado Libre en Despega (#mercadolibre)');

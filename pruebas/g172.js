@@ -10,7 +10,7 @@ const dist = (a, b) => { const x = parseInt(a.slice(1), 16), y = parseInt(b.slic
   const ay = fs.readFileSync('/home/user/SaaS/nucleo/ayuda.js', 'utf8');
   ok(/function pintarBarraCel\(\)/.test(ay), 'núcleo: pintarBarraCel existe');
   for (const r of ['Aplicaciones/shared', 'Barberia/shared', 'Emprendedor/js', 'Taller/shared', 'Estacionamiento/js', 'SaaS/shared'])
-    ok(fs.readFileSync('/home/user/' + r + '/ayuda.js', 'utf8') === ay, 'núcleo sincronizado en ' + r.split('/')[0]);
+    ok(require('./nucleo').alDia('/home/user/' + r + '/ayuda.js'), 'núcleo sincronizado en ' + r.split('/')[0]);
   ok(!/m\.content = p\.tema === 'claro'/.test(fs.readFileSync('/home/user/SaaS/app/estilo.js', 'utf8')), 'CM: estilo.js ya no fija la barra del celular');
   for (const [k, [repo, db, prep]] of Object.entries(APPS)) {
     execSync(__dirname + '/base.sh ' + repo + ' ' + db + '_g172', { stdio: 'ignore' });

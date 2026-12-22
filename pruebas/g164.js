@@ -19,7 +19,7 @@ const U1 = '11111111-1111-1111-1111-111111111111', U2 = '22222222-2222-2222-2222
 const S = (n) => '00000000-0000-0000-0000-' + String(n).padStart(12, '0');
 (async () => {
   for (const [r, d] of Object.entries(DIR)) {
-    ok(lee(r + '/' + d + '/equipos.js') === lee('SaaS/nucleo/equipos.js'), 'núcleo equipos.js sincronizado en ' + r);
+    ok(require('./nucleo').alDia('/home/user/' + r + '/' + d + '/equipos.js'), 'núcleo equipos.js sincronizado en ' + r);
     ok(lee(r + '/index.html').includes(d + '/equipos.js') || r === 'Emprendedor', 'equipos.js va en el <head> de ' + r);
     ok(lee(r + '/sw.js').includes("'" + d + "/equipos.js'"), 'equipos.js en la caché del service worker de ' + r);
   }

@@ -62,10 +62,18 @@ Josué dijo "corrige todo" después de ver las recomendaciones; se aplican las r
   - ⚠️ Parte 6: `corto.ts` ya apunta al commit de esta rama. **BiciTaller hay que volver a fijarlo** después de subir bd (cambia `instalar.ts`, que viaja dentro de la función); CM solo si cambia su `index.ts`.
   - Paso de Josué: volver a pegar `corto.ts` en `servidor` de CM y BiciTaller (sumarlo a LANZAMIENTO "G217 🧹").
   - OK: g217p1 a p4 y U1 a U4 en las 6.
-### 5/6 ⬜ Ingreso confiable (aviso rojo de Google) + pruebas viejas
+### 5/6 ✅ Ingreso confiable (aviso rojo de Google) + pruebas viejas
 - Lo que Despega ya tiene desde 7.80, en las que les falte (Reservaki, BiciTaller, Billetera, Estaciona): "Contraseña de <App>", decir que es un servicio de CodeFix y que no se usa la clave del correo, enlaces a términos y privacidad.
 - `robots.txt`: Reservaki bloquea todo; dejar que Google revise el sitio como en Despega, con `noindex` en las pantallas privadas. Revisar las demás.
 - Pruebas viejas (docs/CADENA-G213.md "Lo que falta" 4): pasar a `alDia` las que piden copia igual al original (y g212p5). De las que ya fallaban, arreglar las que sean de la prueba; si una muestra un bug real, corregirlo o anotarlo.
+- **Hecho** (rama `claude/g217-parte5` en los 6, prueba `g217p5.js`, ~12 s; SQL sin cambios; núcleo: `ayuda.js`, `ayuda-mas.js`, `premium.js`):
+  - Ingreso de Reservaki, BiciTaller, Billetera y Estaciona: "Clave/Contraseña de <App>", servicio de CodeFix, no es la del correo, y términos. Reservaki en dominio propio lo dice con el nombre de la tienda.
+  - BiciTaller no tenía página de términos: nueva `legal/`, con los textos del núcleo (`CFX_LEGAL.html('taller')`).
+  - `robots.txt` de Reservaki y Billetera deja revisar todo. `noindex` nuevo: BiciTaller g/, p/, r/ · CM admin/, app/ · Estaciona actualizar.html. CM, BiciTaller y Estaciona no tienen robots.txt (= todo permitido).
+  - 🐞 Bug real (lo mostró `legal_ui`): al entrar por primera vez al CM, el recorrido y "¡Ya eres Premium!" tapaban los términos. Ahora esperan a que se cierre la otra ventana.
+  - A `alDia`: g164, g165, g169, g172, g196a, g198a, g198c, g212p5. Al día con lo que cambió después: g43_guia, g25_ui, menu_ui, g145a (G206 cerró ese camino del dominio). g113 y g78_menu ya pasaban.
+  - Pruebas largas: por app y a la vez (`node g78_menu.js taller`, `menu_ui.js`, `legal_ui.js`; menu_ui y legal_ui comparten base). U1 y U2 NO a la vez: chocan por un archivo temporal.
+  - OK: g217p1 a p5 y U1 a U4 en las 6. Si el contenedor se reinicia, volver a prender Postgres.
 ### 6/6 ⬜ Cierre: unir, probar y publicar en main de los 6
 - Regla 7 (fetch antes de elegir versiones) y todas las pruebas de la regla 5. Si algo falla, corregir antes de publicar; si no se puede, dejar ESO fuera de main y decirlo.
 - PROMPT.md, PLAN.md y APP.md al día · LANZAMIENTO.md "G217 🧹" con los pasos de Josué: Cloudflare, ⬆️ Actualizar base, 🚀 Liberar, funciones Edge que cambiaron, y lo que ya tenía pendiente (Search Console de Despega, prender el capturador en Estaciona, remitente de correos de Billetera).

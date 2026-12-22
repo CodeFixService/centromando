@@ -7,7 +7,7 @@ let f = 0; const ok = (c, m) => { console.log((c ? '✓ ' : '✗ ') + m); if (!c
 (async () => {
   // Red de seguridad del núcleo en las 6 (tema.css sincronizado).
   for (const x of ['SaaS/shared', 'Aplicaciones/shared', 'Barberia/shared', 'Emprendedor/css', 'Taller/shared', 'Estacionamiento/css'])
-    ok(/G196[^\n]*\n\s*input\[type=checkbox\], input\[type=radio\] \{ min-height: 0; padding: 0; \}/.test(fs.readFileSync('/home/user/' + x + '/tema.css', 'utf8')), 'núcleo tema.css con casillas normales en ' + x);
+    ok(/G196[^\n]*\n\s*input\[type=checkbox\], input\[type=radio\] \{ min-height: 0; padding: 0; \}/.test(fs.readFileSync('/home/user/SaaS/nucleo/tema.css', 'utf8')) && require('./nucleo').alDia('/home/user/' + x + '/tema.css'), 'núcleo tema.css con casillas normales en ' + x);
   execSync(__dirname + '/base.sh /home/user/emprendedor p_g196a', { stdio: 'ignore' });
   const t = await abrir('/home/user/emprendedor', 'p_g196a'); const p = t.page, su = t.sim.su;
   try {

@@ -104,5 +104,7 @@
     const pinta = () => { d.querySelector('#tb').innerHTML = '<h2>' + (i + 1) + '/' + S.length + ' · ' + esc(S[i][0]) + '</h2><p>' + esc(S[i][1]) + '</p>'; d.querySelector('#tn').textContent = i === S.length - 1 ? 'Listo' : 'Siguiente'; };
     d.querySelector('#tn').onclick = () => { if (i === S.length - 1) { d.close(); return; } i++; pinta(); }; pinta();
   };
-  CM.primerTour = () => { try { if (!localStorage.getItem('cm:tour') && pr().guia !== 'ok') { localStorage.setItem('cm:tour', '1'); setTimeout(CM.tour, 900); } } catch (e) { /* sin storage */ } };
+  // G217: el recorrido espera a que se cierren las otras ventanas (tapaba los términos que hay que aceptar).
+  CM.turnoTour = () => { if (document.querySelector('dialog[open]')) { setTimeout(CM.turnoTour, 1500); return; } try { localStorage.setItem('cm:tour', '1'); } catch (e) { /* sin storage */ } CM.tour(); };
+  CM.primerTour = () => { try { if (!localStorage.getItem('cm:tour') && pr().guia !== 'ok') { setTimeout(CM.turnoTour, 900); } } catch (e) { /* sin storage */ } };
 })();

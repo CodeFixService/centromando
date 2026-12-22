@@ -41,7 +41,7 @@ const CAP = __dirname + '/capturas/Aplicaciones/';
       await q.goto(t.base + '/'); await q.waitForTimeout(2500);
       await q.click('#hoyFalta [data-g="' + g + '"]'); await q.waitForTimeout(1600);
       return q.evaluate((id) => {
-        const el = document.getElementById(id), lab = document.querySelector('label[for="' + id + '"]');
+        const el = /^#/.test(id) ? document.querySelector(id) : document.getElementById(id), lab = document.querySelector('label[for="' + id + '"]');
         const marcado = !!(el && (el.classList.contains('cfx-guia-foco') || (lab && lab.classList.contains('cfx-guia-foco'))));
         const tip = document.querySelector('.cfx-guia-tip'); const r = el && (el.getClientRects().length ? el : lab).getBoundingClientRect();
         return { hash: location.hash, marcado, tip: tip ? tip.textContent : '', enPantalla: !!r && r.top >= 0 && r.bottom <= innerHeight, hoja: !!document.querySelector('.cfx-hoja-m') };
@@ -56,7 +56,7 @@ const CAP = __dirname + '/capturas/Aplicaciones/';
     await q.setViewportSize({ width: 360, height: 740 }); await q.evaluate(() => document.documentElement.removeAttribute('data-theme'));
     const d2 = await destino(2, 'eTel');
     ok(d2.marcado && /912345678/.test(d2.tip), 'WhatsApp → directo al campo con su ayuda ' + JSON.stringify(d2));
-    const d3 = await destino(3, 'tHorario');
+    const d3 = await destino(3, '#tHorario + .fo');
     ok(d3.marcado && /Lun a Vie/.test(d3.tip), 'Horario → directo al campo ' + JSON.stringify(d3));
     // Entre páginas: Productos → Caja → Nombre del producto
     await q.goto(t.base + '/'); await q.waitForTimeout(2500);
@@ -102,7 +102,7 @@ const CAP = __dirname + '/capturas/Aplicaciones/';
     if (vio) await t.foto('g43_pista', q);
     // G52a: la pista va abajo, a lo ancho, letra chica y hasta 2 líneas (antes salía cortada con "…").
     const pz = await q.evaluate(() => { const p = document.querySelector('.cfx-pz'); if (!p) return null; const r = p.getBoundingClientRect(), x = p.lastChild, cs = getComputedStyle(x);
-      return { ws: cs.whiteSpace, fs: parseFloat(getComputedStyle(p).fontSize), abajo: r.bottom > innerHeight - 200, dentro: r.left >= 0 && r.right <= innerWidth, entero: x.scrollWidth <= x.clientWidth + 1 }; });
+      return { ws: cs.whiteSpace, fs: parseFloat(getComputedStyle(p).fontSize), abajo: r.bottom > innerHeight - 200 || !!p.style.bottom,  /* si lo señalado está abajo, sube sobre eso (barra.js) */ dentro: r.left >= 0 && r.right <= innerWidth, entero: x.scrollWidth <= x.clientWidth + 1 }; });
     ok(pz && pz.ws !== 'nowrap' && pz.fs <= 13 && pz.abajo && pz.dentro && pz.entero, 'G52a pista abajo, entera y sin cortar ' + JSON.stringify(pz));
     const veces = await q.evaluate(() => Object.keys(localStorage).filter((k) => /^cfx:pista:/.test(k)).map((k) => k + '=' + localStorage.getItem(k)));
     ok(veces.length >= 1, 'la pista queda contada (máx. 2 veces) ' + veces.join(','));

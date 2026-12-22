@@ -12,7 +12,7 @@ const comoDe = (su) => async (email, expr, args) => (await su("select " + expr +
   ok(!/data-pf-colnormal/.test(ay), 'núcleo: sin el botón repetido "Volver a los colores normales" (pegado a las tarjetas)');
   ok(/data-pe-fab>↺ Volver todo a lo de fábrica/.test(ay), 'núcleo: queda uno solo, ↺ Volver todo a lo de fábrica');
   for (const r of ['Aplicaciones/shared', 'Barberia/shared', 'Emprendedor/js', 'Taller/shared', 'Estacionamiento/js', 'SaaS/shared'])
-    ok(fs.readFileSync('/home/user/' + r + '/ayuda.js', 'utf8') === ay, 'núcleo sincronizado en ' + r.split('/')[0]);
+    ok(require('./nucleo').alDia('/home/user/' + r + '/ayuda.js'), 'núcleo sincronizado en ' + r.split('/')[0]);
   // ---------- BiciTaller (código + pantalla) ----------
   const tj = fs.readFileSync('/home/user/Taller/taller/taller.js', 'utf8');
   ok(/data-cerrar data-sin-atras aria-label="Cerrar"[^>]*>✕<\/button><h2>' \+ \(id \? '🏷️ '/.test(tj), 'BiciTaller #9: la hoja de bici usada tiene ✕ arriba');

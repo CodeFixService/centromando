@@ -9,7 +9,7 @@ const lee = (r) => fs.readFileSync('/home/user/' + r, 'utf8');
 const ANCHO = +process.env.ANCHO || 384;
 (async () => {
   for (const [r, d] of [['Aplicaciones', 'shared'], ['Barberia', 'shared'], ['Emprendedor', 'js'], ['Taller', 'shared'], ['Estacionamiento', 'js'], ['SaaS', 'shared']]) {
-    ok(lee(r + '/' + d + '/ui.js') === lee('SaaS/nucleo/ui.js'), 'núcleo ui.js sincronizado en ' + r);
+    ok(require('./nucleo').alDia('/home/user/' + r + '/' + d + '/ui.js'), 'núcleo ui.js sincronizado en ' + r);
   }
   // ---------- CM #3 ----------
   { const s = lee('SaaS/admin/mensajes.js'); const a = s.indexOf('💬 Conversaciones'), b = s.indexOf('🐞 Fallas reportadas</h3>');

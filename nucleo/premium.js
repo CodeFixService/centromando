@@ -48,6 +48,7 @@
   const esc = (s) => window.CFX_ESC(s);  // seguro.js (núcleo)
   function hola(o) {
     if (window.CFX_SIN_HOLA || document.querySelector('dialog.cfx-pago')) return;  // primero va la pantalla de pago/activación (CFX_SIN_HOLA: pruebas)
+    if (document.querySelector('dialog[open]')) { setTimeout(() => hola(o), 1500); return; }  // G217: nunca encima de otra ventana (tapaba los términos que hay que aceptar)
     const k = 'cfx-premium-hola-' + o.id + '-' + String(o.hasta || '').slice(0, 10);
     try { if (localStorage.getItem(k)) return; localStorage.setItem(k, '1'); } catch (e) { return; }
     const d = document.createElement('dialog');

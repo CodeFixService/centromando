@@ -1653,7 +1653,7 @@
   setInterval(() => { if (R && (!boya || !boya.isConnected || (boya.classList.contains('cfx-fija') && encabezado()))) { if (boya && boya.classList.contains('cfx-fija')) boya.remove(); pintarBoya(); } else if (boya && boya.parentNode && boya.parentNode !== document.body) marcarExtras(boya.parentNode); }, 1500);
 
   window.CFX_AYUDA = { iniciar, chat, terminos, privacidad, guia, revisar, ir, guiaEstado, guiaOcultar, menu, web, panelCM, sitio, avisos: contarAvisos, ventanaAvisos, tocarAviso, falla, reparar, salir: confirmarSalir, esAdmin: () => !!CFG.admin, app: () => APP, qr: qrLienzo, qrGuardar, hoja, toast: aviso, rpc: (f, a) => (R ? R(f, a) : Promise.reject(new Error('Sin sesión'))) };  // G206: hoja y toast los usa midominio.js  // G141: app → Estudio (ideas de fábrica por rubro)  // G36: esAdmin lo usa auto.js
-  window.CFX_LEGAL = { version: LEGAL.version, desde: LEGAL.desde, revisar: legal, terminos, privacidad, misDatos };
+  window.CFX_LEGAL = { version: LEGAL.version, desde: LEGAL.desde, revisar: legal, terminos, privacidad, misDatos, html: (a) => mas().then((m) => m.legalHtml(a)) };
   // ---------- Tiras de filtros/pestañas que no caben: se deslizan de lado y se desvanecen en la orilla ----------
   function marcarTira(x) {
     x.classList.toggle('cfx-d-izq', x.scrollLeft > 4);

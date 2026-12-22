@@ -34,8 +34,8 @@ const APPS = { saas: 'shared', Aplicaciones: 'shared', barberia: 'shared', empre
   await p.evaluate(() => { document.getElementById('bC').textContent = '0'; document.getElementById('bR').textContent = '2'; });
   await p.waitForTimeout(150);
   ok(!(await vis('bC')) && await vis('bR'), 'al cambiar el número: 3 → 0 se esconde y 0 → 2 aparece');
-  ok(Object.values(APPS).length === 6 && Object.entries(APPS).every(([r, d]) => /cfx-cero/.test(fs.readFileSync('/home/user/' + r + '/' + d + '/iconos.js', 'utf8')) &&
-    /\.cfx-cero \{ display: none/.test(fs.readFileSync('/home/user/' + r + '/' + (r === 'estacionamiento' ? 'css' : r === 'emprendedor' ? 'css' : d) + '/tema.css', 'utf8'))), 'sincronizado en las 6 apps');
+  ok(Object.values(APPS).length === 6 && Object.entries(APPS).every(([r, d]) => require('./nucleo').alDia('/home/user/' + r + '/' + d + '/iconos.js') &&
+    require('./nucleo').alDia('/home/user/' + r + '/' + (d === 'js' ? 'css' : d) + '/tema.css')), 'sincronizado en las 6 apps');
 
   // ---------- Colores (#21 Despega, en las 6) ----------
   // 1) Lo guardado se pinta ANTES de cualquier otro script (carga.js va en el <head> de las 6).

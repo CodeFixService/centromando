@@ -229,6 +229,8 @@
     ].filter(Boolean);
   }
   const secciones = (S) => S.map((x) => '<h3>' + esc(x[0]) + '</h3><p>' + esc(x[1]) + '</p>').join('');
+  // G217: los mismos textos para una página pública (BiciTaller legal/): CFX_LEGAL.html('taller') → { vigencia, terminos, privacidad }.
+  const legalHtml = (a) => ({ vigencia: vigencia(nombreDe(a) || 'esta app'), terminos: secciones(textoTerminos(a)), privacidad: secciones(textoPrivacidad(a)) });
   const vigencia = (n) => esc(n) + ' · versión ' + LEGAL.version + ' · vigente desde el ' + LEGAL.desde;
   function terminos(app) {
     const a = app || detectar();
@@ -673,5 +675,5 @@
     });
   }
 
-  window.CFX_AYUDA_MAS = { registro, guia, chat, falla, terminos, privacidad, misDatos, pedirLegal, qrLienzo, qrGuardar, invitar, lanzar, promos, servidores, rueda, rdRueda };
+  window.CFX_AYUDA_MAS = { registro, guia, chat, falla, terminos, privacidad, misDatos, pedirLegal, legalHtml, qrLienzo, qrGuardar, invitar, lanzar, promos, servidores, rueda, rdRueda };
 })();

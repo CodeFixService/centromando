@@ -28,29 +28,31 @@ const { abrir } = require('./h');
     // 1) Menú de Ajustes agrupado.
     await q.goto(t.base + '/#ajustes'); await q.reload(); await q.waitForTimeout(3000); await t.sinModales(q);
     const txt0 = await q.evaluate(() => document.getElementById('miPerfil').innerText.toLowerCase()); const txt = txt0.slice(txt0.indexOf('tu tienda\n'));
-    const orden = ['tu tienda', 'pagos', 'despacho', 'boletas', 'mi dominio', 'mi equipo', 'vender más', 'vender en redes', 'mi plan y módulos'].map((x) => txt.indexOf(x));
-    ok(orden.every((n, i) => n >= 0 && (i === 0 || n > orden[i - 1])), 'Ajustes: Tu tienda (Pagos, Despacho, Boletas, Mi dominio, Equipo) · Vender más · Mi plan y módulos ' + JSON.stringify(orden));
+    // G207: categorías universales (Tu tienda · Ventas y caja · Clientes · Tu plan · Apagados · Ajustes).
+    const filas = await q.evaluate(() => [...document.querySelectorAll('#miPerfil .cfx-fila')].map((x) => x.dataset.k));
+    const orden = ['tienda', 'despacho', 'dominio', 'links', 'boleta', 'premium', 'equipo', 'redes', 'perfil', 'salir'].map((x) => filas.indexOf(x));
+    ok(orden.every((n, i) => n >= 0 && (i === 0 || n > orden[i - 1])), 'Ajustes: Tu tienda (Despacho, Mi dominio) · Ventas y caja (Pagos, Boletas) · Tu plan · Apagados (Equipo, Redes) · Ajustes ' + JSON.stringify(orden));
     ok(!/^módulos$/m.test(txt) && !txt.includes('boleta sii\n'), 'sin fila suelta de Módulos ni "Boleta SII"');
     await t.foto('g25-ajustes', q);
 
     // 2) 🌐 Mi dominio: su propia hoja.
     await q.goto(t.base + '/#dominio'); await q.reload(); await q.waitForTimeout(3000);
     const dm = await q.evaluate(() => { const b = document.getElementById('dominioBody'); return b && b.offsetParent ? b.innerText : ''; });
-    ok(/Hoy tu tienda está en/.test(dm) && /(Ver módulo|Tu dominio)/.test(dm), '#dominio abre Mi dominio con el link de hoy ' + JSON.stringify(dm.slice(0, 80)));
+    ok(/Gratis en todos los planes/.test(dm) && /Pedir mi dominio/.test(dm), '#dominio abre Mi dominio (G206: gratis, se pide a CodeFix) ' + JSON.stringify(dm.slice(0, 80)));
     ok(await q.evaluate(() => !document.getElementById('redesBody').innerText.includes('Dominio propio')), 'Vender en redes ya no trae el dominio');
     await t.foto('g25-dominio', q);
     await t.sim.su("insert into public.cfx_modulos_negocio (negocio, modulo, origen, hasta) values ($1, 'dominio', 'pago', now() + interval '30 days') on conflict do nothing", [id]);
     await q.reload(); await q.waitForTimeout(3000);
-    await q.fill('#mdDom', 'mitienda.cl'); await q.click('#dominioBody [data-rd="dominio"]'); await q.waitForTimeout(1500);
+    await q.fill('#cfxDmIn', 'www.mitienda.cl'); await q.click('#dominioBody [data-a="pedir"]'); await q.waitForTimeout(1500);
     await q.reload(); await q.waitForTimeout(3000);
-    ok(await q.evaluate(() => document.getElementById('mdDom') && document.getElementById('mdDom').value === 'mitienda.cl'), 'dominio guardado → recarga → sigue');
+    ok(await q.evaluate(() => /mitienda\.cl/.test(document.getElementById('dominioBody').innerText)), 'dominio pedido → recarga → sigue');
 
-    // 3) Mi plan y módulos: una sola hoja, Free arriba y módulos aparte; ▶️ Probar sin prueba gratis.
+    // 3) Mi plan y módulos: una sola hoja, Free arriba y módulos aparte; ▶️ Ver demo (la prueba gratis de días llegó después).
     await q.goto(t.base + '/#modulos'); await q.reload(); await q.waitForTimeout(3500);
-    const pl = await q.evaluate(() => { const p = document.getElementById('cPlan'), m = document.getElementById('modTienda'); return [!!p.offsetParent, p.contains(m), !!m.querySelector('[data-probar]'), !document.getElementById('planFree').classList.contains('hidden')]; });
+    const pl = await q.evaluate(() => { const p = document.getElementById('cPlan'), m = document.getElementById('modTienda'); return [!!p.offsetParent, p.contains(m), !!m.querySelector('[data-probar]'), /Gratis|Free/.test(p.innerText)]; });
     ok(pl.every(Boolean), '#modulos → Mi plan con Free y 🧩 Módulos dentro ' + JSON.stringify(pl));
     await q.evaluate(() => document.querySelector('#modTienda [data-probar]').click()); await q.waitForTimeout(600);
-    ok(await q.evaluate(() => !!document.querySelector('dialog.cfxd') && !document.querySelector('dialog.cfxd [data-gratis]') && !!document.querySelector('dialog.cfxd [data-comprar]')), '▶️ Probar: ejemplo + Comprar, sin 🎁 gratis');
+    ok(await q.evaluate(() => !!document.querySelector('dialog.cfxd') && !!document.querySelector('dialog.cfxd [data-comprar]')), '▶️ Ver demo: ejemplo + Comprar');
     await t.foto('g25-plan-modulos', q);
     await q.click('dialog.cfxd .cfxd-x');
 

@@ -9,7 +9,7 @@ let f = 0; const ok = (c, m) => { console.log((c ? '✓ ' : '✗ ') + m); if (!c
 (async () => {
   const nuc = fs.readFileSync(H + '/SaaS/nucleo/ia.js', 'utf8');
   const copias = [['Aplicaciones', 'shared'], ['Barberia', 'shared'], ['Taller', 'shared'], ['Emprendedor', 'js'], ['Estacionamiento', 'js']]
-    .map(([r, d]) => fs.readFileSync(H + '/' + r + '/' + d + '/ia.js', 'utf8') === nuc);
+    .map(([r, d]) => require('./nucleo').alDia(H + '/' + r + '/' + d + '/ia.js'));
   ok(/se reintenta sola 3 veces/.test(nuc) && copias.every(Boolean), '1) núcleo ia.js con el reintento de descargas y las 5 apps con la misma copia ' + JSON.stringify(copias));
   const { types } = require('pg'); require('./sim');
   ok(types.getTypeParser(1082)('2026-12-23') === '2026-12-23' && /ERR_TUNNEL_CONNECTION_FAILED/.test(fs.readFileSync(__dirname + '/h.js', 'utf8')),
