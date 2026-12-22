@@ -44,8 +44,14 @@ Josué dijo "corrige todo" después de ver las recomendaciones; se aplican las r
   - ⚠️ G216 decía "Billetera no tiene socios", pero CM → Control → 🤝 Socios sí permite agregarlos, y el CM no los deja entrar. Su panel sigue vivo en `/admin/socio/` (nueva; `js/admin.js`): al entrar, el socio va ahí y el admin al CM. `sincronizar.py` salta solo el desvío. Un socio que guardó `/admin/` como favorito debe entrar por la portada.
   - Lo que pierde el admin: tocar el nombre en Resumen para abrir la ficha y "Regenerar claves push" ya creadas (el CM solo crea las que faltan). Mi perfil está en el CM.
   - OK: g217p1, g217p2, g215b, g162b (Billetera y BiciTaller), g216p5, U1 a U4 en 5 repos. **Despega SIN probar ni rama** (ver "Bloqueado"): las universales se cortan sin ella; se corrió una copia temporal sin Despega.
-### 3/6 ⬜ Capturador: catch propios de Despega y Reservaki
+### 3/6 ✅ Capturador: catch propios de Despega y Reservaki
 - REGLA G214 (PROMPT.md): catch que muestra un mensaje → `CFX_ERRORES.falla(e, 'dónde')`. Modelo: Estaciona. Incluye el `ia.js` de Despega si sigue sin `falla` (hoy vive en el núcleo). Vacíos a propósito: storage, portapapeles, vibrar, cerrar diálogos y consultas a la base. El dinero nunca se repite solo.
+- **Hecho** (rama `claude/g217-parte3` en los 6, prueba `g217p3.js`, ~25 s; núcleo y SQL sin cambios):
+  - `CFX_ERRORES.falla` en 149 catch de Despega y 80 de Reservaki (incluye su `admin/admin.js`). La pantalla muestra lo mismo; el `ia.js` de Despega ya lo tenía por el núcleo.
+  - También los que siguen de largo pero pintan la pantalla (contadores, listas, fotos), como en Estaciona. Ningún reintento nuevo: el dinero no se repite.
+  - Sin avisar a propósito: storage, portapapeles, compartir, notificación del sistema, archivo de respaldo no válido, consultas sueltas a la base y los `.catch(() => {})`.
+  - Para la parte 4: la verificación 1 de `g217p3.js` (`sinFalla`) dice archivo y línea de lo que falta en cualquier repo. Ojo: al filtrar `min.js`, usar `\.min\.js` o se salta `admin.js`.
+  - OK: g217p1, g217p2, g217p3 y U1 a U4 en las **6** (Despega incluida: queda probado lo que faltaba de las partes 1 y 2).
 ### 4/6 ⬜ Capturador: Billetera, BiciTaller, CM y sus funciones `servidor`
 - Los mismos catch en Billetera, BiciTaller y CM.
 - Funciones `servidor` de CM y BiciTaller: `anotarFalla` y `anotarPushFallido`, copiados de `supabase/functions/enviar/index.ts` de Estaciona. Tienen el correo de la cuenta: no imprimirlo. Si un permiso o plugin no deja leerlas, NO rodearlo: anotarlo en "Bloqueado" y seguir. Subir su versión y dejar `corto.ts` listo para la parte 6.
@@ -64,3 +70,4 @@ Josué dijo "corrige todo" después de ver las recomendaciones; se aplican las r
 ## Bloqueado
 - Parte 1: el permiso para conectar `despegapyme` fue denegado en ese chat. No se tocó, y ahí NO existe `claude/g217-parte1`: la siguiente parte que la tenga parte desde `main` en ese repo.
 - Parte 2: no se volvió a pedir `despegapyme` (denegado en la parte 1) y no hacía falta aquí. **La parte 3 sí la necesita**: Josué tiene que dar ese permiso; sin él, hacer solo Reservaki y dejar Despega anotada.
+- Parte 3: ✅ resuelto. `despegapyme` se conectó sin problema; su `claude/g217-parte3` parte desde `main`.
