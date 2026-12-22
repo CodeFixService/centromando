@@ -74,10 +74,15 @@ Josué dijo "corrige todo" después de ver las recomendaciones; se aplican las r
   - A `alDia`: g164, g165, g169, g172, g196a, g198a, g198c, g212p5. Al día con lo que cambió después: g43_guia, g25_ui, menu_ui, g145a (G206 cerró ese camino del dominio). g113 y g78_menu ya pasaban.
   - Pruebas largas: por app y a la vez (`node g78_menu.js taller`, `menu_ui.js`, `legal_ui.js`; menu_ui y legal_ui comparten base). U1 y U2 NO a la vez: chocan por un archivo temporal.
   - OK: g217p1 a p5 y U1 a U4 en las 6. Si el contenedor se reinicia, volver a prender Postgres.
-### 6/6 ⬜ Cierre: unir, probar y publicar en main de los 6
+### 6/6 ✅ Cierre: unir, probar y publicar en main de los 6
 - Regla 7 (fetch antes de elegir versiones) y todas las pruebas de la regla 5. Si algo falla, corregir antes de publicar; si no se puede, dejar ESO fuera de main y decirlo.
 - PROMPT.md, PLAN.md y APP.md al día · LANZAMIENTO.md "G217 🧹" con los pasos de Josué: Cloudflare, ⬆️ Actualizar base, 🚀 Liberar, funciones Edge que cambiaron, y lo que ya tenía pendiente (Search Console de Despega, prender el capturador en Estaciona, remitente de correos de Billetera).
 - Confirmar que Cloudflare publicó las 6 y cerrar con un resumen corto: qué quedó hecho, qué no y sus pasos.
+- **Hecho** (rama `claude/g217-parte6` → main de los 6; main no avanzó desde la parte 1, nada que unir):
+  - Versiones: núcleo 4.22 · CM 6.52 · Despega 7.87 · Reservaki 4.44 · Billetera 1.21.198 · BiciTaller 3.124 · Estaciona 2.112. Base: solo BiciTaller (3.06); el SQL de las otras 5 no cambió. Funciones: CM 3.13 y BiciTaller 2.6 (`corto.ts` de BiciTaller fijado de nuevo).
+  - OK: U1 a U4 · g217p1-p5 · g216p1-p5 · g215 · g215b · g214p1-p6 · g213p1-p6.
+  - g213p2 fallaba por la prueba: no conocía el desvío de Billetera `admin/index.html` (parte 2). Ahora salta solo ese archivo, igual que `sincronizar.py`.
+  - Pasos de Josué: LANZAMIENTO.md "G217 🧹".
 
 ## Fuera de esta cadena
 - Borrar tablas viejas · más velocidad (ideas opcionales de G213) · Contenido, Reservehub y Capstone.

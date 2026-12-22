@@ -11,11 +11,11 @@ const { servir } = require('./h');
 let f = 0; const ok = (c, m) => { console.log((c ? '✓ ' : '✗ ') + m); if (!c) f++; };
 const H = '/home/user/';
 const APPS = { centromando: ['shared', '/'], despegapyme: ['shared', '/'], reservaki: ['shared', '/'], bicitaller: ['shared', '/'], billetera: ['js', '/'], estacionamiento: ['js', '/'] };
-const SIN = /(^docs\/|guia|legal|actualizar\.html|^contador\/|^apps\/admin\/)/;  // = SALTAR de sincronizar.py
+const SIN = /(^docs\/|guia|legal|actualizar\.html|^contador\/|^apps\/admin\/)/;  // = SALTAR de sincronizar.py (G217: billetera/admin/index.html también es solo un desvío; se salta abajo)
 (async () => {
   // ---------- 1 ----------
   const malas = []; let n = 0;
-  for (const [r, [js]] of Object.entries(APPS)) for (const pg of execFileSync('git', ['-C', H + r, 'ls-files', '*.html'], { encoding: 'utf8' }).trim().split('\n').filter((x) => !SIN.test(x))) {
+  for (const [r, [js]] of Object.entries(APPS)) for (const pg of execFileSync('git', ['-C', H + r, 'ls-files', '*.html'], { encoding: 'utf8' }).trim().split('\n').filter((x) => !SIN.test(x) && !(r === 'billetera' && x === 'admin/index.html'))) {
     const s = fs.readFileSync(H + r + '/' + pg, 'utf8'), S = [...s.matchAll(/<script\b([^>]*)>([\s\S]*?)<\/script>/g)], mal = (m) => malas.push(r + '/' + pg + ': ' + m); n++;
     const src = S.filter((x) => /src=/.test(x[1])), ord = src.map((x) => /src="([^"]+)"/.exec(x[1])[1].split('/').pop());
     if (src.some((x) => !/\bdefer\b/.test(x[1]))) mal('archivo sin defer');

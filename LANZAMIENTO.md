@@ -90,6 +90,22 @@ Logo y nombre → WhatsApp → productos con foto → link de pago o ⚡ Mercado
 - Boleta automática (OpenFactura) va como **beta**: prueba 1 boleta real antes de ofrecerla.
 - Mercado Pago automático para tu cobro: falta tu **Access Token de producción**.
 
+## G217 🧹 Todo lo pendiente (núcleo 4.22 · CM 6.52 bd 5.03 función 3.13 · Despega 7.87 bd 6.29 · Reservaki 4.44 bd 3.59 · Billetera 1.21.198 bd 110 · BiciTaller 3.124 bd 3.06 función 2.6 · Estaciona 2.112 bd 105)
+1. Cloudflare → las 6 en **Listo**.
+2. CM → **Apps** → **BiciTaller** → ⬆️ **Actualizar base** (es la única base que cambió).
+3. CM → **Apps** → 🚀 **Liberar** en las 6. En tu teléfono abre cada app y toca **Actualizar**.
+4. ⚡ 2 funciones (Supabase de cada una → **Edge Functions** → **servidor** → **Code** → borra todo, pega la línea → **Deploy**, Verify JWT APAGADO):
+   - CM (3.13): `import 'https://raw.githubusercontent.com/CodeFixService/centromando/466f49a0bb8fb3305364a13d2ccfe85b628b0bcb/supabase/functions/servidor/index.ts';`
+   - BiciTaller (2.6): `import 'https://raw.githubusercontent.com/CodeFixService/bicitaller/377e9149d860aa02ed24e89f772090e1a184eb0d/supabase/functions/servidor/index.ts';`
+5. Mira: la pantalla de ingreso de Reservaki, BiciTaller, Billetera y Estaciona dice de quién es la cuenta y enlaza los términos · BiciTaller → ☰ Más ya no muestra **Compras recurrentes** (quien ya la usa la sigue viendo y cobrando) · Billetera `/admin/` te lleva al CM.
+6. 🤝 Socios de Billetera: entran por la portada (o por `/admin/socio/`), no por `/admin/`.
+
+**Lo que ya tenías pendiente:**
+- 🔎 Search Console (search.google.com/search-console) → agrega la web de Despega → **Seguridad y acciones manuales** → **Problemas de seguridad** → si aparece un problema, **Solicitar revisión**.
+- 🛟 Capturador de errores: "G214 🛟" más abajo, pasos 3 a 6. Primero SOLO en Estaciona.
+- ✉️ Correos de Billetera: "G216 🙈" más abajo, paso 7.
+- 🗑️ Tablas viejas: NO se borraron. Necesitan respaldo y tu OK.
+
 ## G216 🙈 Cada app con lo suyo (núcleo 4.21 · CM 6.51 bd 5.03 · Despega 7.86 bd 6.29 · Reservaki 4.43 bd 3.59 · Billetera 1.21.197 bd 110 · BiciTaller 3.123 bd 3.05 · Estaciona 2.111 bd 105; Edge SIN cambio)
 1. Cloudflare → las 6 en **Listo**.
 2. CM → **Apps** → ⬆️ **Actualizar base** en las 6 → 🚀 **Liberar**.

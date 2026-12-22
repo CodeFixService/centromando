@@ -1,6 +1,6 @@
 {
-  "version": "6.51",
+  "version": "6.52",
   "bd": "5.03",
   "funcion": "3.13",
-  "notas": "✏️ Mejoras: más filtros en Negocios y botón para ocultar o mostrar módulos por app."
+  "notas": "🐞 Arreglos: Apps ya no avisa por error que una versión está mal publicada · los términos se leen sin ventanas encima."
 }
