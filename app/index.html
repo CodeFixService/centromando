@@ -46,7 +46,7 @@
   } catch (e) { /* sin sessionStorage */ }
   CM.cuenta = c;
   await App.cargarPublica();
-  try { await CM.cargar(); } catch (e) { App.toast(e.message); }
+  try { await CM.cargar(); } catch (e) { window.CFX_ERRORES && CFX_ERRORES.falla(e, 'app'); App.toast(e.message); }
   const nav = document.getElementById('nav');
   nav.innerHTML = CM.TABS.map((t) => t[0] === 'nuevo' ? '<button type="button" class="nuevo" data-v="nuevo" aria-label="Anotar"><span class="i">' + CM.ico('plus', 28) + '</span>Anotar</button>'
     : '<button type="button" data-v="' + t[0] + '"><span class="i">' + CM.ico(t[0], 22) + '</span>' + t[1] + '</button>').join('');

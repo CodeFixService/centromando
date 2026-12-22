@@ -84,7 +84,7 @@
         else await CM.add('nota', { titulo: t.slice(0, 200) });
         inp.value = ''; ayu.textContent = ''; toast('Anotado');
         setTimeout(() => { const n = document.getElementById('cap'); if (n) n.focus(); }, 80);
-      } catch (e) { toast(e.message); }
+      } catch (e) { window.CFX_ERRORES && CFX_ERRORES.falla(e, 'm-hoy'); toast(e.message); }
     }
     inp.onkeydown = (e) => { if (e.key === 'Enter') { e.preventDefault(); capturar(); } };
     el.querySelector('#capOk').onclick = capturar;
@@ -105,7 +105,7 @@
             else await CM.upd(id, { estado: ABIERTO[it.tipo][0] });
             break;
         }
-      } catch (er) { toast(er.message); }
+      } catch (er) { window.CFX_ERRORES && CFX_ERRORES.falla(er, 'm-hoy'); toast(er.message); }
     };
   }
   CM.mod.hoy = { render };

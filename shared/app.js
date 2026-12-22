@@ -333,7 +333,7 @@
     el.innerHTML = '<div class="aviso" style="margin-top:12px"><div class="grow">📲 Activa las notificaciones para enterarte aunque tengas la app cerrada.</div>' +
       '<button class="small" type="button">Activar</button></div>';
     el.querySelector('button').onclick = async () => {
-      try { await activarPush(); toast('✅ Notificaciones activadas'); ofrecerPush(el); } catch (e) { toast(e.message); }
+      try { await activarPush(); toast('✅ Notificaciones activadas'); ofrecerPush(el); } catch (e) { window.CFX_ERRORES && CFX_ERRORES.falla(e, 'app'); toast(e.message); }
     };
   }
 
@@ -350,7 +350,7 @@
     const d = modal('<h2>🔔 Activa las notificaciones</h2><p class="muted" style="margin-top:0">' + esc(msg) + '</p><div class="btns"><button class="ghost" data-cerrar>Ahora no</button>' +
       (!negado && !(ios && !instalada) ? '<button id="btPushSi">Activar</button>' : '') + '</div>');
     const b = d.querySelector('#btPushSi');
-    if (b) b.onclick = async () => { try { await activarPush(); toast('✅ Notificaciones activadas'); d.close(); } catch (e) { toast(e.message); } };
+    if (b) b.onclick = async () => { try { await activarPush(); toast('✅ Notificaciones activadas'); d.close(); } catch (e) { window.CFX_ERRORES && CFX_ERRORES.falla(e, 'app'); toast(e.message); } };
   }
 
   // Admin o socio (con motivo): borra una cuenta y todos sus datos (lo hace el servidor).

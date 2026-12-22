@@ -54,19 +54,19 @@
       d.querySelector('#mtOk').onclick = async (ev) => {
         ev.target.disabled = true;
         try { const r = await rpc('admin_motivar', { p_user: e.id, p_titulo: d.querySelector('#mtTit').value, p_cuerpo: d.querySelector('#mtTxt').value }); if (!r.ok) throw new Error(r.error); X.enviar(); toast('📣 Enviado' + (r.push ? '' : ' (quedó en su chat)')); d.close(); if (alTerminar) alTerminar(); }
-        catch (x) { toast('⚠️ ' + x.message); ev.target.disabled = false; }
+        catch (x) { window.CFX_ERRORES && CFX_ERRORES.falla(x, 'panel-despega'); toast('⚠️ ' + x.message); ev.target.disabled = false; }
       };
     }
     // 💬 Mensaje directo al chat de soporte del negocio (queda en CM → Mensajes).
     async function mensaje(id, nombre) {
       const t = await X.pedir('💬 Mensaje para ' + nombre, { largo: true, si: 'Enviar', max: 1000 }); if (!t || !t.trim()) return;
-      try { await rpc('cfx_chat_iniciar', { p_cuenta: id, p_texto: t.trim(), p_nombre: nombre, p_rol: 'negocio' }); X.enviar(); toast('💬 Enviado a ' + nombre); } catch (x) { toast('⚠️ ' + x.message); }
+      try { await rpc('cfx_chat_iniciar', { p_cuenta: id, p_texto: t.trim(), p_nombre: nombre, p_rol: 'negocio' }); X.enviar(); toast('💬 Enviado a ' + nombre); } catch (x) { window.CFX_ERRORES && CFX_ERRORES.falla(x, 'panel-despega'); toast('⚠️ ' + x.message); }
     }
     // 👁️ Ver una empresa: números, actividad por hora y últimos diseños.
     async function verEmpresa(id) {
       const d = X.modal('<div class="titulo-v"><h2 class="grow" id="veT">🏢 Empresa</h2><button type="button" class="small ghost" data-cerrar>✕</button></div><div id="veZ"><p class="sub">Cargando…</p></div>');
       const z = d.querySelector('#veZ');
-      let r; try { r = await rpc('admin_empresa', { p_id: id }); } catch (x) { return fallo(z, x); }
+      let r; try { r = await rpc('admin_empresa', { p_id: id }); } catch (x) { window.CFX_ERRORES && CFX_ERRORES.falla(x, 'panel-despega'); return fallo(z, x); }
       d.querySelector('#veT').textContent = '🏢 ' + (r.empresa || r.email);
       z.innerHTML = '<div class="stats">' + item('Plan', esc(r.plan)) + item('Clientes', r.clientes + ' (' + r.clientes_premium + ' Premium)') + item('Productos', r.productos) + item('Diseños publicados', r.publicaciones) +
         item('Pedidos (30 días)', r.pedidos_30d) + item('Ventas entregadas (30 días)', plata(r.ventas_30d)) + '</div>' +
@@ -92,7 +92,7 @@
         else if (a === 'del') { if ((await X.pedir('🗑️ Eliminar ' + nombre, { texto: 'Se borra la cuenta y todos sus datos. No se puede deshacer.', label: 'Escribe ELIMINAR para confirmar', si: 'Eliminar' })) !== 'ELIMINAR') return; await rpc('admin_eliminar_cuenta', { p_user: id }); }
         else { if (!(await confirmar(+a ? 'Suma ' + a + ' días de Pro/Premium a ' + nombre + '.' : 'Quita el Pro/Premium de ' + nombre + ' (queda en Gratis, sin borrar datos).', +a ? 'Dar' : 'Quitar'))) return; await rpc('admin_premium', { p_user: id, p_dias: +a }); }
         X.enviar(); toast('Listo'); recargar();
-      } catch (x) { toast('⚠️ ' + x.message); }
+      } catch (x) { window.CFX_ERRORES && CFX_ERRORES.falla(x, 'panel-despega'); toast('⚠️ ' + x.message); }
     }
     const seg = (z, sel, f) => { z.querySelector(sel).onclick = (ev) => { const b = ev.target.closest('[data-f]'); if (!b) return; z.querySelectorAll(sel + ' button').forEach((x) => x.classList.toggle('on', x === b)); f(b.dataset.f); }; };
 
@@ -100,7 +100,7 @@
       { k: 'resumen', ico: '📊', t: 'Resumen', d: 'Números, ingresos, vencimientos y reportes', abrir: async (z) => {
         z.innerHTML = '<p class="sub">Cargando…</p>';
         let r, g, reps;
-        try { [r, g, reps] = await Promise.all([rpc('admin_resumen'), rpc('admin_ingresos'), rpc('cfx_msg_reportes').catch(() => [])]); } catch (x) { return fallo(z, x); }
+        try { [r, g, reps] = await Promise.all([rpc('admin_resumen'), rpc('admin_ingresos'), rpc('cfx_msg_reportes').catch(() => [])]); } catch (x) { window.CFX_ERRORES && CFX_ERRORES.falla(x, 'panel-despega'); return fallo(z, x); }
         z.innerHTML = '<div class="stats">' + item('🏪 Negocios', r.negocios) + item('⭐ Negocios Pro', r.negocios_pro) + item('🟢 Activos 7 días', r.activos_7d) + item('⏳ Vencen en 7 días', r.por_vencer) +
           item('👥 Clientes', r.clientes) + item('⭐ Clientes Premium', r.clientes_pro) + item('🧑‍🍳 Equipo', r.equipo) + item('🛒 Pedidos del mes', r.pedidos_mes) + item('🛒 Pedidos hoy', r.pedidos_hoy) + item('💰 Ingresos del mes', plata(r.ingresos_mes)) + '</div>' +
           '<div class="card"><h2>💰 Ingresos</h2><div class="stats">' + item('Empresas Pro', g.empresas_pro) + item('Clientes Premium', g.clientes_premium) + item('Estimado mensual (empresas)', plata(g.estimado_mes)) + item('Keys vendidas este mes', plata(g.licencias_mes)) + item('Pedidos este mes', g.pedidos_mes) + '</div>' +
@@ -111,14 +111,14 @@
           '<div class="card"><h2>🧹 Limpieza</h2><p class="sub">Se hace sola todos los días. También puedes limpiar ahora:</p><div class="btns" id="rsL"><button type="button" class="small ghost" data-l="comprobantes">Comprobantes viejos</button><button type="button" class="small ghost" data-l="avisos">Avisos de +7 días</button>' +
           '<button type="button" class="small ghost" data-l="mensajes">Mensajes de +7 días</button><button type="button" class="small ghost" data-l="pedidos">Pedidos expirados (+60 días)</button><button type="button" class="small danger" data-l="todo">Limpiar todo</button></div></div>';
         const otra = () => L[0].abrir(z);
-        z.querySelector('#rsV').onclick = async (ev) => { const b = ev.target.closest('[data-av]'); if (!b) return; try { await rpc('admin_avisar_vencimiento', { p_user: b.dataset.av }); X.enviar(); toast('🔔 Aviso enviado'); } catch (x) { toast('⚠️ ' + x.message); } };
-        z.querySelector('#rsR').onclick = async (ev) => { const b = ev.target.closest('[data-rp]'); if (!b) return; if (b.dataset.rp === 'susp' && !(await confirmar('¿Suspender la cuenta reportada?', 'Suspender'))) return; try { await rpc('cfx_msg_resolver', { p_id: b.dataset.id, p_suspender: b.dataset.rp === 'susp' }); toast('Listo'); otra(); } catch (x) { toast('⚠️ ' + x.message); } };
+        z.querySelector('#rsV').onclick = async (ev) => { const b = ev.target.closest('[data-av]'); if (!b) return; try { await rpc('admin_avisar_vencimiento', { p_user: b.dataset.av }); X.enviar(); toast('🔔 Aviso enviado'); } catch (x) { window.CFX_ERRORES && CFX_ERRORES.falla(x, 'panel-despega'); toast('⚠️ ' + x.message); } };
+        z.querySelector('#rsR').onclick = async (ev) => { const b = ev.target.closest('[data-rp]'); if (!b) return; if (b.dataset.rp === 'susp' && !(await confirmar('¿Suspender la cuenta reportada?', 'Suspender'))) return; try { await rpc('cfx_msg_resolver', { p_id: b.dataset.id, p_suspender: b.dataset.rp === 'susp' }); toast('Listo'); otra(); } catch (x) { window.CFX_ERRORES && CFX_ERRORES.falla(x, 'panel-despega'); toast('⚠️ ' + x.message); } };
         z.querySelector('#rsL').onclick = async (ev) => { const b = ev.target.closest('[data-l]'); if (!b) return; if (!(await confirmar(b.dataset.l === 'todo' ? '¿Limpiar todo lo antiguo ahora?' : '¿Limpiar ahora: ' + b.textContent + '?', 'Limpiar'))) return;
-          try { const x = await rpc('admin_limpiar', { p_que: b.dataset.l }); toast('🧹 Borrados: ' + x.comprobantes + ' comprobantes, ' + x.avisos + ' avisos, ' + x.mensajes + ' mensajes, ' + x.pedidos + ' pedidos'); } catch (x) { toast('⚠️ ' + x.message); } };
+          try { const x = await rpc('admin_limpiar', { p_que: b.dataset.l }); toast('🧹 Borrados: ' + x.comprobantes + ' comprobantes, ' + x.avisos + ' avisos, ' + x.mensajes + ' mensajes, ' + x.pedidos + ' pedidos'); } catch (x) { window.CFX_ERRORES && CFX_ERRORES.falla(x, 'panel-despega'); toast('⚠️ ' + x.message); } };
       } },
       { k: 'actividad', ico: '📡', t: 'Actividad de empresas', d: 'Quién entra, quién duerme y motivar', abrir: async (z) => {
         z.innerHTML = '<p class="sub">Cargando…</p>';
-        let hoy; try { [, hoy] = await Promise.all([cargarAct(), rpc('admin_actividad_hoy')]); } catch (x) { return fallo(z, x); }
+        let hoy; try { [, hoy] = await Promise.all([cargarAct(), rpc('admin_actividad_hoy')]); } catch (x) { window.CFX_ERRORES && CFX_ERRORES.falla(x, 'panel-despega'); return fallo(z, x); }
         const n = { verde: 0, amarillo: 0, rojo: 0 }; actividad.forEach((e) => { n[e.sem]++; });
         z.innerHTML = '<p><span class="pill">🟢 ' + n.verde + ' · 🟡 ' + n.amarillo + ' · 🔴 ' + n.rojo + '</span></p><p class="sub"><b>Hoy:</b> ' + hoy.empresas + ' empresa(s) activa(s) · ' + hoy.clientes + ' cliente(s) · ' + hoy.productos + ' producto(s) nuevo(s) · ' + hoy.fichas + ' diseño(s) · ' + hoy.pedidos + ' pedido(s)</p>' +
           '<div id="acFx"></div><ul class="list" id="acL"></ul>' +
@@ -135,7 +135,7 @@
           { k: 'plan', t: 'Plan', op: [['pro', 'Pro'], ['free', 'Gratis']] }], orden: [['', 'Como vienen'], ['reciente', 'Entró hace poco'], ['antiguo', 'Hace más tiempo'], ['az', 'A–Z']], vacio: 'Ninguna empresa coincide' }, () => pintar());
         pintar();
         z.querySelector('#acL').onclick = (ev) => { const b = ev.target.closest('button'); if (!b) return; if (b.dataset.ver) verEmpresa(b.dataset.ver); if (b.dataset.mot) motivar(b.dataset.mot, () => cargarAct().then(pintar)); };
-        z.querySelector('#acLimp').onclick = async () => { if (!(await confirmar('¿Borrar el historial de conexiones? Se mantiene la última vez que entró cada uno.', 'Borrar'))) return; try { toast('🧹 Historial borrado (' + await rpc('admin_limpiar_actividad') + ' registros)'); } catch (x) { toast('⚠️ ' + x.message); } };
+        z.querySelector('#acLimp').onclick = async () => { if (!(await confirmar('¿Borrar el historial de conexiones? Se mantiene la última vez que entró cada uno.', 'Borrar'))) return; try { toast('🧹 Historial borrado (' + await rpc('admin_limpiar_actividad') + ' registros)'); } catch (x) { window.CFX_ERRORES && CFX_ERRORES.falla(x, 'panel-despega'); toast('⚠️ ' + x.message); } };
         z.querySelector('#acTodas').onclick = async (ev) => {
           const l = actividad.filter((e) => e.sem === 'rojo' && !(e.motivado_at && dias(e.motivado_at) < 1));
           if (!l.length) return toast('No hay empresas dormidas por motivar hoy 🎉');
@@ -169,7 +169,7 @@
             '<button type="button" class="small ghost" data-ver="' + esc(n.id) + '">👁️ Ver</button><button type="button" class="small ghost" data-mot="' + esc(n.id) + '">📣 Motivar</button><button type="button" class="small ghost" data-msg="' + esc(n.id) + '">💬</button>' +
             (n.slug ? '<a class="btn small ghost" target="_blank" rel="noopener" href="' + esc(X.a.web + 't/?s=' + encodeURIComponent(n.slug)) + '">🔗 Tienda</a>' : '') + '</div></div>').join('') || vacio('Sin negocios en este filtro');
         };
-        const cargar = async () => { try { L = await rpc('admin_negocios'); pintar(); } catch (x) { fallo(z.querySelector('#ngL'), x); } };
+        const cargar = async () => { try { L = await rpc('admin_negocios'); pintar(); } catch (x) { window.CFX_ERRORES && CFX_ERRORES.falla(x, 'panel-despega'); fallo(z.querySelector('#ngL'), x); } };
         const fxN = barra(z.querySelector('#ngFx'), { buscar: 'Buscar negocio…', clave: 'cm-dp-neg', grupos: [
           { k: 'plan', t: 'Plan', op: [['pro', 'Pro'], ['vence', 'Pro por vencer (7 días)'], ['free', 'Gratis']] }, { k: 'act', t: 'Actividad', op: [['si', 'Entró en 7 días'], ['no', 'Sin actividad 7 días']] },
           { k: 'cuenta', t: 'Cuenta', op: [['ok', 'Habilitada'], ['susp', 'Suspendida']] }, { k: 'origen', t: 'Origen', op: [['solo', 'Se registró solo'], ['admin', 'Creado por ti']] },
@@ -193,7 +193,7 @@
             z.querySelector('#ngCred').innerHTML = '<p class="pill ok" style="white-space:pre-line">' + esc(msg) + '</p><div class="btns"><a class="btn small" target="_blank" rel="noopener" href="https://wa.me/?text=' + encodeURIComponent(msg) + '">💬 Enviar por WhatsApp</a><button type="button" class="small ghost" id="ngCp">📋 Copiar</button></div>';
             z.querySelector('#ngCp').onclick = () => navigator.clipboard.writeText(msg).then(() => toast('Copiado'));
             ['#ngN', '#ngE', '#ngC'].forEach((s) => { z.querySelector(s).value = ''; }); toast('✅ Negocio creado'); cargar();
-          } catch (x) { e.textContent = x.message; } finally { ev.target.disabled = false; }
+          } catch (x) { window.CFX_ERRORES && CFX_ERRORES.falla(x, 'panel-despega'); e.textContent = x.message; } finally { ev.target.disabled = false; }
         };
         cargar();
       } },
@@ -208,13 +208,13 @@
         let l = [];
         const d = () => parseInt(z.querySelector('#inD').value, 10) || 0;
         z.querySelector('#inB').onclick = async () => {
-          try { l = await rpc('admin_cuentas_inactivas', { p_dias: d() }); } catch (x) { return fallo(z.querySelector('#inL'), x); }
+          try { l = await rpc('admin_cuentas_inactivas', { p_dias: d() }); } catch (x) { window.CFX_ERRORES && CFX_ERRORES.falla(x, 'panel-despega'); return fallo(z.querySelector('#inL'), x); }
           z.querySelector('#inL').innerHTML = l.map((x) => '<li><div class="grow"><b>' + esc(x.empresa || x.email) + '</b>' + (x.autoregistro ? ' <span class="pill ok">🆕 Se registró solo</span>' : '') + '<div class="sub">' + esc(x.email) + (x.rubro ? ' · ' + esc(x.rubro) : '') + ' · creada el ' + fecha(x.creado) + ' · entró ' + hace(x.visto_at) + '</div></div></li>').join('') || '<li class="empty">Ninguna cuenta sin uso 🎉</li>';
           z.querySelector('#inX').hidden = !l.length; z.querySelector('#inBorrar').textContent = 'Borrar estas ' + l.length + ' cuenta(s)';
         };
         z.querySelector('#inBorrar').onclick = async () => {
           if (!l.length || !(await confirmar('¿Borrar ' + l.length + ' cuenta(s) sin uso? No se puede deshacer.', 'Borrar'))) return;
-          try { toast('🧹 Cuentas borradas: ' + await rpc('admin_borrar_inactivas', { p_ids: l.map((x) => x.id), p_dias: d() })); l = []; z.querySelector('#inL').innerHTML = ''; z.querySelector('#inX').hidden = true; } catch (x) { toast('⚠️ ' + x.message); }
+          try { toast('🧹 Cuentas borradas: ' + await rpc('admin_borrar_inactivas', { p_ids: l.map((x) => x.id), p_dias: d() })); l = []; z.querySelector('#inL').innerHTML = ''; z.querySelector('#inX').hidden = true; } catch (x) { window.CFX_ERRORES && CFX_ERRORES.falla(x, 'panel-despega'); toast('⚠️ ' + x.message); }
         };
       } },
       { k: 'clientes', ico: '👥', t: 'Clientes y equipo', d: 'Premium, inhabilitar y eliminar', abrir: async (z) => {
@@ -235,7 +235,7 @@
             '<option value="' + (c.suspendido ? 'react' : 'susp') + '">' + (c.suspendido ? '✅ Reactivar' : '⛔ Inhabilitar') + '</option><option value="del">🗑️ Eliminar cuenta</option></select></li>').join('') || '<li class="empty">Sin cuentas en este filtro</li>';
         };
         const cargar = async () => {
-          try { [C, N] = await Promise.all([rpc('admin_clientes'), rpc('admin_negocios')]); } catch (x) { return fallo(z.querySelector('#clL'), x); }
+          try { [C, N] = await Promise.all([rpc('admin_clientes'), rpc('admin_negocios')]); } catch (x) { window.CFX_ERRORES && CFX_ERRORES.falla(x, 'panel-despega'); return fallo(z.querySelector('#clL'), x); }
           opNeg.length = 0; N.slice().sort((a, b) => b.clientes - a.clientes).forEach((n) => opNeg.push([n.id, (n.empresa || n.email) + ' (' + n.clientes + ')']));
           fxC.refrescar(); pintar();
         };
@@ -244,36 +244,36 @@
       } },
       { k: 'reglas', ico: '⚖️', t: 'Reglas', d: 'Días, límites y tiempos', abrir: async (z) => {
         z.innerHTML = '<p class="sub">Cargando…</p>';
-        let r; try { r = await rpc('reglas'); } catch (x) { return fallo(z, x); }
+        let r; try { r = await rpc('reglas'); } catch (x) { window.CFX_ERRORES && CFX_ERRORES.falla(x, 'panel-despega'); return fallo(z, x); }
         z.innerHTML = REGLAS.map(([k, t]) => '<label>' + esc(t) + '<input data-rg="' + k + '" inputmode="numeric" value="' + esc(r[k]) + '"></label>').join('') + '<div class="btns"><button type="button" id="rgOk">Guardar reglas</button></div>';
         z.querySelector('#rgOk').onclick = async (ev) => {
           ev.target.disabled = true;
-          try { for (const i of z.querySelectorAll('[data-rg]')) if (String(r[i.dataset.rg]) !== i.value) await rpc('admin_set_regla', { p_k: i.dataset.rg, p_v: parseInt(i.value, 10) || 0 }); r = await rpc('reglas'); toast('✅ Reglas guardadas'); } catch (x) { toast('⚠️ ' + x.message); }
+          try { for (const i of z.querySelectorAll('[data-rg]')) if (String(r[i.dataset.rg]) !== i.value) await rpc('admin_set_regla', { p_k: i.dataset.rg, p_v: parseInt(i.value, 10) || 0 }); r = await rpc('reglas'); toast('✅ Reglas guardadas'); } catch (x) { window.CFX_ERRORES && CFX_ERRORES.falla(x, 'panel-despega'); toast('⚠️ ' + x.message); }
           ev.target.disabled = false;
         };
       } },
       { k: 'servidor', ico: '🛰️', t: 'Servidor', d: 'Probar la función "enviar"', abrir: async (z) => {
         z.innerHTML = '<p class="sub">Cargando…</p>';
-        let s; try { s = await rpc('admin_secret_status'); } catch (x) { return fallo(z, x); }
+        let s; try { s = await rpc('admin_secret_status'); } catch (x) { window.CFX_ERRORES && CFX_ERRORES.falla(x, 'panel-despega'); return fallo(z, x); }
         z.innerHTML = '<div class="card"><h2>🛰️ Función "enviar"</h2><p class="sub">Envía las notificaciones y correos, y crea cuentas.</p><div class="btns"><button type="button" class="small" id="svP">Probar conexión</button></div><p class="sub" id="svR"></p></div>' +
           '<p class="sub">' + (s.vapid_public && s.vapid_private ? '✅ Claves push listas' : '⚠️ Faltan las claves push') + ' (Control → 🔔 Notificaciones) · ' + (s.gmail_user && s.gmail_app_password ? '✅ Correo de CodeFix listo' : '⚠️ Falta el correo de CodeFix') + ' (Control → ✉️ Correo).</p>';
         z.querySelector('#svP').onclick = async () => { const o = z.querySelector('#svR'); o.textContent = 'Probando…';
           try { const { data, error } = await X.c.functions.invoke('enviar', { body: { accion: 'ping' } }); if (error) throw error; if (!data || !data.version) throw new Error('La función "enviar" responde, pero es una versión antigua.'); o.textContent = '✅ Conectado. Versión ' + data.version + (data.servicio ? '' : ' · ⚠️ falta la clave de servidor'); }
-          catch (x) { o.textContent = '❌ ' + (x.message || x); } };
+          catch (x) { window.CFX_ERRORES && CFX_ERRORES.falla(x, 'panel-despega'); o.textContent = '❌ ' + (x.message || x); } };
       } },
       { k: 'marca', ico: '🎨', t: 'Contacto y marca', d: 'WhatsApp de soporte, nombre y logo de CodeFix', abrir: async (z) => {
         z.innerHTML = '<p class="sub">Cargando…</p>';
-        let v; try { v = await rpc('public_settings'); } catch (x) { return fallo(z, x); }
+        let v; try { v = await rpc('public_settings'); } catch (x) { window.CFX_ERRORES && CFX_ERRORES.falla(x, 'panel-despega'); return fallo(z, x); }
         z.innerHTML = '<div class="card"><h2>💬 WhatsApp de contacto</h2><p class="sub">El número al que escriben los negocios desde la app.</p><label>Número (con 56)<input id="mkW" inputmode="tel" value="' + esc(v.contact_whatsapp || '') + '"></label><div class="btns"><button type="button" id="mkWOk">Guardar</button></div></div>' +
           '<div class="card"><h2>🏷️ Nombre y logo en el chat</h2><p class="sub">Así te ven los negocios cuando les escribes.</p><label>Nombre<input id="mkN" maxlength="60" placeholder="CodeFix"></label><div class="btns"><button type="button" id="mkNOk">Guardar nombre</button></div>' +
           '<label>Logo (imagen chica)<input id="mkL" type="file" accept="image/*"></label><div class="btns"><button type="button" class="small ghost" id="mkLX">Quitar logo</button></div></div>';
-        z.querySelector('#mkWOk').onclick = async () => { try { await rpc('admin_set_setting', { p_key: 'contact_whatsapp', p_value: z.querySelector('#mkW').value.replace(/\D/g, '') }); toast('✅ Guardado'); } catch (x) { toast('⚠️ ' + x.message); } };
-        z.querySelector('#mkNOk').onclick = async () => { try { await rpc('update_my_company', { p_empresa: z.querySelector('#mkN').value }); toast('✅ Nombre guardado'); } catch (x) { toast('⚠️ ' + x.message); } };
-        z.querySelector('#mkLX').onclick = async () => { try { await rpc('set_mi_logo', { p_logo: null }); toast('Logo quitado'); } catch (x) { toast('⚠️ ' + x.message); } };
+        z.querySelector('#mkWOk').onclick = async () => { try { await rpc('admin_set_setting', { p_key: 'contact_whatsapp', p_value: z.querySelector('#mkW').value.replace(/\D/g, '') }); toast('✅ Guardado'); } catch (x) { window.CFX_ERRORES && CFX_ERRORES.falla(x, 'panel-despega'); toast('⚠️ ' + x.message); } };
+        z.querySelector('#mkNOk').onclick = async () => { try { await rpc('update_my_company', { p_empresa: z.querySelector('#mkN').value }); toast('✅ Nombre guardado'); } catch (x) { window.CFX_ERRORES && CFX_ERRORES.falla(x, 'panel-despega'); toast('⚠️ ' + x.message); } };
+        z.querySelector('#mkLX').onclick = async () => { try { await rpc('set_mi_logo', { p_logo: null }); toast('Logo quitado'); } catch (x) { window.CFX_ERRORES && CFX_ERRORES.falla(x, 'panel-despega'); toast('⚠️ ' + x.message); } };
         z.querySelector('#mkL').onchange = async (ev) => {
           const f = ev.target.files[0]; ev.target.value = ''; if (!f) return;
           try { const url = await new Promise((ok, no) => { const i = new Image(); i.onload = () => { const k = Math.min(1, 160 / Math.max(i.width, i.height)), c = document.createElement('canvas'); c.width = Math.round(i.width * k); c.height = Math.round(i.height * k); c.getContext('2d').drawImage(i, 0, 0, c.width, c.height); URL.revokeObjectURL(i.src); ok(c.toDataURL('image/webp', 0.85)); }; i.onerror = no; i.src = URL.createObjectURL(f); });
-            await rpc('set_mi_logo', { p_logo: url }); toast('✅ Logo guardado'); } catch (x) { toast('⚠️ ' + (x.message || 'No se pudo leer la imagen')); }
+            await rpc('set_mi_logo', { p_logo: url }); toast('✅ Logo guardado'); } catch (x) { window.CFX_ERRORES && CFX_ERRORES.falla(x, 'panel-despega'); toast('⚠️ ' + (x.message || 'No se pudo leer la imagen')); }
         };
       } }
     ];

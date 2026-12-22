@@ -188,7 +188,7 @@
       d.items.push(it); $$('cpQ').value = ''; $$('cpN').value = ''; pintar();
     };
     $$('cpOk').onclick = async () => {
-      try { await CM.upd(p.id, { estado: est, datos: d }); dlg.close(); toast('Guardado: le llegó un aviso a ' + (CM.dueno(p) || 'quien lo creó')); } catch (er) { $$('cpErr').textContent = er.message; }
+      try { await CM.upd(p.id, { estado: est, datos: d }); dlg.close(); toast('Guardado: le llegó un aviso a ' + (CM.dueno(p) || 'quien lo creó')); } catch (er) { window.CFX_ERRORES && CFX_ERRORES.falla(er, 'm-pedidos'); $$('cpErr').textContent = er.message; }
     };
     pintar();
     return dlg;
@@ -265,7 +265,7 @@
     ['iQ', 'iC', 'iN', 'iD', 'iP'].forEach((k) => { $$(k).onkeydown = (e) => { if (e.key === 'Enter') { e.preventDefault(); agregar(); } }; });
     $$('iCols').onclick = (e) => { const b = e.target.closest('[data-c]'); if (!b) return; $$('iC').value = b.dataset.c; dlg.querySelectorAll('#iCols button').forEach((x) => x.classList.toggle('on', x === b)); };
     $$('iFb').onclick = () => $$('iF').click();
-    $$('iF').onchange = async () => { const f = $$('iF').files[0]; if (!f) return; $$('iFt').textContent = 'Guardando…'; try { foto = await CM.fotos.guardar(f, 900); $$('iFt').textContent = 'Foto lista ✓'; } catch (er) { $$('iFt').textContent = 'Agregar'; toast(er.message); } };
+    $$('iF').onchange = async () => { const f = $$('iF').files[0]; if (!f) return; $$('iFt').textContent = 'Guardando…'; try { foto = await CM.fotos.guardar(f, 900); $$('iFt').textContent = 'Foto lista ✓'; } catch (er) { window.CFX_ERRORES && CFX_ERRORES.falla(er, 'm-pedidos'); $$('iFt').textContent = 'Agregar'; toast(er.message); } };
     $$('pItems').onclick = (e) => { const b = e.target.closest('[data-x]'); if (!b) return; const [x] = d.items.splice(Number(b.dataset.x), 1); if (x && x.foto) CM.fotos.borrar(x.foto); pintarItems(); };
     if (p) $$('pDel').onclick = async () => { if (await A.confirmar('¿Eliminar el pedido de ' + p.titulo + '?\nSi lo necesitas, descárgalo o compártelo antes.', 'Sí, eliminar')) { dlg.close(); (p.datos.items || []).forEach((x) => CM.fotos.borrar(x.foto)); CM.del(p.id); toast('Pedido eliminado'); } };
     $$('pOk').onclick = async () => {
@@ -282,7 +282,7 @@
         if (p) await CM.upd(p.id, { titulo, fecha: $$('pF').value || null, datos: nd });
         else await CM.add('pedido', { titulo, fecha: $$('pF').value || null, datos: nd, estado: 'abierto' });
         dlg.close(); toast('Pedido guardado');
-      } catch (er) { $$('pErr').textContent = er.message; }
+      } catch (er) { window.CFX_ERRORES && CFX_ERRORES.falla(er, 'm-pedidos'); $$('pErr').textContent = er.message; }
     };
     pintarItems();
     setTimeout(() => (quien ? $$('iQ') : $$('pQ')).focus(), 50);
@@ -350,7 +350,7 @@
         else if (a === 'estado') { await CM.upd(p.id, { estado: b.dataset.e }); toast(b.dataset.e === 'listo' ? 'Listo para entregar' + (p.datos.tel ? ': avísale por WhatsApp' : '') : b.dataset.e === 'hecho' ? 'Entregado' : 'Reabierto'); }
         else if (a === 'aPed') { const [nm, it] = ant[Number(b.dataset.k)]; await pasarAPedido(nm, it); }
         else if (a === 'aDel') { const [nm, it] = ant[Number(b.dataset.k)]; if (await A.confirmar('¿Borrar la lista "' + nm + '" (' + it.length + ' cosas)?', 'Sí, borrar')) { await borrarIds(it.map((i) => i.id)); toast('Lista borrada'); } }
-      } catch (er) { toast(er.message); }
+      } catch (er) { window.CFX_ERRORES && CFX_ERRORES.falla(er, 'm-pedidos'); toast(er.message); }
     };
   }
   CM.mod.pedidos = { render, form, pdf, COLORES };

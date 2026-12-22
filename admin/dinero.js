@@ -108,7 +108,7 @@
             Total: Math.round(+g.monto) || 0, Neto: neto(g), IVA: (Math.round(+g.monto) || 0) - neto(g), 'N° boleta': g.boleta || '' }))
         });
         toast('📥 Excel del F29 descargado');
-      } catch (x) { toast('⚠️ ' + x.message); }
+      } catch (x) { window.CFX_ERRORES && CFX_ERRORES.falla(x, 'dinero'); toast('⚠️ ' + x.message); }
     });
     const pintar = () => { const z = d.querySelector('#f29R'); if (z && P) z.innerHTML = f29Html(f29(P, mes)); };
     if (!P) P = await pagosTodos(M, con);
@@ -119,7 +119,7 @@
     const M = global.MisApps; await M.preparar();
     const con = M.APPS.filter((a) => (M.estado[a.id] || {}).conectado);
     D = {}; P = null;
-    await Promise.all(con.map(async (a) => { try { D[a.id] = await M.rpcDe(M.cliente(a), 'cfx_dinero'); } catch (x) { D[a.id] = { error: x.message }; } }));
+    await Promise.all(con.map(async (a) => { try { D[a.id] = await M.rpcDe(M.cliente(a), 'cfx_dinero'); } catch (x) { window.CFX_ERRORES && CFX_ERRORES.falla(x, 'dinero'); D[a.id] = { error: x.message }; } }));
     if (!z.isConnected) return;
     const ok = con.filter((a) => D[a.id] && !D[a.id].error);
     const sum = (k) => ok.reduce((n, a) => n + (+((D[a.id][k] || {}).monto) || 0), 0);

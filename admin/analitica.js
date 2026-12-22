@@ -63,7 +63,7 @@
     if (!actual || !apps.some((a) => a.id === actual)) actual = (apps[0] || {}).id || null;
     pintar();
     await Promise.all(apps.map(async (a) => {
-      try { datos[a.id] = (await M().rpcDe(M().cliente(a), 'cfx_analisis_app')) || { error: SIN }; } catch (x) { datos[a.id] = { error: nf(x) }; }
+      try { datos[a.id] = (await M().rpcDe(M().cliente(a), 'cfx_analisis_app')) || { error: SIN }; } catch (x) { window.CFX_ERRORES && CFX_ERRORES.falla(x, 'analitica'); datos[a.id] = { error: nf(x) }; }
     }));
     if (raiz === el) pintar();
   }

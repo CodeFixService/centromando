@@ -90,7 +90,7 @@
       else if (b.dataset.share) { const [i, j] = b.dataset.share.split('.'); compartir(c.conjuntos[+i].anuncios[+j]); }
       else if (b.dataset.foto) {
         const [i, j] = b.dataset.foto.split('.'), f = document.createElement('input'); f.type = 'file'; f.accept = 'image/*';
-        f.onchange = async () => { if (!f.files[0]) return; try { c.conjuntos[+i].anuncios[+j].imagen = await achicar(f.files[0]); pintar(); } catch (x) { toast(x.message); } };
+        f.onchange = async () => { if (!f.files[0]) return; try { c.conjuntos[+i].anuncios[+j].imagen = await achicar(f.files[0]); pintar(); } catch (x) { window.CFX_ERRORES && CFX_ERRORES.falla(x, 'anuncios'); toast(x.message); } };
         f.click();
       } else if (b.id === 'anG') {
         const err = (t) => { d.querySelector('#anErr').textContent = t; };
@@ -102,7 +102,7 @@
         let mot = '';
         if (SOCIO()) { mot = await (global.CFX_DIALOGO ? global.CFX_DIALOGO.pedir('Motivo (para el registro)', '') : Promise.resolve('')); if (mot === null) return; }
         try { b.disabled = true; const id = await A.rpc('cm_campana_guardar', { p: c, p_motivo: mot || 'Campaña de anuncios' }); d.close(); toast('Campaña guardada'); await lista(); if (!c.id) abrirPublicar(id); }
-        catch (x) { b.disabled = false; err(x.message); }
+        catch (x) { window.CFX_ERRORES && CFX_ERRORES.falla(x, 'anuncios'); b.disabled = false; err(x.message); }
       }
     };
   }
@@ -118,7 +118,7 @@
       try {
         if (c.apps.includes(id)) res.push('✅ ' + nombreApp(id) + ': ' + await M().rpcDe(M().cliente(a), 'cfx_anuncios_publicar', { p_campana: c.id, p_nombre: c.nombre, p_lista: lista }) + ' anuncio(s)');
         else await M().rpcDe(M().cliente(a), 'cfx_anuncios_quitar', { p_campana: c.id });
-      } catch (x) { res.push('⚠️ ' + nombreApp(id) + ': ' + (/Could not find|does not exist|PGRST202/i.test(x.message) ? 'actualiza la base de esta app' : x.message)); }
+      } catch (x) { window.CFX_ERRORES && CFX_ERRORES.falla(x, 'anuncios'); res.push('⚠️ ' + nombreApp(id) + ': ' + (/Could not find|does not exist|PGRST202/i.test(x.message) ? 'actualiza la base de esta app' : x.message)); }
     }
     try { await A.rpc('cm_campana_publicada', { p_id: c.id }); } catch (x) { /* sigue */ }
     return res;
@@ -137,7 +137,7 @@
     for (const id of c.apps) {
       const a = M().APPS.find((x) => x.id === id); if (!a || !conectada(id)) continue;
       try { (await M().rpcDe(M().cliente(a), 'cfx_anuncios_admin')).filter((x) => x.campana === c.id).forEach((x) => { const t = tot[x.id] = tot[x.id] || { titulo: x.titulo, vistas: 0, clics: 0, cierres: 0 }; t.vistas += x.vistas; t.clics += x.clics; t.cierres += x.cierres; }); }
-      catch (x) { filas.push('<p class="sub">⚠️ ' + esc(nombreApp(id)) + ': ' + esc(x.message) + '</p>'); }
+      catch (x) { window.CFX_ERRORES && CFX_ERRORES.falla(x, 'anuncios'); filas.push('<p class="sub">⚠️ ' + esc(nombreApp(id)) + ': ' + esc(x.message) + '</p>'); }
     }
     const T = Object.values(tot);
     d.querySelector('#anRes').innerHTML = (T.length ? T.map((t) => '<div class="fila an-res"><b class="grow">' + esc(t.titulo) + '</b><span title="Vistas">👀 ' + t.vistas + '</span><span title="Clics">👆 ' + t.clics + '</span><span title="Cerrados">✕ ' + t.cierres + '</span></div>' +
@@ -145,7 +145,7 @@
   }
 
   async function lista() {
-    try { L = await A.rpc('cm_campanas'); } catch (x) { raiz.innerHTML = '<p class="sub warn">' + esc(/Could not find|does not exist|PGRST202/i.test(x.message) ? 'Actualiza la base del Centro de Mando (Apps → ⬆️ Actualizar base).' : x.message) + '</p>'; return; }
+    try { L = await A.rpc('cm_campanas'); } catch (x) { window.CFX_ERRORES && CFX_ERRORES.falla(x, 'anuncios'); raiz.innerHTML = '<p class="sub warn">' + esc(/Could not find|does not exist|PGRST202/i.test(x.message) ? 'Actualiza la base del Centro de Mando (Apps → ⬆️ Actualizar base).' : x.message) + '</p>'; return; }
     raiz.innerHTML = '<div class="card"><h2>📣 Anuncios</h2><p class="sub">Promos propias de CodeFix dentro de las apps (tarjeta con ✕). Campaña → conjuntos (a quién) → anuncios. 📤 Compartir los lleva a Instagram.</p>' +
       '<button type="button" id="anN">+ Campaña</button></div>' +
       (L.length ? L.map((c) => '<div class="card an-camp"><div class="fila" style="gap:8px"><b class="grow">' + esc(c.nombre) + '</b>' + (c.activa ? '<span class="pill ok">Activa</span>' : '<span class="pill">Pausada</span>') + '</div>' +
@@ -176,7 +176,7 @@
           await publicar(Object.assign({}, c, { apps: [] }));
           await A.rpc('cm_campana_borrar', { p_id: c.id, p_motivo: 'Borrar campaña' }); toast('Campaña borrada'); await lista();
         }
-      } catch (x) { toast(x.message); }
+      } catch (x) { window.CFX_ERRORES && CFX_ERRORES.falla(x, 'anuncios'); toast(x.message); }
     };
   }
   global.AnunciosCM = { render, achicar, compartir };

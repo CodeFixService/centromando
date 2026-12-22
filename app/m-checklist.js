@@ -64,7 +64,7 @@
       const t = d.querySelector('#clT').value.trim(), p = limpiar(ta.value);
       if (!t) return toast('Ponle un nombre');
       if (!p.length) return toast('Escribe al menos un paso');
-      try { await alGuardar(t.slice(0, 80), p); d.close(); } catch (e) { toast(e.message); }
+      try { await alGuardar(t.slice(0, 80), p); d.close(); } catch (e) { window.CFX_ERRORES && CFX_ERRORES.falla(e, 'm-checklist'); toast(e.message); }
     };
   }
   async function usar(pl, r) {
@@ -101,9 +101,9 @@
     $('#cdOk').onclick = async () => {
       const v = { color: $('#cdC').value.trim().slice(0, 30), cant: $('#cdN').value.trim().slice(0, 15), precio: n($('#cdP').value) || undefined, nota: $('#cdD').value.trim().slice(0, 80) };
       Object.keys(v).forEach((k) => { if (!v[k]) delete v[k]; });
-      try { await guardarDet(Object.keys(v).length ? v : null); } catch (e) { toast(e.message); }
+      try { await guardarDet(Object.keys(v).length ? v : null); } catch (e) { window.CFX_ERRORES && CFX_ERRORES.falla(e, 'm-checklist'); toast(e.message); }
     };
-    if ($('#cdX')) $('#cdX').onclick = async () => { try { await guardarDet(null); } catch (e) { toast(e.message); } };
+    if ($('#cdX')) $('#cdX').onclick = async () => { try { await guardarDet(null); } catch (e) { window.CFX_ERRORES && CFX_ERRORES.falla(e, 'm-checklist'); toast(e.message); } };
   }
   function crearPedido(id, cerrar) {
     const x = CM.get(id); if (!x) return;
@@ -133,7 +133,7 @@
       const x = CM.get(id), H = hechos(x), k = +c.dataset.k;
       if (c.checked) H.add(k); else H.delete(k);
       const ok = [...H].sort((a, b) => a - b), todo = ok.length === pasos(x).length;
-      try { await CM.upd(id, { datos: Object.assign({}, x.datos, { ok }), estado: todo ? 'hecho' : 'abierto' }); if (todo) toast('🎉 Checklist completa'); } catch (er) { toast(er.message); }
+      try { await CM.upd(id, { datos: Object.assign({}, x.datos, { ok }), estado: todo ? 'hecho' : 'abierto' }); if (todo) toast('🎉 Checklist completa'); } catch (er) { window.CFX_ERRORES && CFX_ERRORES.falla(er, 'm-checklist'); toast(er.message); }
       pintar();
     };
     d.onclick = async (e) => {
@@ -146,7 +146,7 @@
         else if (b.dataset.a === 'edit') editor({ h: '✏️ Editar checklist', t: x.titulo, p: pasos(x) }, async (t, p) => { const H = [...hechos(x)].filter((k) => k < p.length); await CM.upd(id, { titulo: t, datos: Object.assign({}, x.datos, { p, ok: H }), estado: H.length === p.length ? 'hecho' : 'abierto' }); pintar(); });
         else if (b.dataset.a === 'plant') editor({ h: '📋 Guardar como plantilla', t: x.titulo, p: pasos(x) }, (t, p) => guardarPlantilla(null, r, t, p));
         else if (b.dataset.a === 'borrar') { if (await A.confirmar('¿Borrar la checklist "' + x.titulo + '"?', 'Borrar')) { d.close(); await CM.del(id); } }
-      } catch (er) { toast(er.message); }
+      } catch (er) { window.CFX_ERRORES && CFX_ERRORES.falla(er, 'm-checklist'); toast(er.message); }
     };
   }
   function render(el, cab) {
@@ -160,7 +160,7 @@
     if (listas.length) x += '<details class="card"' + (ui.abiertas ? ' open' : '') + ' id="clH"><summary>🎉 Completas (' + listas.length + ')</summary>' + listas.map((i) => '<button type="button" class="cl-item" data-ver="' + i.id + '"><b>' + esc(i.titulo) + '</b><span class="sub">' + (i.hecho_at ? A.fCorta(CM.diaDe(i.hecho_at)) : '') + '</span></button>').join('') + '</details>';
     el.innerHTML = x;
     const h = el.querySelector('#clH'); if (h) h.ontoggle = () => { ui.abiertas = h.open; };
-    el.querySelector('#clR').onchange = async (e) => { try { await CM.guardarPrefs({ rubro: e.target.value }); CM.pintar(); } catch (er) { toast(er.message); } };
+    el.querySelector('#clR').onchange = async (e) => { try { await CM.guardarPrefs({ rubro: e.target.value }); CM.pintar(); } catch (er) { window.CFX_ERRORES && CFX_ERRORES.falla(er, 'm-checklist'); toast(er.message); } };
     el.onclick = async (e) => {
       const b = e.target.closest('[data-a],[data-ver],[data-usar],[data-edp],[data-bop],[data-tv]'); if (!b) return;
       if (b.dataset.tv) return; // pestañas: las maneja el Tablero
@@ -171,7 +171,7 @@
         else if (d.usar) await usar(PL[+d.usar], r);
         else if (d.edp) { const p = PL[+d.edp]; editor({ h: '✏️ Editar plantilla', t: p.t, p: p.p }, (t, ps) => guardarPlantilla(p, r, t, ps)); }
         else if (d.bop) { const p = PL[+d.bop]; if (await A.confirmar(p.base ? '¿Volver a la plantilla de fábrica? Se borra tu versión.' : '¿Borrar la plantilla "' + p.t + '"? Las checklists ya creadas siguen.', p.base ? 'Volver' : 'Borrar')) await CM.del(p.id); }
-      } catch (er) { toast(er.message); }
+      } catch (er) { window.CFX_ERRORES && CFX_ERRORES.falla(er, 'm-checklist'); toast(er.message); }
     };
   }
   CM.mod.checklist = { render, RUBROS, FAB };

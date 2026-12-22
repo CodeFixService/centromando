@@ -26,7 +26,7 @@ function conAck(payload: string, grupo: string) {
 }
 async function anotarPush(s: Rpc, lista: (SubPush & { grupo: string; payload: string })[]) {
   if (!lista.length) return;
-  try { await s.rpc('cfx_push_anotar', { p_lista: lista.map((x) => ({ grupo: x.grupo, endpoint: x.endpoint, p256dh: x.p256dh, auth: x.auth, payload: x.payload })) }); } catch { /* sin push.sql todavía */ }
+  try { const r = await s.rpc('cfx_push_anotar', { p_lista: lista.map((x) => ({ grupo: x.grupo, endpoint: x.endpoint, p256dh: x.p256dh, auth: x.auth, payload: x.payload })) }); if (r.error && r.error.code !== 'PGRST202') await anotarFalla(s, 'push (cfx_push_anotar)', r.error); } catch { /* sin push.sql todavía */ }
 }
 async function reintentarPush(s: Rpc, preparar: () => Promise<boolean>) {
   let data: (SubPush & { payload: string })[] | null = null;
@@ -39,9 +39,29 @@ async function reintentarPush(s: Rpc, preparar: () => Promise<boolean>) {
   }));
   return n;
 }
+// G217 · 🛟 Fallas del servidor → cfx_errores (CM → 🩺 Salud), igual que Estaciona (G214 parte 4). La base decide: con el capturador apagado no guarda nada. Nunca frena ni rompe la función (tope 3 s).
+//   o.n = cuántas veces · o.r = cuántas se arreglan solas (el push se reenvía). Lo que se anota no lleva a quién ni qué se envió.
+type Falla = { message?: string; code?: string; statusCode?: number; stack?: string };
+async function anotarFalla(s: Rpc, donde: string, e: unknown, o: { st?: number; n?: number; r?: number } = {}) {
+  try {
+    const x = (e || {}) as Falla, m = [o.st || 500, x.code, x.message || String(e)].filter(Boolean).join(' · '), pila = String(x.stack || '').split('\n').slice(1, 4).join('\n');
+    let t: number | undefined;
+    await Promise.race([
+      s.rpc('cfx_error_lote', { p_lote: [{ t: 'funcion', b: 'servidor', m, d: 'función servidor · ' + donde + (pila ? '\n' + pila : ''), n: String(o.n || 1), r: String(o.r || 0) }] }),
+      new Promise((ok) => { t = setTimeout(ok, 3000); }),
+    ]);
+    clearTimeout(t);
+  } catch { /* anotar nunca rompe la función */ }
+}
+// Push que el servicio (Google, Apple…) no aceptó: 1 anotación por código. 404/410 = celular dado de baja, no es falla. Ocupado o sin red: se reenvía solo (cfx_push_tomar).
+async function anotarPushFallido(s: Rpc, errores: unknown[]) {
+  const cuenta: Record<number, number> = {};
+  for (const e of errores) { const c = (e as Falla)?.statusCode || 503; if (c !== 404 && c !== 410) cuenta[c] = (cuenta[c] || 0) + 1; }
+  for (const [c, n] of Object.entries(cuenta)) await anotarFalla(s, 'push', { message: 'El servicio de push no aceptó el aviso' }, { st: +c, n, r: +c === 429 || +c >= 500 ? n : 0 });
+}
 import { dominio, dominioNegocio, hostNegocio, estadoNegocio, turnstileDominio, zonaDe } from './dominio.ts';
 
-const VERSION = '3.12';
+const VERSION = '3.13';
 const CORS = {
   'Access-Control-Allow-Origin': '*',
   'Access-Control-Allow-Headers': 'authorization, x-client-info, apikey, content-type',
@@ -74,6 +94,7 @@ async function crearCuenta(jwt: string, b: Cuenta) {
   if (e2 || !nu?.user) {
     await s.rpc('cancelar_invitacion', { p_email: email });
     const m = (e2 && e2.message) || 'No se pudo crear la cuenta';
+    if (!/already|registered|exists|password|invalid/i.test(m)) await anotarFalla(s, 'crear_cuenta', e2 || { message: m });
     return { ok: false, error: /already|registered|exists/i.test(m) ? 'Ese correo ya tiene cuenta' : m };
   }
   return { ok: true, id: nu.user.id };
@@ -91,7 +112,7 @@ async function borrar(jwt: string, b: { id?: string; motivo?: string }) {
   let n = 0;
   for (const id of prep.ids as string[]) {
     const { error } = await s.auth.admin.deleteUser(id);
-    if (!error) n++;
+    if (!error) n++; else await anotarFalla(s, 'borrar', error);
   }
   return { ok: true, borrados: n };
 }
@@ -103,6 +124,7 @@ async function borrarMia(jwt: string) {
   if (e0 || !who?.user) return { ok: false, error: 'Inicia sesión de nuevo' };
   if ((who.user.email || '').toLowerCase() === 'juanjosuecastilloloyola@gmail.com') return { ok: false, error: 'La cuenta del súper administrador no se borra desde aquí' };
   const { error } = await s.auth.admin.deleteUser(who.user.id);
+  if (error) await anotarFalla(s, 'borrar_mia', error);
   return error ? { ok: false, error: error.message } : { ok: true };
 }
 
@@ -114,9 +136,10 @@ async function enviarPush() {
   const claves = data?.claves || {};
   const reenviados = await reintentarPush(s, async () => { if (!claves.publica || !claves.privada) return false; webpush.setVapidDetails('mailto:soporte@codefix.app', claves.publica, claves.privada); return true; });
   if (!envios.length) return { enviados: 0, reenviados };
+  if (!claves.publica || !claves.privada) await anotarFalla(s, 'push', { message: 'Faltan las claves push (Admin → Ajustes)' });
   if (!claves.publica || !claves.privada) return { enviados: 0, error: 'Faltan las claves push (Admin → Ajustes → Notificaciones)' };
   webpush.setVapidDetails('mailto:soporte@codefix.app', claves.publica, claves.privada);
-  let ok = 0, malos = 0;
+  let ok = 0, malos = 0; const errores: unknown[] = [];
   const gr = grupos();
   for (let i = 0; i < envios.length; i += 50) {
     const lote = envios.slice(i, i + 50).map((e) => { const g = gr(String(e.id)); return { ...e, grupo: g, payload: conAck(JSON.stringify({ title: e.titulo, body: e.cuerpo, url: e.url || '/', tag: e.id }), g) }; });
@@ -127,12 +150,13 @@ async function enviarPush() {
       const r = res[j];
       if (r.status === 'fulfilled') ok++;
       else {
-        malos++;
+        malos++; errores.push(r.reason);
         const code = (r.reason as { statusCode?: number })?.statusCode;
         if (code === 404 || code === 410) await s.rpc('push_borrar_endpoint', { p_endpoint: lote[j].endpoint });
       }
     }
   }
+  await anotarPushFallido(s, errores);
   return { enviados: ok, fallidos: malos, reenviados };
 }
 
@@ -143,6 +167,7 @@ async function qrEntrar(b: { token?: string; secreto?: string }) {
   if (error) return { ok: false, error: 'Actualiza la base de datos (falta Entrar con QR)' };
   if (!email) return { ok: false, error: 'El código venció o ya se usó' };
   const { data, error: e2 } = await s.auth.admin.generateLink({ type: 'magiclink', email: String(email) });
+  if (e2) await anotarFalla(s, 'qr_entrar', e2);
   if (e2 || !data?.properties?.hashed_token) return { ok: false, error: 'No se pudo abrir la sesión' };
   return { ok: true, token_hash: data.properties.hashed_token };
 }
@@ -254,7 +279,7 @@ async function restablecer(jwt: string, b: { id?: string; password?: string }) {
   if (e1 || !u?.user?.email) return { ok: false, error: 'Cuenta no encontrada' };
   if (u.user.email.toLowerCase() === String(adm).toLowerCase()) return { ok: false, error: 'La clave del administrador no se cambia desde aquí' };
   const { error: e2 } = await s.auth.admin.updateUserById(id, { password });
-  if (e2) return { ok: false, error: e2.message };
+  if (e2) { await anotarFalla(s, 'restablecer', e2); return { ok: false, error: e2.message }; }
   await s.from('cfx_clave_temporal').upsert({ email: u.user.email.toLowerCase(), creado: new Date().toISOString() });
   await s.from('auditoria').insert({ quien: who.user.id, accion: 'clave_temporal', detalle: u.user.email, motivo: '', rol: 'admin', quien_email: who.user.email });
   return { ok: true, email: u.user.email };
@@ -279,51 +304,52 @@ const NO_AUTORIZADO = { ok: false, error: 'No autorizado: solo el cron de la bas
 Deno.serve(async (req) => {
   if (req.method === 'OPTIONS') return new Response('ok', { headers: CORS });
   // G99 a ⚡ Aviso de Mercado Pago (webhook): no se confía en lo que llega; la base vuelve a preguntarle a MP por esa referencia.
-  { const ref = new URL(req.url).searchParams.get('cfx_mp'); if (ref) { try { await db().rpc('cfx_mp_aviso', { p_ref: ref.slice(0, 80) }); } catch { /* el cron revisa igual */ } if (new URL(req.url).searchParams.get('cfx_volver')) { try { const { data: v } = await db().rpc('cfx_pago_volver', { p_ref: ref.slice(0, 80) }); if (typeof v === 'string' && /^https:\/\/[^\s"<>]+$/.test(v)) return new Response(null, { status: 303, headers: { ...CORS, Location: v } }); } catch { /* sin regreso */ } } return new Response('ok', { headers: CORS }); } }
+  { const ref = new URL(req.url).searchParams.get('cfx_mp'); if (ref) { try { const r = await db().rpc('cfx_mp_aviso', { p_ref: ref.slice(0, 80) }); if (r.error) throw r.error; } catch (e) { await anotarFalla(db(), 'aviso de pago (cfx_mp_aviso)', e); /* el cron revisa igual */ } if (new URL(req.url).searchParams.get('cfx_volver')) { try { const { data: v, error: ev } = await db().rpc('cfx_pago_volver', { p_ref: ref.slice(0, 80) }); if (ev) await anotarFalla(db(), 'volver del pago (cfx_pago_volver)', ev); if (typeof v === 'string' && /^https:\/\/[^\s"<>]+$/.test(v)) return new Response(null, { status: 303, headers: { ...CORS, Location: v } }); } catch { /* sin regreso */ } } return new Response('ok', { headers: CORS }); } }
   try {
     const body = req.method === 'POST' ? await req.json().catch(() => ({})) : {};
     if (body?.accion === 'ping') return json({ ok: true, version: VERSION, servicio: !!Deno.env.get('SUPABASE_SERVICE_ROLE_KEY') });
     if (body?.accion === 'qr_entrar') {
       try { return json(await qrEntrar(body)); }
-      catch (e) { return json({ ok: false, error: 'Error del servidor: ' + String((e as Error).message || e) }); }
+      catch (e) { await anotarFalla(db(), 'qr_entrar', e); return json({ ok: false, error: 'Error del servidor: ' + String((e as Error).message || e) }); }
     }
     if (body?.accion === 'crear_cuenta') {
       const jwt = (req.headers.get('Authorization') || '').replace(/^Bearer\s+/i, '');
       try { return json(await crearCuenta(jwt, body)); }
-      catch (e) { return json({ ok: false, error: 'Error del servidor: ' + String((e as Error).message || e) }); }
+      catch (e) { await anotarFalla(db(), 'crear_cuenta', e); return json({ ok: false, error: 'Error del servidor: ' + String((e as Error).message || e) }); }
     }
     if (body?.accion === 'borrar') {
       const jwt = (req.headers.get('Authorization') || '').replace(/^Bearer\s+/i, '');
       try { return json(await borrar(jwt, body)); }
-      catch (e) { return json({ ok: false, error: 'Error del servidor: ' + String((e as Error).message || e) }); }
+      catch (e) { await anotarFalla(db(), 'borrar', e); return json({ ok: false, error: 'Error del servidor: ' + String((e as Error).message || e) }); }
     }
     if (body?.accion === 'dominio') {
       const jwt = (req.headers.get('Authorization') || '').replace(/^Bearer\s+/i, '');
       try { return json(await dominioAdmin(jwt, body)); }
-      catch (e) { return json({ ok: false, error: 'Cloudflare: ' + String((e as Error).message || e) }); }
+      catch (e) { await anotarFalla(db(), 'dominio', e); return json({ ok: false, error: 'Cloudflare: ' + String((e as Error).message || e) }); }
     }
     if (body?.accion === 'dominio_negocio') {
       const jwt = (req.headers.get('Authorization') || '').replace(/^Bearer\s+/i, '');
       try { return json(await dominioNegocioAdmin(jwt, body)); }
-      catch (e) { return json({ ok: false, error: 'Cloudflare: ' + String((e as Error).message || e) }); }
+      catch (e) { await anotarFalla(db(), 'dominio_negocio', e); return json({ ok: false, error: 'Cloudflare: ' + String((e as Error).message || e) }); }
     }
     if (body?.accion === 'dominio_estado') {
       try { return json(await dominioEstado(body)); }
-      catch (e) { return json({ ok: false, error: 'Cloudflare: ' + String((e as Error).message || e) }); }
+      catch (e) { await anotarFalla(db(), 'dominio_estado', e); return json({ ok: false, error: 'Cloudflare: ' + String((e as Error).message || e) }); }
     }
     if (body?.accion === 'restablecer') {
       const jwt = (req.headers.get('Authorization') || '').replace(/^Bearer\s+/i, '');
       try { return json(await restablecer(jwt, body)); }
-      catch (e) { return json({ ok: false, error: 'Error del servidor: ' + String((e as Error).message || e) }); }
+      catch (e) { await anotarFalla(db(), 'restablecer', e); return json({ ok: false, error: 'Error del servidor: ' + String((e as Error).message || e) }); }
     }
     if (body?.accion === 'borrar_mia') {
       const jwt = (req.headers.get('Authorization') || '').replace(/^Bearer\s+/i, '');
       try { return json(await borrarMia(jwt)); }
-      catch (e) { return json({ ok: false, error: 'Error del servidor: ' + String((e as Error).message || e) }); }
+      catch (e) { await anotarFalla(db(), 'borrar_mia', e); return json({ ok: false, error: 'Error del servidor: ' + String((e as Error).message || e) }); }
     }
     if (!(await llamadaInterna(db(), req, body, true))) return json(NO_AUTORIZADO, 401);
     return json(await enviarPush());
   } catch (e) {
+    await anotarFalla(db(), 'push', e);
     return json({ error: String((e as Error).message || e) }, 500);
   }
 });

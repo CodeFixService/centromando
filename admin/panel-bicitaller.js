@@ -29,11 +29,11 @@
       const box = d.querySelector('#chM');
       const leer = async () => { try { const m = await rpc('chat_leer', { p_taller: tid, p_cliente: null });
         box.innerHTML = m.length ? '<ul class="list">' + m.map((x) => '<li style="' + (x.mio ? 'flex-direction:row-reverse;text-align:right' : '') + '"><div class="grow">' + (x.imagen ? '<img src="' + esc(x.imagen) + '" alt="Foto" style="max-width:160px;border-radius:8px;display:block">' : '') + esc(x.texto || '') + '<div class="sub">' + (x.mio ? 'Tú · ' : '') + hace(x.created_at) + '</div></div></li>').join('') + '</ul>' : vacio('Escribe el primer mensaje 👋');
-        box.scrollTop = box.scrollHeight; } catch (x) { fallo(box, x); } };
+        box.scrollTop = box.scrollHeight; } catch (x) { window.CFX_ERRORES && CFX_ERRORES.falla(x, 'panel-bicitaller'); fallo(box, x); } };
       d.querySelector('#chE').onclick = async () => { const t = d.querySelector('#chT').value.trim(); if (!t) return;
-        try { await rpc('chat_enviar', { p_taller: tid, p_cliente: null, p_texto: t, p_imagen: null }); d.querySelector('#chT').value = ''; empujar(); leer(); } catch (x) { toast('⚠️ ' + x.message); } };
+        try { await rpc('chat_enviar', { p_taller: tid, p_cliente: null, p_texto: t, p_imagen: null }); d.querySelector('#chT').value = ''; empujar(); leer(); } catch (x) { window.CFX_ERRORES && CFX_ERRORES.falla(x, 'panel-bicitaller'); toast('⚠️ ' + x.message); } };
       d.querySelector('#chR').onclick = leer;
-      d.querySelector('#chL').onclick = async () => { if (!(await confirmar('¿Borrar todos los mensajes de esta conversación?', 'Sí, limpiar'))) return; try { await rpc('chat_limpiar', { p_taller: tid, p_cliente: null }); leer(); } catch (x) { toast('⚠️ ' + x.message); } };
+      d.querySelector('#chL').onclick = async () => { if (!(await confirmar('¿Borrar todos los mensajes de esta conversación?', 'Sí, limpiar'))) return; try { await rpc('chat_limpiar', { p_taller: tid, p_cliente: null }); leer(); } catch (x) { window.CFX_ERRORES && CFX_ERRORES.falla(x, 'panel-bicitaller'); toast('⚠️ ' + x.message); } };
       leer();
     }
     function agregarUsuario(tid, nombre, alTerminar) {
@@ -44,13 +44,13 @@
         const v = (id) => d.querySelector(id).value.trim(), x = { rol: v('#uaR'), nombre: v('#uaN'), telefono: v('#uaT'), email: v('#uaE'), password: v('#uaP'), taller_id: tid };
         ev.target.disabled = true;
         try { await crear(x); d.close(); X.acceso('✅ Cuenta creada', mensajeAcceso({ nombre: x.nombre.split(' ')[0], email: x.email, password: x.password, lugar: nombre }), x.telefono); alTerminar(); }
-        catch (er) { d.querySelector('#uaErr').textContent = er.message; ev.target.disabled = false; }
+        catch (er) { window.CFX_ERRORES && CFX_ERRORES.falla(er, 'panel-bicitaller'); d.querySelector('#uaErr').textContent = er.message; ev.target.disabled = false; }
       };
     }
 
     const L = [
       { k: 'resumen', ico: '📊', t: 'Resumen', d: 'Talleres, clientes, reservas e ingresos', abrir: async (z) => {
-        z.innerHTML = '<p class="sub">Cargando…</p>'; let r; try { [r] = await Promise.all([rpc('admin_resumen'), cargarPub()]); } catch (x) { return fallo(z, x); }
+        z.innerHTML = '<p class="sub">Cargando…</p>'; let r; try { [r] = await Promise.all([rpc('admin_resumen'), cargarPub()]); } catch (x) { window.CFX_ERRORES && CFX_ERRORES.falla(x, 'panel-bicitaller'); return fallo(z, x); }
         z.innerHTML = '<div class="stats">' + [['🚲 Talleres', r.talleres], ['⭐ Talleres Premium', r.talleres_premium], ['🟢 Activos 7 días', r.talleres_activos_7d], ['⏳ Vencen en 7 días', r.por_vencer],
           ['👥 Clientes con cuenta', r.clientes], ['⭐ Clientes Premium', r.clientes_premium], ['🔧 Personas de equipo', r.equipo], ['📅 Reservas este mes', r.reservas_mes], ['📅 Reservas hoy', r.reservas_hoy],
           ['💰 Ingresos del mes', plata(r.ingresos_mes)], ['🆕 Talleres nuevos (7 días)', r.talleres_nuevos_7d == null ? '—' : r.talleres_nuevos_7d], ['🗄️ Base de datos', esc(r.version)]].map((x) => item(x[0], x[1])).join('') + '</div>';
@@ -85,12 +85,12 @@
             '<button type="button" class="small ghost" data-chat="' + esc(t.id) + '">💬</button><button type="button" class="small ghost" data-add="' + esc(t.id) + '">👤＋</button>' +
             '<button type="button" class="small ' + (t.suspendido ? '' : 'danger') + '" data-susp="' + esc(t.id) + '">' + (t.suspendido ? '✅ Reactivar' : '⛔ Suspender') + '</button><button type="button" class="small danger" data-del="' + esc(t.id) + '">🗑️</button></div></div>').join('') || vacio('No hay talleres aquí.');
         };
-        const cargar = async () => { try { T = await rpc('admin_talleres'); fx.refrescar(); pintar(); } catch (x) { fallo(z.querySelector('#taL'), x); } };
+        const cargar = async () => { try { T = await rpc('admin_talleres'); fx.refrescar(); pintar(); } catch (x) { window.CFX_ERRORES && CFX_ERRORES.falla(x, 'panel-bicitaller'); fallo(z.querySelector('#taL'), x); } };
         z.querySelector('#taL').onchange = async (ev) => {
           const s = ev.target.closest('[data-prem]'); if (!s || !s.value) return;
           let n = s.value === 'otro' ? parseInt(await pedir('⭐ Días de Premium', { valor: '15', si: 'Dar' }), 10) : +s.value; s.value = '';
           if (isNaN(n)) return; if (n === 0 && !(await confirmar('¿Quitar el Premium a este taller? Vuelve a la versión gratis.', 'Quitar'))) return;
-          try { await rpc('admin_premium', { p_tipo: 'taller', p_id: s.dataset.prem, p_dias: n, p_motivo: null }); empujar(); toast(n ? '⭐ +' + n + ' días' : 'Premium quitado'); cargar(); } catch (x) { toast('⚠️ ' + x.message); }
+          try { await rpc('admin_premium', { p_tipo: 'taller', p_id: s.dataset.prem, p_dias: n, p_motivo: null }); empujar(); toast(n ? '⭐ +' + n + ' días' : 'Premium quitado'); cargar(); } catch (x) { window.CFX_ERRORES && CFX_ERRORES.falla(x, 'panel-bicitaller'); toast('⚠️ ' + x.message); }
         };
         z.querySelector('#taL').onclick = async (ev) => {
           const b = ev.target.closest('button'); if (!b) return; const t = T.find((x) => x.id === (b.dataset.chat || b.dataset.add || b.dataset.susp || b.dataset.del)); if (!t) return;
@@ -100,7 +100,7 @@
             if (b.dataset.del) { if (!(await confirmar('¿ELIMINAR "' + t.nombre + '" con todo: equipo, clientes con cuenta, reservas y comprobantes?\nNo se puede deshacer.', 'Sí, eliminar todo'))) return; const r = await borrar('taller', t.id); toast('🗑️ Taller eliminado (' + r.borrados + ' cuentas)'); cargar(); }
             if (b.dataset.susp) { if (!t.suspendido && !(await confirmar('¿Suspender el taller? Ni el taller ni su equipo podrán entrar y su página se cierra.', 'Suspender'))) return;
               await rpc('admin_suspender', { p_tipo: 'taller', p_id: t.id, p_suspender: !t.suspendido, p_motivo: null }); toast(t.suspendido ? '✅ Reactivado' : '⛔ Suspendido'); cargar(); }
-          } catch (x) { toast('⚠️ ' + x.message); }
+          } catch (x) { window.CFX_ERRORES && CFX_ERRORES.falla(x, 'panel-bicitaller'); toast('⚠️ ' + x.message); }
         };
         z.querySelector('#taMas').onclick = () => { const fm = z.querySelector('#taForm'); fm.hidden = !fm.hidden; };
         z.querySelector('#taOk').onclick = async (ev) => {
@@ -109,7 +109,7 @@
           ev.target.disabled = true;
           try { await crear(d); X.acceso('✅ Taller creado', mensajeAcceso({ nombre: d.nombre.split(' ')[0], email: d.email, password: d.password, lugar: 'BiciTaller (' + d.taller_nombre + ')' }) + '\n\n🎁 Puedes probar Premium gratis una vez desde Mi plan.', d.telefono);
             ['#taT', '#taD', '#taE', '#taW'].forEach((k) => { z.querySelector(k).value = ''; }); z.querySelector('#taP').value = clave(); cargar(); }
-          catch (x) { er.textContent = x.message; }
+          catch (x) { window.CFX_ERRORES && CFX_ERRORES.falla(x, 'panel-bicitaller'); er.textContent = x.message; }
           ev.target.disabled = false;
         };
         cargar();
@@ -132,7 +132,7 @@
             '<select data-cp="' + esc(c.id) + '" style="width:auto" aria-label="Acción"><option value="">Acción…</option><option value="30">⭐ +30 días</option><option value="90">⭐ +90 días</option><option value="0">Quitar Premium</option><option value="' + (c.suspendido ? 'react' : 'susp') + '">' + (c.suspendido ? 'Reactivar' : 'Suspender') + '</option><option value="del">🗑️ Eliminar</option></select></li>').join('') + '</ul>' : vacio('Sin usuarios.');
         };
         // Taller: todos los talleres (no solo los de los usuarios cargados).
-        const cargar = async () => { let ts = []; try { [C, ts] = await Promise.all([rpc('admin_clientes'), rpc('admin_talleres').catch(() => [])]); } catch (x) { return fallo(z.querySelector('#clL'), x); }
+        const cargar = async () => { let ts = []; try { [C, ts] = await Promise.all([rpc('admin_clientes'), rpc('admin_talleres').catch(() => [])]); } catch (x) { window.CFX_ERRORES && CFX_ERRORES.falla(x, 'panel-bicitaller'); return fallo(z.querySelector('#clL'), x); }
           opTal.length = 0; (ts || []).slice().sort((a, b) => String(a.nombre).localeCompare(String(b.nombre), 'es')).forEach((t) => opTal.push([t.id, t.nombre]));
           fx.refrescar(); pintar(); };
         z.querySelector('#clL').onchange = async (ev) => {
@@ -142,7 +142,7 @@
             else if (v === 'susp' || v === 'react') await rpc('admin_suspender', { p_tipo: 'perfil', p_id: s.dataset.cp, p_suspender: v === 'susp', p_motivo: null });
             else { await rpc('admin_premium', { p_tipo: 'cliente', p_id: s.dataset.cp, p_dias: +v, p_motivo: null }); empujar(); }
             toast('Listo'); cargar();
-          } catch (x) { toast('⚠️ ' + x.message); }
+          } catch (x) { window.CFX_ERRORES && CFX_ERRORES.falla(x, 'panel-bicitaller'); toast('⚠️ ' + x.message); }
         };
         cargar();
       } },
@@ -158,7 +158,7 @@
           '<button type="button" class="small ghost" data-l="fotos">Fotos de más de ' + (pub.config.dias_fotos || 365) + ' días</button><button type="button" class="small ghost" data-l="reservas">Reservas expiradas/rechazadas (+60 días)</button><button type="button" class="small danger" data-l="todo">Limpiar todo</button></div></div>';
         z.onclick = async (ev) => { const b = ev.target.closest('[data-l]'); if (!b) return;
           if (!(await confirmar(b.dataset.l === 'comprobantes' ? 'Se borran TODOS los comprobantes ya revisados (los en revisión se mantienen). ¿Seguir?' : '¿Limpiar ahora?', 'Limpiar'))) return;
-          try { const x = await rpc('limpiar', { p_que: b.dataset.l }); toast('🧹 Borrados: ' + x.comprobantes + ' comprobantes, ' + x.notificaciones + ' avisos, ' + x.reservas + ' reservas, ' + (x.fotos || 0) + ' fotos'); } catch (x) { toast('⚠️ ' + x.message); } };
+          try { const x = await rpc('limpiar', { p_que: b.dataset.l }); toast('🧹 Borrados: ' + x.comprobantes + ' comprobantes, ' + x.notificaciones + ' avisos, ' + x.reservas + ' reservas, ' + (x.fotos || 0) + ' fotos'); } catch (x) { window.CFX_ERRORES && CFX_ERRORES.falla(x, 'panel-bicitaller'); toast('⚠️ ' + x.message); } };
       } },
       { k: 'reglas', ico: '⚖️', t: 'Reglas', d: 'Días, abonos, límites y WhatsApp de soporte', abrir: async (z) => {
         await cargarPub(); const c = pub.config;
@@ -170,7 +170,7 @@
           const cambios = Array.from(z.querySelectorAll('[data-c]')).map((i) => [i.dataset.c, i.dataset.txt ? i.value.trim() : Number(String(i.value).replace(/\D/g, '')) || 0]).filter(([k, v]) => String(c[k] == null ? '' : c[k]) !== String(v));
           if (!cambios.length) return toast('Sin cambios');
           ev.target.disabled = true;
-          try { for (const [k, v] of cambios) await rpc('admin_config_guardar', { p_clave: k, p_valor: v, p_motivo: null }); await cargarPub(); toast('⚖️ Reglas guardadas'); } catch (x) { toast('⚠️ ' + x.message); }
+          try { for (const [k, v] of cambios) await rpc('admin_config_guardar', { p_clave: k, p_valor: v, p_motivo: null }); await cargarPub(); toast('⚖️ Reglas guardadas'); } catch (x) { window.CFX_ERRORES && CFX_ERRORES.falla(x, 'panel-bicitaller'); toast('⚠️ ' + x.message); }
           ev.target.disabled = false;
         };
       } },
@@ -178,23 +178,23 @@
         await cargarPub(); const pk = pub.config.vapid_publica;
         z.innerHTML = '<div class="card"><p>' + (pk ? '✅ Las claves están creadas.' : '⚠️ Falta crear las claves.') + ' La función "servidor" las usa para enviar los avisos.</p><p class="sub">Las claves push se crean una sola vez en Control → 🔔 Notificaciones.</p>' +
           '<div class="btns"><button type="button" class="small ghost" id="puP">🩺 Probar función servidor</button><button type="button" class="small ghost" id="puF">📋 Copiar código de la función</button></div><p class="sub" id="puR"></p></div>';
-        z.querySelector('#puP').onclick = async () => { const r = z.querySelector('#puR'); try { const x = await servidor({ accion: 'ping' }); r.textContent = x.servicio ? '✅ Conectado: funciona (versión ' + x.version + ').' : '⚠️ Responde, pero sin clave de servicio.'; } catch (x) { r.textContent = '❌ No responde: créala en Supabase (guía, paso 4).'; } };
+        z.querySelector('#puP').onclick = async () => { const r = z.querySelector('#puR'); try { const x = await servidor({ accion: 'ping' }); r.textContent = x.servicio ? '✅ Conectado: funciona (versión ' + x.version + ').' : '⚠️ Responde, pero sin clave de servicio.'; } catch (x) { window.CFX_ERRORES && CFX_ERRORES.falla(x, 'panel-bicitaller'); r.textContent = '❌ No responde: créala en Supabase (guía, paso 4).'; } };
         z.querySelector('#puF').onclick = async () => {
           try { const t = (await (await fetch('https://raw.githubusercontent.com/CodeFixService/bicitaller/main/supabase/functions/servidor/corto.ts?_=' + Date.now(), { cache: 'no-store' })).text()).trim();
             if (!/import|serve|Deno/.test(t)) throw new Error('no se pudo leer el código'); await navigator.clipboard.writeText(t); toast('📋 Copiado: pégalo en Supabase → Edge Functions → servidor → Code → Deploy'); }
-          catch (x) { toast('No se pudo copiar: ' + x.message); }
+          catch (x) { window.CFX_ERRORES && CFX_ERRORES.falla(x, 'panel-bicitaller'); toast('No se pudo copiar: ' + x.message); }
         };
       } },
       { k: 'calificaciones', ico: '⭐', t: 'Calificaciones', d: 'Revisar y borrar', abrir: async (z) => {
-        let l; try { l = await rpc('admin_calificaciones'); } catch (x) { return fallo(z, x); }
+        let l; try { l = await rpc('admin_calificaciones'); } catch (x) { window.CFX_ERRORES && CFX_ERRORES.falla(x, 'panel-bicitaller'); return fallo(z, x); }
         z.innerHTML = '<p class="sub">Borra las injustas u ofensivas. Los comentarios solo los ves tú.</p><ul class="list">' + (l.map((q) => '<li><div class="grow"><b>' + '★'.repeat(q.estrellas) + '</b> ' +
           (q.autor === 'cliente' ? esc(q.cliente) + ' → ' + esc(q.taller) : esc(q.taller) + ' → ' + esc(q.cliente)) + (q.comentario ? '<div class="sub">“' + esc(q.comentario) + '”</div>' : '') + '<div class="sub">' + fechaHora(q.created_at) + '</div></div>' +
           '<button type="button" class="small danger" data-x="' + esc(q.id) + '">Borrar</button></li>').join('') || '<li class="empty">Sin calificaciones.</li>') + '</ul>';
         z.onclick = async (ev) => { const b = ev.target.closest('[data-x]'); if (!b || !(await confirmar('¿Borrar la calificación?', 'Borrar'))) return;
-          try { await rpc('admin_calificacion_borrar', { p_id: b.dataset.x, p_motivo: null }); L.find((x) => x.k === 'calificaciones').abrir(z); } catch (x) { toast('⚠️ ' + x.message); } };
+          try { await rpc('admin_calificacion_borrar', { p_id: b.dataset.x, p_motivo: null }); L.find((x) => x.k === 'calificaciones').abrir(z); } catch (x) { window.CFX_ERRORES && CFX_ERRORES.falla(x, 'panel-bicitaller'); toast('⚠️ ' + x.message); } };
       } },
       { k: 'socios', ico: '🤝', t: 'Socios', d: 'Quién te ayuda y qué puede hacer', abrir: async (z) => {
-        let l; try { l = await rpc('admin_socios'); } catch (x) { return fallo(z, x); }
+        let l; try { l = await rpc('admin_socios'); } catch (x) { window.CFX_ERRORES && CFX_ERRORES.falla(x, 'panel-bicitaller'); return fallo(z, x); }
         z.innerHTML = '<p class="sub">Un socio entra al panel de BiciTaller en la app y ve todo. <b>No puede crear</b> talleres ni usuarios. Cada cambio le pide un <b>motivo</b>: te llega como aviso y queda en 📜 Registro.</p><ul class="list">' +
           (l.map((x) => '<li><div class="grow"><b>' + esc(x.nombre || x.email) + '</b>' + (x.suspendido ? ' <span class="pill bad">Suspendido</span>' : '') + '<div class="sub" style="overflow-wrap:break-word">' + App.correo(x.email) + ' · visto ' + hace(x.visto_at) + ' · ' + x.cambios + ' cambio' + (x.cambios === 1 ? '' : 's') + '</div></div>' +
             '<button type="button" class="small ghost" data-ss="' + esc(x.id) + '" data-s="' + (x.suspendido ? 0 : 1) + '">' + (x.suspendido ? 'Reactivar' : 'Suspender') + '</button><button type="button" class="small danger" data-sd="' + esc(x.id) + '" data-n="' + esc(x.nombre || x.email) + '">🗑️</button></li>').join('') || '<li class="empty">Aún no tienes socios.</li>') + '</ul>' +
@@ -208,7 +208,7 @@
               b.disabled = true; await crear(d); X.acceso('✅ Socio creado', mensajeAcceso({ nombre: d.nombre.split(' ')[0], email: d.email, password: d.password, lugar: 'BiciTaller como socio administrador' }), d.telefono); L.find((x) => x.k === 'socios').abrir(z); }
             if (b.dataset.ss) { await rpc('admin_suspender', { p_tipo: 'perfil', p_id: b.dataset.ss, p_suspender: b.dataset.s === '1', p_motivo: null }); L.find((x) => x.k === 'socios').abrir(z); }
             if (b.dataset.sd) { if (!(await confirmar('¿Eliminar al socio "' + b.dataset.n + '"? Ya no podrá entrar. El registro de sus cambios se mantiene.', 'Sí, eliminar'))) return; await borrar('perfil', b.dataset.sd); toast('🗑️ Socio eliminado'); L.find((x) => x.k === 'socios').abrir(z); }
-          } catch (x) { if (b.id === 'soOk') { z.querySelector('#soErr').textContent = x.message; b.disabled = false; } else toast('⚠️ ' + x.message); }
+          } catch (x) { window.CFX_ERRORES && CFX_ERRORES.falla(x, 'panel-bicitaller'); if (b.id === 'soOk') { z.querySelector('#soErr').textContent = x.message; b.disabled = false; } else toast('⚠️ ' + x.message); }
         };
       } }
     ];

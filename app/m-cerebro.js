@@ -13,7 +13,7 @@
     let s = 300, n = 0; const li = d.querySelector('#li');
     const t = setInterval(() => { s--; d.querySelector('#t5').textContent = Math.floor(s / 60) + ':' + CM.pad(s % 60); if (s <= 0) { clearInterval(t); li.disabled = true; toast('Tiempo. Ahora elige las mejores.'); } }, 1000);
     d.addEventListener('close', () => { clearInterval(t); CM.pintar(); });
-    li.onkeydown = async (e) => { if (e.key !== 'Enter') return; e.preventDefault(); const v = li.value.trim(); if (!v) return; li.value = ''; try { await CM.add('idea', { titulo: v }); const o = document.createElement('li'); o.textContent = v; d.querySelector('#ll').prepend(o); n++; } catch (er) { toast(er.message); } };
+    li.onkeydown = async (e) => { if (e.key !== 'Enter') return; e.preventDefault(); const v = li.value.trim(); if (!v) return; li.value = ''; try { await CM.add('idea', { titulo: v }); const o = document.createElement('li'); o.textContent = v; d.querySelector('#ll').prepend(o); n++; } catch (er) { window.CFX_ERRORES && CFX_ERRORES.falla(er, 'm-cerebro'); toast(er.message); } };
     li.focus();
   }
   function ideas() {
@@ -58,7 +58,7 @@
     if (ui.sub === 'estudio') {
       const head = '<div class="titulo-v"><h2>Cerebro</h2></div><div class="chips">' + subs().map((s) => '<button type="button" class="chip' + (ui.sub === s[0] ? ' on' : '') + '" data-sub="' + s[0] + '">' + s[1] + '</button>').join('') + '</div>';
       if (CM.mod.estudio) CM.mod.estudio.render(el, head, (n) => { ui.sub = n; CM.pintar(); });
-      else { el.innerHTML = head + '<p class="sub">Cargando…</p>'; CM.cargarMod('estudio').then(() => CM.pintar()).catch((e) => toast(e.message)); }
+      else { el.innerHTML = head + '<p class="sub">Cargando…</p>'; CM.cargarMod('estudio').then(() => CM.pintar()).catch((e) => { window.CFX_ERRORES && CFX_ERRORES.falla(e, 'm-cerebro'); return toast(e.message); }); }
       return;
     }
     const cuerpo = { ideas, problemas, notas, diario, logros }[ui.sub]();
@@ -79,7 +79,7 @@
         else if (b.dataset.act === 'desc') await CM.upd(id, { estado: 'descartada' });
         else if (b.dataset.act === 'sol') CM.ficha(null, 'solucion', { padre: id });
         else if (b.dataset.act === 'resolver') await CM.upd(id, { estado: 'resuelto' });
-      } catch (er) { toast(er.message); }
+      } catch (er) { window.CFX_ERRORES && CFX_ERRORES.falla(er, 'm-cerebro'); toast(er.message); }
     };
   }
   CM.mod.cerebro = { render };

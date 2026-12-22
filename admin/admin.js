@@ -22,7 +22,7 @@
     fs.forEach((f) => { window[g][f] = async (...a) => {
       const z = a[0] instanceof Element ? a[0] : null;  // pantalla donde se pinta: mientras baja dice Cargando… y, si falla, deja 🔄 Reintentar
       if (z && !z.innerHTML) z.innerHTML = '<p class="sub">Cargando…</p>';
-      try { await window.CM_TRAER(...archivos); } catch (e) {
+      try { await window.CM_TRAER(...archivos); } catch (e) { window.CFX_ERRORES && CFX_ERRORES.falla(e, 'admin');
         if (!z) { toast(e.message); return; }
         z.innerHTML = '<p class="sub warn">' + esc(e.message) + '</p><button type="button" class="small ghost">🔄 Reintentar</button>';
         z.querySelector('button').onclick = () => { z.innerHTML = ''; window[g][f](...a); };
@@ -91,12 +91,12 @@
       el('resumen').innerHTML = '<div class="titulo-v"><h2>Resumen</h2><span class="sub">' + (SUPER ? 'Administrador' : 'Socio') + '</span></div><div class="stats">' +
         [['Usuarios', r.usuarios], ['Activos 7 d', r.activos7], ['Nuevos 7 d', r.nuevos7], ['Pro', r.pro], ['En prueba', r.prueba], ['Pagos por revisar', r.pagos_pendientes], ['Ingresos del mes', '$' + Number(r.ingresos_mes).toLocaleString('es-CL')], ['Socios', r.socios]].map((x) => '<div class="card"><b>' + x[1] + '</b><span>' + x[0] + '</span></div>').join('') + '</div>' +
         '<div id="rSrv"><p class="sub">Revisando servidores…</p></div>';
-    } catch (e) { el('resumen').innerHTML = '<p class="err">' + esc(e.message) + '</p>'; }
+    } catch (e) { window.CFX_ERRORES && CFX_ERRORES.falla(e, 'admin'); el('resumen').innerHTML = '<p class="err">' + esc(e.message) + '</p>'; }
     { const b = buscador(), t = el('resumen').querySelector('.titulo-v'); if (b) { if (t) t.after(b); else el('resumen').prepend(b); } }
     // Súper panel: lo que espera en las 7 apps (pagos, verificaciones y versiones por liberar), con un toque a cada sección.
     el('resumen').insertAdjacentHTML('beforeend', '<div class="card" id="r6"><h2>Las 7 apps</h2><p class="sub">Revisando…</p></div>');
     // G38 · 💰 Dinero (solo admin): ingresos por app/módulo, por vencer y morosos → WhatsApp de cobro.
-    if (SUPER) { el('resumen').insertAdjacentHTML('beforeend', '<div class="card" id="rDin"><h2>💰 Dinero</h2><p class="sub">Revisando…</p></div>'); window.DineroCM.montar($('rDin')).catch((x) => { if ($('rDin')) $('rDin').innerHTML = '<h2>💰 Dinero</h2><p class="sub warn">' + esc(x.message) + '</p>'; }); }
+    if (SUPER) { el('resumen').insertAdjacentHTML('beforeend', '<div class="card" id="rDin"><h2>💰 Dinero</h2><p class="sub">Revisando…</p></div>'); window.DineroCM.montar($('rDin')).catch((x) => { window.CFX_ERRORES && CFX_ERRORES.falla(x, 'admin'); if ($('rDin')) $('rDin').innerHTML = '<h2>💰 Dinero</h2><p class="sub warn">' + esc(x.message) + '</p>'; }); }
     (async () => {
       const M = window.MisApps; await M.preparar();
       const con = M.APPS.filter((a) => (M.estado[a.id] || {}).conectado);
@@ -127,7 +127,7 @@
       const e = await estadoVersion();
       if (e.pendiente) el('resumen').insertAdjacentHTML('afterbegin', '<button type="button" class="aviso-ver" id="bVer">🚀 Hay una versión nueva lista (v' + esc(e.pub.version) + ').<br><span class="sub">Pruébala en tu teléfono y libérala para todos.</span></button>');
       if ($('bVer')) $('bVer').onclick = () => irAjuste('version');
-    } catch (x) { /* sin internet */ }
+    } catch (x) { window.CFX_ERRORES && CFX_ERRORES.falla(x, 'admin'); /* sin internet */ }
   }
 
   /* ---------- Empresas: una tarjeta por app con lo importante; al tocarla, el detalle con gráficos ---------- */
@@ -171,7 +171,7 @@
       const pg = await M.rpcDe(M.cliente(a), 'cfx_pagos_lista', { p_estado: 'aprobado' }), h = new Date();
       s = Array.from({ length: 6 }, (_, i) => { const f = new Date(h.getFullYear(), h.getMonth() - 5 + i, 1); return { mes: f.getFullYear() + '-' + String(f.getMonth() + 1).padStart(2, '0'), cuentas: null, pagos: 0, ingresos: 0 }; });
       pg.forEach((g) => { const x = s.find((m) => String(g.creado).slice(0, 7) === m.mes); if (x) { x.pagos++; x.ingresos += +g.monto || 0; } });
-    } catch (x) { s = null; }
+    } catch (x) { window.CFX_ERRORES && CFX_ERRORES.falla(x, 'admin'); s = null; }
     const cambio = (k) => { if (!s || s.length < 2) return ''; const a1 = +s[s.length - 1][k] || 0, a0 = +s[s.length - 2][k] || 0; if (!a0 && !a1) return '';
       const p = a0 ? Math.round((a1 - a0) / a0 * 100) : 100; return ' <span class="pill ' + (p >= 0 ? 'ok' : 'bad') + '">' + (p >= 0 ? '▲ ' : '▼ ') + Math.abs(p) + '% vs mes anterior</span>'; };
     z.innerHTML = M.kpis(e.resumen, 12) +
@@ -202,7 +202,7 @@
   async function versiones(v) {
     v.innerHTML = '<div class="titulo-v"><h2>Actualizar la app</h2></div><p class="sub">Revisando…</p>';
     let e;
-    try { e = await estadoVersion(); } catch (x) { v.innerHTML = '<p class="err">No se pudo leer la versión publicada. Revisa tu internet.</p>'; return; }
+    try { e = await estadoVersion(); } catch (x) { window.CFX_ERRORES && CFX_ERRORES.falla(x, 'admin'); v.innerHTML = '<p class="err">No se pudo leer la versión publicada. Revisa tu internet.</p>'; return; }
     const paso = (n, ok, tit, cuerpo) => '<div class="paso-act ' + (ok === true ? 'ok' : ok === false ? 'pend' : '') + '"><b>' + (ok === true ? '✓' : n) + '</b><div class="grow"><h3>' + tit + '</h3>' + (cuerpo || '') + '</div></div>';
     const k = (t, val, cls) => '<div class="card"><b class="' + (cls || '') + '">' + esc(val) + '</b><span>' + t + '</span></div>';
     const bloqueo = !e.okBd || !e.okFn;
@@ -232,7 +232,7 @@
       else if (a === 'lib') {
         if (!(await confirmar('¿Liberar la v' + e.pub.version + '? A todos les aparecerá "Hay una versión nueva" con el botón Actualizar.', 'Liberar'))) return;
         try { await rpc('admin_config_guardar', { p_clave: 'version_liberada', p_valor: e.pub.version, p_motivo: 'Liberar v' + e.pub.version }); toast('v' + e.pub.version + ' liberada para todos');
-          rpc('cfx_avisar_version', { p_version: e.pub.version, p_notas: e.pub.notas || '', p_app: 'Centro de Mando' }).catch(() => {}); if (!e.okCel) App.actualizar(); else versiones(v); } catch (x) { err(x); }
+          rpc('cfx_avisar_version', { p_version: e.pub.version, p_notas: e.pub.notas || '', p_app: 'Centro de Mando' }).catch(() => {}); if (!e.okCel) App.actualizar(); else versiones(v); } catch (x) { window.CFX_ERRORES && CFX_ERRORES.falla(x, 'admin'); err(x); }
       }
     };
   }
@@ -243,7 +243,7 @@
       const limpio = t.split('\n').filter((x) => !x.startsWith('--') && !x.startsWith('//')).join('\n').trim();
       try { await navigator.clipboard.writeText(limpio); } catch (x) { const ta = document.createElement('textarea'); ta.value = limpio; document.body.appendChild(ta); ta.select(); document.execCommand('copy'); ta.remove(); }
       toast(aviso);
-    } catch (x) { toast('No se pudo copiar: ' + x.message); }
+    } catch (x) { window.CFX_ERRORES && CFX_ERRORES.falla(x, 'admin'); toast('No se pudo copiar: ' + x.message); }
   }
 
   async function usuarios(q) {
@@ -264,14 +264,14 @@
         '<p class="sub">' + esc(u.email) + ' · ' + u.registros + ' registros · ' + (u.premium_hasta && new Date(u.premium_hasta) > new Date() ? 'Pro hasta ' + App.fCorta(u.premium_hasta.slice(0, 10)) : 'gratis') + ' · visto ' + (u.visto_at ? App.hace(u.visto_at) : 'nunca') + '</p>' +
         (u.rol === 'admin' || !SUPER ? '' : '<div class="btns-s"><button class="small ghost" data-a="clave" data-id="' + u.id + '" data-n="' + esc(u.email) + '" data-t="' + esc(u.telefono || '') + '">🔑 Clave</button><button class="small ghost" data-a="pro" data-id="' + u.id + '">Días Pro</button><button class="small ghost" data-a="susp" data-id="' + u.id + '" data-s="' + (u.suspendido ? 0 : 1) + '">' + (u.suspendido ? 'Reactivar' : 'Suspender') + '</button><button class="small ghost" data-a="rol" data-id="' + u.id + '" data-n="' + esc(u.email) + '" data-r="' + (u.rol === 'socio' ? 'usuario' : 'socio') + '">' + (u.rol === 'socio' ? 'Pasar a usuario' : '🤝 Pasar a socio') + '</button><button class="small ghost" data-a="del" data-id="' + u.id + '" data-n="' + esc(u.email) + '">Eliminar</button></div>') + '</div>').join('') || '<p class="empty">Sin resultados</p>';
       if (cont.fx) cont.fx.refrescar();
-    } catch (e) { $('uL').innerHTML = '<p class="err">' + esc(e.message) + '</p>'; }
+    } catch (e) { window.CFX_ERRORES && CFX_ERRORES.falla(e, 'admin'); $('uL').innerHTML = '<p class="err">' + esc(e.message) + '</p>'; }
   }
   el('usuarios').onclick = async (e) => {
     const b = e.target.closest('[data-a]'); if (!b) return; const id = b.dataset.id;
     try {
       if (b.dataset.a === 'pro') {
         const d = modal('<h2>Días de Pro</h2><p class="sub">Positivo suma, negativo quita, 0 cancela.</p><input id="dp" type="number" value="30"><div class="btns"><button class="ghost" data-cerrar type="button">Cancelar</button><button id="dk" type="button">Siguiente</button></div>');
-        d.querySelector('#dk').onclick = async () => { const n = +d.querySelector('#dp').value; d.close(); const m = await motivo('Días de Pro'); if (m === null) return; try { await rpc('admin_premium', { p_id: id, p_dias: n, p_motivo: m }); toast('Listo'); usuarios($('uQ').value); } catch (x) { err(x); } };
+        d.querySelector('#dk').onclick = async () => { const n = +d.querySelector('#dp').value; d.close(); const m = await motivo('Días de Pro'); if (m === null) return; try { await rpc('admin_premium', { p_id: id, p_dias: n, p_motivo: m }); toast('Listo'); usuarios($('uQ').value); } catch (x) { window.CFX_ERRORES && CFX_ERRORES.falla(x, 'admin'); err(x); } };
       } else if (b.dataset.a === 'susp') { const m = await motivo(b.dataset.s === '1' ? 'Suspender cuenta' : 'Reactivar cuenta'); if (m === null) return; await rpc('admin_suspender', { p_id: id, p_suspender: b.dataset.s === '1', p_motivo: m }); usuarios($('uQ').value); }
       else if (b.dataset.a === 'clave') await restablecer(id, b.dataset.n, b.dataset.t);
       else if (b.dataset.a === 'rol') { // G153: 🤝 Usuario ⇄ Socio (solo súper admin; al entrar va a admin/ o app/)
@@ -281,7 +281,7 @@
         await rpc('admin_cambiar_rol', { p_id: id, p_rol: r, p_motivo: m }); toast('Listo'); usuarios($('uQ').value);
       }
       else if (b.dataset.a === 'del') { if (!(await confirmar('Eliminar a ' + b.dataset.n + ' y todos sus datos. No se puede deshacer.', 'Eliminar'))) return; const m = await motivo('Eliminar cuenta'); if (m === null) return; await App.borrarCuenta(id, m); toast('Eliminada'); usuarios($('uQ').value); }
-    } catch (x) { err(x); }
+    } catch (x) { window.CFX_ERRORES && CFX_ERRORES.falla(x, 'admin'); err(x); }
   };
   // G90 · + Cuenta: primero la app. Centro de Mando = este formulario; las otras abren el ➕ Crear de su 🧭 panel (mismo flujo: WhatsApp + clave temporal).
   const CREAR = { aplicaciones: ['negocios', '#ngMas', '🏪 Negocio'], barberia: ['barberias', '#bbMas', '✅ Reservaki (dueño)'], billetera: ['negocios', '#ngMas', '👛 Billetera (negocio)'],
@@ -319,7 +319,7 @@
         await App.crearCuenta(k); d.close(); toast('Cuenta creada'); usuarios();
         await rpc('cfx_clave_temporal_marcar', { p_email: k.email }).catch(() => {});
         acceso(App.mensajeAcceso({ nombre: k.nombre, email: k.email, password: k.password }), w);
-      } catch (x) { ev.target.disabled = false; E(x.message); }
+      } catch (x) { window.CFX_ERRORES && CFX_ERRORES.falla(x, 'admin'); ev.target.disabled = false; E(x.message); }
     };
   }
   // 🔑 Recuperar la clave (solo admin): temporal al azar → por WhatsApp; al entrar crea la suya.
@@ -361,7 +361,7 @@
       (SUPER ? '<button type="button" id="cg" style="width:100%">Guardar ajustes</button>' : '<p class="sub">👀 Solo para mirar: los cambios los hace el administrador.</p>');
     if ($('cg')) $('cg').onclick = async () => {
       const m = await motivo('Cambiar ajustes'); if (m === null) return;
-      try { for (const i of z.querySelectorAll('[data-c]')) { const nv = i.dataset.t === 'n' ? Number(i.value) : i.value; if (JSON.stringify(nv) !== JSON.stringify(c[i.dataset.c]) && !(i.value === '' && c[i.dataset.c] === undefined)) await rpc('admin_config_guardar', { p_clave: i.dataset.c, p_valor: nv, p_motivo: m }); } pub = await App.cargarPublica(); toast('Guardado'); } catch (x) { err(x); }
+      try { for (const i of z.querySelectorAll('[data-c]')) { const nv = i.dataset.t === 'n' ? Number(i.value) : i.value; if (JSON.stringify(nv) !== JSON.stringify(c[i.dataset.c]) && !(i.value === '' && c[i.dataset.c] === undefined)) await rpc('admin_config_guardar', { p_clave: i.dataset.c, p_valor: nv, p_motivo: m }); } pub = await App.cargarPublica(); toast('Guardado'); } catch (x) { window.CFX_ERRORES && CFX_ERRORES.falla(x, 'admin'); err(x); }
     };
   }
   function push(z) {
@@ -374,7 +374,7 @@
         const raw = new Uint8Array(await crypto.subtle.exportKey('raw', kp.publicKey)), jwk = await crypto.subtle.exportKey('jwk', kp.privateKey);
         const b64u = (u) => btoa(String.fromCharCode.apply(null, u)).replace(/\+/g, '-').replace(/\//g, '_').replace(/=+$/, '');
         await rpc('admin_push_claves', { p_publica: b64u(raw), p_privada: jwk.d }); pub = await App.cargarPublica(); toast('Claves creadas'); push(z);
-      } catch (x) { err(x); }
+      } catch (x) { window.CFX_ERRORES && CFX_ERRORES.falla(x, 'admin'); err(x); }
     };
     $('kP').onclick = async () => { const { data, error } = await App.sb.functions.invoke('servidor', { body: { accion: 'ping' } }); $('kR').textContent = error ? 'No responde: despliega la función "servidor".' : data && data.servicio ? 'Funciona (v' + data.version + ').' : 'Responde, pero sin clave de servicio.'; };
   }
@@ -389,8 +389,8 @@
         filas.slice(0, 100).map((f) => '<div class="card"><div class="fila"><span class="tit">' + esc(f.accion) + '</span><span class="sub">' + App.hace(f.created_at) + '</span></div><p class="sub">' + esc(f.quien_email || '') + ' (' + esc(f.rol || '') + ') · ' + esc(f.detalle || '') + (f.motivo ? '<br><b>Motivo:</b> ' + esc(f.motivo) : '') + '</p></div>').join('');
       $('rD').onclick = () => { const c = (s) => '"' + String(s == null ? '' : s).replace(/"/g, '""') + '"'; const csv = 'id,fecha,quien,rol,accion,detalle,motivo\n' + filas.map((f) => [f.id, f.created_at, f.quien_email, f.rol, f.accion, f.detalle, f.motivo].map(c).join(',')).join('\n'); const u = URL.createObjectURL(new Blob(['﻿' + csv], { type: 'text/csv' })); App.descargar(u, 'registro-' + App.hoy() + '.csv'); setTimeout(() => URL.revokeObjectURL(u), 4000); App.pendienteVaciar = true; toast('Descargado'); };
       $('rApps').onclick = () => show('apps');
-      if ($('rV')) $('rV').onclick = async () => { if (!filas.length) return; if (!App.pendienteVaciar) return toast('Primero descarga el CSV'); if (!(await confirmar('Se borran ' + filas.length + ' filas del registro (ya descargadas).', 'Vaciar'))) return; try { await rpc('auditoria_vaciar', { p_hasta_id: filas[0].id }); App.pendienteVaciar = false; toast('Registro vaciado'); registro(z); } catch (x) { err(x); } };
-    } catch (e) { z.innerHTML = '<p class="err">' + esc(e.message) + '</p>'; }
+      if ($('rV')) $('rV').onclick = async () => { if (!filas.length) return; if (!App.pendienteVaciar) return toast('Primero descarga el CSV'); if (!(await confirmar('Se borran ' + filas.length + ' filas del registro (ya descargadas).', 'Vaciar'))) return; try { await rpc('auditoria_vaciar', { p_hasta_id: filas[0].id }); App.pendienteVaciar = false; toast('Registro vaciado'); registro(z); } catch (x) { window.CFX_ERRORES && CFX_ERRORES.falla(x, 'admin'); err(x); } };
+    } catch (e) { window.CFX_ERRORES && CFX_ERRORES.falla(e, 'admin'); z.innerHTML = '<p class="err">' + esc(e.message) + '</p>'; }
   }
   // G145 c: 🔔 y 📜 del CM viven en Control (un solo lugar); Control los monta con estas mismas funciones (no se pierde nada).
   window.CM_PUSH = push; window.CM_REGISTRO = registro;

@@ -49,7 +49,7 @@
       '<a class="btn small ghost" target="_blank" rel="noopener" href="' + esc(o.link) + '">👁️ Ver</a><button type="button" class="small ghost" data-x="dl">⬇️ Descargar QR</button></div>' +
       '<div style="text-align:center;margin-top:10px"><img id="' + id + 'Q" alt="QR de ' + esc(o.titulo) + '" style="width:200px;max-width:100%;background:#fff;border-radius:12px;padding:6px"></div></div>');
     const card = z.querySelector('#' + id + 'L').closest('.card');
-    qrCanvas(o.link, 440).then((c) => { card.querySelector('#' + id + 'Q').src = c.toDataURL(); }).catch((e) => toast(e.message));
+    qrCanvas(o.link, 440).then((c) => { card.querySelector('#' + id + 'Q').src = c.toDataURL(); }).catch((e) => { window.CFX_ERRORES && CFX_ERRORES.falla(e, 'panel'); return toast(e.message); });
     card.onclick = async (ev) => {
       const b = ev.target.closest('[data-x]'); if (!b) return;
       if (b.dataset.x === 'cp') { try { await navigator.clipboard.writeText(o.link); toast('📋 Link copiado'); } catch (e) { toast(o.link); } }
@@ -89,7 +89,7 @@
     }
     async function soporte(cuenta, nombre, texto) {
       const t = await pedir('💬 Mensaje para ' + nombre, { largo: true, si: 'Enviar', max: 1000, valor: texto || '', texto: 'Llega a su chat de soporte y la respuesta queda en CM → Mensajes.' }); if (!t || !t.trim()) return false;
-      try { await rpc('cfx_chat_iniciar', { p_cuenta: cuenta, p_texto: t.trim(), p_nombre: nombre, p_rol: 'negocio' }); ctx.enviar(); toast('💬 Enviado a ' + nombre); return true; } catch (x) { toast('⚠️ ' + x.message); return false; }
+      try { await rpc('cfx_chat_iniciar', { p_cuenta: cuenta, p_texto: t.trim(), p_nombre: nombre, p_rol: 'negocio' }); ctx.enviar(); toast('💬 Enviado a ' + nombre); return true; } catch (x) { window.CFX_ERRORES && CFX_ERRORES.falla(x, 'panel'); toast('⚠️ ' + x.message); return false; }
     }
     const ctx = { a, c, rpc, fn, seg, barra, wa, acceso, soporte, enviar: () => { try { c.functions.invoke('enviar').catch(() => {}); } catch (e) { /* sin función */ } }, esc, toast, modal, confirmar, pedir, fecha, fechaHora, dias, hace, plata, item, vacio, fallo, tarjetaLink, qrCanvas };
     const L = (P[a.id] ? P[a.id](ctx) : []).concat([seccionLink(ctx)]);

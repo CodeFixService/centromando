@@ -25,7 +25,7 @@
         const r = e.id ? await sb.from('espacios').update(o).eq('id', e.id) : await sb.from('espacios').insert(o);
         if (r.error) throw new Error(A.friendly(r.error));
         d.close(); await CM.cargar(); CM.pintar();
-      } catch (er) { toast(er.message); }
+      } catch (er) { window.CFX_ERRORES && CFX_ERRORES.falla(er, 'm-mas'); toast(er.message); }
     };
     const eb = d.querySelector('#eb'); if (eb) eb.onclick = async () => { await sb.from('espacios').update({ archivado: true }).eq('id', e.id); d.close(); await CM.cargar(); CM.pintar(); };
   }
@@ -55,7 +55,7 @@
       cod.textContent = c;
       el.querySelector('#vL').innerHTML = V.length ? V.map((v) => '<div class="fila"><span class="tit grow">' + esc(v.nombre) + ' <span class="sub">' + esc(v.email) + '</span></span><button type="button" class="small ghost" data-act="desv" data-id="' + v.id + '" data-n="' + esc(v.nombre) + '">Desvincular</button></div>').join('')
         : 'Aún no te vinculas con nadie.';
-    } catch (e) { el.querySelector('#vL').textContent = e.message; }
+    } catch (e) { window.CFX_ERRORES && CFX_ERRORES.falla(e, 'm-mas'); el.querySelector('#vL').textContent = e.message; }
   }
   // ---------- Más: menú común del núcleo (CFX_MENU, lista + hoja desde abajo). Aquí solo qué dibuja cada opción y sus botones (data-act). ----------
   const okv = (v, d) => (v === undefined || v === null ? d : v);
@@ -105,7 +105,7 @@
       else if (a === 'bajar') await descargarTodo();
       else if (a === 'depurar') { if (await A.confirmar('¿Borrar hábitos y tareas hechas con más de 90 días? Descarga tus datos antes.', 'Limpiar')) { const n = await rpc('mi_depurar', { p_dias: 90 }); toast(n + ' registros eliminados'); await CM.cargar(); try { uso = await rpc('mi_uso'); } catch (er) { /* sigue */ } redibujar(); } }
       else if (a === 'borrar') { if (await A.confirmar('Se borran todas tus tareas, ideas y diario. No se puede deshacer.', 'Borrar todo')) { await rpc('mi_borrar_datos'); await CM.cargar(); toast('Datos borrados'); redibujar(); } }
-    } catch (er) { toast(er.message); }
+    } catch (er) { window.CFX_ERRORES && CFX_ERRORES.falla(er, 'm-mas'); toast(er.message); }
   }
   async function render(el) {
     const c = CM.cuenta;

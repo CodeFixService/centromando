@@ -41,7 +41,7 @@
   function render(el) {
     if (ui.vista === 'check') {
       if (CM.mod.checklist) { CM.mod.checklist.render(el, '<div class="titulo-v"><h2>Checklists</h2></div>' + PEST()); pest(el); }
-      else CM.cargarMod('checklist').then(() => CM.pintar()).catch((e) => toast(e.message));
+      else CM.cargarMod('checklist').then(() => CM.pintar()).catch((e) => { window.CFX_ERRORES && CFX_ERRORES.falla(e, 'm-tablero'); return toast(e.message); });
       return;
     }
     renderTablero(el); pest(el);
@@ -71,7 +71,7 @@
     const inp = el.querySelector('#tkIn');
     async function agregar() {
       const t = inp.value.trim(); if (!t) return;
-      try { await CM.add(ui.tipo, { titulo: t }); inp.value = ''; setTimeout(() => { const n = document.getElementById('tkIn'); if (n) n.focus(); }, 80); } catch (e) { toast(e.message); }
+      try { await CM.add(ui.tipo, { titulo: t }); inp.value = ''; setTimeout(() => { const n = document.getElementById('tkIn'); if (n) n.focus(); }, 80); } catch (e) { window.CFX_ERRORES && CFX_ERRORES.falla(e, 'm-tablero'); toast(e.message); }
     }
     inp.onkeydown = (e) => { if (e.key === 'Enter') { e.preventDefault(); agregar(); } };
     el.querySelector('#tkOk').onclick = agregar;
@@ -82,12 +82,12 @@
         if (b.dataset.f) { ui.f = b.dataset.f; CM.pintar(); }
         else if (b.dataset.mv) await mover(CM.get(b.dataset.id), b.dataset.mv);
         else if (b.dataset.act === 'ficha') CM.ficha(b.dataset.id);
-      } catch (er) { toast(er.message); }
+      } catch (er) { window.CFX_ERRORES && CFX_ERRORES.falla(er, 'm-tablero'); toast(er.message); }
     };
     // Arrastrar y soltar (escritorio)
     el.ondragstart = (e) => { const t = e.target.closest('.tk'); if (t) { e.dataTransfer.setData('text/plain', t.dataset.id); e.dataTransfer.effectAllowed = 'move'; } };
     el.ondragover = (e) => { if (e.target.closest('.col')) e.preventDefault(); };
-    el.ondrop = (e) => { const c = e.target.closest('.col'); if (!c) return; e.preventDefault(); const id = e.dataTransfer.getData('text/plain'); mover(CM.get(id), c.dataset.col).catch((er) => toast(er.message)); };
+    el.ondrop = (e) => { const c = e.target.closest('.col'); if (!c) return; e.preventDefault(); const id = e.dataTransfer.getData('text/plain'); mover(CM.get(id), c.dataset.col).catch((er) => { window.CFX_ERRORES && CFX_ERRORES.falla(er, 'm-tablero'); return toast(er.message); }); };
   }
   CM.mod.tablero = { render };
 })();

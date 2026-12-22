@@ -176,7 +176,7 @@
   };
   function leerArchivo(cb) {
     const inp = document.createElement('input'); inp.type = 'file'; inp.accept = '.csv,.txt,text/csv';
-    inp.onchange = async () => { const f = inp.files[0]; if (!f) return; try { const txt = window.Importador.decodificar(await f.arrayBuffer()); await cb(window.Importador.analizar(txt, f.name), f.name, txt); } catch (e) { toast(e.message); } };
+    inp.onchange = async () => { const f = inp.files[0]; if (!f) return; try { const txt = window.Importador.decodificar(await f.arrayBuffer()); await cb(window.Importador.analizar(txt, f.name), f.name, txt); } catch (e) { window.CFX_ERRORES && CFX_ERRORES.falla(e, 'm-estudio'); toast(e.message); } };
     inp.click();
   }
   async function insertar(rows) {
@@ -233,7 +233,7 @@
   function vBase() {
     const B = base(), por = {};
     B.forEach((b) => { const d = b.datos || {}; const t = (por[d.tema || 'General'] = por[d.tema || 'General'] || {}); t[d.cat] = (t[d.cat] || 0) + 1; });
-    let cap = { libres: 0, total: 0 }; try { cap = window.Motor.capacidad(ctx()); } catch (e) { /* sin base */ }
+    let cap = { libres: 0, total: 0 }; try { cap = window.Motor.capacidad(ctx()); } catch (e) { window.CFX_ERRORES && CFX_ERRORES.falla(e, 'm-estudio'); /* sin base */ }
     let x = '<div class="card"><b>' + B.length + ' filas · ' + Object.keys(por).length + ' temas</b><p class="sub">Quedan ' + cap.libres + ' de ' + cap.total + ' ideas sin repetir. Cada combinación se usa 1 vez.</p>' +
       '<div class="btns-s"><button type="button" class="small" data-act="subirBase">⬆️ Subir CSV</button><button type="button" class="small ghost" data-act="plant" data-p="base">⬇️ Plantilla</button><button type="button" class="small ghost" data-act="agregar">＋ Agregar</button></div></div>';
     x += '<details class="comp"><summary>¿Qué va en la base?</summary><p class="sub">Una fila por dato: <b>tema</b> (ej. Frenos), <b>categoria</b> (error, sintoma, dato, mito, parte, costo, idea_video, cta) y <b>texto</b>. Tema "General": estructura_gancho (con {error} {sintoma} {dato}…), toma, cta. Ábrela en Excel, llénala y súbela.</p></details>';
@@ -356,7 +356,7 @@
         else if (b.dataset.act === 'pedido') { await cargarLibs(); open('https://wa.me/?text=' + encodeURIComponent(window.Motor.mensajePedido(idea, (esp() || {}).nombre)), '_blank', 'noopener'); }
         else if (b.dataset.act === 'borrar') { if (await CFX_DIALOGO.confirmar('¿Borrar esta idea?', { si: 'Borrar' })) { await CM.del(id); d.close(); } }
         else accionCaja(b, idea, d);
-      } catch (er) { toast(er.message); }
+      } catch (er) { window.CFX_ERRORES && CFX_ERRORES.falla(er, 'm-estudio'); toast(er.message); }
     };
   }
   function accionCaja(b, idea, cont) {
@@ -374,7 +374,7 @@
     if (!espacios().length) { el.innerHTML = top + '<p class="empty">Crea un Espacio (Más → Espacios) para cada marca: Ciclaselfie, Personal…</p>'; bind(el, alSub); return; }
     // G113 b: el espacio se elige en la 🗂️ caja del núcleo (antes chips que se salían a la derecha).
     const selE = window.CFX_CAJA ? '<div id="estEsp"></div>' : '<div class="chips">' + espacios().map((e) => '<button type="button" class="chip' + (e.id === ui.esp ? ' on' : '') + '" data-esp="' + e.id + '"><i class="dot" style="background:' + esc(e.color) + '"></i> ' + esc(e.nombre) + '</button>').join('') + '</div>';
-    try { await cargarLibs(); } catch (e) { el.innerHTML = top + '<p class="err">' + esc(e.message) + '</p>'; bind(el, alSub); return; }
+    try { await cargarLibs(); } catch (e) { window.CFX_ERRORES && CFX_ERRORES.falla(e, 'm-estudio'); el.innerHTML = top + '<p class="err">' + esc(e.message) + '</p>'; bind(el, alSub); return; }
     const c = cf(), o = OBJ.find((x) => x[0] === c.obj);
     el.innerHTML = top + selE + '<p class="sub">Objetivo: ' + esc(o ? o[1] : '') + (conf() ? '' : ' · <button type="button" class="lnk" data-v="espacio">elegir</button>') + '</p><div id="estCuerpo">' + ({ idea: vIdea, semana: vSemana, base: vBase, bi: vBI, espacio: vEspacio }[ui.v] || vIdea)() + '</div>';
     bind(el, alSub);
@@ -437,7 +437,7 @@
           const c = conf(); if (c) await CM.upd(c.id, { datos }); else await CM.add('est_conf', { espacio_id: ui.esp, titulo: 'Estudio', datos });
           toast('💾 Guardado'); ui.v = 'idea'; CM.pintar();
         }
-      } catch (er) { toast(er.message); }
+      } catch (er) { window.CFX_ERRORES && CFX_ERRORES.falla(er, 'm-estudio'); toast(er.message); }
     };
   }
   function agregar(tema) {
@@ -446,11 +446,11 @@
       (L.length ? '<div class="sub">' + L.map((b) => '<p>' + esc(CATN[(b.datos || {}).cat] || (b.datos || {}).cat) + ': ' + esc(b.titulo) + ' <button type="button" class="lnk" data-del="' + b.id + '" aria-label="Quitar">✕</button></p>').join('') + '</div>' : '') +
       '<label>Tema<input id="aT" maxlength="60" value="' + esc(tema || '') + '" placeholder="ej. Frenos"></label><label>Categoría<select id="aC">' + CATS.concat(['estructura_gancho', 'toma']).map((c) => '<option value="' + c + '">' + esc(CATN[c]) + '</option>').join('') + '</select></label>' +
       '<label>Texto<input id="aX" maxlength="200" placeholder="ej. el freno chilla al frenar"></label><div class="btns"><button type="button" class="ghost" data-cerrar>Cerrar</button><button type="button" id="aOk">＋ Sumar</button></div>');
-    d.onclick = async (e) => { const x = e.target.closest('[data-del]'); if (x) { try { await CM.del(x.dataset.del); x.parentNode.remove(); } catch (er) { toast(er.message); } } };
+    d.onclick = async (e) => { const x = e.target.closest('[data-del]'); if (x) { try { await CM.del(x.dataset.del); x.parentNode.remove(); } catch (er) { window.CFX_ERRORES && CFX_ERRORES.falla(er, 'm-estudio'); toast(er.message); } } };
     d.querySelector('#aOk').onclick = async () => {
       const t = d.querySelector('#aT').value.trim(), tx = d.querySelector('#aX').value.trim();
       if (!t || !tx) return toast('Escribe tema y texto');
-      try { await CM.add('est_base', { espacio_id: ui.esp, titulo: tx, datos: { tema: t, cat: d.querySelector('#aC').value } }); d.querySelector('#aX').value = ''; toast('＋ Sumado'); } catch (er) { toast(er.message); }
+      try { await CM.add('est_base', { espacio_id: ui.esp, titulo: tx, datos: { tema: t, cat: d.querySelector('#aC').value } }); d.querySelector('#aX').value = ''; toast('＋ Sumado'); } catch (er) { window.CFX_ERRORES && CFX_ERRORES.falla(er, 'm-estudio'); toast(er.message); }
     };
   }
   CM.mod.estudio = { render, _ui: ui };

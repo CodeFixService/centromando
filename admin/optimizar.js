@@ -48,7 +48,7 @@
     const vistas = [];
     for (const a of apps) {
       try { vistas.push({ a, v: await rpcA(a, 'cfx_opt_ver', { p_que: que, p_dias: dias, p_email: email || '' }) }); }
-      catch (x) { vistas.push({ a, err: nf(x) }); }
+      catch (x) { window.CFX_ERRORES && CFX_ERRORES.falla(x, 'optimizar'); vistas.push({ a, err: nf(x) }); }
     }
     espera.close();
     const conAlgo = vistas.filter((x) => x.v && (+x.v.filas > 0 || +x.v.cuentas > 0));
@@ -81,7 +81,7 @@
           }
           const fotos = grave ? await fotosSinCuenta(a) : 0;
           res.push(corto(a) + ': ✅ ' + num(filas) + ' filas · ' + peso(bytes) + (grave && v.cuentas ? ' · ' + num(v.cuentas) + ' cuenta(s)' : '') + (fotos ? ' · ' + num(fotos) + ' fotos de Storage' : '') + (+r.quedan > 0 ? ' · quedan ' + num(r.quedan) + ' (vuelve a tocar)' : ''));
-        } catch (x) { res.push(corto(a) + ': ❌ ' + nf(x)); }
+        } catch (x) { window.CFX_ERRORES && CFX_ERRORES.falla(x, 'optimizar'); res.push(corto(a) + ': ❌ ' + nf(x)); }
       }
       d.close();
       modal('<h2>' + esc(q.t) + '</h2>' + res.map((t) => '<p class="sub" style="margin:6px 0">' + esc(t) + '</p>').join('') +
@@ -103,7 +103,7 @@
         const p = await rpcA(a, 'cfx_opt_peso');
         f.textContent = '🗄️ ' + peso(p.base) + ' · 🔔 ' + num(p.avisos) + ' avisos · 📜 ' + num(p.registros) + ' registros · 👤 ' + num(p.cuentas) + ' cuentas' + (+p.storage ? ' · 📦 ' + peso(p.storage) : '');
         el.querySelector('[data-p="' + a.id + '"] [data-pct]').innerHTML = '<span class="pill' + (+p.base > 300 * 1048576 ? ' warn' : ' ok') + '" title="Plan gratis: 500 MB">' + Math.round(+p.base * 100 / (500 * 1048576)) + '%</span>';
-      } catch (x) { f.textContent = nf(x); }
+      } catch (x) { window.CFX_ERRORES && CFX_ERRORES.falla(x, 'optimizar'); f.textContent = nf(x); }
     }));
   }
 
@@ -111,7 +111,7 @@
   async function auto() {
     const el = $('#optAuto'), a = ctx.app();
     let c;
-    try { c = await rpcA(a, 'cfx_opt_config_ver'); } catch (x) { el.innerHTML = '<p class="sub warn">' + esc(nf(x)) + '</p>'; return; }
+    try { c = await rpcA(a, 'cfx_opt_config_ver'); } catch (x) { window.CFX_ERRORES && CFX_ERRORES.falla(x, 'optimizar'); el.innerHTML = '<p class="sub warn">' + esc(nf(x)) + '</p>'; return; }
     const campo = (k, t) => '<label>' + t + '<input type="number" min="0" max="3650" inputmode="numeric" data-k="' + k + '" value="' + esc(c[k] == null ? '' : c[k]) + '"></label>';
     el.innerHTML = '<label class="fila" style="gap:8px;align-items:center"><input type="checkbox" data-k="activo" style="width:auto"' + (c.activo ? ' checked' : '') + '> <b class="grow">🌙 Optimizar sola cada día</b></label>' +
       '<label>Hora (Chile)<select data-k="hora">' + Array.from({ length: 24 }, (_, h) => '<option value="' + h + '"' + (+c.hora === h ? ' selected' : '') + '>' + String(h).padStart(2, '0') + ':00</option>').join('') + '</select></label>' +
@@ -122,7 +122,7 @@
     el.querySelector('[data-guardar]').onclick = async () => {
       const v = {}; el.querySelectorAll('[data-k]').forEach((i) => { v[i.dataset.k] = i.type === 'checkbox' ? i.checked : Number(i.value) || 0; });
       const apps = el.querySelector('[data-todas]').checked ? M().APPS.filter(conectada) : [a], res = [];
-      for (const x of apps) { try { await rpcA(x, 'cfx_opt_config_guardar', { p: v }); res.push(corto(x) + ' ✅'); } catch (e) { res.push(corto(x) + ': ' + nf(e)); } }
+      for (const x of apps) { try { await rpcA(x, 'cfx_opt_config_guardar', { p: v }); res.push(corto(x) + ' ✅'); } catch (e) { window.CFX_ERRORES && CFX_ERRORES.falla(e, 'optimizar'); res.push(corto(x) + ': ' + nf(e)); } }
       toast('🌙 ' + res.join(' · ')); auto();
     };
   }
@@ -137,7 +137,7 @@
         (x.que.includes(':') ? ' <span class="sub">' + esc(x.que.split(':').slice(1).join(':').trim()) + '</span>' : '') + '</span><span class="pill">' + num(x.filas) + ' · ' + peso(x.bytes) + '</span></div>' +
         '<div class="sub">' + fecha(x.cuando) + ' · ' + esc(x.quien || '') + (x.dias ? ' · más de ' + x.dias + ' días' : '') + '</div>' + tablas(x.detalle) + '</div>').join('')
         : '<p class="sub">Aún no se optimiza nada en ' + esc(corto(a)) + '.</p>';
-    } catch (x) { el.innerHTML = '<p class="sub warn">' + esc(nf(x)) + '</p>'; }
+    } catch (x) { window.CFX_ERRORES && CFX_ERRORES.falla(x, 'optimizar'); el.innerHTML = '<p class="sub warn">' + esc(nf(x)) + '</p>'; }
   }
 
   const botones = (pre, claves) => claves.map((k) => '<button type="button" class="ghost" style="text-align:left" data-' + pre + '="' + k + '"><b>' + esc(QUE[k].t) + '</b><span class="sub" style="display:block;font-weight:400">' + esc(QUE[k].d) + '</span></button>').join('');

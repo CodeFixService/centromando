@@ -137,12 +137,12 @@
       e.bd = ''; e.lib = ''; e.resumen = null;
       if (a.bd) try { const d = await rpcDe(c, a.bd.rpc); e.bd = String(campo(d, a.bd.campo) ?? ''); } catch (x) { /* no publicada para esta cuenta */ }
       if (a.leer) try { e.lib = String((a.leer.propia ? ((await A.cargarPublica()).config || {}).version_liberada : campo(await rpcDe(c, a.leer.rpc), a.leer.campo)) || ''); } catch (x) { /* nada */ }
-      if (e.conectado) try { e.resumen = await rpcDe(c, 'admin_resumen'); } catch (x) { e.error = 'Sin permiso de administrador en esta app (' + x.message + ').'; }
+      if (e.conectado) try { e.resumen = await rpcDe(c, 'admin_resumen'); } catch (x) { window.CFX_ERRORES && CFX_ERRORES.falla(x, 'apps'); e.error = 'Sin permiso de administrador en esta app (' + x.message + ').'; }
       e.modulos = null;
       if (e.conectado) try { e.modulos = await rpcDe(c, 'cfx_modulos_admin'); } catch (x) { /* base sin módulos del núcleo */ }
       if (e.conectado && !a.propia && !e.vinculada) vincular(a).catch(() => { /* base aún sin el núcleo nuevo */ });
       if (e.conectado && !e.bdProg && e.bdPide && e.bd && menor(e.bd, e.bdPide)) rpcDe(c, 'cfx_actualizar_ahora', { p_programar: false }).then((r) => { const d = causaBd(r); e.bdMal = d.mal; e.bdMsg = d.t; pintarTarjeta(a); }).catch(() => {});
-    } catch (x) { e.error = x.message; }
+    } catch (x) { window.CFX_ERRORES && CFX_ERRORES.falla(x, 'apps'); e.error = x.message; }
     e.cargando = false;
     pintarTarjeta(a); pintarCabecera();
   }
@@ -254,7 +254,7 @@
       let n = 0;
       try { const r = await cliente(a).rpc('cfx_avisar_version', { p_version: e.pub, p_notas: sel.notas, p_app: corto(a), p_detalle: sel.detalle }); if (!r.error) n = r.data || 0; } catch (x) { /* base aún sin la función: se avisa la próxima */ }
       if (!sinPreguntar) toast(corto(a) + ' v' + e.pub + ' liberada' + (n ? ' · aviso a ' + n : ''));
-    } catch (x) { toast(a.nombre + ': ' + x.message); }
+    } catch (x) { window.CFX_ERRORES && CFX_ERRORES.falla(x, 'apps'); toast(a.nombre + ': ' + x.message); }
     e.liberando = false;
     await cargar(a);
     if (!estadoDe(a).alDia && e.conectado && !e.error) toast(corto(a) + ': se guardó, pero sigue leyendo v' + (e.lib || '—') + '. Toca ↻ en un rato.');
@@ -281,7 +281,7 @@
         if (estadoDe(a).faltaBd) { const d = causaBd(await rpcDe(c, 'cfx_actualizar_ahora', { p_programar: false })); e.bdMal = d.mal; e.bdMsg = d.t; }
         else { e.bdMal = false; e.bdMsg = 'Base al día ✓ (auto_actualizar corrió).'; toast(corto(a) + ': base al día ✓'); }
       }
-    } catch (x) { e.bdMal = true; e.bdMsg = /Could not find|does not exist|PGRST202/i.test(x.message) ? 'Esta base aún no tiene "Actualizar ahora": pega una vez el instalar-corto.sql de la app en su Supabase.' : x.message; }
+    } catch (x) { window.CFX_ERRORES && CFX_ERRORES.falla(x, 'apps'); e.bdMal = true; e.bdMsg = /Could not find|does not exist|PGRST202/i.test(x.message) ? 'Esta base aún no tiene "Actualizar ahora": pega una vez el instalar-corto.sql de la app en su Supabase.' : x.message; }
     e.bdProg = false; pintarTarjeta(a);
   }
   // 🧪 Confirmar (pruebas → main) o Deshacer (pruebas vuelve a main). Lo hace la base del CM con el token de GitHub (cm_pruebas).
@@ -295,7 +295,7 @@
       await rpcDe(A.sb, 'cm_pruebas', { p_repo: a.repo, p_accion: acc });
       toast(corto(a) + (acc === 'confirmar' ? ': v' + v + ' pasó a main. En unos minutos aparece 🚀 Liberar (toca ↻).' : ': pruebas descartada.'));
       e.prueba = null;
-    } catch (x) {
+    } catch (x) { window.CFX_ERRORES && CFX_ERRORES.falla(x, 'apps');
       if (/token de GitHub/i.test(x.message)) { toast('Primero guarda el token de GitHub'); tokenGitHub(); }
       else toast(corto(a) + ': ' + (/Could not find|PGRST202/i.test(x.message) ? 'actualiza la base del Centro de Mando (⚡ Actualizar base ahora).' : x.message));
     }
@@ -313,14 +313,14 @@
     d.querySelector('[data-no]').onclick = () => d.close();
     d.querySelector('[data-si]').onclick = async () => {
       try { const r = await rpcDe(A.sb, 'cm_github_guardar', { p_token: d.querySelector('#ghT').value }); toast(r.token ? 'Token guardado 🔑' : 'Token borrado'); d.close(); }
-      catch (x) { toast(x.message); }
+      catch (x) { window.CFX_ERRORES && CFX_ERRORES.falla(x, 'apps'); toast(x.message); }
     };
   }
   // Respaldo y limpieza (funciones cfx_*, iguales en las 7 apps): Excel del admin, lo que se puede borrar y tablas sobrantes.
   const nf = (x) => /Could not find|does not exist|PGRST202/i.test(x.message) ? 'La base de esta app aún no tiene esta función: se actualiza sola en máx. 10 minutos.' : x.message;
   async function respaldar(a) {
     try { CFX_RESPALDO.excel(a.repo.toLowerCase() + '-admin', await rpcDe(cliente(a), 'cfx_respaldo')); E[a.id].respaldado = true; toast('Respaldo de ' + a.nombre + ' descargado'); return true; }
-    catch (x) { toast(a.nombre + ': ' + nf(x)); return false; }
+    catch (x) { window.CFX_ERRORES && CFX_ERRORES.falla(x, 'apps'); toast(a.nombre + ': ' + nf(x)); return false; }
   }
   async function limpieza(a) {
     const c = cliente(a), e = E[a.id], bajadas = new Set();
@@ -341,10 +341,10 @@
     rpcDe(c, 'cfx_ingresos_cero', { p_cero: null }).then(pintarCero, (x) => pintarCero({ error: nf(x) }));
     cero.querySelector('[data-cero-si]').onclick = async () => {
       if (!(await confirmar('↺ ' + a.nombre + ': los ingresos de los resúmenes quedan en $0 desde ahora. Los pagos no se borran.', 'Volver a cero'))) return;
-      try { pintarCero(await rpcDe(c, 'cfx_ingresos_cero', { p_cero: true })); toast('↺ Ingresos de ' + a.nombre + ' en $0'); } catch (x) { toast(nf(x)); }
+      try { pintarCero(await rpcDe(c, 'cfx_ingresos_cero', { p_cero: true })); toast('↺ Ingresos de ' + a.nombre + ' en $0'); } catch (x) { window.CFX_ERRORES && CFX_ERRORES.falla(x, 'apps'); toast(nf(x)); }
     };
     cero.querySelector('[data-cero-no]').onclick = async () => {
-      try { pintarCero(await rpcDe(c, 'cfx_ingresos_cero', { p_cero: false })); toast('Vuelve a contar todo el historial'); } catch (x) { toast(nf(x)); }
+      try { pintarCero(await rpcDe(c, 'cfx_ingresos_cero', { p_cero: false })); toast('Vuelve a contar todo el historial'); } catch (x) { window.CFX_ERRORES && CFX_ERRORES.falla(x, 'apps'); toast(nf(x)); }
     };
     async function pintar() {
       const L = d.querySelector('[data-l]'), I = d.querySelector('[data-i]');
@@ -352,14 +352,14 @@
         const l = await rpcDe(c, 'cfx_limpieza');
         L.innerHTML = l.map((x) => '<div class="fila" style="padding:6px 0;border-top:1px solid var(--line)"><div class="grow"><b>' + esc(x.titulo) + (x.auto ? ' <span class="pill ok" style="font-size:11px">🌙 auto</span>' : '') + '</b><div class="sub">' + esc(x.detalle) + ' · ' + Number(x.filas).toLocaleString('es-CL') + ' por borrar</div></div>' +
           '<button type="button" class="small ghost" data-c="' + esc(x.clave) + '" data-t="' + esc(x.titulo) + '"' + (+x.filas ? '' : ' disabled') + '>Borrar</button></div>').join('');
-      } catch (x) { L.innerHTML = '<p class="sub warn">' + esc(nf(x)) + '</p>'; }
-      pintarAuto(await rpcDe(c, 'cfx_limpieza_auto_ver').catch((x) => ({ error: nf(x) })));
+      } catch (x) { window.CFX_ERRORES && CFX_ERRORES.falla(x, 'apps'); L.innerHTML = '<p class="sub warn">' + esc(nf(x)) + '</p>'; }
+      pintarAuto(await rpcDe(c, 'cfx_limpieza_auto_ver').catch((x) => { window.CFX_ERRORES && CFX_ERRORES.falla(x, 'apps'); return ({ error: nf(x) }); }));
       try {
         const t = await rpcDe(c, 'cfx_inventario');
         I.innerHTML = t.length ? t.map((x) => '<div class="fila" style="padding:6px 0;border-top:1px solid var(--line)"><div class="grow"><b>' + esc(x.tabla) + '</b><div class="sub">' + (+x.filas ? Number(x.filas).toLocaleString('es-CL') + ' filas' : 'vacía') + '</div></div>' +
           (+x.filas ? '<button type="button" class="small ghost" data-td="' + esc(x.tabla) + '">Respaldo</button>' : '') + '<button type="button" class="small ghost" data-tb="' + esc(x.tabla) + '" data-f="' + x.filas + '">Borrar</button></div>').join('')
           : '<p class="pill ok">✅ Sin tablas sobrantes</p>';
-      } catch (x) { I.innerHTML = '<p class="sub warn">' + esc(nf(x)) + '</p>'; }
+      } catch (x) { window.CFX_ERRORES && CFX_ERRORES.falla(x, 'apps'); I.innerHTML = '<p class="sub warn">' + esc(nf(x)) + '</p>'; }
     }
     // 🌙 Núcleo (C18): lo marcado "auto" se borra solo cada noche (~4:40 de Chile) si está prendida.
     function pintarAuto(r) {
@@ -372,7 +372,7 @@
     d.querySelector('[data-auto]').onchange = async (ev) => {
       ev.target.disabled = true;
       try { pintarAuto(await rpcDe(c, 'cfx_limpieza_auto_guardar', { p_activo: ev.target.checked })); toast('🌙 Limpieza automática ' + (ev.target.checked ? 'prendida' : 'apagada')); }
-      catch (x) { toast(nf(x)); ev.target.checked = !ev.target.checked; ev.target.disabled = false; }
+      catch (x) { window.CFX_ERRORES && CFX_ERRORES.falla(x, 'apps'); toast(nf(x)); ev.target.checked = !ev.target.checked; ev.target.disabled = false; }
     };
     d.onclick = async (ev) => {
       const b = ev.target.closest('[data-c],[data-td],[data-tb]'); if (!b) return;
@@ -402,7 +402,7 @@
           } else if (!(await confirmar('Borrar la tabla vacía ' + b.dataset.tb + '.', 'Borrar'))) return;
           toast(await rpcDe(c, 'cfx_inventario_borrar', { p_tabla: b.dataset.tb, p_confirmacion: conf }));
         }
-      } catch (x) { toast(nf(x)); }
+      } catch (x) { window.CFX_ERRORES && CFX_ERRORES.falla(x, 'apps'); toast(nf(x)); }
       pintar();
     };
     pintar();
@@ -480,14 +480,14 @@
       const k = ev.target.dataset.m; if (!k) return;
       ev.target.disabled = true;
       try { e.modulos = await rpcDe(c, 'cfx_modulo_guardar', { p_clave: k, p_activo: ev.target.checked }); toast((ev.target.checked ? 'Prendido: ' : 'Apagado: ') + k); }
-      catch (x) { toast(x.message); }
+      catch (x) { window.CFX_ERRORES && CFX_ERRORES.falla(x, 'apps'); toast(x.message); }
       pintar();
     };
     d.querySelector('#venta').onchange = async (ev) => {
       if (ev.target.id !== 'vOn') return;
       ev.target.disabled = true;
       try { V = await rpcDe(c, 'cfx_venta_guardar', { p: { activo: ev.target.checked } }); e.modulos = await rpcDe(c, 'cfx_modulos_admin'); toast(ev.target.checked ? '💰 Venta de módulos prendida' : 'Venta de módulos apagada'); }
-      catch (x) { toast(x.message); }
+      catch (x) { window.CFX_ERRORES && CFX_ERRORES.falla(x, 'apps'); toast(x.message); }
       pintar();
     };
     d.addEventListener('change', (ev) => {
@@ -508,7 +508,7 @@
         const p = { precio: num('vPrecio'), descuento_premium: num('vDesc'), prueba_dias: num('vPrueba'), anual_meses: num('vAnual'), packs, links, precios };
         ev.target.disabled = true;
         try { V = await rpcDe(c, 'cfx_venta_guardar', { p }); e.modulos = await rpcDe(c, 'cfx_modulos_admin'); toast('💾 Precios guardados'); pintar(); }
-        catch (x) { d.querySelector('#vErr').textContent = x.message; ev.target.disabled = false; }
+        catch (x) { window.CFX_ERRORES && CFX_ERRORES.falla(x, 'apps'); d.querySelector('#vErr').textContent = x.message; ev.target.disabled = false; }
       } else if (ev.target.id === 'cOk' || ev.target.id === 'cFin') {
         const fin = ev.target.id === 'cFin';
         if (fin && !(await window.CFX_DIALOGO.confirmar('¿Terminar la campaña hoy? Los que ya la activaron siguen con su regalo hasta su fecha.'))) return;
@@ -518,11 +518,11 @@
           // Terminar hoy: el servidor deja la fecha de término en ayer (queda el historial de la campaña).
           const p = { campana: fin ? { fin: true } : camp };
           V = await rpcDe(c, 'cfx_venta_guardar', { p }); toast(fin ? '⏹️ Campaña terminada' : '🎁 Campaña guardada'); pintar();
-        } catch (x) { d.querySelector('#cErr').textContent = x.message; ev.target.disabled = false; }
+        } catch (x) { window.CFX_ERRORES && CFX_ERRORES.falla(x, 'apps'); d.querySelector('#cErr').textContent = x.message; ev.target.disabled = false; }
       } else if (ev.target.id === 'rOk') {
         ev.target.disabled = true;
         try { V = await rpcDe(c, 'cfx_modulo_regalar', { p_email: d.querySelector('#rEmail').value, p_item: d.querySelector('#rItem').value, p_dias: num('rDias') || 0 }); toast('🎁 Listo'); pintar(); }
-        catch (x) { d.querySelector('#rErr').textContent = x.message; ev.target.disabled = false; }
+        catch (x) { window.CFX_ERRORES && CFX_ERRORES.falla(x, 'apps'); d.querySelector('#rErr').textContent = x.message; ev.target.disabled = false; }
       }
     });
   }
@@ -612,7 +612,7 @@
     const corto = (a) => a.nombre.split(' ·')[0];
     const guardar = async () => {
       try { await A.rpc('admin_config_guardar', { p_clave: 'apps_imagenes', p_valor: IMG, p_motivo: 'Imagen de app' }); toast('Imagen guardada'); }
-      catch (x) { toast(/Ajuste no válido/.test(x.message) ? 'Actualiza la base del Centro de Mando para guardar imágenes' : x.message); }
+      catch (x) { window.CFX_ERRORES && CFX_ERRORES.falla(x, 'apps'); toast(/Ajuste no válido/.test(x.message) ? 'Actualiza la base del Centro de Mando para guardar imágenes' : x.message); }
     };
     const c = global.CFX_CAJA.montar(cont, {
       opciones: () => APPS.map((x) => ({ id: x.id, t: corto(x), img: imgDe(x), sub: o.sub ? o.sub(x) : '' })),
@@ -624,7 +624,7 @@
         if (b.dataset.ca === 'editar') { st.editando = !st.editando; return pintar(); }
         if (b.dataset.caQuitar) { delete IMG[b.dataset.caQuitar]; pintar(); return guardar(); }
         const f = document.createElement('input'); f.type = 'file'; f.accept = 'image/*';
-        f.onchange = async () => { if (!f.files[0]) return; try { IMG[b.dataset.caImg] = await achicarImg(f.files[0]); pintar(); guardar(); } catch (x) { toast(x.message); } };
+        f.onchange = async () => { if (!f.files[0]) return; try { IMG[b.dataset.caImg] = await achicarImg(f.files[0]); pintar(); guardar(); } catch (x) { window.CFX_ERRORES && CFX_ERRORES.falla(x, 'apps'); toast(x.message); } };
         f.click();
       }
     });

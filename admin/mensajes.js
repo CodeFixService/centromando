@@ -15,7 +15,7 @@
     const L = [], avisos = [];
     await Promise.all(M().APPS.filter((a) => (M().estado[a.id] || {}).conectado).map(async (a) => {
       try { (await M().rpcDe(M().cliente(a), 'cfx_chat_bandeja')).forEach((x) => L.push(Object.assign(x, { app: a }))); }
-      catch (x) { avisos.push(corto(a) + ': ' + nf(x)); }
+      catch (x) { window.CFX_ERRORES && CFX_ERRORES.falla(x, 'mensajes'); avisos.push(corto(a) + ': ' + nf(x)); }
     }));
     L.sort((x, y) => (y.sin_leer > 0) - (x.sin_leer > 0) || String(y.ultimo).localeCompare(String(x.ultimo)));
     return { L, avisos };
@@ -74,12 +74,12 @@
       try {
         const r = await M().rpcDe(c, 'cfx_falla_resolver', { p_id: x.id, p_real: real, p_mensaje: d.querySelector('[data-t]').value.trim(), p_dias: 15 });
         toast(real ? (r && r.dias ? '🎁 +' + r.dias + ' días Premium regalados' : '🙌 Gracias enviadas') : 'Respuesta enviada'); d.close();
-      } catch (e) { d.querySelector('[data-e]').textContent = nf(e); b.disabled = false; }
+      } catch (e) { window.CFX_ERRORES && CFX_ERRORES.falla(e, 'mensajes'); d.querySelector('[data-e]').textContent = nf(e); b.disabled = false; }
     };
     const reabrir = async (b) => {
       b.disabled = true; d.querySelector('[data-e]').textContent = '';
       try { await M().rpcDe(c, 'cfx_falla_reabrir', { p_id: x.id, p_nota: d.querySelector('[data-t]').value.trim() }); toast('↩️ Devuelta a Claude'); d.close(); }
-      catch (e) { d.querySelector('[data-e]').textContent = nf(e); b.disabled = false; }
+      catch (e) { window.CFX_ERRORES && CFX_ERRORES.falla(e, 'mensajes'); d.querySelector('[data-e]').textContent = nf(e); b.disabled = false; }
     };
     if (lista) d.querySelector('[data-re]').onclick = (ev) => reabrir(ev.target);
     if (abierta) { d.querySelector('[data-si]').onclick = (ev) => responder(true, ev.target); d.querySelector('[data-no]').onclick = (ev) => responder(false, ev.target); }
@@ -119,7 +119,7 @@
       const u = URL.createObjectURL(new Blob([html], { type: 'text/html;charset=utf-8' })), l = document.createElement('a');
       l.href = u; l.download = 'fallas-' + hoy + '.html'; document.body.appendChild(l); l.click(); l.remove(); setTimeout(() => URL.revokeObjectURL(u), 4000);
       toast('📥 ' + F.length + ' falla(s) descargadas: pásale el archivo a Claude');
-    } catch (e) { toast(nf(e)); }
+    } catch (e) { window.CFX_ERRORES && CFX_ERRORES.falla(e, 'mensajes'); toast(nf(e)); }
     b.disabled = false; b.textContent = t0;
   }
 
@@ -177,13 +177,13 @@
           (y.de === 'soporte' ? 'align-self:flex-end;background:var(--brand);color:#fff' : 'align-self:flex-start;background:var(--card2,rgba(127,127,127,.15))') + '">' + esc(y.texto) +
           '<small style="display:block;opacity:.7;font-size:11px">' + esc(A.hace(y.creado)) + '</small></div>').join('') || '<p class="sub">Sin mensajes</p>';
         caja.scrollTop = caja.scrollHeight;
-      } catch (e) { caja.innerHTML = '<p class="err">' + esc(nf(e)) + '</p>'; }
+      } catch (e) { window.CFX_ERRORES && CFX_ERRORES.falla(e, 'mensajes'); caja.innerHTML = '<p class="err">' + esc(nf(e)) + '</p>'; }
     }
     d.querySelector('[data-r]').onclick = async (ev) => {
       const t = d.querySelector('[data-t]').value.trim(); if (!t) return toast('Escribe la respuesta');
       ev.target.disabled = true;
       try { await M().rpcDe(c, 'cfx_chat_responder', { p_cuenta: x.cuenta, p_texto: t }); d.querySelector('[data-t]').value = ''; await cargar(); toast('Respuesta enviada'); }
-      catch (e) { toast(nf(e)); }
+      catch (e) { window.CFX_ERRORES && CFX_ERRORES.falla(e, 'mensajes'); toast(nf(e)); }
       ev.target.disabled = false;
     };
     d.addEventListener('close', () => { if (raiz && raiz.isConnected) render(raiz); });

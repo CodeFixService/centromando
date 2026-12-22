@@ -231,7 +231,7 @@
         try {
           if (it) await CM.upd(it.id, campos); else await CM.add(tipo, Object.assign({}, ini || {}, campos));
           dlg.close(); toast('Guardado');
-        } catch (e) { $$('fErr').textContent = e.message; }
+        } catch (e) { window.CFX_ERRORES && CFX_ERRORES.falla(e, 'cm'); $$('fErr').textContent = e.message; }
       };
       const t = $$('fTit'); if (t && !it) t.focus();
     });
@@ -268,7 +268,7 @@
         await A.rpc('compartir', { p_item: it.id, p_con: b.dataset.con, p_si: si });
         const m = CM.comp.mios; m[it.id] = si ? CM.compartidoCon(it).concat(b.dataset.con) : CM.compartidoCon(it).filter((x) => x !== b.dataset.con);
         toast(si ? 'Compartido: le llegó un aviso' : 'Dejaste de compartirlo'); pintar(); CM.emit();
-      } catch (er) { toast(er.message); }
+      } catch (er) { window.CFX_ERRORES && CFX_ERRORES.falla(er, 'cm'); toast(er.message); }
     };
   };
   CM.pillCompartido = (it) => CM.ajeno(it) ? '<span class="pill info">de ' + esc(CM.dueno(it) || 'otra cuenta') + '</span>' : CM.compartidoCon(it).length ? '<span class="pill">' + CM.ico('compartir', 12) + ' compartido</span>' : '';
@@ -332,7 +332,7 @@
           await CM.add('tarea', { titulo: pick, fecha: hoy(), prioridad: 3 });
           for (const r of lineas.filter((l) => l !== pick)) await CM.add('idea', { titulo: r, datos: { impacto: 3, ganas: 3, esfuerzo: 3 } });
           if (usados > 0) A.rpc('uso_evento', { p_tipo: 'foco', p_min: usados }).catch(() => {});
-        } catch (e) { toast(e.message); }
+        } catch (e) { window.CFX_ERRORES && CFX_ERRORES.falla(e, 'cm'); toast(e.message); }
         cerrar(); toast('Listo. Una cosa a la vez.'); CM.ir('hoy');
       };
     }
@@ -391,7 +391,7 @@
   }
   CM.cargarMod = cargarMod;
   // El formulario de pedidos vive en su módulo: se carga al abrirlo desde cualquier pantalla.
-  CM.pedido = async (id, ini) => { try { await cargarMod('pedidos'); return CM.mod.pedidos.form(id, ini); } catch (e) { toast(e.message); } };
+  CM.pedido = async (id, ini) => { try { await cargarMod('pedidos'); return CM.mod.pedidos.form(id, ini); } catch (e) { window.CFX_ERRORES && CFX_ERRORES.falla(e, 'cm'); toast(e.message); } };
   CM.actual = null;
   CM.pintar = () => {
     const n = CM.actual; if (!n || !CM.mod[n]) return;
@@ -410,7 +410,7 @@
     document.querySelectorAll('nav.tabs button[data-v]').forEach((b) => b.classList.toggle('on', b.dataset.v === n));
     if (location.hash !== '#' + n) history.replaceState(null, '', '#' + n);
     CM.actual = n; scrollTo(0, 0);
-    try { await cargarMod(n); } catch (e) { document.getElementById('v-' + n).innerHTML = '<p class="err">' + esc(e.message) + '</p>'; return; }
+    try { await cargarMod(n); } catch (e) { window.CFX_ERRORES && CFX_ERRORES.falla(e, 'cm'); document.getElementById('v-' + n).innerHTML = '<p class="err">' + esc(e.message) + '</p>'; return; }
     if (CM.actual === n) CM.pintar();
   };
   // G113 b: el filtro de espacios (Todo · Trabajo · Personal · cada espacio) era una fila de chips que se salía a la derecha → 🗂️ CFX_CAJA del núcleo.
@@ -578,7 +578,7 @@
         else if (t === 'recordatorio') { const f = v('aFec') || hoy(), hh = v('aHor') || mas1h(); await CM.add('recordatorio', { titulo: txt, aviso_at: new Date(f + 'T' + hh).toISOString() }); }
         else await CM.add(t, { titulo: txt, datos: t === 'idea' ? { impacto: 3, ganas: 3, esfuerzo: 3 } : {} });
         toast({ tarea: 'Tarea agregada', recordatorio: 'Te lo recuerdo', idea: 'Idea guardada', problema: 'Problema anotado' }[t] || 'Guardado'); d.close();
-      } catch (e) { $$('aErr').textContent = e.message; }
+      } catch (e) { window.CFX_ERRORES && CFX_ERRORES.falla(e, 'cm'); $$('aErr').textContent = e.message; }
     }
     // Dictado por voz (Chrome / Android): hablas y se escribe solo.
     let rec = null;

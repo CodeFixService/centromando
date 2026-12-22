@@ -88,14 +88,14 @@
   $('aYa').onclick = (e) => { e.preventDefault(); ver('vEntrar'); };
   $('fEntrar').onsubmit = async (e) => {
     e.preventDefault(); const b = $('bEntrar'); $('eErr').textContent = ''; b.disabled = true; b.textContent = 'Entrando…';
-    try { seguir(await App.entrar($('eEmail').value, $('ePass').value)); } catch (err) { $('eErr').textContent = err.message; b.disabled = false; b.textContent = 'Entrar'; }
+    try { seguir(await App.entrar($('eEmail').value, $('ePass').value)); } catch (err) { window.CFX_ERRORES && CFX_ERRORES.falla(err, 'inicio'); $('eErr').textContent = err.message; b.disabled = false; b.textContent = 'Entrar'; }
   };
   $('fReg').onsubmit = async (e) => {
     e.preventDefault(); const b = $('bReg'); $('rErr').textContent = ''; b.disabled = true;
     try {
       const r = await App.registrar($('rEmail').value, $('rPass').value, $('rNom').value);
       if (r.confirmar) { App.toast('Revisa tu correo para confirmar la cuenta'); ver('vEntrar'); b.disabled = false; } else seguir(await App.refrescar());
-    } catch (err) { $('rErr').textContent = err.message; b.disabled = false; }
+    } catch (err) { window.CFX_ERRORES && CFX_ERRORES.falla(err, 'inicio'); $('rErr').textContent = err.message; b.disabled = false; }
   };
   $('aOlvide').onclick = (e) => { e.preventDefault(); $('oEmail').value = $('eEmail').value; ver('vOlvide'); };
   $('bVolver').onclick = () => ver('vEntrar');

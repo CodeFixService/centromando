@@ -21,7 +21,7 @@
       const d = X.modal('<h2>📣 Nuevo aviso</h2><label>Título<input id="avT" maxlength="80"></label><label>Mensaje<textarea id="avC" maxlength="300" rows="4"></textarea></label><div class="btns"><button type="button" class="ghost" data-cerrar>Cancelar</button><button type="button" id="avOk">Enviar</button></div>');
       d.querySelector('#avOk').onclick = async (ev) => { ev.target.disabled = true;
         try { const n = await rpc('admin_aviso', { p_destino: destino, p_negocio: negocio || null, p_titulo: d.querySelector('#avT').value, p_cuerpo: d.querySelector('#avC').value }); X.enviar(); toast('📣 Enviado a ' + n + ' billetera(s)'); d.close(); }
-        catch (x) { toast('⚠️ ' + x.message); ev.target.disabled = false; } };
+        catch (x) { window.CFX_ERRORES && CFX_ERRORES.falla(x, 'panel-billetera'); toast('⚠️ ' + x.message); ev.target.disabled = false; } };
     }
 
     async function crearCuenta(alTerminar) {
@@ -40,7 +40,7 @@
         try { await funcion({ accion: 'crear_usuario', email, clave: cl, nombre, rubro: v('#ccR'), dias_pro: Number(v('#ccP')) }); d.close();
           X.acceso('✅ Cuenta creada', 'Hola, tu billetera de ' + nombre + ' en Billetera está lista 🎉\n\nEntra aquí: ' + web + '#ingresar\nCorreo: ' + email + '\nContraseña: ' + cl + '\n\nTe recomiendo instalarla en tu celular (botón Instalar) y cambiar la contraseña en Más → Mi cuenta.', tel);
           if (alTerminar) alTerminar(); }
-        catch (x) { er.textContent = x.message; ev.target.disabled = false; }
+        catch (x) { window.CFX_ERRORES && CFX_ERRORES.falla(x, 'panel-billetera'); er.textContent = x.message; ev.target.disabled = false; }
       };
     }
 
@@ -74,7 +74,7 @@
           else if (v === 'suspender') { const m = await pedir('⛔ Desactivar cuenta', { label: 'Motivo (lo verá el negocio)', texto: 'No podrá anotar ni sus clientes ver su link hasta que la reactives. Podrá exportar sus datos.', max: 150, si: 'Desactivar' }); if (!m || m.trim().length < 3) return; await rpc('admin_estado', { p_negocio: n.id, p_suspender: true, p_motivo: m.trim(), p_nota: null }); toast('Cuenta desactivada'); }
           else if (v === 'reactivar') { await rpc('admin_estado', { p_negocio: n.id, p_suspender: false, p_motivo: null, p_nota: null }); toast('Reactivado ✓'); }
           if (hecho) { d.close(); recargar(); }
-        } catch (x) { toast('⚠️ ' + x.message); }
+        } catch (x) { window.CFX_ERRORES && CFX_ERRORES.falla(x, 'panel-billetera'); toast('⚠️ ' + x.message); }
       };
     }
 
@@ -83,7 +83,7 @@
 
     const L = [
       { k: 'resumen', ico: '📊', t: 'Resumen', d: 'Ingresos, embudo, vencen y oportunidades', abrir: async (z) => {
-        z.innerHTML = '<p class="sub">Cargando…</p>'; let r, op; try { [r, op] = await Promise.all([rpc('admin_resumen'), rpc('admin_oportunidades')]); } catch (x) { return fallo(z, x); }
+        z.innerHTML = '<p class="sub">Cargando…</p>'; let r, op; try { [r, op] = await Promise.all([rpc('admin_resumen'), rpc('admin_oportunidades')]); } catch (x) { window.CFX_ERRORES && CFX_ERRORES.falla(x, 'panel-billetera'); return fallo(z, x); }
         const conv = r.negocios ? Math.round(r.convertidos * 100 / r.negocios) : 0, porDia = Object.fromEntries(Lx(r.registros_dia).map((x) => [x.dia, x.n]));
         const ds = []; for (let i = 29; i >= 0; i--) ds.push(new Date(Date.now() - i * 864e5 - new Date().getTimezoneOffset() * 6e4).toISOString().slice(0, 10));
         const mx = Math.max(1, ...ds.map((x) => porDia[x] || 0)), n0 = (v) => v != null ? v : '—';
@@ -114,7 +114,7 @@
           z.querySelector('#ngL').innerHTML = V.length ? '<ul class="list">' + V.map((n) => '<li><div class="grow"><b>' + esc(n.nombre) + '</b>' + (n.soporte ? ' 💬' : '') + ' <span class="pill ' + (n.estado !== 'activo' ? 'bad' : { pro: 'pro', prueba: 'info', free: '' }[n.plan] || '') + '">' + esc(n.estado !== 'activo' ? n.estado : PLAN[n.plan] || n.plan) + '</span>' +
             '<div class="sub" style="overflow-wrap:break-word">' + App.correo(n.email) + ' · ' + n.clientes + ' clientes · ' + (n.movimientos_mes || 0) + ' mov/mes · entró ' + hace(n.ultimo_uso) + '</div></div><button type="button" class="small ghost" data-id="' + esc(n.id) + '">👁️ Ver</button></li>').join('') + '</ul>' : vacio('Sin resultados.');
         };
-        const cargar = async () => { try { N = await rpc('admin_negocios', { p_buscar: q || '', p_filtro: f }); } catch (x) { return fallo(z.querySelector('#ngL'), x); } pintar(); };
+        const cargar = async () => { try { N = await rpc('admin_negocios', { p_buscar: q || '', p_filtro: f }); } catch (x) { window.CFX_ERRORES && CFX_ERRORES.falla(x, 'panel-billetera'); return fallo(z.querySelector('#ngL'), x); } pintar(); };
         const conFx = !!global.CFX_FILTRO;
         if (conFx) CFX_FILTRO.montar(z.querySelector('#ngFx'), { buscar: 'Nombre o correo', clave: 'cm-bi-neg', grupos: [{ k: 'f', t: 'Mostrar', todos: 'Todas', op: [['pro', 'Pro'], ['prueba', 'En prueba'], ['free', 'Free'],
           ['vence', 'Por vencer'], ['inactivos', 'Sin actividad 7 días'], ['suspendido', 'Suspendidas'], ['eliminado', 'Por borrar']] }, { k: 'rubro', t: 'Rubro', op: RUB }],
@@ -137,21 +137,21 @@
           '<div class="card"><h2>📗 Respaldo</h2><p class="sub">Billeteras, pagos de Pro, keys, cupones y registro de cambios.</p><div class="btns"><button type="button" id="lmR">📗 Descargar respaldo (Excel)</button></div></div>';
         z.onclick = async (ev) => {
           const b = ev.target.closest('button'); if (!b) return;
-          if (b.id === 'lmR') { try { if (!global.CFX_RESPALDO) throw new Error('Falta el módulo de respaldo'); global.CFX_RESPALDO.excel('billetera-admin', await rpc('cfx_respaldo')); toast('📗 Respaldo descargado'); } catch (x) { toast('⚠️ ' + x.message); } return; }
+          if (b.id === 'lmR') { try { if (!global.CFX_RESPALDO) throw new Error('Falta el módulo de respaldo'); global.CFX_RESPALDO.excel('billetera-admin', await rpc('cfx_respaldo')); toast('📗 Respaldo descargado'); } catch (x) { window.CFX_ERRORES && CFX_ERRORES.falla(x, 'panel-billetera'); toast('⚠️ ' + x.message); } return; }
           if (!b.dataset.l || !(await confirmar(b.dataset.t, 'Limpiar'))) return;
-          try { const n = await rpc('admin_limpiar', { p_que: b.dataset.l }); toast('🧹 Listo (' + n + ')'); } catch (x) { toast('⚠️ ' + x.message); }
+          try { const n = await rpc('admin_limpiar', { p_que: b.dataset.l }); toast('🧹 Listo (' + n + ')'); } catch (x) { window.CFX_ERRORES && CFX_ERRORES.falla(x, 'panel-billetera'); toast('⚠️ ' + x.message); }
         };
       } },
       { k: 'conexiones', ico: '🤝', t: 'Conexiones extra', d: 'Incluidas, paquetes y precio', abrir: async (z) => {
-        let a; try { a = await ajustesTabla(); } catch (x) { return fallo(z, x); }
+        let a; try { a = await ajustesTabla(); } catch (x) { window.CFX_ERRORES && CFX_ERRORES.falla(x, 'panel-billetera'); return fallo(z, x); }
         z.innerHTML = '<div class="card"><p class="sub">Conexiones entre billeteras: cuántas trae cada una y cuánto cuesta cada paquete extra (se paga en CM → Pagos).</p>' +
           '<label>Incluidas<input id="cxI" type="number" value="' + esc(a.conexiones_incluidas ?? '') + '"></label><label>Por paquete<input id="cxP" type="number" value="' + esc(a.conexiones_paquete ?? '') + '"></label><label>Precio/mes<input id="cxM" type="number" inputmode="numeric" value="' + esc(a.precio_paquete ?? '') + '"></label>' +
           '<div class="btns"><button type="button" id="cxOk">💾 Guardar</button></div></div>';
         z.querySelector('#cxOk').onclick = async () => { const n = (id) => Math.round(Number(z.querySelector(id).value));
-          try { await guardar({ conexiones_incluidas: n('#cxI'), conexiones_paquete: n('#cxP'), precio_paquete: n('#cxM') }); toast('Guardado ✓'); } catch (x) { toast('⚠️ ' + x.message); } };
+          try { await guardar({ conexiones_incluidas: n('#cxI'), conexiones_paquete: n('#cxP'), precio_paquete: n('#cxM') }); toast('Guardado ✓'); } catch (x) { window.CFX_ERRORES && CFX_ERRORES.falla(x, 'panel-billetera'); toast('⚠️ ' + x.message); } };
       } },
       { k: 'reglas', ico: '⚖️', t: 'Reglas', d: 'Prueba, gracia, invitados y feriados', abrir: async (z) => {
-        let a; try { a = await ajustesTabla(); } catch (x) { return fallo(z, x); }
+        let a; try { a = await ajustesTabla(); } catch (x) { window.CFX_ERRORES && CFX_ERRORES.falla(x, 'panel-billetera'); return fallo(z, x); }
         const C = [['dias_prueba', 'Días de prueba Pro', 'Al crear una billetera.'], ['dias_gracia', 'Días de gracia', 'Después de vencer la mensualidad.'], ['dias_comprobantes', 'Días que se guardan los comprobantes', 'Después la foto se borra sola.'],
           ['dias_aviso', 'Aviso antes de vencer (días)', 'Además avisa 3 y 1 día antes y el mismo día.'], ['ref_min_registros', '🎁 Registros mínimos del invitado', 'Ventas, gastos o fiados'],
           ['ref_max_premios', '🎁 Máximo de premios por billetera', ''], ['version_legal', 'Versión de los textos legales', 'Súbela si cambias los Términos: todos deberán aceptarlos de nuevo.']];
@@ -166,7 +166,7 @@
             if (b.id === 'rgOk') { const p = {}; z.querySelectorAll('[data-rg]').forEach((i) => { p[i.dataset.rg] = Math.round(Number(i.value)); }); await guardar(p); toast('Guardado ✓'); }
             if (b.id === 'feOk') { const fe = z.querySelector('#feF').value; if (!fe) return toast('Elige la fecha'); await rpc('admin_feriado', { p_fecha: fe, p_nombre: z.querySelector('#feN').value, p_borrar: false }); z.querySelector('#feN').value = ''; feriados(); }
             if (b.dataset.fd) { await rpc('admin_feriado', { p_fecha: b.dataset.fd, p_nombre: null, p_borrar: true }); feriados(); }
-          } catch (x) { toast('⚠️ ' + x.message); }
+          } catch (x) { window.CFX_ERRORES && CFX_ERRORES.falla(x, 'panel-billetera'); toast('⚠️ ' + x.message); }
         };
         feriados().catch(() => {});
       } },
@@ -174,10 +174,10 @@
         let cfg = {}; try { cfg = await rpc('config_publica'); } catch (e) { /* nada */ }
         z.innerHTML = '<div class="card"><p>' + (cfg.vapid_public ? '✅ Claves push configuradas' : '⚠️ Falta generar las claves push') + '</p><p class="sub">Las claves push se crean una sola vez en Control → 🔔 Notificaciones.</p><div class="btns">' +
           '<button type="button" class="small ghost" id="puP">🩺 Probar servidor</button><button type="button" class="small ghost" id="puF">📋 Copiar código de la función "enviar"</button></div><p class="sub" id="puR"></p></div>';
-        z.querySelector('#puP').onclick = async () => { const r = z.querySelector('#puR'); try { const x = await funcion({ accion: 'ping' }); r.textContent = '✅ Conectado: función "enviar" v' + x.version + (x.servicio ? '' : ' · falta clave de servicio'); } catch (x) { r.textContent = '❌ ' + x.message; } };
+        z.querySelector('#puP').onclick = async () => { const r = z.querySelector('#puR'); try { const x = await funcion({ accion: 'ping' }); r.textContent = '✅ Conectado: función "enviar" v' + x.version + (x.servicio ? '' : ' · falta clave de servicio'); } catch (x) { window.CFX_ERRORES && CFX_ERRORES.falla(x, 'panel-billetera'); r.textContent = '❌ ' + x.message; } };
         z.querySelector('#puF').onclick = async () => {
           try { const t = await (await fetch('https://raw.githubusercontent.com/CodeFixService/billetera/main/supabase/functions/enviar/corto.ts?t=' + Date.now(), { cache: 'no-store' })).text(); if (!/^import /m.test(t)) throw new Error('No se pudo leer corto.ts');
-            await navigator.clipboard.writeText(t.split('\n').filter((x) => !x.startsWith('--') && !x.startsWith('//')).join('\n').trim()); toast('📋 Código copiado: pégalo en Edge Functions → enviar → Deploy'); } catch (x) { toast('No se pudo copiar: ' + x.message); }
+            await navigator.clipboard.writeText(t.split('\n').filter((x) => !x.startsWith('--') && !x.startsWith('//')).join('\n').trim()); toast('📋 Código copiado: pégalo en Edge Functions → enviar → Deploy'); } catch (x) { window.CFX_ERRORES && CFX_ERRORES.falla(x, 'panel-billetera'); toast('No se pudo copiar: ' + x.message); }
         };
       } }
     ];

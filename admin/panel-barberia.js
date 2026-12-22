@@ -71,7 +71,7 @@
     async function resumen(z) {
       z.innerHTML = '<p class="sub">Cargando…</p>';
       let s, rep, lista, uso, vence = [];
-      try { [s, rep, lista, uso] = await Promise.all([rpc('admin_resumen'), rpc('admin_reportes'), rpc('admin_barberias'), rpc('admin_uso'), cargarAj()]); } catch (x) { return fallo(z, x); }
+      try { [s, rep, lista, uso] = await Promise.all([rpc('admin_resumen'), rpc('admin_reportes'), rpc('admin_barberias'), rpc('admin_uso'), cargarAj()]); } catch (x) { window.CFX_ERRORES && CFX_ERRORES.falla(x, 'panel-barberia'); return fallo(z, x); }
       try { vence = await rpc('admin_por_vencer'); } catch (e) { /* base sin la función */ }
       let bdApp = ''; try { const v = await (await fetch('https://raw.githubusercontent.com/CodeFixService/reservaki/main/version.json', { cache: 'no-store' })).json(); bdApp = String(v.bd || ''); } catch (e) { /* sin red */ }
       const top = lista.slice().sort((a, b) => b.ventas - a.ventas), recos = lista.flatMap((b) => recomendaciones(b).slice(0, 2).map((r) => [b, r])).slice(0, 12);
@@ -99,7 +99,7 @@
           if (b.dataset.reco) { const [bb, r] = recos[+b.dataset.reco]; await tip(bb, r[2]); }
           if (b.dataset.rok) { await rpc('admin_resolver_reporte', { p_id: b.dataset.rok, p_suspender: false }); resumen(z); }
           if (b.dataset.rsus && await confirmar('¿Suspender la cuenta reportada?', 'Suspender')) { await rpc('admin_resolver_reporte', { p_id: b.dataset.rsus, p_suspender: true }); resumen(z); }
-        } catch (x) { toast('⚠️ ' + x.message); }
+        } catch (x) { window.CFX_ERRORES && CFX_ERRORES.falla(x, 'panel-barberia'); toast('⚠️ ' + x.message); }
       };
     }
 
@@ -133,7 +133,7 @@
             '<div class="btns"><button type="button" class="small" data-ver="' + esc(b.id) + '">👁️ Ver ficha</button><button type="button" class="small ghost" data-msg="' + esc(b.id) + '">💬</button>' +
             '<a class="btn small ghost" target="_blank" rel="noopener" href="' + esc(web + 'b/?b=' + encodeURIComponent(b.codigo)) + '">🔗 Su link</a></div></div>'; }).join('') || vacio(L.length ? 'Ninguna barbería con este filtro.' : 'Crea tu primera barbería con ➕.');
       };
-      const cargar = async () => { try { L = await rpc('admin_barberias'); pintar(); } catch (x) { fallo(z.querySelector('#bbL'), x); } };
+      const cargar = async () => { try { L = await rpc('admin_barberias'); pintar(); } catch (x) { window.CFX_ERRORES && CFX_ERRORES.falla(x, 'panel-barberia'); fallo(z.querySelector('#bbL'), x); } };
       z.querySelector('#bbL').onclick = (ev) => { const b = ev.target.closest('button'); if (!b) return; const n = L.find((x) => x.id === (b.dataset.ver || b.dataset.msg)); if (!n) return;
         if (b.dataset.ver) ficha(n, cargar); else tip(n, ''); };
       z.querySelector('#bbMas').onclick = () => { const fm = z.querySelector('#bbForm'); fm.hidden = !fm.hidden;
@@ -145,7 +145,7 @@
         ev.target.disabled = true;
         try { const r = await X.fn('enviar', { accion: 'crear_usuario', email: d.email, password: d.clave, nombre: d.nombre, tipo: d.tipo, telefono: d.telefono, barberia: d.barberia });
           X.acceso('✅ Barbería creada', mensajeAcceso(Object.assign(d, { codigo: r.codigo })), d.telefono); ['#bbB', '#bbN', '#bbE', '#bbT'].forEach((k) => { z.querySelector(k).value = ''; }); cargar(); }
-        catch (x) { er.textContent = x.message; }
+        catch (x) { window.CFX_ERRORES && CFX_ERRORES.falla(x, 'panel-barberia'); er.textContent = x.message; }
         ev.target.disabled = false;
       };
       await cargarAj(); cargar();
@@ -158,19 +158,19 @@
         if (que === 'dias') { const n = await pedir('🎁 Regalar días de Premium', { texto: 'Se suman desde su fecha de término (o desde hoy). No cuenta como ingreso.', valor: '7', si: 'Regalar' }); if (!n || !(+n > 0)) return; await rpc('admin_dias', { p_user: u.id, p_dias: +n }); toast('🎁 ' + n + ' días regalados'); }
         if (que === 'quitar') { if (!(await confirmar('¿Quitar el Premium? Queda en Free sin perder datos.', 'Quitar'))) return; await rpc('admin_quitar_premium', { p_user: u.id }); toast('Premium quitado'); }
         X.enviar(); alTerminar();
-      } catch (x) { toast('⚠️ ' + x.message); }
+      } catch (x) { window.CFX_ERRORES && CFX_ERRORES.falla(x, 'panel-barberia'); toast('⚠️ ' + x.message); }
     }
     async function restablecer(u, extra) {
       if (!(await confirmar('Se le pondrá una clave genérica nueva a ' + u.nombre + '.', 'Restablecer'))) return;
       try { const k = clave(); await X.fn('enviar', { accion: 'restablecer_clave', id: u.id, password: k }); X.acceso('✅ Clave restablecida', mensajeAcceso(Object.assign({ nombre: u.nombre, email: u.email, clave: k, nuevo: false }, extra)), u.telefono); }
-      catch (x) { toast('⚠️ ' + x.message); }
+      catch (x) { window.CFX_ERRORES && CFX_ERRORES.falla(x, 'panel-barberia'); toast('⚠️ ' + x.message); }
     }
     // 🗑️ Eliminar una cuenta o una barbería completa (queda en el registro de cambios).
     async function eliminar(u, despues) {
       let conf = null;
       if (u.rol === 'owner') { conf = await pedir('🗑️ Eliminar ' + u.barberia, { texto: 'Se borra TODO: el dueño, sus barberos, sus clientes con cuenta, horas, caja y pagos. No se puede deshacer. Si solo quieres cortarla, usa Suspender. Escribe el nombre exacto de la barbería:', ph: u.barberia, si: 'Eliminar todo' }); if (!conf) return; }
       else if (!(await confirmar((u.rol === 'barber' ? 'Se borra la cuenta de ' + u.nombre + '. Sus horas pasadas y su caja quedan a nombre del dueño.' : 'Se borra la cuenta de ' + u.nombre + '. Sus horas por venir se anulan.') + '\nNo se puede deshacer.', 'Eliminar'))) return;
-      try { await rpc('eliminar_cuenta', { p_user: u.id, p_confirmar: conf }); toast('🗑️ Eliminado. Quedó en el registro de cambios'); despues(); } catch (x) { toast('⚠️ ' + x.message); }
+      try { await rpc('eliminar_cuenta', { p_user: u.id, p_confirmar: conf }); toast('🗑️ Eliminado. Quedó en el registro de cambios'); despues(); } catch (x) { window.CFX_ERRORES && CFX_ERRORES.falla(x, 'panel-barberia'); toast('⚠️ ' + x.message); }
     }
 
     async function ficha(b, recargar) {
@@ -195,7 +195,7 @@
         if (x.dataset.x === 'del') eliminar(u, listo);
         if (x.dataset.x === 'sus') {
           if (!(await confirmar(b.suspended ? 'Reactivar la barbería y su equipo.' : 'Nadie de esta barbería (equipo y clientes) podrá usar la app ni su link hasta que la reactives.', b.suspended ? 'Reactivar' : 'Suspender'))) return;
-          try { await rpc('admin_suspender', { p_user: b.owner_id, p_suspender: !b.suspended }); toast(b.suspended ? '✅ Reactivada' : '⛔ Suspendida'); listo(); } catch (er) { toast('⚠️ ' + er.message); }
+          try { await rpc('admin_suspender', { p_user: b.owner_id, p_suspender: !b.suspended }); toast(b.suspended ? '✅ Reactivada' : '⛔ Suspendida'); listo(); } catch (er) { window.CFX_ERRORES && CFX_ERRORES.falla(er, 'panel-barberia'); toast('⚠️ ' + er.message); }
         }
       };
       try {
@@ -208,7 +208,7 @@
           '<h3>🔥 Más pedidos (90 días)</h3><p class="sub">' + (r.servicios.length ? r.servicios.map((s) => esc(s.nombre) + ' (' + s.veces + ')').join(' · ') : 'Sin datos.') + '</p>' +
           '<h3>🕐 Horas pico</h3>' + barras(r.horas, (k) => String(k).padStart(2, '0') + ':00') + '<h3>📆 Días pico</h3>' + barras(r.dias, (k) => DIAS[k - 1] || k) +
           '<h3>⚙️ Configuración</h3><p class="sub">Abono: ' + plata(b.abono) + (b.cobra_abono ? '' : ' · ⚠️ sin link ni transferencia') + '<br>' + (b.horario || []).map((h, i) => DIAS[i] + ': ' + esc(!h || h.e === 'x' ? 'Cerrado' : h.i + '–' + h.f + (h.ci ? ' · colación ' + h.ci + '–' + h.cf : ''))).join('<br>') + '</p>';
-      } catch (x) { fallo(d.querySelector('#fbD'), x); }
+      } catch (x) { window.CFX_ERRORES && CFX_ERRORES.falla(x, 'panel-barberia'); fallo(d.querySelector('#fbD'), x); }
     }
 
     // 📅 Agenda de una barbería (solo lectura): horas del día por barbero.
@@ -226,7 +226,7 @@
           z.innerHTML = eq.equipo.map((e) => { const l = res.filter((r) => r.barbero_id === e.id);
             return '<h3>💈 ' + esc(e.nombre) + '</h3>' + (l.length ? '<ul class="list">' + l.map((r) => '<li><b>' + hora(r.inicio) + '–' + hora(r.fin) + '</b><div class="grow">' + esc(r.cliente || 'Ocupado') +
               '<div class="sub">' + esc((r.servicios || []).map((s) => s.nombre).join(', ')) + (r.total != null ? ' · ' + plata(r.total) : '') + '</div></div><span title="' + esc(r.estado) + '">' + (EST[r.estado] || '•') + '</span></li>').join('') + '</ul>' : '<p class="sub">Sin horas.</p>'); }).join('') || vacio('Sin equipo.');
-        } catch (x) { fallo(z, x); }
+        } catch (x) { window.CFX_ERRORES && CFX_ERRORES.falla(x, 'panel-barberia'); fallo(z, x); }
       };
       d.querySelector('#agA').onclick = () => { f = sumar(f, -1); pintar(); };
       d.querySelector('#agS').onclick = () => { f = sumar(f, 1); pintar(); };
@@ -253,7 +253,7 @@
       };
       // Barbería: todas las que existen (no solo las de los usuarios cargados).
       const cargar = async () => { try { const [u, b] = await Promise.all([rpc('admin_usuarios', { p_rol: null, p_barberia: null }), rpc('admin_barberias').catch(() => [])]); L = u;
-        const g = opBar; g.length = 0; (b || []).map((x) => x.nombre).filter(Boolean).sort((a, c) => a.localeCompare(c, 'es')).forEach((n) => g.push([n, n])); fx.refrescar(); pintar(); } catch (x) { fallo(z.querySelector('#usL'), x); } };
+        const g = opBar; g.length = 0; (b || []).map((x) => x.nombre).filter(Boolean).sort((a, c) => a.localeCompare(c, 'es')).forEach((n) => g.push([n, n])); fx.refrescar(); pintar(); } catch (x) { window.CFX_ERRORES && CFX_ERRORES.falla(x, 'panel-barberia'); fallo(z.querySelector('#usL'), x); } };
       z.querySelector('#usL').onclick = (ev) => { const b = ev.target.closest('[data-u]'); if (b) fichaUsuario(L.find((u) => u.id === b.dataset.u), cargar); };
       cargar();
     }
@@ -271,7 +271,7 @@
         if (x.dataset.p) plan(u, x.dataset.p, listo);
         if (x.dataset.x === 'clave') restablecer(u, { barberia: u.barberia });
         if (x.dataset.x === 'del') eliminar(u, listo);
-        if (x.dataset.x === 'sus') { try { await rpc('admin_suspender', { p_user: u.id, p_suspender: !u.suspended }); toast(u.suspended ? '✅ Reactivado' : '⛔ Suspendido'); listo(); } catch (er) { toast('⚠️ ' + er.message); } }
+        if (x.dataset.x === 'sus') { try { await rpc('admin_suspender', { p_user: u.id, p_suspender: !u.suspended }); toast(u.suspended ? '✅ Reactivado' : '⛔ Suspendido'); listo(); } catch (er) { window.CFX_ERRORES && CFX_ERRORES.falla(er, 'panel-barberia'); toast('⚠️ ' + er.message); } }
       };
     }
 
@@ -285,38 +285,38 @@
         X.tarjetaLink(z, { titulo: '🔳 Nuevos negocios', texto: 'Con este link o QR cualquier barbería o spa crea su cuenta en Reservaki sola: parte en Free y prueba Premium con el botón 🎁.', link: linkRegistro(''), archivo: 'qr-registro-barberias', mensaje: '💈 Crea gratis la app de reservas de tu barbería' });
       } },
       { k: 'limpieza', ico: '🧹', t: 'Limpieza', d: 'Comprobantes, fotos, avisos y horas', abrir: async (z) => {
-        z.innerHTML = '<p class="sub">Cargando…</p>'; let u; try { [u] = await Promise.all([rpc('admin_uso'), cargarAj()]); } catch (x) { return fallo(z, x); }
+        z.innerHTML = '<p class="sub">Cargando…</p>'; let u; try { [u] = await Promise.all([rpc('admin_uso'), cargarAj()]); } catch (x) { window.CFX_ERRORES && CFX_ERRORES.falla(x, 'panel-barberia'); return fallo(z, x); }
         z.innerHTML = '<div class="card"><p class="sub">Fotos guardadas: ' + u.comprobantes + ' comprobante(s) y ' + u.fotos_chat + ' foto(s) del chat. Se borran solas a los ' + regla('dias_comprobantes') + ' días; nunca se borra un comprobante en revisión.</p>' +
           '<div class="btns"><button type="button" class="small ghost" data-l="comprobantes">🧾 Comprobantes de +7 días</button><button type="button" class="small ghost" data-l="fotos_chat">🖼️ Fotos del chat de +7 días</button>' +
           '<button type="button" class="small ghost" data-l="avisos">🔔 Avisos de +2 días</button><button type="button" class="small ghost" data-l="anuladas">❌ Horas anuladas de +7 días</button></div></div>';
         z.onclick = async (ev) => { const b = ev.target.closest('[data-l]'); if (!b) return;
           if (!(await confirmar('Se borrará: ' + b.textContent.trim() + '. Lo que está en revisión no se toca. No se puede deshacer.', 'Limpiar'))) return;
-          try { const r = await rpc('admin_limpiar', { p_que: b.dataset.l }); toast('🧹 Listo: ' + ((r && r.borrados) || 0) + ' elemento(s)'); L.find((x) => x.k === 'limpieza').abrir(z); } catch (x) { toast('⚠️ ' + x.message); } };
+          try { const r = await rpc('admin_limpiar', { p_que: b.dataset.l }); toast('🧹 Listo: ' + ((r && r.borrados) || 0) + ' elemento(s)'); L.find((x) => x.k === 'limpieza').abrir(z); } catch (x) { window.CFX_ERRORES && CFX_ERRORES.falla(x, 'panel-barberia'); toast('⚠️ ' + x.message); } };
       } },
       { k: 'reglas', ico: '⚖️', t: 'Reglas', d: 'Minutos, horas y días', abrir: async (z) => {
         await cargarAj();
         z.innerHTML = '<div class="card">' + REGLAS.map(([k, t, dd]) => '<label>' + esc(t) + '<input data-rg="' + k + '" type="number" inputmode="numeric" value="' + regla(k) + '"></label>' + (dd ? '<p class="sub">' + esc(dd) + '</p>' : '')).join('') +
           '<p class="sub">🤝 Los días por invitar se cambian en Control → 🎁 Referidos (un solo lugar).</p><div class="btns"><button type="button" id="rgOk">💾 Guardar reglas</button></div></div>';
         z.querySelector('#rgOk').onclick = async (ev) => { const p = {}; z.querySelectorAll('[data-rg]').forEach((i) => { p[i.dataset.rg] = i.value; });
-          ev.target.disabled = true; try { await rpc('admin_guardar_reglas', { p }); await cargarAj(); toast('✅ Reglas guardadas'); } catch (x) { toast('⚠️ ' + x.message); } ev.target.disabled = false; };
+          ev.target.disabled = true; try { await rpc('admin_guardar_reglas', { p }); await cargarAj(); toast('✅ Reglas guardadas'); } catch (x) { window.CFX_ERRORES && CFX_ERRORES.falla(x, 'panel-barberia'); toast('⚠️ ' + x.message); } ev.target.disabled = false; };
       } },
       { k: 'servidor', ico: '🛰️', t: 'Servidor', d: 'Probar la función y avisos de prueba', abrir: async (z) => {
         let s = {}; try { s = await rpc('admin_secretos_estado'); } catch (e) { /* nada */ }
         z.innerHTML = '<div class="card"><p>' + (s.vapid_public && s.vapid_private ? '✅ Claves push configuradas' : '⚠️ Faltan las claves push') + '</p><p class="sub">Las claves push se crean una sola vez en Control → 🔔 Notificaciones.</p>' +
           '<div class="btns"><button type="button" class="small ghost" id="puP">🩺 Probar servidor</button><button type="button" class="small ghost" id="puA">Enviarme un aviso de prueba</button></div><p class="sub" id="puR"></p></div>';
-        z.querySelector('#puP').onclick = async () => { const r = z.querySelector('#puR'); try { const x = await X.fn('enviar', { accion: 'ping' }); r.textContent = x.servicio ? '✅ Conectado: función "enviar" v' + x.version : '⚠️ La función responde, pero le falta la clave de servidor'; } catch (x) { r.textContent = '❌ ' + x.message; } };
-        z.querySelector('#puA').onclick = async () => { try { await rpc('aviso_prueba'); X.enviar(); toast('🔔 Aviso de prueba enviado (llega a tu cuenta de Reservaki)'); } catch (x) { toast('⚠️ ' + x.message); } };
+        z.querySelector('#puP').onclick = async () => { const r = z.querySelector('#puR'); try { const x = await X.fn('enviar', { accion: 'ping' }); r.textContent = x.servicio ? '✅ Conectado: función "enviar" v' + x.version : '⚠️ La función responde, pero le falta la clave de servidor'; } catch (x) { window.CFX_ERRORES && CFX_ERRORES.falla(x, 'panel-barberia'); r.textContent = '❌ ' + x.message; } };
+        z.querySelector('#puA').onclick = async () => { try { await rpc('aviso_prueba'); X.enviar(); toast('🔔 Aviso de prueba enviado (llega a tu cuenta de Reservaki)'); } catch (x) { window.CFX_ERRORES && CFX_ERRORES.falla(x, 'panel-barberia'); toast('⚠️ ' + x.message); } };
       } },
       { k: 'calificaciones', ico: '⭐', t: 'Calificaciones', d: 'Revisar y borrar', abrir: async (z) => {
-        let l; try { l = await rpc('admin_calificaciones'); } catch (x) { return fallo(z, x); }
+        let l; try { l = await rpc('admin_calificaciones'); } catch (x) { window.CFX_ERRORES && CFX_ERRORES.falla(x, 'panel-barberia'); return fallo(z, x); }
         z.innerHTML = '<p class="sub">Borra las injustas u ofensivas. Las de clientes a barberías forman el promedio público; las de barberías a clientes, la lista negra.</p><ul class="list">' +
           (l.map((q) => '<li><div class="grow"><b>' + '★'.repeat(q.estrellas) + ' ' + (q.autor === 'cliente' ? esc(q.cliente || 'Cliente') + ' → ' + esc(q.barberia) : esc(q.barberia) + ' → ' + esc(q.cliente || 'Cliente')) + '</b>' +
             '<div class="sub">' + esc([q.motivo, q.comentario].filter(Boolean).join(' · ')) + ' · ' + hace(q.created_at) + '</div></div><button type="button" class="small danger" data-del="' + esc(q.id) + '">Borrar</button></li>').join('') || '<li class="empty">Aún no hay calificaciones.</li>') + '</ul>';
         z.onclick = async (ev) => { const b = ev.target.closest('[data-del]'); if (!b || !(await confirmar('¿Borrar esta calificación? Cambia el promedio.', 'Borrar'))) return;
-          try { await rpc('admin_borrar_calificacion', { p_id: b.dataset.del }); L.find((x) => x.k === 'calificaciones').abrir(z); } catch (x) { toast('⚠️ ' + x.message); } };
+          try { await rpc('admin_borrar_calificacion', { p_id: b.dataset.del }); L.find((x) => x.k === 'calificaciones').abrir(z); } catch (x) { window.CFX_ERRORES && CFX_ERRORES.falla(x, 'panel-barberia'); toast('⚠️ ' + x.message); } };
       } },
       { k: 'socios', ico: '🤝', t: 'Socios', d: 'Quién te ayuda y qué puede hacer', abrir: async (z) => {
-        let l; try { l = await rpc('admin_socios'); } catch (x) { return fallo(z, x); }
+        let l; try { l = await rpc('admin_socios'); } catch (x) { window.CFX_ERRORES && CFX_ERRORES.falla(x, 'panel-barberia'); return fallo(z, x); }
         z.innerHTML = '<p class="sub">Los socios entran al panel de Reservaki en la app y hacen lo que les marques. Todo queda en el Registro de cambios.</p>' +
           '<div class="btns" style="margin-top:0"><button type="button" class="small" id="soMas">➕ Crear socio</button></div><div class="card" id="soForm" hidden><h2>🤝 Nuevo socio</h2><label>Nombre<input id="soN" maxlength="80"></label>' +
           '<label>Correo (con este entra)<input id="soE" type="email" autocomplete="off"></label><label>WhatsApp<input id="soT" inputmode="tel" placeholder="+56 9…"></label><p class="sub">Parte con todos los permisos.</p>' +
@@ -331,12 +331,12 @@
           if (!d.nombre || !d.email) { z.querySelector('#soErr').textContent = 'Falta el nombre o el correo'; return; }
           ev.target.disabled = true;
           try { await X.fn('enviar', { accion: 'crear_usuario', email: d.email, password: d.clave, nombre: d.nombre, tipo: 'socio', telefono: d.telefono }); X.acceso('✅ Socio creado', mensajeAcceso(Object.assign(d, { barberia: 'el panel de CodeFix' })), d.telefono); L.find((x) => x.k === 'socios').abrir(z); }
-          catch (x) { z.querySelector('#soErr').textContent = x.message; ev.target.disabled = false; }
+          catch (x) { window.CFX_ERRORES && CFX_ERRORES.falla(x, 'panel-barberia'); z.querySelector('#soErr').textContent = x.message; ev.target.disabled = false; }
         };
         z.querySelectorAll('[data-socio]').forEach((c) => { const x = l.find((y) => y.id === c.dataset.socio);
           c.querySelector('[data-g]').onclick = async () => { const permisos = {}; c.querySelectorAll('[data-pm]').forEach((i) => { permisos[i.dataset.pm] = i.checked; });
-            try { await rpc('admin_guardar_socio', { p_id: x.id, p: { permisos } }); toast('✅ Permisos guardados'); } catch (er) { toast('⚠️ ' + er.message); } };
-          c.querySelector('[data-s]').onclick = async () => { try { await rpc('admin_guardar_socio', { p_id: x.id, p: { suspended: !x.suspended } }); L.find((y) => y.k === 'socios').abrir(z); } catch (er) { toast('⚠️ ' + er.message); } };
+            try { await rpc('admin_guardar_socio', { p_id: x.id, p: { permisos } }); toast('✅ Permisos guardados'); } catch (er) { window.CFX_ERRORES && CFX_ERRORES.falla(er, 'panel-barberia'); toast('⚠️ ' + er.message); } };
+          c.querySelector('[data-s]').onclick = async () => { try { await rpc('admin_guardar_socio', { p_id: x.id, p: { suspended: !x.suspended } }); L.find((y) => y.k === 'socios').abrir(z); } catch (er) { window.CFX_ERRORES && CFX_ERRORES.falla(er, 'panel-barberia'); toast('⚠️ ' + er.message); } };
           c.querySelector('[data-qr]').onclick = () => { const k = c.querySelector('[data-lk]'); if (k.innerHTML) { k.innerHTML = ''; return; }
             X.tarjetaLink(k, { titulo: '🔳 Link de ' + x.nombre, texto: 'Las barberías que se registren con este link quedan a nombre de ' + x.nombre + '.', link: linkRegistro(x.ref_codigo), archivo: 'qr-' + x.ref_codigo, mensaje: '💈 Crea gratis la app de reservas de tu barbería' }); };
         });
