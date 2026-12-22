@@ -1222,7 +1222,7 @@
     if (/Mando/i.test(t)) return 'mando';
     return '';
   }
-  const NOMBRE = { billetera: 'Libreta de Cobros', orbita: 'Despega Pyme', barberia: 'Reservaki', taller: 'BiciTaller', estaciona: 'Estaciona', mando: 'Centro de Mando' };
+  const NOMBRE = { billetera: 'Billetera', orbita: 'Despega Pyme', barberia: 'Reservaki', taller: 'BiciTaller', estaciona: 'Estaciona', mando: 'Centro de Mando' };
   // G211 p2: el nombre de la APP en lo legal va en CFX_AYUDA_PEND.marca (opcional; si no, el de NOMBRE). `nombre` es la persona/tienda
   // (saludo y menú), nunca la app: antes «<tienda> es una aplicación de CodeFix».
   let NOMBRE_APP = '';

@@ -32,7 +32,7 @@
     { id: 'cm', nombre: 'Centro de Mando', ico: 'diana', repo: 'centromando', propia: true, worker: 'centromando', sub: 'cm', admin: 'admin/',
       bd: { rpc: 'db_version' }, leer: { propia: true },
       liberar: (c, v) => c.rpc('admin_config_guardar', { p_clave: 'version_liberada', p_valor: v, p_motivo: 'Liberar desde Mis aplicaciones' }) },
-    { id: 'billetera', nombre: 'Billetera · Libreta de Cobros', ico: 'billetera', clave: 'lc-auth', repo: 'billetera', cfg: 'js/config.js', worker: 'billetera', sub: 'billetera', admin: 'admin/',
+    { id: 'billetera', nombre: 'Billetera · Billetera', ico: 'billetera', clave: 'lc-auth', repo: 'billetera', cfg: 'js/config.js', worker: 'billetera', sub: 'billetera', admin: 'admin/',
       bd: { rpc: 'config_publica', campo: 'version_bd' }, leer: { rpc: 'config_publica', campo: 'version_liberada' },
       liberar: (c, v) => c.rpc('admin_guardar_ajustes', { p: { version_liberada: v } }) },
     { id: 'aplicaciones', nombre: 'Despega Pyme · Tienda, caja y pedidos', ico: 'bolsa', clave: 'cfx-auth', repo: 'despegapyme', cfg: 'shared/config.js', worker: 'despegapyme', sub: 'despega', admin: 'apps/admin/',

@@ -781,5 +781,5 @@ Necesitas una cuenta de Mercado Pago de prueba o la tuya (el pago es real: usa u
 ## G127 ✉️ Billetera: "Error sending confirmation email"
 1. CM → Control → ✉️ Correo → botón **Supabase → SMTP** de **Billetera** (o supabase.com → proyecto emprendedor → Authentication → Emails → SMTP Settings).
 2. Enable custom SMTP: host `smtp.gmail.com` · puerto `465` · usuario = tu Gmail · clave = contraseña de aplicación de Google · Sender name: Billetera → **Save**.
-3. Vuelve a crear la libreta. (Atajo si no quieres correo: Authentication → Sign In / Providers → Email → apagar **Confirm email** → Save: la cuenta entra al tiro.)
+3. Vuelve a crear la billetera. (Atajo si no quieres correo: Authentication → Sign In / Providers → Email → apagar **Confirm email** → Save: la cuenta entra al tiro.)
 

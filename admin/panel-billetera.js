@@ -20,7 +20,7 @@
     async function aviso(destino, negocio) {
       const d = X.modal('<h2>📣 Nuevo aviso</h2><label>Título<input id="avT" maxlength="80"></label><label>Mensaje<textarea id="avC" maxlength="300" rows="4"></textarea></label><div class="btns"><button type="button" class="ghost" data-cerrar>Cancelar</button><button type="button" id="avOk">Enviar</button></div>');
       d.querySelector('#avOk').onclick = async (ev) => { ev.target.disabled = true;
-        try { const n = await rpc('admin_aviso', { p_destino: destino, p_negocio: negocio || null, p_titulo: d.querySelector('#avT').value, p_cuerpo: d.querySelector('#avC').value }); X.enviar(); toast('📣 Enviado a ' + n + ' libreta(s)'); d.close(); }
+        try { const n = await rpc('admin_aviso', { p_destino: destino, p_negocio: negocio || null, p_titulo: d.querySelector('#avT').value, p_cuerpo: d.querySelector('#avC').value }); X.enviar(); toast('📣 Enviado a ' + n + ' billetera(s)'); d.close(); }
         catch (x) { toast('⚠️ ' + x.message); ev.target.disabled = false; } };
     }
 
@@ -38,7 +38,7 @@
         if (!/[a-zA-Z]/.test(cl) || !/\d/.test(cl)) { er.textContent = 'Usa al menos una letra y un número'; return; }
         ev.target.disabled = true;
         try { await funcion({ accion: 'crear_usuario', email, clave: cl, nombre, rubro: v('#ccR'), dias_pro: Number(v('#ccP')) }); d.close();
-          X.acceso('✅ Cuenta creada', 'Hola, tu billetera de ' + nombre + ' en Libreta de Cobros está lista 🎉\n\nEntra aquí: ' + web + '#ingresar\nCorreo: ' + email + '\nContraseña: ' + cl + '\n\nTe recomiendo instalarla en tu celular (botón Instalar) y cambiar la contraseña en Más → Mi cuenta.', tel);
+          X.acceso('✅ Cuenta creada', 'Hola, tu billetera de ' + nombre + ' en Billetera está lista 🎉\n\nEntra aquí: ' + web + '#ingresar\nCorreo: ' + email + '\nContraseña: ' + cl + '\n\nTe recomiendo instalarla en tu celular (botón Instalar) y cambiar la contraseña en Más → Mi cuenta.', tel);
           if (alTerminar) alTerminar(); }
         catch (x) { er.textContent = x.message; ev.target.disabled = false; }
       };
@@ -46,9 +46,9 @@
 
     async function ficha(n, recargar) {
       const det = await rpc('admin_negocio_detalle', { p_negocio: n.id }).catch(() => null);
-      const pl = [['Recordar pago', 'Hola ' + n.nombre + ', te recuerdo que tu mensualidad de Libreta de Cobros vence pronto. ¿Te paso los datos para pagar?'],
+      const pl = [['Recordar pago', 'Hola ' + n.nombre + ', te recuerdo que tu mensualidad de Billetera vence pronto. ¿Te paso los datos para pagar?'],
         ['Ofrecer Pro', 'Hola ' + n.nombre + ', ¿cómo te ha ido con tu billetera? Si activas Pro tienes todo sin límites, cobro a todos de una, recibos con imagen y reportes avanzados. ¿Te ayudo?'],
-        ['Ayuda para empezar', 'Hola ' + n.nombre + ', te escribe el equipo de Libreta de Cobros. ¿Te ayudo a configurar tu billetera? Toma 5 minutos.']];
+        ['Ayuda para empezar', 'Hola ' + n.nombre + ', te escribe el equipo de Billetera. ¿Te ayudo a configurar tu billetera? Toma 5 minutos.']];
       const d = X.modal('<div class="titulo-v"><h2 class="grow">👛 ' + esc(n.nombre) + '</h2><button type="button" class="small ghost" data-cerrar>✕</button></div>' +
         (det ? '<div class="stats">' + item('Clientes', det.clientes) + item('Mov. del mes', (det.movimientos_mes || 0) + (det.caja_mes || 0)) + item('Días con uso', det.dias_activo) + '</div>' : '') +
         (det && det.quiere_pro_at ? '<p class="sub warn">⭐ Pidió Pro ' + rel(det.quiere_pro_at) + '</p>' : '') +
@@ -94,10 +94,10 @@
           item('👛 Billeteras creadas', r.negocios) + item('🎁 En prueba Pro', r.en_prueba) + item('⭐ Quieren Pro', r.quieren_pro) + item('💎 Pro pagando', r.premium) + item('🙂 En Free', n0(r.free)) + item('🟢 Activas 7 días', r.activos_7d) +
           item('🤝 Conexiones activas', n0(r.conexiones)) + item('🎁 Invitados (30 días)', n0(r.referidos_30d)) + item('📅 Planes anuales', n0(r.anuales)) + '</div>' +
           (Lx(r.vencen).length ? '<div class="card"><h2>⏰ Vencen hoy o mañana (' + r.vencen.length + ')</h2><ul class="list">' + r.vencen.map((n) => fila(n, (n.tipo === 'pro' ? 'Mensualidad Pro' : 'Prueba Pro') + ' · vence ' + rel(n.fecha),
-            n.tipo === 'pro' ? 'Hola ' + n.nombre + ', tu mensualidad de Pro en Libreta de Cobros vence ' + rel(n.fecha) + '. ¿Te paso los datos para pagar?' : 'Hola ' + n.nombre + ', tu prueba Pro de Libreta de Cobros termina ' + rel(n.fecha) + '. Si activas Pro sigues con todo sin límites. ¿Te ayudo?')).join('') + '</ul></div>' : '') +
+            n.tipo === 'pro' ? 'Hola ' + n.nombre + ', tu mensualidad de Pro en Billetera vence ' + rel(n.fecha) + '. ¿Te paso los datos para pagar?' : 'Hola ' + n.nombre + ', tu prueba Pro de Billetera termina ' + rel(n.fecha) + '. Si activas Pro sigues con todo sin límites. ¿Te ayudo?')).join('') + '</ul></div>' : '') +
           '<div class="card"><h2>📈 Registros: ' + r.nuevos_7d + ' esta semana · ' + r.nuevos_30d + ' en 30 días</h2><div style="display:flex;align-items:flex-end;gap:2px;height:70px">' + ds.map((x) => '<div title="' + esc(x) + ': ' + (porDia[x] || 0) + '" style="flex:1;background:var(--brand);opacity:.75;border-radius:3px 3px 0 0;height:' + Math.round((porDia[x] || 0) * 100 / mx) + '%"></div>').join('') + '</div></div>' +
           '<h3>💡 Oportunidades</h3>' + (bloque('⭐ Quieren Pro', op.quieren_pro, (n) => 'Lo pidió ' + rel(n.fecha) + ' · ' + n.email, (n) => 'Hola ' + n.nombre + ', vi que quieres activar Pro en tu billetera 🙌 Te cuento cómo pagar:') +
-          bloque('⏳ Su prueba Pro termina pronto', op.prueba_termina, (n) => 'Termina ' + rel(n.fecha) + ' · usó la app ' + (n.ultimo_uso ? rel(n.ultimo_uso) : 'nunca'), (n) => 'Hola ' + n.nombre + ', tu prueba Pro de Libreta de Cobros termina pronto. Después sigues gratis, pero sin las funciones Pro. ¿Te ayudo a activarlo?') +
+          bloque('⏳ Su prueba Pro termina pronto', op.prueba_termina, (n) => 'Termina ' + rel(n.fecha) + ' · usó la app ' + (n.ultimo_uso ? rel(n.ultimo_uso) : 'nunca'), (n) => 'Hola ' + n.nombre + ', tu prueba Pro de Billetera termina pronto. Después sigues gratis, pero sin las funciones Pro. ¿Te ayudo a activarlo?') +
           bloque('💳 Pro por vencer', op.pro_vence, (n) => 'Vence ' + rel(n.fecha), (n) => 'Hola ' + n.nombre + ', te recuerdo que tu mensualidad de Pro vence pronto. ¿Te paso los datos para pagar?') +
           bloque('🙂 En Free y usando la app', op.free, (n) => (n.activado ? 'Venció su Pro' : 'Terminó su prueba') + ' · entró ' + (n.ultimo_uso ? rel(n.ultimo_uso) : '—'), (n) => 'Hola ' + n.nombre + ', vi que sigues usando tu billetera 🙌 Si activas Pro tienes cobro a todos de una, recibos, reportes y todo sin límites. ¿Te cuento?') || vacio('Sin oportunidades por ahora.'));
       } },

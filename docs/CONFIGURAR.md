@@ -103,7 +103,7 @@ A cada usuario le aparece "✨ Hay una versión nueva" con **Actualizar ahora**.
 La app también funciona sin internet con la última versión guardada.
 
 ## 9. Mis aplicaciones (todas tus apps en un solo lugar)
-**Administración → 🛰️ Apps** muestra una tarjeta por app: Centro de Mando, Billetera (Libreta de Cobros), CodeFix Apps,
+**Administración → 🛰️ Apps** muestra una tarjeta por app: Centro de Mando, Billetera, CodeFix Apps,
 Barbería, BiciTaller y Estaciona. Cada una trae su versión publicada y liberada, la versión de su base de datos, su
 rendimiento (ingresos, cuentas, Pro, nuevos y activos) y botones para **abrir la app**, **abrir su admin**, **copiar su SQL**
 de actualización, **abrir su SQL Editor** y **🚀 Liberar**. Con **🚀 Liberar todo lo que está listo** liberas todas de una.

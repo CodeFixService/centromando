@@ -50,8 +50,13 @@ Origen: "🧭 Josué decide" de `docs/CADENA-G212.md` / `G213`. Josué autorizó
 - **Ocultar solo 1: 🔁 suscripciones (Compras recurrentes)**, porque se confunde con 🔁 Plan de mantención (`plan_mant`), que es el hecho para talleres: visitas incluidas, descuento y se usa desde la orden. Ojo: el cobro automático con tarjeta solo lo tiene suscripciones.
 - **Dejar todo lo demás:** ficha, tallas, arriendos, ofertas y garantias calzan con un taller que también vende y arrienda bicis.
 - Con el OK, 1 línea en `schema.sql` tras `cfx_modulos_fichas(...)`: `do $$ begin perform public.cfx_modulos_ocultos_fabrica(array['suscripciones']); end $$;` + `node supabase/generar.mjs` y ajustar `recurrentes!` de bicitaller en g215b y g162b. También lo puede hacer Josué solo: CM → 🧩 Módulos → 🙈 Ocultar.
-### 4/6 ⬜ Nombre Billetera
-- App, instalación, correos, avisos, textos legales, CM y páginas públicas. Si algo solo lo puede cambiar Josué (Supabase, Gmail), anotar los pasos.
+### 4/6 ✅ Nombre Billetera (rama `claude/g216-parte4`)
+- Cambiado "Libreta de Cobros"/"libreta" → **Billetera**: app (portada, registro, app, link del cliente, /admin/, legal, instalación, WhatsApp, PDF e imagen, nombre de los respaldos), avisos push, mensajes de `instalar.sql`, núcleo (legal en `ayuda.js`/`ayuda-mas.js`, copiado a las 6), CM (Apps, 🧭 Panel, Estudio) y `docs/catalogo.html`.
+- **NO cambió:** id de instalación, web, Supabase `libreta-cobros`, claves `lc-*`, `window.LC`, carpeta/clave interna "emprendedor". "Para almacenes, ferias y emprendedores" se queda: habla de personas. Tampoco el contacto técnico de push (`index.ts`, nadie lo ve) ni el commit fijo de `corto.ts` (solo cambió su comentario: no hay que volver a publicar la función).
+- El texto legal solo cambió de nombre: misma versión y fecha, no pide aceptar de nuevo.
+- Parte 6: `instalar.sql` de Billetera cambió (mensajes) → bd sube, como ya estaba previsto.
+- Prueba `g216p4.js` (~50 s, falla con lo viejo). OK: U1 a U4, g216p1-p4. `g34_panel2` falla en BiciTaller (+30 días) también sin estos cambios: no es de esta cadena, y por eso no llega a probar el panel de Billetera.
+- 🧭 **Solo Josué:** (1) Supabase → proyecto de Billetera → Authentication → Emails → SMTP Settings → *Sender name* = `Billetera` → Save; (2) ahí mismo, *Templates*: si algún correo dice "Libreta", cambiarlo; (3) iPhone con la app ya instalada: el nombre bajo el ícono cambia al borrarla e instalarla de nuevo (Android suele cambiarlo solo). No se pudo mirar desde aquí si (1) y (2) hacen falta.
 ### 5/6 ⬜ Comparar las 3 pantallas /admin/ con el CM
 - Tabla de qué tiene cada una que el CM no. Lo que falte y sea simple, sumarlo al CM. Decir en palabras fáciles si conviene borrarlas.
 ### 6/6 ⬜ Unir, probar, versiones y publicar

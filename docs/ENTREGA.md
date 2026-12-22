@@ -9,7 +9,7 @@ se pagan con transferencia, link o tarjeta y permiten descargar un **respaldo en
 **1. Centro de Mando** — Tu cabeza ordenada en el celular. Anotas al tiro (también con la voz) tareas, pedidos, ideas y recordatorios;
 la app te avisa a tiempo, te arma el día, te recuerda lo que falta y te dice cuándo descansar. Con Pro: sin límites, análisis y revisión semanal.
 
-**2. Billetera · Libreta de Cobros** — Ventas, gastos y fiado en 3 segundos. Cada cliente tiene un link con PIN donde ve lo que debe,
+**2. Billetera · Billetera** — Ventas, gastos y fiado en 3 segundos. Cada cliente tiene un link con PIN donde ve lo que debe,
 confirma sus compras y sube su comprobante. Cobras por WhatsApp con mensajes listos (respetando horarios y la ley), ventas en cuotas,
 caja y reportes. Funciona sin internet.
 
@@ -46,7 +46,7 @@ create extension if not exists http with schema extensions;
 do $$ begin
   execute (select content from extensions.http_get('https://raw.githubusercontent.com/CodeFixService/Emprendedor/main/supabase/instalar.sql?t=' || extract(epoch from now())::bigint));
 end $$;
-select 'Libreta instalada v' || valor as resultado from privado.config where clave = 'version_bd';
+select 'Billetera instalada v' || valor as resultado from privado.config where clave = 'version_bd';
 ```
 3. **Órbita** (Supabase `gilsamacgappycibcqhq`)
 ```sql
