@@ -33,8 +33,12 @@ Origen: "🧭 Josué decide" de `docs/CADENA-G212.md` / `G213`. Josué autorizó
 - CM → 🧩 Módulos: 👁️ Mostrar en la lista, 🙈 Ocultar dentro de la ficha, filtro 🙈 Ocultos (`cfx_modulo_ocultar`). Nada quedó oculto todavía: eso es de las partes 2 y 3.
 - Prueba `g216p1.js` (falla con lo viejo) + U1 a U4 + g210p1-p5 + g215 + g215b: OK.
 
-### 2/6 ⬜ Aplicarlo en Despega y Reservaki
-- Ojo Despega: su Más arma los candados en `index.html` ~l.656 (`mod(...)`): revisar que las claves de ficha y arriendos calcen. Reservaki: `equipo/equipo.js` ~l.31-43 (MODN/MOD53). Revisar también que no los nombren el buscador 🔎, el Asistente ni textos de la tienda.
+### 2/6 ✅ Aplicado en Despega y Reservaki (rama `claude/g216-parte2`)
+- `instalar.sql` de las dos: 1 línea `cfx_modulos_ocultos_fabrica(array['ficha', 'arriendos'])` tras `cfx_modulos_fichas(...)`. No hizo falta tocar el JS: las claves calzan y el 🔎 buscador y el 🧠 Asistente leen el mismo ☰ Más. Ningún otro texto de la app los nombra.
+- Las páginas públicas (tienda `t/`, link `b/`) ya salían vacías sin el módulo; quien lo tiene las sigue mostrando.
+- Prueba `g216p2.js` (~35 s) (falla con lo viejo): sirve de molde para Billetera y Estaciona (lista de fábrica, Más, buscador, Asistente y "con datos vuelve"). Con la venta apagada (así viene la base local), Reservaki muestra los prendidos sin candado: es lo de siempre.
+- `g215b.js`: Reservaki ya no espera ver arriendos (6.º dato de CASOS = lo que debe estar oculto). **Parte 3:** ahí mismo y en `g216p1.js` (usa Estaciona y Billetera) ajustar solo lo que se oculte.
+- OK: U1 a U4, g216p1, g216p2, g215, g215b, g205b, g209p4, g209p5, g210p4, g211p1, g211p4, g211p5, g214p2.
 ### 3/6 ⬜ Aplicarlo en Billetera y Estaciona; propuesta para BiciTaller
 - Estaciona, las 3 formas: (1) precio **Mensual** al reservar (propia de la app: renovación, pago automático) · (2) módulo `arriendos` (contrato firmado, depósito, atraso) · (3) módulo `suscripciones` = "Arriendos recurrentes" (solo avisa y cobra). La (1) NO es un módulo: es la reserva misma, así que no se apaga con este interruptor. Comparar y decidir.
 - Revisar que `cfx_modulo_usado` reconozca los datos de cada módulo que se oculte.

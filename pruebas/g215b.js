@@ -9,13 +9,13 @@ const menu = (p) => p.evaluate(() => { const r = {}; document.querySelectorAll('
 // app → [ruta del Más, opción que se enciende, su módulo, algunas que deben estar apagadas, algunas que nunca]
 const CASOS = {
   billetera: ['/app/#mas', 'encargos', 'encargos', ['encargos!', 'fijos!', 'contador!', 'pagar!', 'recurrentes!', 'cobranza*'], ['comprobantes', 'productos', 'reportes', 'modulos', 'ajustes']],
-  barberia: ['/equipo/#mas', 'estudio', 'estudio', ['estudio!', 'promos!', 'recurrentes!', 'arriendos!', 'giftcards!', 'redes!', 'estadisticas*'], ['caja', 'equipo', 'servicios', 'modulos']],
+  barberia: ['/equipo/#mas', 'estudio', 'estudio', ['estudio!', 'promos!', 'recurrentes!', 'encargos!', 'giftcards!', 'redes!', 'estadisticas*'], ['caja', 'equipo', 'servicios', 'modulos'], ['ficha', 'arriendos']],  // G216: ocultos en Reservaki
   bicitaller: ['/taller/#mas', 'planes', 'plan_mant', ['planes!', 'usadas!', 'stock!', 'puntos!', 'promoapp!', 'recurrentes!', 'stats*'], ['caja', 'servicios', 'ordenes', 'equipo', 'modulos']],
   estaciona: ['/#/mas', 'caja', 'cierre_caja', ['caja!', 'acceso!', 'tarifas!', 'promoapp!', 'avisame!', 'estadisticas*'], ['estacionamientos', 'links', 'favoritos', 'patentes', 'modulos']],
 };
 (async () => {
   for (const app of process.argv[2] ? [process.argv[2]] : Object.keys(CASOS)) {
-    const [repo, db, prep] = APPS[app], [ruta, op, mod, si, no] = CASOS[app];
+    const [repo, db, prep] = APPS[app], [ruta, op, mod, si, no, oc = []] = CASOS[app];
     execSync(__dirname + '/base.sh ' + repo + ' ' + db, { stdio: 'ignore' });
     const t = await abrir(repo, db), p = t.page, [url, email, sel, tab] = await prep(t);
     const venta = (v) => t.sim.su(`update public.cfx_config set valor = valor || '{"activo": ${v}}' where clave = 'modulos_venta'`);
@@ -33,7 +33,7 @@ const CASOS = {
     await t.foto('g215b-' + app + '-demo');
     const A = (m) => m.Apagados || [], resto = (m) => Object.entries(m).filter(([g]) => g !== 'Apagados').flatMap(([, l]) => l);
     const errs = t.errores.filter((e) => !/Failed to load resource|net::ERR_/.test(e));
-    const mal = [si.filter((k) => !A(m1).includes(k)).map((k) => 'falta ' + k), no.filter((k) => !resto(m1).includes(k)).map((k) => 'perdido ' + k), resto(m1).filter((k) => /[!*]$/.test(k)).map((k) => 'candado fuera ' + k),
+    const mal = [si.filter((k) => !A(m1).includes(k)).map((k) => 'falta ' + k), no.filter((k) => !resto(m1).includes(k)).map((k) => 'perdido ' + k), oc.filter((k) => [...A(m1), ...resto(m1)].some((y) => y.replace(/[!*]$/, '') === k)).map((k) => 'debía estar oculto ' + k), resto(m1).filter((k) => /[!*]$/.test(k)).map((k) => 'candado fuera ' + k),
       A(m2).some((k) => k.startsWith(op)) || !resto(m2).includes(op) ? ['no volvió ' + op] : [], A(m3).filter((k) => /!$/.test(k)).map((k) => 'venta apagada y ' + k), x === '40 40 none' ? [] : ['✕ ' + x], errs.slice(0, 3)].flat();
     ok(!mal.length, app + ' · Apagados: ' + A(m1).join(' ') + ' · venta apagada: ' + (A(m3).join(' ') || '—') + (mal.length ? '\n   ' + mal.join(' | ') + '\n   ' + JSON.stringify(m1) : ''));
     if (t.cerrar) await t.cerrar();
