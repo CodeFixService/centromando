@@ -95,6 +95,14 @@ Logo y nombre → WhatsApp → productos con foto → link de pago o ⚡ Mercado
 2. CM → Apps → 🚀 Liberar en las 6.
 3. En el teléfono: cierra la app, ábrela y mira que el botón ✨ aparezca sin tocar ☰ Más.
 
+## G222 🎓 El Asistente aprende + IA avanzada que sí se descarga (núcleo 4.27 · CM 6.57 bd 5.06 · Despega 7.92 bd 6.33 · Reservaki 4.49 bd 3.63 · Billetera 1.21.203 bd 113 · BiciTaller 3.129 bd 3.10 · Estaciona 2.117 bd 108; funciones sin cambio)
+Incluye G221 (botón del Asistente al abrir la app).
+1. Cloudflare → las 6 en **Listo** (Centro de Mando primero: de ahí baja la IA avanzada).
+2. CM → **Apps** → ⬆️ **Actualizar base** en las 6 (sin esto no se guardan las preguntas).
+3. CM → **Apps** → 🚀 **Liberar** en las 6 → en tu teléfono abre cada app y toca **Actualizar**.
+4. Asistente → **IA avanzada** → **Activar** con datos móviles (~26 MB). Corta la red a la mitad y vuelve: sigue donde quedó.
+5. Pregúntale algo raro → dice que está en entrenamiento. CM → **Mensajes** → 🎓 **Preguntas al Asistente** → tócala → escribe la respuesta → **Enseñar**. Vuelve a preguntarle.
+
 ## G220 🧠 El Asistente hace, en las 6 (núcleo 4.25 · CM 6.55 bd 5.05 · Despega 7.90 bd 6.32 · Reservaki 4.47 bd 3.62 · Billetera 1.21.201 bd 112 · BiciTaller 3.127 bd 3.09 · Estaciona 2.115 bd 107; funciones sin cambio)
 Si no alcanzaste a hacer G218 y G219, los pasos 1 a 3 de aquí sirven para los tres (después comprueba el cupón: G219, pasos 4 a 6).
 1. Cloudflare → las 6 en **Listo**.

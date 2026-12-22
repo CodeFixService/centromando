@@ -156,3 +156,110 @@ do $$ begin
   perform cron.schedule('cfx-notas', '* * * * *', 'select public.cfx_notas_avisar()');
 exception when others then raise notice 'Sin pg_cron: los recordatorios se ven al abrir la app';
 end $$;
+
+-- =====================================================================
+-- G222 🎓 El Asistente aprende: frases que la gente escribe → opción que eligió (aprendida) o pregunta que todavía no sabe responder (pendiente).
+--   La frase llega ya limpia del teléfono (sin números, correos ni nombres reconocidos) y aquí se limpia otra vez. negocio null = la enseñó el admin (vale para todos).
+--   Un negocio ve lo suyo + lo del admin + lo que 3 o más negocios enseñaron igual. Nunca ve de quién vino.
+-- =====================================================================
+create table if not exists public.cfx_ia_frases (
+  id        bigserial primary key,
+  negocio   uuid,
+  cuenta    uuid,
+  frase     text not null check (char_length(frase) between 3 and 160),
+  clave     text not null default '' check (char_length(clave) <= 80),
+  titulo    text not null default '' check (char_length(titulo) <= 80),
+  respuesta text not null default '' check (char_length(respuesta) <= 600),
+  estado    text not null default 'pendiente' check (estado in ('pendiente', 'aprendida', 'descartada')),
+  veces     int not null default 1,
+  creado    timestamptz not null default now(),
+  visto     timestamptz not null default now()
+);
+create unique index if not exists cfx_ia_frases_una on public.cfx_ia_frases (coalesce(negocio, '00000000-0000-0000-0000-000000000000'::uuid), frase);
+create index if not exists cfx_ia_frases_estado on public.cfx_ia_frases (estado, frase);
+alter table public.cfx_ia_frases enable row level security;
+revoke all on public.cfx_ia_frases from anon, authenticated;
+
+create or replace function public._cfx_ia_limpia(t text) returns text
+language sql immutable set search_path = '' as $$
+  select left(trim(regexp_replace(regexp_replace(regexp_replace(lower(coalesce(t, '')), '\S+@\S+', ' correo ', 'g'), '[0-9]+', ' # ', 'g'), '[^a-zñáéíóúü#]+', ' ', 'g')), 160)
+$$;
+
+-- ¿De quién es la memoria? El negocio con el módulo prendido; el administrador y sus socios (el Centro de Mando no tiene negocios ni módulos) usan su cuenta.
+create or replace function public._cfx_ia_memoria(u uuid) returns uuid
+language plpgsql stable security definer set search_path = '' as $$
+begin
+  if u is null then return null; end if;
+  if public._cfx_ia_puede(u) then return public.cfx_negocio_cuenta(u); end if;
+  if u = auth.uid() and public.cfx_yo() ->> 'rol' = 'admin' then return u; end if;
+  return null;
+end $$;
+
+-- Anotar una frase. Sin p_clave = no la entendió (pendiente). Con p_clave = la persona eligió esa opción (aprendida).
+create or replace function public.cfx_ia_anotar(p_frase text, p_clave text default null, p_titulo text default null) returns jsonb
+language plpgsql security definer set search_path = '' as $$
+declare u uuid := auth.uid(); n uuid := public._cfx_ia_memoria(auth.uid()); f text := trim(public._cfx_ia_limpia(p_frase)); k text := left(coalesce(p_clave, ''), 80); t text := left(trim(regexp_replace(coalesce(p_titulo, ''), '[<>]', '', 'g')), 80);
+begin
+  if u is null then return jsonb_build_object('error', 'Inicia sesión de nuevo'); end if;
+  if char_length(f) < 3 then return jsonb_build_object('error', 'Frase muy corta'); end if;
+  if n is null then return jsonb_build_object('error', 'El asistente no está activo en tu cuenta'); end if;
+  if not exists (select 1 from public.cfx_ia_frases where negocio = n and frase = f) then
+    if (select count(*) from public.cfx_ia_frases where cuenta = u and creado > now() - interval '1 day') >= 200 then return jsonb_build_object('error', 'Demasiadas por hoy'); end if;
+    delete from public.cfx_ia_frases where negocio = n and visto < now() - interval '1 year';
+    if (select count(*) from public.cfx_ia_frases where negocio = n) >= 2000 then return jsonb_build_object('error', 'Memoria llena'); end if;
+  end if;
+  insert into public.cfx_ia_frases as x (negocio, cuenta, frase, clave, titulo, estado) values (n, u, f, k, t, case when k = '' then 'pendiente' else 'aprendida' end)
+  on conflict (coalesce(negocio, '00000000-0000-0000-0000-000000000000'::uuid), frase) do update set veces = x.veces + 1, visto = now(), cuenta = u,
+    clave = case when k = '' then x.clave else k end, titulo = case when k = '' then x.titulo else t end, estado = case when k = '' then x.estado else 'aprendida' end;
+  return jsonb_build_object('ok', true);
+end $$;
+
+-- Lo que sabe el asistente de este negocio: [{ f, k, t, r, mio }]. Orden: lo suyo, lo del admin, lo que coinciden 3 o más negocios.
+create or replace function public.cfx_ia_aprendido() returns jsonb
+language plpgsql stable security definer set search_path = '' as $$
+declare n uuid := public._cfx_ia_memoria(auth.uid());
+begin
+  if n is null then return '[]'::jsonb; end if;
+  return (select coalesce(jsonb_agg(jsonb_build_object('f', y.frase, 'k', y.clave, 't', y.titulo, 'r', y.respuesta, 'mio', y.o = 1) order by y.o, y.veces desc), '[]') from (
+    select * from (
+      select distinct on (z.frase) z.* from (
+        select frase, clave, titulo, respuesta, veces, 1 o from public.cfx_ia_frases where negocio = n and estado = 'aprendida'
+        union all select frase, clave, titulo, respuesta, veces, 2 from public.cfx_ia_frases where negocio is null and estado = 'aprendida'
+        union all select frase, clave, max(titulo), '', sum(veces)::int, 3 from public.cfx_ia_frases where negocio is not null and estado = 'aprendida' group by frase, clave having count(*) >= 3
+      ) z order by z.frase, z.o, z.veces desc
+    ) w order by w.o, w.veces desc limit 800) y);
+end $$;
+
+-- Administrador (CM → Mensajes → 🎓): preguntas sin respuesta, juntas por frase; enseñar o descartar.
+create or replace function public.cfx_ia_frases_lista() returns jsonb
+language plpgsql stable security definer set search_path = '' as $$
+begin
+  perform <CHK>;
+  return jsonb_build_object('aprendidas', (select count(*) from public.cfx_ia_frases where estado = 'aprendida'),
+    'pendientes', (select coalesce(jsonb_agg(jsonb_build_object('frase', x.frase, 'veces', x.veces, 'negocios', x.negocios, 'visto', x.visto) order by x.veces desc, x.visto desc), '[]')
+      from (select frase, sum(veces) veces, count(*) negocios, max(visto) visto from public.cfx_ia_frases where estado = 'pendiente' group by frase order by 2 desc, 4 desc limit 200) x));
+end $$;
+create or replace function public.cfx_ia_ensenar(p_frase text, p_respuesta text, p_titulo text default '') returns jsonb
+language plpgsql security definer set search_path = '' as $$
+declare f text := trim(public._cfx_ia_limpia(p_frase)); r text := left(trim(regexp_replace(coalesce(p_respuesta, ''), '[<>]', '', 'g')), 600); t text := left(trim(regexp_replace(coalesce(p_titulo, ''), '[<>]', '', 'g')), 80); c record; n int := 0;
+begin
+  perform <CHK>;
+  if char_length(f) < 3 then return jsonb_build_object('error', 'Frase muy corta'); end if;
+  if r = '' and t = '' then return jsonb_build_object('error', 'Escribe la respuesta o la opción que abre'); end if;
+  insert into public.cfx_ia_frases as x (negocio, frase, titulo, respuesta, estado) values (null, f, t, r, 'aprendida')
+  on conflict (coalesce(negocio, '00000000-0000-0000-0000-000000000000'::uuid), frase) do update set titulo = t, respuesta = r, estado = 'aprendida', visto = now();
+  for c in with b as (delete from public.cfx_ia_frases where negocio is not null and frase = f and estado = 'pendiente' returning cuenta) select distinct cuenta from b where cuenta is not null limit 200 loop
+    begin perform public.cfx_avisar(c.cuenta, '🎓 Tu asistente aprendió algo nuevo', 'Ya sé responder: “' || left(f, 120) || '”. Pregúntamelo de nuevo.'); n := n + 1; exception when others then null; end;
+  end loop;
+  return jsonb_build_object('ok', true, 'avisados', n);
+end $$;
+create or replace function public.cfx_ia_descartar(p_frase text) returns jsonb
+language plpgsql security definer set search_path = '' as $$
+begin
+  perform <CHK>;
+  update public.cfx_ia_frases set estado = 'descartada' where frase = p_frase and estado = 'pendiente';
+  return jsonb_build_object('ok', found);
+end $$;
+revoke all on function public._cfx_ia_limpia(text), public._cfx_ia_memoria(uuid) from public, anon, authenticated;
+revoke all on function public.cfx_ia_anotar(text, text, text), public.cfx_ia_aprendido(), public.cfx_ia_frases_lista(), public.cfx_ia_ensenar(text, text, text), public.cfx_ia_descartar(text) from public, anon;
+grant execute on function public.cfx_ia_anotar(text, text, text), public.cfx_ia_aprendido(), public.cfx_ia_frases_lista(), public.cfx_ia_ensenar(text, text, text), public.cfx_ia_descartar(text) to authenticated;

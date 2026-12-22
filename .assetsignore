@@ -13,3 +13,5 @@ docs/*.md
 /nucleo/
 tunel
 docs/venta/*.mjs
+ia-modelo/*.py
+ia-modelo/*.md

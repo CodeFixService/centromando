@@ -208,7 +208,7 @@
   asignar('📈', 'tendencia'); asignar('📉', 'baja'); asignar('➕', 'mas'); asignar('🚀', 'cohete'); asignar('⚙', 'ajustes'); asignar('⚡', 'rayo');
   asignar('🕐 🕒 ⏰ ⏱ 🕑 🕓 🕔 🕕 🔜', 'reloj'); asignar('🎯', 'diana'); asignar('👁 👀', 'ojo'); asignar('💎', 'diamante'); asignar('📍', 'pin');
   asignar('🔳', 'qr'); asignar('⚖', 'balanza'); asignar('🏠 🏡', 'casa'); asignar('🚚', 'camion'); asignar('📦', 'caja'); asignar('🚪', 'puerta');
-  asignar('💡', 'ampolleta'); asignar('🔎 🔍', 'lupa'); asignar('📜 📄 📃 📑', 'documento'); asignar('📒 📗 📚 📖 📓', 'libro'); asignar('❤ 💚 🤍 💙 💛 🧡 💜', 'corazon', 'rojo');
+  asignar('💡', 'ampolleta'); asignar('🔎 🔍', 'lupa'); asignar('📜 📄 📃 📑', 'documento'); asignar('📒 📗 📚 📖 📓 🎓', 'libro'); asignar('❤ 💚 🤍 💙 💛 🧡 💜', 'corazon', 'rojo');
   asignar('🗺', 'mapa'); asignar('🧭', 'brujula'); asignar('📏', 'regla'); asignar('🛡', 'escudo'); asignar('🏆 🥇', 'trofeo', 'oro'); asignar('🚩 🏁', 'bandera');
   asignar('🖼', 'imagen'); asignar('🩺', 'pulso'); asignar('🚗 🚙 🚕 🛻 🏍 🛵', 'auto'); asignar('♾', 'infinito'); asignar('📎', 'clip');
   asignar('☁', 'nube'); asignar('📧 ✉ 📩', 'correo'); asignar('🪪 📇', 'carnet'); asignar('🌙', 'luna'); asignar('☀', 'sol'); asignar('🌓', 'contraste');

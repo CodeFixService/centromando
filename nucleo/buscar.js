@@ -333,6 +333,25 @@
       BARRAS.forEach((b) => { const F = typeof b.cfg.fuentes === 'function' ? b.cfg.fuentes() : b.cfg.fuentes; [].concat(F || []).forEach((f) => out.push(f)); });
       extras.fuentes.forEach((f) => out.push(f));
       return out.filter((f, i) => f && typeof f.buscar === 'function' && f.k !== 'ia' && out.indexOf(f) === i && !out.slice(0, i).some((g) => g && f.k && g.k === f.k)); },
+    // G222 🧠 Para el Asistente: lo del Más recordado en este equipo, abrir una de esas opciones y conocer el Más si nunca se ha abierto.
+    menuRecordado: () => leer(LLAVE + ':menu', []).filter((s) => !(window.CFX_CATEGORIAS && CFX_CATEGORIAS.oculto && CFX_CATEGORIAS.oculto({ k: s.k, modulo: s.m, apagado: s.g === 'Apagados' }))),
+    abrirDelMenu: (k) => abrirDelMenu(k, (BARRAS[0] && BARRAS[0].cfg) || {}),
+    // Abre el Más por detrás, lo anota y vuelve a la pantalla de antes. Solo la 1.ª vez y nunca con algo a medio escribir.
+    //   Solo en las páginas que tienen su propio Más: en las de adentro (ej. la Caja de Despega) tocar Más cambia de página y se perdería lo que hacías.
+    faltaMenu: () => /(^\/|\/(app|equipo|taller)\/)(index\.html)?$/.test(location.pathname) && !vivos().some((r) => r.menu) && !leer(LLAVE + ':menu', []).length,
+    conocerMenu: async () => {
+      if (!window.CFX_BUSCAR.faltaMenu()) return false;
+      if ([...d.querySelectorAll('input:not([type=hidden]):not([type=checkbox]):not([type=radio]), textarea')].some((i) => visible(i) && !i.closest('.cfxia') && i.value !== i.defaultValue)) return false;
+      const bs = [...d.querySelectorAll('nav.cfx-barra > button, nav.cfx-barra > a')], m = bs.find((b) => b.classList.contains('cfx-menu-app') || (/^m[aá]s$/i.test(textoDe(b)) && !b.classList.contains('cfx-mas')));
+      if (!m) return false;
+      const url = location.href, antes = bs.find((b) => b !== m && (b.matches('.on, .active, .activo, .sel, [aria-current], [aria-selected=true]')));
+      if (!antes) return false;
+      m.click();
+      for (let i = 0; i < 30 && !vivos().some((r) => r.menu); i++) await new Promise((r) => setTimeout(r, 100));
+      recordarMenu(); antes.click();
+      const h = new URL(url).hash; await new Promise((r) => setTimeout(r, 80)); if (h && location.hash !== h) { location.hash = h; await new Promise((r) => setTimeout(r, 80)); }
+      return true;
+    },
     _indice: (cfg) => indice(cfg || {})  // para pruebas
   };
   // Montaje declarativo: <div data-cfx-buscar></div> (+ window.CFX_BUSCAR_CFG opcional).

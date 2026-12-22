@@ -8,7 +8,7 @@
         CFX_IA.extraer(texto) → { fecha, hora, monto, montos, telefono, correo, rut, patente, porcentaje, cantidad, nombre } (español de Chile:
         "mañana a las 5", "el viernes", "25/12", "5 lucas", "$12.500", "+56 9…", RUT con dígito verificador, patentes BBBB12 y AB1234).
         Reglas propias (sinónimos chilenos, tildes, errores de una letra) + 🧠 IA avanzada opcional (modelo multilingüe en el teléfono con
-        Transformers.js; ~120 MB una sola vez, por wifi, solo si la persona la activa). Sin ella funciona igual.
+        onnxruntime; ~26 MB una sola vez, solo si la persona la activa). Sin ella funciona igual.
    3) 📸 FOTO → DATOS · CFX_IA.foto(file, { tipo: 'auto'|'cuaderno'|'boleta'|'patente'|'producto', alAvance }) → { tipo, texto, datos, lineas, total }
         OCR con Tesseract.js en el teléfono (la foto no se sube). Cuaderno de fiados → [{ nombre, monto, abono }] · boleta → total, RUT, folio, fecha ·
         patente · producto → [{ nombre, precio }]. La app puede usar el resultado: CFX_IA.al('foto:cuaderno', (r) => …) → botón "Usar en la app".
@@ -19,7 +19,7 @@
    UI: CFX_IA.abrir({ texto }) → hoja 🧠 Asistente (escribir, 🎤 dictar, 📸 foto). También sale en el 🔎 buscador del inicio, en el ☰ Más (🧠 Inteligencia)
        y en el ✨ botón flotante (G211 b, ayuda.js: se mueve, se agranda/achica, se quita y se vuelve a poner en ☰ Más → Botón flotante).
    7) ✅ ÓRDENES · 8) 📊 NÚMEROS EN VIVO y 🔮 predicción · 9) TARJETA de confirmación (G218): ver cada sección. Nada se guarda sin el "Sí" de la persona.
-   IA avanzada: transformers.min.js (trae onnxruntime adentro; transformers.web.min.js es para bundlers y falla en el navegador).
+   IA avanzada (G222): modelo y motor propios en ia-modelo/v1, sin huggingface.co.
    Eventos: 'cfx-ia-datos' (detail: { k, datos, texto }) al abrir una opción con datos, para que cualquier módulo los use. */
 (function () {
   'use strict';
@@ -90,9 +90,11 @@
     PROPIAS.forEach((a) => push(Object.assign({ origen: 'modulo' }, a)));
     // ☰ Más y Ajustes armados (núcleo ayuda.js los anota en CFX_BUSCAR_REG con sus opciones y cómo abrirlas)
     (window.CFX_BUSCAR_REG || []).filter((r) => r.el && r.el.isConnected).forEach((r) => (r.L() || []).forEach((s) => {
-      if (!s || !s.t || s.k === 'salir' || s.k === 'ia') return;
+      if (!s || !s.t || s.k === 'salir' || s.k === 'ia' || s.k === 'ia-flot') return;
       push({ k: 'm:' + s.k, t: s.t, d: s.d || '', g: s.grupo || '', origen: 'menu', abrir: () => r.abrir(s.k) });
     }));
+    // G222: con el ☰ Más sin armar (abierto desde el botón flotante) se usa lo recordado; antes conocía solo 3 o 4 opciones.
+    const B = window.CFX_BUSCAR; if (B && B.menuRecordado) B.menuRecordado().forEach((s) => { if (s.k !== 'ia' && s.k !== 'ia-flot' && !out.some((x) => x.k === 'm:' + s.k)) push({ k: 'm:' + s.k, t: s.t, d: s.d || '', g: s.g || '', origen: 'menu', abrir: () => B.abrirDelMenu(s.k) }); });
     // Barra de abajo (y lo que pasó al ⋯ Más)
     const nav = document.querySelector('nav.cfx-barra');
     if (nav) [...nav.querySelectorAll(':scope > button, :scope > a')].concat(nav.cfxExtras || []).forEach((b, i) => {
@@ -171,74 +173,102 @@
 
   // ---------- 2) Entender ----------
   const PREGUNTA = /\?|^\s*¿|^\s*(que|cuanto|cuanta|cuantos|cuantas|como|donde|cuando|cual|cuales|quien|hay|tengo|puedo|se puede)\b/;
-  let MODELO = null, EMB = null, EMBC = new Map();
-  const MOD_ID = 'Xenova/paraphrase-multilingual-MiniLM-L12-v2', TF = 'https://cdn.jsdelivr.net/npm/@huggingface/transformers@4.3.2/dist/transformers.min.js';
+  // G222 📦 IA avanzada PROPIA: ya no depende de huggingface.co. El mismo modelo recortado a español (118 → 23 MB) + el motor onnxruntime viven en
+  //   centromando/ia-modelo/v1 (cómo se arma: ia-modelo/LEEME.md). Se baja en trozos de 2 MB que quedan en IndexedDB: si se corta, sigue desde ahí
+  //   (también otro día) y actualizar la app NO lo borra (los sw.js sí vacían la caché). Cada trozo se revisa con su huella; si un sitio falla, va al siguiente.
+  let MODELO = null, EMB = null, EMBC = new Map(), AVANCE = 0;
+  const IA_V = 'ia-modelo/v1/', IA_HUELLA = 'be0becfa9a05c7b980f79c31b080366185e0f819f8843c0908084f4c412429de';  // sha256 de indice.json
+  const SITIOS = ['https://centromando.codefixservice.workers.dev/', 'https://raw.githubusercontent.com/CodeFixService/centromando/main/', 'https://cdn.jsdelivr.net/gh/CodeFixService/centromando@main/'];
   const quiereModelo = () => { try { return localStorage.getItem('cfx-ia-modelo') === '1'; } catch (e) { return false; } };
+  // Almacén de trozos (IndexedDB). Sin almacén (modo privado) funciona igual, pero se baja cada vez.
+  let IDB = null;
+  const almacen = (modo, f) => (IDB = IDB || new Promise((si, no) => { const r = indexedDB.open('cfx-ia', 1); r.onupgradeneeded = () => r.result.createObjectStore('p'); r.onsuccess = () => si(r.result); r.onerror = () => no(r.error); }))
+    .then((d) => new Promise((si, no) => { const t = d.transaction('p', modo), r = f(t.objectStore('p')); t.oncomplete = () => si(r.result); t.onerror = t.onabort = () => no(t.error); })).catch(() => { IDB = null; });
+  const huella = async (b) => [...new Uint8Array(await crypto.subtle.digest('SHA-256', b))].map((x) => x.toString(16).padStart(2, '0')).join('');
+  // Baja un archivo; corta solo si pasan 25 s SIN recibir nada (una red lenta que avanza no se corta).
+  async function bajar(url, alLlegar) {
+    const c = new AbortController(); let t; const vivo = () => { clearTimeout(t); t = setTimeout(() => c.abort(), 25000); };
+    vivo();
+    try {
+      const r = await fetch(url, { signal: c.signal, credentials: 'omit' }); if (!r.ok) throw new Error('HTTP ' + r.status);
+      const L = [], l = r.body.getReader(); let n = 0;
+      for (;;) { const x = await l.read(); if (x.done) break; vivo(); L.push(x.value); n += x.value.length; if (alLlegar) alLlegar(n); }
+      return await new Blob(L).arrayBuffer();
+    } finally { clearTimeout(t); }
+  }
+  const conRed = () => (navigator.onLine === false ? new Promise((si) => { const f = () => { clearTimeout(t); window.removeEventListener('online', f); si(); }, t = setTimeout(f, 20000); window.addEventListener('online', f); }) : null);
+  async function trozo(nom, h, alLlegar) {
+    const g = await almacen('readonly', (o) => o.get(h)); if (g) return g;
+    for (let i = 0; ; i++) {
+      try {
+        const b = await bajar(SITIOS[i % SITIOS.length] + IA_V + nom, alLlegar); if (await huella(b) !== h) throw new Error('trozo dañado');
+        await almacen('readwrite', (o) => o.put(b, h)); return b;
+      } catch (e) { if (i >= 8) throw e; await conRed(); await new Promise((r) => setTimeout(r, Math.min(8000, 600 * (i + 1)))); }
+    }
+  }
+  const inflar = (L) => new Response(new Blob(L).stream().pipeThrough(new DecompressionStream('gzip'))).arrayBuffer();
+  // Separa el texto en piezas del vocabulario (Unigram: la combinación más probable). Mismo resultado que el original para texto normalizado.
+  function piezas(voc) {
+    const M = new Map(); let largo = 1, peor = 0;
+    voc.forEach((x, i) => { if (i > 3) { M.set(x[0], [i, x[1]]); largo = Math.max(largo, x[0].length); peor = Math.min(peor, x[1]); } });
+    return (txt) => {
+      const ids = [0];
+      String(txt).normalize('NFKC').split(/\s+/).filter(Boolean).forEach((p) => {
+        const c = [...('\u2581' + p.slice(0, 60))], n = c.length, B = [[0, 0, 0]];
+        for (let i = 1; i <= n; i++) { let m = null; for (let j = Math.max(0, i - largo); j < i; j++) { const v = M.get(c.slice(j, i).join('')), q = v ? v[1] : i - j === 1 ? peor - 10 : null; if (q != null && (!m || B[j][0] + q > m[0])) m = [B[j][0] + q, j, v ? v[0] : 3]; } B[i] = m; }
+        const L = []; for (let i = n; i > 0; i = B[i][1]) if (!(B[i][2] === 3 && L[0] === 3)) L.unshift(B[i][2]);
+        ids.push(...L);
+      });
+      return ids.slice(0, 126).concat(2);
+    };
+  }
   const modelo = {
     get listo() { return !!EMB; },
     get cargando() { return !!MODELO && !EMB; },
-    // Carga el modelo (1 vez; queda en la caché del navegador). alAvance(0..100).
+    get avance() { return AVANCE; },
+    alAvance: null,
+    // Carga el modelo (se baja 1 sola vez). alAvance(0..100).
     cargar(alAvance) {
+      if (alAvance) modelo.alAvance = alAvance;
       if (MODELO) return MODELO;
       try { localStorage.setItem('cfx-ia-modelo', '1'); } catch (e) { /* sin almacenamiento */ }
-      let caido = '';   // sitio que no respondió (para el aviso)
-      MODELO = import(TF).then(async (T) => {
-        // Datos móviles: el modelo (~118 MB) se baja por trozos de 4 MB; si un trozo se corta se reintenta solo ese
-        // trozo (no todo desde cero). Lo demás (archivos chicos, sondeos con Range) va directo con reintentos.
-        const f0 = (T.env && T.env.fetch) || window.fetch.bind(window);
-        const host = (u) => { try { return new URL(String(u && u.url || u)).host; } catch (x) { return ''; } };
-        const espera = (i) => new Promise((r) => setTimeout(r, 1500 * (i + 1)));
-        const corte = (u) => { caido = host(u) || caido; return new TypeError('Failed to fetch'); };
-        const conRango = (op, r) => { const h = new Headers((op && op.headers) || undefined); if (r) h.set('Range', r); return h; };
-        const reintenta = async (u, op, n) => {
-          for (let i = 0; ; i++) {
-            try { return await f0(u, op); } catch (e) { if (i >= n) throw corte(u); await espera(i); }
-          }
-        };
-        if (T.env) T.env.fetch = async (u, op) => {
-          const url = String(u && u.url || u);
-          if (conRango(op).has('Range') || !/\.onnx(\?|$)/.test(url) || (op && op.method && op.method !== 'GET')) return reintenta(u, op, 3);
-          const pr = await reintenta(url, { headers: conRango(op, 'bytes=0-0'), cache: 'no-store' }, 3);
-          const tot = parseInt((pr.headers.get('content-range') || '').split('/')[1], 10);
-          if (pr.status !== 206 || !tot) return pr.status === 200 ? pr : reintenta(u, op, 3);
-          await pr.arrayBuffer().catch(() => {});
-          const fin = pr.url || url;   // URL final (CDN de Hugging Face) para no pasar por la redirección en cada trozo
-          const CH = 4 << 20; let pos = 0;
-          const cuerpo = new ReadableStream({ async pull(c) {
-            if (pos >= tot) { c.close(); return; }
-            const hasta = Math.min(tot, pos + CH) - 1;
-            for (let i = 0; ; i++) {
-              const v = i < 2 ? fin : url;
-              try {
-                const r = await f0(v, { headers: conRango(op, 'bytes=' + pos + '-' + hasta), cache: 'no-store' });
-                if (r.status !== 206) throw new Error('HTTP ' + r.status);
-                const b = new Uint8Array(await r.arrayBuffer());
-                if (b.length !== hasta - pos + 1) throw new Error('trozo incompleto');
-                c.enqueue(b); pos = hasta + 1; return;
-              } catch (e) { if (i >= 5) { c.error(corte(v)); return; } await espera(i); }
-            }
-          } });
-          return new Response(cuerpo, { status: 200, headers: { 'content-length': String(tot), 'content-type': 'application/octet-stream' } });
-        };
-        const vistos = {};
-        EMB = await T.pipeline('feature-extraction', MOD_ID, { dtype: 'q8', progress_callback: (p) => {
-          if (!alAvance || !p || p.status !== 'progress' || !p.total) return; vistos[p.file] = [p.loaded, p.total];
-          const v = Object.values(vistos), a = v.reduce((s, x) => s + x[0], 0), b = v.reduce((s, x) => s + x[1], 0); alAvance(Math.round(a / Math.max(1, b) * 100)); } });
+      const pct = (n) => { AVANCE = n; if (modelo.alAvance) modelo.alAvance(n); };
+      let bajando = true;
+      MODELO = (async () => {
+        if (typeof DecompressionStream === 'undefined' || typeof WebAssembly === 'undefined') throw new Error('Este navegador es antiguo: actualiza Chrome (o iOS a 16.4 o más)');
+        if (navigator.storage && navigator.storage.persist) navigator.storage.persist().catch(() => {});
+        const I = JSON.parse(new TextDecoder().decode(await trozo('indice.json', IA_HUELLA))), T = [].concat(...I.a.map((a) => a.p)), tot = T.reduce((n, x) => n + x[1], 0), D = {}, va = {};
+        const suma = () => pct(Math.min(99, Math.floor(Object.values(va).reduce((a, b) => a + b, 0) / tot * 100)));
+        let k = 0; const fila = async () => { while (k < T.length) { const x = T[k++]; D[x[0]] = await trozo(x[0], x[2], (n) => { va[x[0]] = Math.min(n, x[1]); suma(); }); va[x[0]] = x[1]; suma(); } };
+        await Promise.all([fila(), fila()]);  // de a 2: no ahoga una red móvil
+        bajando = false;
+        const F = {}; for (const a of I.a) { F[a.k] = await inflar(a.p.map((x) => D[x[0]])); a.p.forEach((x) => { delete D[x[0]]; }); }
+        const u = URL.createObjectURL(new Blob([F['motor.mjs']], { type: 'text/javascript' })), O = await import(u); URL.revokeObjectURL(u);
+        O.env.wasm.numThreads = 1; const um = URL.createObjectURL(new Blob([F['motor.wasm']], { type: 'application/wasm' })); O.env.wasm.wasmPaths = { wasm: um }; O.env.logLevel = 'error';
+        const S = await O.InferenceSession.create(new Uint8Array(F['modelo.onnx']), { executionProviders: ['wasm'] }); URL.revokeObjectURL(um); const P = piezas(JSON.parse(new TextDecoder().decode(F['vocab.json'])).v);
+        let turno = Promise.resolve();
+        EMB = (t) => (turno = turno.catch(() => {}).then(async () => {
+          const id = P(t), n = id.length, z = (v) => new O.Tensor('int64', BigInt64Array.from(id, v), [1, n]);
+          const h = (await S.run({ input_ids: z((x) => BigInt(x)), attention_mask: z(() => 1n), token_type_ids: z(() => 0n) })).last_hidden_state, w = h.dims[2], v = new Array(w).fill(0);
+          for (let i = 0; i < n; i++) for (let j = 0; j < w; j++) v[j] += h.data[i * w + j];
+          const l = Math.hypot(...v) || 1; return v.map((x) => x / l);
+        }));
+        await EMB('hola'); pct(100);
+        if (window.caches) caches.delete('transformers-cache').catch(() => {});  // lo que alcanzó a bajar la versión antigua
         return EMB;
-      }).catch((e) => {
+      })().catch((e) => {
         MODELO = null; EMB = null;
         const m = String((e && e.message) || e);
-        const red = navigator.onLine === false ? 'Estás sin internet.' : /fetch|network|load failed/i.test(m)
-          ? 'Se cortó la descarga' + (caido ? ' desde ' + caido : '') + '. Prueba con wifi y, si usas bloqueador de anuncios o DNS privado, permite huggingface.co, hf.co y cdn.jsdelivr.net.' : '';
-        throw new Error('No se pudo cargar la IA avanzada. ' + (red || '(' + m + ').') + ' Sigue funcionando con la IA básica.');
+        throw new Error(bajando && !/antiguo/.test(m) ? (navigator.onLine === false ? 'Te quedaste sin internet' : 'La conexión se cortó') + (AVANCE ? ' en el ' + AVANCE + ' %' : '') + '. Lo que ya bajó quedó guardado: toca Seguir y continúa desde ahí. Mientras tanto te ayudo igual.'
+          : 'No se pudo encender la IA avanzada (' + m + '). Sigo funcionando con la básica.');
       });
       return MODELO;
     },
-    apagar() { try { localStorage.removeItem('cfx-ia-modelo'); } catch (e) { /* nada */ } MODELO = null; EMB = null; EMBC = new Map(); }
+    apagar() { try { localStorage.removeItem('cfx-ia-modelo'); } catch (e) { /* nada */ } MODELO = null; EMB = null; EMBC = new Map(); AVANCE = 0; }
   };
   async function vec(t) {
     if (EMBC.has(t)) return EMBC.get(t);
-    const r = await EMB(t, { pooling: 'mean', normalize: true }); const v = Array.from(r.data); EMBC.set(t, v); if (EMBC.size > 600) EMBC.delete(EMBC.keys().next().value); return v;
+    const v = await EMB(t); EMBC.set(t, v); if (EMBC.size > 600) EMBC.delete(EMBC.keys().next().value); return v;
   }
   const coseno = (a, b) => { let s = 0; for (let i = 0; i < a.length; i++) s += a[i] * b[i]; return s; };
   async function entender(texto, o) {
@@ -1083,7 +1113,7 @@
       if (ord.tipo === 'anular') return { tipo: 'anular', texto: '' };
       if (ord.tipo === 'dicho') return { tipo: 'ayuda', texto: ord.texto };
       if (ord.tipo === 'nota' || ord.tipo === 'propia' || (E.guardar && E.guardar[ord.tipo])) return { tipo: 'orden', orden: ord, texto: falta(ord).length ? falta(ord)[0] + '.' : '¿Lo guardo? ' + resumenDe(ord) };
-      if (E.no && E.no[ord.tipo]) return { tipo: 'ayuda', texto: E.no[ord.tipo] };
+      if (E.no && E.no[ord.tipo]) return { tipo: 'ayuda', texto: E.no[ord.tipo], aprender: true };
       if (E.ir && E.ir[ord.tipo]) return { tipo: 'ir', ir: () => E.ir[ord.tipo](t), texto: 'Eso se guarda en otra pantalla. Te llevo con todo listo.' };
       // App sin ejecutor (barbería, taller, estacionamiento): se dice claro y se ofrece la pantalla. Nunca parece guardado.
       const e = await entender(t, Object.assign({}, o, { acciones: A }));
@@ -1104,22 +1134,81 @@
       return { tipo: 'accion', seguido: true, texto: 'Lo mismo: ' + C.c.int.t + ', con los datos nuevos. Tócala para abrirla con todo listo.',
         entender: { texto: t, intencion: C.c.int, alternativas: [C.c.int], datos, pregunta: false, avanzada: !!EMB } };
     }
+    // 🎓 Lo que ya aprendió manda sobre lo que adivina
+    const ap = await recordar(t, o.aprendido);
+    if (ap) {
+      const a = (ap.k && A.find((y) => y.k === ap.k)) || (ap.t && A.find((y) => norm(y.t) === norm(ap.t))) || null;
+      if (a || ap.r) {
+        const it = a && { k: a.k, t: a.t, d: a.d || '', g: a.g || '', score: 1 };
+        if (it) { C.c = { int: it, datos: nuevos }; guardarChat(); }
+        return { tipo: ap.r ? 'aprendida' : 'accion', texto: ap.r || 'Esto ya lo aprendí: ' + it.t + '. Tócala para abrirla con los datos listos.', entender: { texto: '', intencion: it, alternativas: it ? [it] : [], datos: nuevos, pregunta: false, avanzada: false }, datos: [] };
+      }
+    }
     const [x, e, L] = await Promise.all([responder(t, o).catch(() => null), entender(t, Object.assign({}, o, { acciones: A })), buscar(t, o).catch(() => [])]);
     if (x) { C.c = { tema: x.tema }; guardarChat(); return { tipo: 'respuesta', texto: x.titulo + ' ' + x.texto, respuesta: x, entender: e, datos: L }; }
     if (e.intencion) { C.c = { int: e.intencion, datos: e.datos }; guardarChat(); return { tipo: 'accion', texto: 'Entendí: ' + e.intencion.t + '. Tócala para abrirla con los datos listos.', entender: e, datos: L }; }
-    if (L.length) return { tipo: 'datos', texto: 'Esto encontré en tus datos:', entender: e, datos: L };
-    if (e.alternativas.length) return { tipo: 'opciones', texto: '¿Es alguna de estas?', entender: e, datos: L };
+    if (L.length) {  // "Rosalía" sola = buscaba eso; con más palabras que no entendió, además se anota para aprender
+      const mas = !e.alternativas.length && grupos(plantilla(t)).filter((g) => !['nombre', 'correo'].includes(g[0])).length > 1;
+      return { tipo: 'datos', texto: mas ? 'Esto encontré en tus datos. Si querías otra cosa: estoy en entrenamiento y ya anoté tu pregunta para aprenderla.' : 'Esto encontré en tus datos:', entender: e, datos: L, aprender: mas };
+    }
+    if (e.alternativas.length) return { tipo: 'opciones', texto: 'No estoy seguro. ¿Es alguna de estas? Elige una y la aprendo para la próxima.', entender: e, datos: L, aprender: true };
     const ej = A.slice(0, 3).map((a) => '«' + ejemplo(a) + '»').join(', ');
-    return { tipo: 'ayuda', texto: 'No te entendí.' + (ej ? ' Prueba con ' + ej + ' o' : '') + ' escribe "¿qué puedes hacer?".', entender: e, datos: [] };
+    if (!grupos(plantilla(t)).length) return { tipo: 'ayuda', texto: 'No te entendí.' + (ej ? ' Prueba con ' + ej + ' o' : '') + ' escribe "¿qué puedes hacer?".', entender: e, datos: [] };
+    return { tipo: 'ayuda', texto: ENTRENA + (ej ? ' Por ahora prueba con ' + ej + ' o' : ' Por ahora') + ' escribe "¿qué puedes hacer?".', entender: e, datos: [], aprender: true };
   }
 
+  // ---------- 6b) 🎓 Aprende con el uso (G222) ----------
+  // · La persona elige una opción después de escribir una frase → queda enseñada para SU negocio (la próxima vez va directo).
+  // · Algo que no entiende → "estoy en entrenamiento" y la pregunta queda guardada (cfx_ia_frases). Josué la responde en CM → Mensajes → 🎓 y la aprenden todos.
+  // · Sale del teléfono solo la frase LIMPIA (plantilla): sin números, correos ni los nombres que reconoce. Sin internet queda en cola.
+  let APR = [];
+  const APR_K = 'cfx-ia-apr', rpcA = () => window.CFX_AYUDA && window.CFX_AYUDA.rpc;
+  function plantilla(t) {
+    let n = ' ' + norm(String(t || '').replace(/\S+@\S+/g, ' correo ')).replace(/[$+]?\d[\d.,:/-]*/g, ' # ').replace(/[^a-z# ]+/g, ' ').replace(/\s+/g, ' ') + ' ';
+    const N = []; const d = extraer(String(t || '')); if (d.nombre) N.push(d.nombre);
+    try { ((EJ && EJ.clientes && EJ.clientes()) || []).forEach((c) => { if (c && c.nombre) { N.push(c.nombre); const p = c.nombre.split(' ')[0]; if (p.length > 3) N.push(p); } }); } catch (e) { /* sin clientes */ }
+    N.map((x) => norm(x).replace(/[^a-z ]+/g, ' ').replace(/\s+/g, ' ').trim()).filter((x) => x.length > 2).sort((a, b) => b.length - a.length).forEach((x) => { n = n.split(' ' + x + ' ').join(' nombre '); });
+    return n.replace(/(# )+/g, '# ').trim().slice(0, 160).trim();
+  }
+  const cola = (L) => { try { if (L) localStorage.setItem(APR_K, JSON.stringify(L.slice(-50))); return JSON.parse(localStorage.getItem(APR_K) || '[]') || []; } catch (e) { return L || []; } };
+  let enviando = null;
+  const enviarCola = () => (enviando = enviando || (async () => {
+    const R = rpcA(); if (!R) return;
+    for (let L = cola(); L.length; L = cola()) { await R('cfx_ia_anotar', { p_frase: L[0].f, p_clave: L[0].k || null, p_titulo: L[0].t || null }); cola(cola().slice(1)); }
+  })().catch(() => {}).then(() => { enviando = null; }));  // sin red o base sin actualizar: queda en la cola
+  function anotarFrase(t, k, titulo) {
+    const f = plantilla(t); if (f.length < 3 || !grupos(f).length) return false;
+    if (k) { APR = APR.filter((x) => !(x.f === f && x.mio)); APR.unshift({ f, k, t: titulo || '', mio: true }); }
+    cola(cola().filter((x) => x.f !== f).concat({ f, k: k || '', t: titulo || '' })); enviarCola(); return true;
+  }
+  async function cargarAprendido() { const R = rpcA(); if (!R) return; await enviarCola(); try { const r = await R('cfx_ia_aprendido'); if (Array.isArray(r)) APR = r; } catch (e) { /* sin red o base sin actualizar: sigue con lo que hay */ } }
+  function parecidas(a, b) {  // 0..1 según las palabras útiles que comparten
+    const A = grupos(a), B = grupos(b); if (!A.length || !B.length) return 0;
+    const un = (X, Y) => X.reduce((s, g) => s + Math.max(...Y.map((h) => Math.max(parecido(g[0], h[0]), g[1] && g[1] === h[1] ? 0.7 : 0))), 0);
+    return (un(A, B) + un(B, A)) / (A.length + B.length);
+  }
+  async function recordar(t, lista) {
+    const L = lista || APR, f = plantilla(t); if (!L.length || !f) return null;
+    const x = L.find((y) => y.f === f); if (x) return x;
+    let m = null, mp = 0; L.forEach((y) => { const p = parecidas(f, y.f); if (p > mp) { m = y; mp = p; } });
+    if (mp >= 0.85) return m;
+    if (EMB) { try { const q = await vec(f); let s = null, sp = 0; for (const y of L.slice(0, 150)) { const p = coseno(q, await vec(y.f)); if (p > sp) { s = y; sp = p; } } if (sp >= 0.88) return s; } catch (e) { /* sigue con lo básico */ } }
+    return null;
+  }
+  const ENTRENA = 'En este momento estoy en entrenamiento y eso todavía no lo sé hacer. Ya anoté tu pregunta para aprenderla: más adelante vas a poder pedirme muchas más cosas por este chat.';
+
+  // 1.ª vez en este equipo: antes de abrir conoce las opciones del ☰ Más (1 segundo). Después abre al tiro.
   function abrir(o) {
+    const B = window.CFX_BUSCAR; if (!B || !B.faltaMenu || !B.faltaMenu()) return abrirYa(o);
+    return B.conocerMenu().catch((e) => { window.CFX_ERRORES && CFX_ERRORES.falla(e, 'ia'); }).then(() => abrirYa(o));
+  }
+  function abrirYa(o) {
     o = o || {};
     const H = window.CFX_MENU && window.CFX_MENU.hoja ? window.CFX_MENU.hoja(IC('🧠 ', 'chispa') + 'Asistente') : null;
     const z = H ? H.zona : document.body.appendChild(document.createElement('div'));
     const w = document.createElement('div'); w.className = 'cfxia'; z.prepend(w);
     const voz = !!(window.CodeFixVoz && window.CodeFixVoz.escuchar);
-    w.innerHTML = '<p class="cfxia-sub">Dime qué anotar, qué recordarte o qué quieres saber. Nada se guarda sin tu Sí.</p>' +
+    w.innerHTML = '<p class="cfxia-sub">Dime qué anotar, qué recordarte o qué quieres saber. Nada se guarda sin tu Sí. Aprendo de lo que me preguntas: guardo la frase sin números ni los nombres que reconozco.</p>' +
       '<div class="cfxia-chat" id="cfxiaH" aria-live="polite"></div>' +
       '<div id="cfxiaC"></div><div id="cfxiaR"></div>' +  // G218: la respuesta va ARRIBA del cuadro (el "Sí, guardar" se ve sin bajar)
       '<div class="cfxia-caja"><textarea id="cfxiaQ" data-sin-voz rows="2" placeholder="' + esc('Ej.: ' + ejemplosDe()[0].t) + '"></textarea></div>' +
@@ -1128,7 +1217,7 @@
       '<button type="button" data-ia="foto">' + IC('📸 ', 'camara') + 'Foto</button><button type="button" data-ia="notas">📝 Mis notas</button><input type="file" accept="image/*" capture="environment" hidden id="cfxiaF"></div>' +
       '<div class="cfxia-btns" id="cfxiaHb" hidden><button type="button" data-ia="olvidar">🗑️ Nueva conversación</button></div>' +
       '<details class="cfxia-av"><summary>' + IC('🧠 ', 'chispa') + 'IA avanzada <span class="cfxia-sub" id="cfxiaMs"></span></summary>' +
-      '<p class="cfxia-sub">Entiende mejor frases distintas. Corre en tu teléfono: se descarga una sola vez (~120 MB, mejor con wifi). Tus datos no salen del teléfono.</p>' +
+      '<p class="cfxia-sub">Entiende mejor frases distintas. Corre en tu teléfono: se descarga una sola vez (unos 26 MB, con wifi o datos móviles). Si se corta, sigue donde quedó.</p>' +
       '<div class="cfxia-btns"><button type="button" data-ia="mod">Activar</button></div><div id="cfxiaMb"></div></details>';
     const q = w.querySelector('#cfxiaQ'), R = w.querySelector('#cfxiaR'), C = w.querySelector('#cfxiaC'), HL = w.querySelector('#cfxiaH');
     const burbujas = () => { HL.innerHTML = historial().map((m) => '<p class="' + (m.de === 'yo' ? 'yo' : 'ia') + '">' + esc(m.t) + '</p>').join(''); w.querySelector('#cfxiaHb').hidden = !HL.innerHTML; HL.scrollTop = HL.scrollHeight; };
@@ -1143,8 +1232,15 @@
         (x.tel ? '<a class="btn" style="text-decoration:none" target="_blank" rel="noopener" href="' + esc(waUrl(x)) + '">💬 WhatsApp</a>' : '') +
         '<button type="button" data-listo="' + i + '">✔️ Listo</button></div></div>').join('') + '</div>';
     };
-    const estMod = () => { w.querySelector('#cfxiaMs').textContent = EMB ? '· ✅ activa' : MODELO ? '· ⏳ cargando' : '· apagada'; const b = w.querySelector('[data-ia=mod]'); b.textContent = EMB ? 'Apagar' : 'Activar'; b.disabled = !!MODELO && !EMB; };
+    const estMod = () => { w.querySelector('#cfxiaMs').textContent = EMB ? '· ✅ activa' : MODELO ? '· ⏳ ' + AVANCE + ' %' : '· apagada'; const b = w.querySelector('[data-ia=mod]'); b.textContent = EMB ? 'Apagar' : MODELO ? 'Descargando…' : AVANCE ? 'Seguir' : 'Activar'; b.disabled = !!MODELO && !EMB; };
     estMod();
+    const bajarMod = async () => {
+      const mb = w.querySelector('#cfxiaMb'); mb.innerHTML = '<div class="cfxia-bar"><i style="width:' + AVANCE + '%"></i></div><p class="cfxia-sub">Puedes seguir usando la app mientras baja.</p>';
+      const p = modelo.cargar((n) => { const i = mb.querySelector('i'); if (i) i.style.width = n + '%'; if (MODELO && !EMB) w.querySelector('#cfxiaMs').textContent = '· ⏳ ' + n + ' %'; }); estMod();
+      try { await p; mb.innerHTML = '<p class="cfxia-sub">✅ Lista. Ya entiende mejor.</p>'; }
+      catch (e) { window.CFX_ERRORES && CFX_ERRORES.falla(e, 'ia'); mb.innerHTML = '<p class="cfxia-sub">⚠️ ' + esc(e.message || e) + '</p>'; }
+      estMod();
+    };
     let ult = null, datos = [], turno = 0, resp = null;
     const pintar = (r, pre) => {
       ult = r;
@@ -1212,12 +1308,14 @@
         }
         const pend = ord && ord.viva(); if (pend) ord.orden.estado = 'cancelado'; ord = null;
         decir('ia', (pend ? 'Lo anterior no se guardó. ' : '') + c.texto); burbujas();
+        if (c.aprender) anotarFrase(t);
         if (c.tipo === 'orden') { R.innerHTML = ''; c.orden.deFoto = fotoI; ord = tarjeta(R, c.orden, alT); verR(); return; }
         if (c.tipo === 'notas') return pintarNotas(R);
         if (c.tipo === 'ir') { R.innerHTML = ''; setTimeout(c.ir, 500); return; }
         if (c.tipo === 'capacidades') pintarCap(c);
-        else if (c.tipo === 'ayuda') R.innerHTML = '';
-        else pintar(c.entender, c);
+        else if (c.tipo === 'ayuda' || (c.tipo === 'aprendida' && !c.entender.intencion)) R.innerHTML = '';
+        else { pintar(c.entender, c); if (!c.seguido && (c.tipo === 'accion' || c.tipo === 'opciones')) ult.aprende = t;
+          if (c.tipo === 'opciones') R.querySelector('.cfxia-res').insertAdjacentHTML('beforeend', '<div class="cfxia-btns"><button type="button" data-ia="ninguna">Ninguna de estas</button></div>'); }
         verR();
       } catch (e) { window.CFX_ERRORES && CFX_ERRORES.falla(e, 'ia'); R.innerHTML = '<p class="cfxia-sub">⚠️ ' + esc(e.message || e) + '</p>'; }
     };
@@ -1228,13 +1326,14 @@
         try { const e = await entender(x.accion); if (e.intencion) { if (H) H.cerrar(); await hacer(e.intencion.k, {}, x.accion); } else { q.value = x.accion; C.innerHTML = ''; pintar(e); } } catch (z) { window.CFX_ERRORES && CFX_ERRORES.falla(z, 'ia'); aviso('⚠️ ' + (z.message || z)); } return; }
       if (b.dataset.ff != null) { q.value = b.dataset.ft; return ir(b.dataset.ff === 'total' ? 'total' : +b.dataset.ff); }
       if (b.dataset.ej) { q.value = b.dataset.ej; return ir(); }
-      if (b.dataset.k) { const t = ultT || q.value.trim(); if (H) H.cerrar(); try { await hacer(b.dataset.k, ult && ult.datos, t); } catch (e) { window.CFX_ERRORES && CFX_ERRORES.falla(e, 'ia'); aviso('⚠️ ' + (e.message || e)); } return; }
+      if (b.dataset.k) { const t = ultT || q.value.trim(), x = ult && ult.aprende && (ult.alternativas || []).find((y) => y.k === b.dataset.k); if (x) anotarFrase(ult.aprende, x.k, x.t); if (H) H.cerrar(); try { await hacer(b.dataset.k, ult && ult.datos, t); } catch (e) { window.CFX_ERRORES && CFX_ERRORES.falla(e, 'ia'); aviso('⚠️ ' + (e.message || e)); } return; }
       if (b.dataset.dato) { const x = datos[+b.dataset.dato]; if (!x) return; if (H) H.cerrar();
         if (x.ir) { if (/^#/.test(x.ir)) { if (location.hash === x.ir) window.dispatchEvent(new HashChangeEvent('hashchange')); else location.hash = x.ir; } else location.href = x.ir; }
         else if (x.accion) x.accion(); return; }
       if (b.dataset.uso) { const u = (OYENTES['foto:' + ult.foto.tipo] || [])[+b.dataset.uso]; if (u) { if (H) H.cerrar(); (u.fn || u)(ult.foto); } return; }
       const a = b.dataset.ia;
       if (a === 'ir') return ir();
+      if (a === 'ninguna') { R.innerHTML = ''; decir('ia', ENTRENA); burbujas(); verR(); return; }
       if (a === 'volver' && fotoAct) { if (ord && ord.viva()) ord.orden.estado = 'cancelado'; ord = null; return pintarFoto(fotoAct); }
       if (a === 'notas') { if (ord && ord.viva()) ord.orden.estado = 'cancelado'; ord = null; C.innerHTML = ''; return pintarNotas(R); }
       if (a === 'olvidar') { if (ord && ord.viva()) ord.orden.estado = 'cancelado'; ord = null; olvidar(); burbujas(); R.innerHTML = ''; return q.focus(); }
@@ -1246,10 +1345,7 @@
       if (a === 'buscar' && ult && ult.foto) { q.value = { cuaderno: 'anotar fiado cobrar', boleta: 'gasto boleta caja', patente: 'patente acceso', producto: 'productos stock' }[ult.foto.tipo] || ult.foto.texto.slice(0, 80); const r = await entender(q.value); r.datos = ult.datos; pintar(r); return; }
       if (a === 'mod') {
         if (EMB) { modelo.apagar(); estMod(); return; }
-        const mb = w.querySelector('#cfxiaMb'); mb.innerHTML = '<div class="cfxia-bar"><i style="width:0"></i></div>'; estMod();
-        try { await modelo.cargar((p) => { const i = mb.querySelector('i'); if (i) i.style.width = p + '%'; }); mb.innerHTML = '<p class="cfxia-sub">✅ Lista. Ya entiende mejor.</p>'; if (q.value.trim()) ir(); }
-        catch (e) { window.CFX_ERRORES && CFX_ERRORES.falla(e, 'ia'); mb.innerHTML = '<p class="cfxia-sub">⚠️ ' + esc(e.message || e) + '</p>'; }
-        estMod();
+        return bajarMod();
       }
     });
     w.querySelector('#cfxiaF').onchange = async (ev) => {
@@ -1259,10 +1355,11 @@
     };
     q.addEventListener('keydown', (e) => { if (e.key === 'Enter' && !e.shiftKey) { e.preventDefault(); ir(); } });
     if (o.texto) { q.value = o.texto; ir(); } else { setTimeout(() => q.focus(), 120); coach().then(async (c) => { let L = (c && c.consejos) || []; if (!c || !(D3(c.calculado))) L = (await coachVivo()).filter((x) => !ocultos().includes(x.k)); if (L.length && !R.innerHTML) { dia = L; pintarDia(); } }).catch(() => {}); }
-    if (quiereModelo() && !MODELO) modelo.cargar().then(estMod, estMod);
+    if (quiereModelo() && !EMB) bajarMod();  // en curso o cortada: muestra cómo va y sigue sola
+    cargarAprendido();
     return { zona: w, cerrar: H ? H.cerrar : () => w.remove() };
   }
 
-  window.CFX_IA = { listo: () => Promise.resolve(window.CFX_IA), registrar, ejecutor, orden, falta, resumenDe, vivos, pronostico, tarjeta, notas: pintarNotas, acciones, entender, extraer, buscar, responder, coach, conversar, historial, olvidar, hacer, llenar, foto, leerTexto, al, abrir, modelo, rutOk, norm, version: 1 };
-  if (quiereModelo()) setTimeout(() => { if (!MODELO) modelo.cargar().catch(() => {}); }, 4000);  // ya la activó antes: se prepara sola (está en caché)
+  window.CFX_IA = { listo: () => Promise.resolve(window.CFX_IA), registrar, ejecutor, orden, falta, resumenDe, vivos, pronostico, tarjeta, notas: pintarNotas, acciones, entender, extraer, buscar, responder, coach, conversar, historial, olvidar, hacer, llenar, foto, leerTexto, al, abrir, modelo, plantilla, recordar, rutOk, norm, version: 1 };
+  if (quiereModelo()) setTimeout(() => { if (!MODELO) modelo.cargar().catch(() => {}); }, 4000);  // ya la activó antes: se prepara sola (o sigue bajando lo que faltó)
 })();

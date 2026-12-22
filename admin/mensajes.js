@@ -45,6 +45,30 @@
     L.sort((x, y) => peso(y.estado) - peso(x.estado) || String(y.creado).localeCompare(String(x.creado)));
     return L;
   }
+  // ---------- G222 🎓 Lo que el Asistente aún no sabe (cfx_ia_frases de cada base): Josué responde y lo aprenden todos los negocios de esa app ----------
+  async function preguntasIA() {
+    const L = []; let sabe = 0;
+    await Promise.all(M().APPS.filter((a) => (M().estado[a.id] || {}).conectado).map(async (a) => {
+      try { const r = await M().rpcDe(M().cliente(a), 'cfx_ia_frases_lista', {}); sabe += +r.aprendidas || 0; (r.pendientes || []).forEach((x) => L.push(Object.assign(x, { app: a }))); }
+      catch (x) { /* base sin G222: falta ⬆️ Actualizar base */ }
+    }));
+    L.sort((x, y) => y.veces - x.veces || String(y.visto).localeCompare(String(x.visto)));
+    return { L, sabe };
+  }
+  function ensenar(x, alListo) {
+    const c = M().cliente(x.app);
+    const d = modal('<div class="fila"><h2 class="grow" style="margin:0">🎓 Enseñar al Asistente</h2><button class="small ghost" data-cerrar type="button">Cerrar</button></div>' +
+      '<p class="sub">' + esc(corto(x.app)) + ' · la preguntaron ' + esc(x.veces) + (+x.veces === 1 ? ' vez' : ' veces') + '</p>' +
+      '<p style="word-break:break-word;background:var(--card2,rgba(127,127,127,.12));padding:10px 12px;border-radius:12px">“' + esc(x.frase) + '”</p>' +
+      '<label>Qué debe responder<textarea data-r maxlength="600" rows="3" placeholder="Ej.: Para cambiar tu horario entra a Más → Horario"></textarea></label>' +
+      '<label>Opción que abre (opcional, igual que en el menú)<input data-o maxlength="80" placeholder="Ej.: Horario"></label>' +
+      '<div class="btns"><button type="button" class="ghost" data-no>🗑️ Descartar</button><button type="button" data-si>🎓 Enseñar</button></div><p class="err" data-e></p>');
+    const hacer = async (b, f, p, t) => { b.disabled = true; d.querySelector('[data-e]').textContent = '';
+      try { const r = await M().rpcDe(c, f, p); if (!r || r.error) throw new Error((r && r.error) || 'No se pudo guardar'); d.querySelector('[data-cerrar]').click(); toast(t(r)); alListo(); }
+      catch (e) { window.CFX_ERRORES && CFX_ERRORES.falla(e, 'mensajes'); b.disabled = false; d.querySelector('[data-e]').textContent = e.message || String(e); } };
+    d.querySelector('[data-si]').onclick = (ev) => hacer(ev.currentTarget, 'cfx_ia_ensenar', { p_frase: x.frase, p_respuesta: d.querySelector('[data-r]').value.trim(), p_titulo: d.querySelector('[data-o]').value.trim() }, (r) => '🎓 Aprendido' + (r.avisados ? ' · avisé a quien preguntó' : ''));
+    d.querySelector('[data-no]').onclick = (ev) => hacer(ev.currentTarget, 'cfx_ia_descartar', { p_frase: x.frase }, () => 'Descartada');
+  }
   function falla(x) {
     const c = M().cliente(x.app), dt = x.datos || {}, neg = x.rol === 'negocio', abierta = x.estado === 'nuevo' || x.estado === 'revisando' || x.estado === 'listo', lista = x.estado === 'listo';
     const fila = (k, v) => v ? '<tr><td class="sub" style="padding:2px 8px 2px 0;vertical-align:top;white-space:nowrap">' + k + '</td><td style="word-break:break-word">' + esc(v) + '</td></tr>' : '';
@@ -195,7 +219,7 @@
     el.innerHTML = '<div class="titulo-v"><h2>Mensajes</h2><span class="sub">Soporte de las 7 apps</span></div><p class="sub">Cargando…</p>';
     await M().preparar();
     const sin = M().APPS.filter((a) => !(M().estado[a.id] || {}).conectado);
-    const [{ L, avisos }, F] = await Promise.all([bandeja(), fallas()]);
+    const [{ L, avisos }, F, IA] = await Promise.all([bandeja(), fallas(), preguntasIA()]);
     const fn = F.filter((x) => x.estado === 'nuevo').length, fl = F.filter((x) => x.estado === 'listo').length;
     const n = L.reduce((s, x) => s + (+x.sin_leer || 0), 0);
     el.innerHTML = '<div class="titulo-v"><h2>Mensajes</h2><span class="sub">' + (n ? n + ' sin leer' : 'Todo leído') + '</span></div>' +
@@ -222,7 +246,10 @@
           '<div data-fx-fallas></div><p class="empty" style="margin:4px 0">' + (verTodas ? 'Sin reportes todavía' : 'Ninguna falla abierta 🎉') + '</p>') +
         '<div class="btns">' +
         '<button type="button" class="small ghost" data-tunel>🔧 Túnel para Claude</button>' +
-        (F.length ? ' <button type="button" class="small" data-bajar>📥 Descargar fallas (' + F.length + ')</button>' : '') + '</div></div>';
+        (F.length ? ' <button type="button" class="small" data-bajar>📥 Descargar fallas (' + F.length + ')</button>' : '') + '</div></div>' +
+      '<div class="card" style="margin-top:14px"><div class="cfx-fa-cab"><h3>🎓 Preguntas al Asistente</h3>' + (IA.L.length ? '<span class="pill warn">' + IA.L.length + ' sin respuesta</span>' : '') + '</div>' +
+        '<p class="sub" style="margin:4px 0 8px">Lo que la gente pidió y aún no sabe (sin números ni los nombres que reconoce). Toca una para enseñarle. Ya aprendió ' + IA.sabe + (IA.sabe === 1 ? ' frase.' : ' frases.') + '</p>' +
+        (IA.L.length ? '<div class="cfx-fa-lista">' + IA.L.slice(0, 60).map((x, i) => '<button type="button" class="cfx-fa" data-ia-p="' + i + '"><span class="cfx-fa-top"><span class="pill info">' + esc(corto(x.app)) + '</span><span class="pill">' + esc(x.veces) + (+x.veces === 1 ? ' vez' : ' veces') + '</span><span class="cfx-fa-hace">' + esc(A.hace(x.visto)) + '</span></span><span class="cfx-fa-txt">' + esc(x.frase) + '</span></button>').join('') + '</div>' : '<p class="empty" style="margin:4px 0">Nada pendiente</p>') + '</div>';
     if (window.CFX_FILTRO) {
       const opApps = M().APPS.map((a) => [a.id, corto(a)]);
       // La barra de Fallas va siempre (aunque no haya abiertas) para poder pedir las respondidas.
@@ -234,7 +261,8 @@
         grupos: [{ k: 'app', t: 'App', op: opApps, auto: true }, { k: 'leido', t: 'Estado', todos: 'Todas', op: [['no', 'Sin leer'], ['si', 'Leídas']] }], fecha: true, orden: true, vacio: 'Ninguna conversación coincide' });
     }
     el.onclick = (ev) => {
-      const b = ev.target.closest('[data-i],[data-con],[data-f],[data-tunel],[data-bajar]'); if (!b) return;
+      const b = ev.target.closest('[data-i],[data-con],[data-f],[data-tunel],[data-bajar],[data-ia-p]'); if (!b) return;
+      if (b.dataset.iaP) return ensenar(IA.L[+b.dataset.iaP], () => render(el));
       if (b.hasAttribute('data-bajar')) return descargar(F, b);
       if (b.hasAttribute('data-tunel')) return tunel();
       if (b.dataset.f) return falla(F[+b.dataset.f]);

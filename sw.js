@@ -55,6 +55,7 @@ self.addEventListener('message', (e) => {
 self.addEventListener('fetch', (e) => {
   const req = e.request, url = new URL(req.url);
   if (req.method !== 'GET' || url.origin !== location.origin) return; // Supabase y otros: siempre a internet
+  if (url.pathname.includes('/ia-modelo/')) return; // G222: la IA avanzada se guarda aparte (IndexedDB), no en la caché de cada versión
   if (/\/(version\.json|sw\.js)$/.test(url.pathname) && !url.searchParams.has('v')) return; // siempre desde internet
   e.respondWith((async () => {
     const v = await versionActual();
