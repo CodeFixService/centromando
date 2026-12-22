@@ -333,7 +333,7 @@
       BARRAS.forEach((b) => { const F = typeof b.cfg.fuentes === 'function' ? b.cfg.fuentes() : b.cfg.fuentes; [].concat(F || []).forEach((f) => out.push(f)); });
       extras.fuentes.forEach((f) => out.push(f));
       return out.filter((f, i) => f && typeof f.buscar === 'function' && f.k !== 'ia' && out.indexOf(f) === i && !out.slice(0, i).some((g) => g && f.k && g.k === f.k)); },
-    // G222 🧠 Para el Asistente: lo del Más recordado en este equipo, abrir una de esas opciones y conocer el Más si nunca se ha abierto.
+    // G223 🧠 Para el Asistente: lo del Más recordado en este equipo, abrir una de esas opciones y conocer el Más si nunca se ha abierto.
     menuRecordado: () => leer(LLAVE + ':menu', []).filter((s) => !(window.CFX_CATEGORIAS && CFX_CATEGORIAS.oculto && CFX_CATEGORIAS.oculto({ k: s.k, modulo: s.m, apagado: s.g === 'Apagados' }))),
     abrirDelMenu: (k) => abrirDelMenu(k, (BARRAS[0] && BARRAS[0].cfg) || {}),
     // Abre el Más por detrás, lo anota y vuelve a la pantalla de antes. Solo la 1.ª vez y nunca con algo a medio escribir.

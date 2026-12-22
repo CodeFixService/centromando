@@ -4,6 +4,7 @@
 // o la variable TUNEL_KEY. Josué la crea en CM → Mensajes → 🐞 Fallas → 🔧 Túnel para Claude.
 //   node tunel/fallas.mjs                      → fallas abiertas de las 6 (nuevo, revisando, listo)
 //   node tunel/fallas.mjs todas                → también las cerradas
+//   node tunel/fallas.mjs errores [app]        → G222: errores del capturador (🩺 Salud), del más repetido al menos; solo lee
 //   node tunel/fallas.mjs foto <app> <id>      → guarda la foto en $SALIDA (o /tmp)
 //   node tunel/fallas.mjs listo <app> <id> "qué se arregló (versión)"
 import { execFileSync } from 'node:child_process';
@@ -35,6 +36,19 @@ if (cmd === 'listo') {
   if (!r.foto) { console.log('Sin foto'); process.exit(0); }
   const m = /^data:image\/(\w+);base64,(.*)$/s.exec(r.foto), f = join(process.env.SALIDA || '/tmp', `falla-${app}-${id}.${m[1] === 'jpeg' ? 'jpg' : m[1]}`);
   writeFileSync(f, Buffer.from(m[2], 'base64')); console.log(f);
+} else if (cmd === 'errores') {
+  let mal = 0;
+  for (const a of app ? [app] : Object.keys(P)) {
+    try {
+      const r = rpc(a, 'cfx_tunel_errores'), L = r.errores;
+      console.log(`\n=== ${NOMBRE[a] || a} (${a}) · capturador ${r.activo ? 'prendido' : 'apagado'} · ${L.length} distintos · ${L.reduce((n, e) => n + e.veces, 0)} veces`);
+      for (const e of L) {
+        console.log(`#${e.id} [${e.estado}] ${e.veces}x (24 h: ${e.en_24h}, solas: ${e.recuperados}) · ${e.gravedad || '-'}${e.dinero ? ' · 💰' : ''} · ${e.tipo}/${e.categoria || '-'} · ${e.personas} pers. · ${e.creado.slice(0, 16)} → ${e.ultimo.slice(0, 16)} · v${e.version || '-'} · ${e.navegador || '-'}`);
+        console.log('   ' + e.mensaje + '\n   ' + [e.donde, e.pagina && 'página ' + e.pagina].filter(Boolean).join('\n').replace(/\n/g, '\n   '));
+      }
+    } catch (e) { mal++; console.log(`\n=== ${NOMBRE[a] || a}: ❌ ${e.message}`); }
+  }
+  process.exit(mal ? 1 : 0);
 } else {
   let mal = 0;
   for (const a of Object.keys(P)) {

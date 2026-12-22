@@ -21,7 +21,7 @@ for i in range(0,len(W),200):
     for x in tk.encode(' '.join(W[i:i+200]),add_special_tokens=False).ids: usa[x]=usa.get(x,0)+1
 ok=re.compile(r'^▁?[\x21-\x7e]*$')
 K={0,1,2,3}
-frec=set(); 
+frec=set();
 for w in top_n_list('es',60000): frec|=set(tk.encode(norm(w),add_special_tokens=False).ids)
 for i,(p,_) in enumerate(V):
     if i<4: continue

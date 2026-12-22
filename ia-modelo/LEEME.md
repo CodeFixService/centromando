@@ -1,4 +1,4 @@
-# 🧠 ia-modelo · IA avanzada propia (G222)
+# 🧠 ia-modelo · IA avanzada propia (G223)
 La usa `nucleo/ia.js` en las 6 apps. Vive SOLO aquí (las otras 5 la bajan de este sitio; si falla, de GitHub o jsDelivr).
 - `v1/indice.json` lista los trozos (2 MB, gzip) con su huella sha256. La huella del índice está en `IA_HUELLA` (nucleo/ia.js).
 - Nunca cambiar los archivos de una versión publicada: hacer `v2/` y cambiar `IA_V` e `IA_HUELLA`.

@@ -158,7 +158,7 @@ exception when others then raise notice 'Sin pg_cron: los recordatorios se ven a
 end $$;
 
 -- =====================================================================
--- G222 🎓 El Asistente aprende: frases que la gente escribe → opción que eligió (aprendida) o pregunta que todavía no sabe responder (pendiente).
+-- G223 🎓 El Asistente aprende: frases que la gente escribe → opción que eligió (aprendida) o pregunta que todavía no sabe responder (pendiente).
 --   La frase llega ya limpia del teléfono (sin números, correos ni nombres reconocidos) y aquí se limpia otra vez. negocio null = la enseñó el admin (vale para todos).
 --   Un negocio ve lo suyo + lo del admin + lo que 3 o más negocios enseñaron igual. Nunca ve de quién vino.
 -- =====================================================================

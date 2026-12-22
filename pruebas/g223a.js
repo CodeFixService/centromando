@@ -1,6 +1,6 @@
-// G222 a · 🧠 IA avanzada propia: baja sin huggingface.co, sigue donde se cortó y entiende. Uso: node g222a.js
+// G223 a · 🧠 IA avanzada propia: baja sin huggingface.co, sigue donde se cortó y entiende. Uso: node g223a.js
 //   1) con el 1.er sitio caído y la red cortada a la mitad, avisa claro y guarda lo bajado; al seguir (página nueva) pide SOLO lo que faltaba;
-//   2) piezas y vectores iguales a los de Python (ia222.json) y una frase sin palabras en común elige Fiados; 3) nada se pide a huggingface.co.
+//   2) piezas y vectores iguales a los de Python (ia223.json) y una frase sin palabras en común elige Fiados; 3) nada se pide a huggingface.co.
 const http = require('http'), fs = require('fs'), path = require('path'); const { chromium } = require('playwright');
 const R = path.join(__dirname, '..'); let f = 0; const ok = (c, m) => { console.log((c ? '✓ ' : '✗ ') + m); if (!c) f++; };
 const CAB = {}; fs.readFileSync(R + '/nucleo/_headers', 'utf8').split('\n/sw.js')[0].split('\n').forEach((l) => { const m = l.match(/^ {2}([\w-]+): (.*)/); if (m) CAB[m[1]] = m[2]; });
@@ -16,11 +16,11 @@ const CAB = {}; fs.readFileSync(R + '/nucleo/_headers', 'utf8').split('\n/sw.js'
   corta = false; await p.close(); p = await x.newPage(); oye(p); await p.goto(U); const t0 = Date.now();
   const e2 = await p.evaluate(() => CFX_IA.modelo.cargar().then(() => '', (e) => e.message)); const seg = (Date.now() - t0) / 1000;
   ok(/se cortó en el \d+ %/.test(e1) && !e2 && new Set(L).size === L.length && n1 === 7 && L.length === 16, '1) corta en ' + n1 + '/16 archivos, sigue y baja solo los que faltan (total ' + L.length + ', ' + seg.toFixed(1) + ' s) ' + e1 + ' ' + e2);
-  const E = JSON.parse(fs.readFileSync(__dirname + '/ia222.json')); const r = await p.evaluate(async (E) => { const F = await CFX_IA.modelo.cargar(), o = []; for (const y of E) { const v = await F(y.t); o.push(Math.max(...y.e.map((z, i) => Math.abs(z - v[i])))); }
+  const E = JSON.parse(fs.readFileSync(__dirname + '/ia223.json')); const r = await p.evaluate(async (E) => { const F = await CFX_IA.modelo.cargar(), o = []; for (const y of E) { const v = await F(y.t); o.push(Math.max(...y.e.map((z, i) => Math.abs(z - v[i])))); }
     const A = [{ k: 'fiados', t: 'Fiados', d: 'Clientes con deuda' }, { k: 'horario', t: 'Horario', d: 'Días y horas de atención' }, { k: 'est', t: 'Estadísticas', d: 'Ventas del mes' }]; return { o, k: ((await CFX_IA.entender('personas que no han cancelado lo que se llevaron', { acciones: A })).alternativas[0] || {}).k }; }, E);
   // Piezas: exactas. Vectores: hasta 0.03, porque int8 redondea distinto en cada procesador.
   const src = fs.readFileSync(R + '/nucleo/ia.js', 'utf8'), P = new Function(src.slice(src.indexOf('  function piezas(voc)'), src.indexOf('  const modelo = {')) + ';return piezas')()(JSON.parse(require('zlib').gunzipSync(fs.readFileSync(R + '/ia-modelo/v1/p03.bin'))).v);
   const dist = E.filter((y) => JSON.stringify(P(y.t)) !== JSON.stringify(y.ids)).length, mal = r.o.filter((d) => d > 0.03).length; ok(!dist && !mal && r.k === 'fiados', '2) ' + (E.length - dist) + '/' + E.length + ' frases con las piezas exactas y vectores iguales (diferencia máx. ' + Math.max(...r.o).toFixed(4) + ') · entiende: ' + r.k);
   ok(!fuera.length && !er.length, '3) nada a sitios ajenos y sin errores ' + fuera.concat(er).slice(0, 3).join(' | '));
-  await b.close(); s.close(); console.log(f ? '❌ ' + f + ' fallas' : '✅ G222 a OK'); process.exit(f ? 1 : 0);
+  await b.close(); s.close(); console.log(f ? '❌ ' + f + ' fallas' : '✅ G223 a OK'); process.exit(f ? 1 : 0);
 })();

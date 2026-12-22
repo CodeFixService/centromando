@@ -19,7 +19,7 @@
    UI: CFX_IA.abrir({ texto }) → hoja 🧠 Asistente (escribir, 🎤 dictar, 📸 foto). También sale en el 🔎 buscador del inicio, en el ☰ Más (🧠 Inteligencia)
        y en el ✨ botón flotante (G211 b, ayuda.js: se mueve, se agranda/achica, se quita y se vuelve a poner en ☰ Más → Botón flotante).
    7) ✅ ÓRDENES · 8) 📊 NÚMEROS EN VIVO y 🔮 predicción · 9) TARJETA de confirmación (G218): ver cada sección. Nada se guarda sin el "Sí" de la persona.
-   IA avanzada (G222): modelo y motor propios en ia-modelo/v1, sin huggingface.co.
+   IA avanzada (G223): modelo y motor propios en ia-modelo/v1, sin huggingface.co.
    Eventos: 'cfx-ia-datos' (detail: { k, datos, texto }) al abrir una opción con datos, para que cualquier módulo los use. */
 (function () {
   'use strict';
@@ -93,7 +93,7 @@
       if (!s || !s.t || s.k === 'salir' || s.k === 'ia' || s.k === 'ia-flot') return;
       push({ k: 'm:' + s.k, t: s.t, d: s.d || '', g: s.grupo || '', origen: 'menu', abrir: () => r.abrir(s.k) });
     }));
-    // G222: con el ☰ Más sin armar (abierto desde el botón flotante) se usa lo recordado; antes conocía solo 3 o 4 opciones.
+    // G223: con el ☰ Más sin armar (abierto desde el botón flotante) se usa lo recordado; antes conocía solo 3 o 4 opciones.
     const B = window.CFX_BUSCAR; if (B && B.menuRecordado) B.menuRecordado().forEach((s) => { if (s.k !== 'ia' && s.k !== 'ia-flot' && !out.some((x) => x.k === 'm:' + s.k)) push({ k: 'm:' + s.k, t: s.t, d: s.d || '', g: s.g || '', origen: 'menu', abrir: () => B.abrirDelMenu(s.k) }); });
     // Barra de abajo (y lo que pasó al ⋯ Más)
     const nav = document.querySelector('nav.cfx-barra');
@@ -173,7 +173,7 @@
 
   // ---------- 2) Entender ----------
   const PREGUNTA = /\?|^\s*¿|^\s*(que|cuanto|cuanta|cuantos|cuantas|como|donde|cuando|cual|cuales|quien|hay|tengo|puedo|se puede)\b/;
-  // G222 📦 IA avanzada PROPIA: ya no depende de huggingface.co. El mismo modelo recortado a español (118 → 23 MB) + el motor onnxruntime viven en
+  // G223 📦 IA avanzada PROPIA: ya no depende de huggingface.co. El mismo modelo recortado a español (118 → 23 MB) + el motor onnxruntime viven en
   //   centromando/ia-modelo/v1 (cómo se arma: ia-modelo/LEEME.md). Se baja en trozos de 2 MB que quedan en IndexedDB: si se corta, sigue desde ahí
   //   (también otro día) y actualizar la app NO lo borra (los sw.js sí vacían la caché). Cada trozo se revisa con su huella; si un sitio falla, va al siguiente.
   let MODELO = null, EMB = null, EMBC = new Map(), AVANCE = 0;
@@ -1157,7 +1157,7 @@
     return { tipo: 'ayuda', texto: ENTRENA + (ej ? ' Por ahora prueba con ' + ej + ' o' : ' Por ahora') + ' escribe "¿qué puedes hacer?".', entender: e, datos: [], aprender: true };
   }
 
-  // ---------- 6b) 🎓 Aprende con el uso (G222) ----------
+  // ---------- 6b) 🎓 Aprende con el uso (G223) ----------
   // · La persona elige una opción después de escribir una frase → queda enseñada para SU negocio (la próxima vez va directo).
   // · Algo que no entiende → "estoy en entrenamiento" y la pregunta queda guardada (cfx_ia_frases). Josué la responde en CM → Mensajes → 🎓 y la aprenden todos.
   // · Sale del teléfono solo la frase LIMPIA (plantilla): sin números, correos ni los nombres que reconoce. Sin internet queda en cola.

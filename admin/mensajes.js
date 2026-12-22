@@ -45,12 +45,12 @@
     L.sort((x, y) => peso(y.estado) - peso(x.estado) || String(y.creado).localeCompare(String(x.creado)));
     return L;
   }
-  // ---------- G222 🎓 Lo que el Asistente aún no sabe (cfx_ia_frases de cada base): Josué responde y lo aprenden todos los negocios de esa app ----------
+  // ---------- G223 🎓 Lo que el Asistente aún no sabe (cfx_ia_frases de cada base): Josué responde y lo aprenden todos los negocios de esa app ----------
   async function preguntasIA() {
     const L = []; let sabe = 0;
     await Promise.all(M().APPS.filter((a) => (M().estado[a.id] || {}).conectado).map(async (a) => {
       try { const r = await M().rpcDe(M().cliente(a), 'cfx_ia_frases_lista', {}); sabe += +r.aprendidas || 0; (r.pendientes || []).forEach((x) => L.push(Object.assign(x, { app: a }))); }
-      catch (x) { /* base sin G222: falta ⬆️ Actualizar base */ }
+      catch (x) { /* base sin G223: falta ⬆️ Actualizar base */ }
     }));
     L.sort((x, y) => y.veces - x.veces || String(y.visto).localeCompare(String(x.visto)));
     return { L, sabe };
