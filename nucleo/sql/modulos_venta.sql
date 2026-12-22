@@ -250,6 +250,7 @@ $$;
 create or replace function public.cfx_modulo_pronto(p_item text) returns text
 language plpgsql stable security definer set search_path = '' as $$  -- G210: plpgsql (usa funciones definidas más abajo)
 begin
+  if public.cfx_modulo_oculto(p_item) and not public.cfx_modulo_ve(p_item, public.cfx_negocio_cuenta(auth.uid())) then return 'no es para esta app'; end if;  -- G216 🙈
   return (select case when public.cfx_modulo_espera(p_item) and not public.cfx_modulo_ve(p_item, public.cfx_negocio_cuenta(auth.uid()))
     then '🚀 se lanza pronto'  -- G210: en espera (quien ya lo tiene o lo usó sí puede renovarlo)
     when not exists (select 1 from unnest(public.cfx_venta_modulos(p_item)) k where public.cfx_modulo_nota(k) is null)
@@ -370,11 +371,12 @@ begin
   return false;
 exception when others then return false;
 end $$;
--- G210 🚀 🛡️ REGLA DE ORO: ¿este negocio VE el módulo? Activo = sí (como siempre). En espera = solo si tiene derecho, su plan lo trae o ya lo usó.
+-- G210 🚀 🛡️ REGLA DE ORO: ¿este negocio VE el módulo? Activo = sí (como siempre). En espera u oculto = solo si tiene derecho, su plan lo trae o ya lo usó.
 -- No da nada: solo filtra. El acceso sigue siendo cfx_modulo_de.
 create or replace function public.cfx_modulo_ve(p_modulo text, p_negocio uuid) returns boolean
 language sql stable security definer set search_path = '' as $$
-  select not public.cfx_modulo_espera(p_modulo) or (p_negocio is not null and (public.cfx_modulo_derecho(p_modulo, p_negocio)
+  select not (public.cfx_modulo_espera(p_modulo) or public.cfx_modulo_oculto(p_modulo)) or (  -- G216 🙈 oculto: misma regla
+    p_negocio is not null and (public.cfx_modulo_derecho(p_modulo, p_negocio)
     or public.cfx_modulo_plan(p_modulo, p_negocio) or public.cfx_modulo_usado(p_modulo, p_negocio)))
 $$;
 create or replace function public.cfx_modulo_de(p_modulo text, p_negocio uuid) returns boolean
@@ -497,12 +499,15 @@ begin
                                  public.cfx_modulo_plan(k, n) plan, public.cfx_modulo_derecho(k, n) derecho, public.cfx_modulo_oferta_meses(k, n) om) q
       where public.cfx_modulo(k) and (q.activo or public.cfx_modulo_ve(k, n))), '[]'),  -- G210 🚀 en espera: solo quien lo tiene o lo usó
     'packs', coalesce((select jsonb_agg(jsonb_build_object('clave', p.key, 'nombre', p.value ->> 'nombre', 'detalle', coalesce(p.value ->> 'detalle', ''),
-        'destacado', coalesce((p.value ->> 'destacado')::boolean, false), 'modulos', to_jsonb(public.cfx_venta_modulos(p.key)),
+        'destacado', coalesce((p.value ->> 'destacado')::boolean, false), 'modulos', to_jsonb(q.ms),
         'precio', (public.cfx_modulo_precio_neg(p.key, n, null) ->> 'precio')::int, 'lista', coalesce((p.value ->> 'precio')::int, 0), 'oferta', public.cfx_modulo_precio_neg(p.key, n, null) -> 'oferta',
-        'suelto', (select coalesce(sum(public.cfx_venta_precio(x)), 0) from unnest(public.cfx_venta_modulos(p.key)) x),
+        'suelto', (select coalesce(sum(public.cfx_venta_precio(x)), 0) from unnest(q.ms) x),
         'links', v #> array['links', p.key], 'nota', public.cfx_modulo_pronto(p.key), 'premium', public.cfx_pack_premium(p.key),  -- G198 #6 💎 trae ⭐ Premium
-        'pronto', (select coalesce(jsonb_agg(x), '[]') from unnest(public.cfx_venta_modulos(p.key)) x where public.cfx_modulo_nota(x) is not null)) order by coalesce((p.value ->> 'precio')::int, 0))
-      from jsonb_each(coalesce(v -> 'packs', '{}')) p where cardinality(public.cfx_venta_modulos(p.key)) > 0), '[]'));
+        'pronto', (select coalesce(jsonb_agg(x), '[]') from unnest(q.ms) x where public.cfx_modulo_nota(x) is not null)) order by coalesce((p.value ->> 'precio')::int, 0))
+      from jsonb_each(coalesce(v -> 'packs', '{}')) p
+      cross join lateral (select array(select x from unnest(public.cfx_venta_modulos(p.key)) with ordinality z(x, i)
+        where not public.cfx_modulo_oculto(x) or public.cfx_modulo_ve(x, n) order by i) ms) q  -- G216 🙈 el pack no nombra lo oculto
+      where cardinality(q.ms) > 0), '[]'));
 end $$;
 
 -- Probar gratis: cada módulo una vez, y un solo pack por negocio. Solo el dueño. G95: también una vez por CORREO (cfx_pruebas_usadas, no se borra).
@@ -544,7 +549,7 @@ declare n uuid := public.cfx_negocio_cuenta(auth.uid()); c jsonb := public.cfx_c
 begin
   if n is null or public.cfx_negocio_dueno(n) is distinct from auth.uid() then raise exception 'Solo el dueño del negocio'; end if;
   if public.cfx_modulo_nota(p_modulo) is not null then raise exception '🔜 Todavía no disponible: %', public.cfx_modulo_nota(p_modulo); end if;  -- G163
-  if not public.cfx_modulo_ve(p_modulo, n) then raise exception '🚀 Este módulo se lanza pronto'; end if;  -- G210
+  if not public.cfx_modulo_ve(p_modulo, n) then raise exception '%', case when public.cfx_modulo_oculto(p_modulo) then 'Este módulo no es para esta app' else '🚀 Este módulo se lanza pronto' end; end if;  -- G210
   if public.cfx_campana_puede(p_modulo, n) then mes := (c ->> 'meses')::int; marca := 'campana:' || p_modulo; nom := 'campaña';
   else
     o := public.cfx_modulo_oferta_meses(p_modulo, n);

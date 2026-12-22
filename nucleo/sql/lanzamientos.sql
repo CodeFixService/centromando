@@ -54,6 +54,7 @@ begin
   left join public.cfx_lanzamiento_vistos v on v.modulo = g.clave and v.lanzado_at = g.lanzado_at and v.cuenta = u
   where g.estado = 'activo' and g.prendido and g.lanzado_at is not null and g.lanzado_at > now() - interval '30 days'
     and g.clave = any (public.cfx_modulos_de_app()) and public.cfx_modulo(g.clave)
+    and (g.oculto is not true or public.cfx_modulo_ve(g.clave, n))  -- G216 🙈
     and coalesce(v.veces, 0) < 3 and v.clic is null and v.no_mas is null and (v.ultimo_dia is null or v.ultimo_dia < hoy)
   order by g.lanzado_at desc
   limit 1;
@@ -106,7 +107,7 @@ begin
       'lista', coalesce(jsonb_agg(x order by x.lanzado_at desc), '[]'),
       'avisos', coalesce(jsonb_agg(x order by x.lanzado_at) filter (where x.dias >= 7 and x.revisado is null), '[]'),
       'siguiente', (select jsonb_build_object('clave', g.clave, 'nombre', coalesce(g.nombre, g.clave), 'icono', g.icono, 'lanzar_el', g.lanzar_el)
-                    from public.cfx_modulos_registro g where g.estado = 'espera'
+                    from public.cfx_modulos_registro g where g.estado = 'espera' and g.oculto is not true
                     order by g.orden_lanzamiento nulls last, g.clave limit 1))
     into r
   from (

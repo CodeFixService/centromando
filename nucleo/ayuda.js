@@ -989,7 +989,8 @@
     const sumar = (xs) => { [].concat(xs || []).filter((x) => x && !L.some((y) => y.k === x.k)).forEach((x) => {
       const i = L.findIndex((y) => y.cfxCat === 'plan' || y.cfxCat === 'otros' || /^(Configuración|Cuenta y ayuda)$/.test(y.grupo || ''));
       L.splice(i < 0 ? L.length : i, 0, x); }); grilla(); };
-    return { abrir, grilla, sumar, cerrar: cerrarHojas };
+    const quitar = (f) => { const n = L.length; for (let i = n - 1; i >= 0; i--) if (f(L[i])) L.splice(i, 1); if (L.length !== n) grilla(); };  // G216 🙈
+    return { abrir, grilla, sumar, quitar, cerrar: cerrarHojas };
   }
   // G116 · ⋯ Más va directo a este menú: los botones de la barra que no caben (barra.js → nav.cfxExtras) se agregan
   //   como filas (al primer grupo), salvo que la app ya tenga esa opción. Al tocarlas hacen lo mismo que en la barra.
@@ -2578,6 +2579,11 @@
   }).forEach(([c, ks]) => ks.split(' ').forEach((k) => { CAT_DE[k] = c; }));
   //   x.apagado: true (módulo que el negocio no tiene encendido) → va a la pestaña 'Apagados', todos juntos; al encenderse vuelve a su categoría.
   const FIJOS = /^(Configuración|Cuenta y ayuda)$/, APAGADOS = 'Apagados';
+  // G216 🙈 Módulos OCULTOS en esta app (cfx_modulos()._ocultos: no calzan aquí y esta cuenta nunca los tuvo): sus opciones con candado no salen ni en Apagados.
+  //   Se reconocen por x.modulo, por su clave o por estos otros nombres. Lo que la cuenta ya usa llega SIN x.apagado y nunca se saca.
+  const MOD_ITEM = { redes: 'agenda_redes', membresias: 'membresia', recurrentes: 'suscripciones', promoapp: 'promos', usadas: 'certificadas', planes: 'plan_mant', caja: 'cierre_caja', cierre: 'cierre_caja',
+    fijos: 'gastos_fijos', pagar: 'cuentas_pagar', avisovence: 'aviso_vence' };
+  const esOculto = (x, m) => { const O = (m && m._ocultos) || []; return !!(O.length && x && x.apagado && (x.modulo ? O.includes(x.modulo) : O.includes(x.k) || O.includes(MOD_ITEM[x.k]))); };
   const CFX_CATEGORIAS = {
     lista: CATS,
     de: (k) => CAT_DE[k] || null,  // null = sin categoría de fábrica
@@ -2705,7 +2711,7 @@
   //   Ahora: si ya se sabe que 'ia' está prendido entra al tiro (sin parpadeo); si el núcleo aún no inicia, espera a iniciar(); y solo se salta un menú que fue reemplazado.
   let iaFuente = false, MOD_V = null; const IA_PEND = [];
   const conIA = (el, h, o) => { if (!el || !h || !h.sumar) return; el.cfxMenuH = h;
-    const poner = (m) => { if (!m || m.ia !== true || el.cfxMenuH !== h) return; h.sumar([IA_ITEM(o), IAF_ITEM(o)]); iafMontar();
+    const poner = (m) => { if (!m || el.cfxMenuH !== h) return; h.quitar((x) => esOculto(x, m)); if (m.ia !== true) return; h.sumar([IA_ITEM(o), IAF_ITEM(o)]); iafMontar();
       if (!iaFuente && window.CFX_BUSCAR && window.CFX_BUSCAR.fuente) { iaFuente = true;
         window.CFX_BUSCAR.fuente({ k: 'ia', t: 'Asistente IA', ico: 'chispa', min: 4, buscar: async (q) => [{ t: '🧠 Preguntarle al asistente: “' + q + '”', d: 'Te llevo a la opción con los datos listos', accion: () => window.CFX_IA.abrir({ texto: q }) }] }); } };
     if (MOD_V) return poner(MOD_V);
