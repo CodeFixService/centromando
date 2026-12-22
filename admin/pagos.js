@@ -151,7 +151,8 @@
       (filas.map((g, i) => '<div class="card"><div class="fila"><span class="pill info">' + esc(g.app.nombre.split(' ·')[0]) + '</span><span class="tit grow">' + esc(g.nombre || g.email) + '</span>' +
         '<span class="pill ' + (g.estado === 'aprobado' ? 'ok' : g.estado === 'rechazado' ? 'bad' : 'warn') + '">' + g.estado + '</span></div>' +
         '<p class="sub">' + esc(g.email) + ' · ' + (g.rol === 'negocio' ? 'Negocio' : g.rol === 'cliente' ? 'Cliente' : 'Otro') + ' · ' + (PERIODO[g.periodo] || g.periodo) + (g.meses ? ' (' + g.meses + ')' : '') + (g.producto ? ' · 🧩 ' + esc(g.producto) : '') + ' · <b>' + pesos(g.monto) + '</b> por ' + (MEDIO[g.medio] || g.medio) +
-        ' · ' + A.hace(g.creado) + (g.aprobados ? ' · ya pagó ' + g.aprobados + ' vez/veces' : ' · primer pago') + (g.nota ? '<br>' + esc(g.nota) : '') + (g.motivo ? '<br>Motivo: ' + esc(g.motivo) : '') +
+        ' · ' + A.hace(g.creado) + (g.aprobados ? ' · ya pagó ' + g.aprobados + ' vez/veces' : ' · primer pago') + (g.cupon ? ' · 🏷️ ' + esc(g.cupon) : '') +
+        (g.cupon_no ? '<br><b>⚠️ El cupón es solo para la primera compra y esta cuenta ya tiene un pago aprobado.</b> Por lo que pagó van ' + g.sugeridos + ' días.' : '') + (g.nota ? '<br>' + esc(g.nota) : '') + (g.motivo ? '<br>Motivo: ' + esc(g.motivo) : '') +
         (g.estado === 'aprobado' && g.dias ? '<br>' + g.dias + ' días de ' + (g.producto ? 'módulo' : 'Premium') + (g.hasta ? ' · activo hasta ' + esc(new Date(g.hasta).toLocaleDateString('es-CL')) : '') : '') +
         // G87 K: 🎁 regalo o 🔑 respaldo (no se pudo activar solo): la key de 1 uso, para reenviarla si la persona la pierde.
         (g.key_regalo ? '<br>' + (g.regalo ? '🎁 Key de regalo: ' : '🔑 Key de respaldo: ') + '<b>' + esc(g.key_regalo) + '</b>' : '') + '</p>' +

@@ -35,7 +35,7 @@ perfiles, espacios, items, pedidos/pagos, planes, config, textos, notificaciones
 
 ## Versiones
 SIEMPRE con `python3 nucleo/versiones.py --subir <apps>` · `shared/config.js` VERSION + `version.json` (notas = SOLO categorías G44b) + `instalar.sql` l.147.
-Ahora: ver `version.json` (al cierre de G218: app 6.53 · bd 5.04 · función 3.13 · núcleo 4.23).
+Ahora: ver `version.json` (al cierre de G219: app 6.54 · bd 5.05 · función 3.13 · núcleo 4.24).
 
 ## Reglas propias
 - Bootstrap: solo utilidades (`vendor/`), nunca el completo (choca .btn/.card/.modal/.row/.toast). tema.css mapea --bs-* → --cfx-*.

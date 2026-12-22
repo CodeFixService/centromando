@@ -90,6 +90,15 @@ Logo y nombre → WhatsApp → productos con foto → link de pago o ⚡ Mercado
 - Boleta automática (OpenFactura) va como **beta**: prueba 1 boleta real antes de ofrecerla.
 - Mercado Pago automático para tu cobro: falta tu **Access Token de producción**.
 
+## G219 🏷️ Cupón PRIMERACOMPRA, 40% en el primer pago de Premium (núcleo 4.24 · CM 6.54 bd 5.05 · Despega 7.89 bd 6.31 · Reservaki 4.46 bd 3.61 · Billetera 1.21.200 bd 112 · BiciTaller 3.126 bd 3.08 · Estaciona 2.114 bd 107; funciones sin cambio)
+1. Cloudflare → las 6 en **Listo**.
+2. CM → **Apps** → ⬆️ **Actualizar base** en las 6 (cambiaron todas; el cupón se crea solo).
+3. CM → **Apps** → 🚀 **Liberar** en las 6.
+4. CM → **Control** → 🏷️ **Cupones**: en cada app debe salir **PRIMERACOMPRA 40% · solo primera compra**. Ahí lo cambias, pausas o borras.
+5. Prueba con una cuenta que nunca haya pagado: Premium → escribe PRIMERACOMPRA → el precio baja 40%. No hace falta pagar.
+6. Con las 5 comprobadas, se enciende la oferta del portafolio (`OFERTA_ACTIVA = true` en `js/main.js` del repo Portafolio).
+Vale en Premium mensual, por meses o anual, una vez por cuenta o negocio. No vale en módulos sueltos, regalos ni en la renovación automática.
+
 ## G218 🧠 El Asistente hace las cosas (núcleo 4.23 · CM 6.53 bd 5.04 · Despega 7.88 bd 6.30 · Reservaki 4.45 bd 3.60 · Billetera 1.21.199 bd 111 · BiciTaller 3.125 bd 3.07 · Estaciona 2.113 bd 106; funciones sin cambio)
 1. Cloudflare → las 6 en **Listo**.
 2. CM → **Apps** → ⬆️ **Actualizar base** en las 6 (cambiaron todas).
