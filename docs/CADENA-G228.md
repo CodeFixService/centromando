@@ -62,8 +62,18 @@ Punto de partida: main con G225 (núcleo 4.30). La parte 1 parte de `claude/g228
 - Ideas de CSS que sirvieron y quizás hagan falta en tu app: `.btns` que llena la fila en ≤480, última tarjeta impar a todo el ancho, `h2 > .ic-e{margin-right:0}` si el título ya usa `gap`, `padding-block` en botones de dos líneas, casillas con `min-width:22px`.
 - Reservaki ahora (320 oscuro, sin contar el dorado con blanco): ↑↓ de `.orden` corridos 3 px, "Miércoles" partido en la tabla de `/b/`, `.alt` dorado 3,7, `.fo-err` 3,7.
 - Billetera y Estaciona: el botón de `.cfx-rc` (cobros, compras y arriendos recurrentes) mide 22 px y sale sin estilo.
-### 3/6 Reservaki
-- Portada, `/equipo/`, `/cliente/`, `/registro/`, `/admin/`, reserva pública `/b/`, `/r/`.
+### ✅ 3/6 Reservaki (23/12, `claude/g228-parte3`)
+- Portada, `/equipo/`, `/cliente/`, `/registro/`, `/admin/`, `/b/`, `/r/`. Queda solo el blanco sobre dorado o verde (Josué decide). Todo en `shared/core.css`, final, "G228 📐".
+**Para la siguiente:**
+- El recorrido no abre fichas, carros ni links con datos: ahí salió la mitad de los problemas. Sembrar datos con nombres largos y montos de millones (ver `pruebas/g228p3.js`) y abrir cada hoja a 320, 390, 768 y 1280.
+- Mirar a 740 px de alto (no 2400): el chat escondía la caja de escribir detrás de la barra. BiciTaller puede tener lo mismo (`.chat-wrap`).
+- Ícono de color sobre botón pintado (✅ verde en botón verde): `> .ic-e{color:inherit}`. Íconos dentro de `.av`/`.foto`: `margin:0`. Ícono grande al lado de la ✕ flotante: queda corrido.
+- `style="color:var(--bad)"` en el JS → `var(--cfx-mal-tx,var(--bad))`; igual con `--ok`.
+- Cifras: `auto-fit` + 2 por fila en ≤480 y la impar a todo el ancho; montos con `nowrap`.
+- Núcleo tocado (llega a las 6, `alineado.js` pasado y mirado): cifras de Garantías/Encargos/Arriendos a la misma altura, íconos de chips de Módulos, medio de pago impar a todo el ancho, `.fo-err` legible, ✕ de avisos 40.
+- BiciTaller ahora: "Reserva" vs fecha en Agenda (40/52), ✕ de `.bt-pr` (40/50), "Suspender" 3,4 en oscuro.
+- Billetera, además de lo anotado: "Letra más grande: no hace nada al tocar" (ya pasaba antes), "conectadas" y "Clientes" partidas, `.bloq-pro` 3,2. Estaciona: enlaces azules 3,4, filas 40/44/46.
+- Encontrado en el camino (Reservaki, no se arregló): muestras de color de "Perfil de la barbería" de 38 px; Ofertas dice "Hasta el 2027-01-01" (fecha sin formato). `pulido.js` marca "Siguiente tapado por el +": falsa alarma.
 ### 4/6 BiciTaller
 - Portada, `/taller/`, `/cliente/`, `/admin/` y las públicas `/t/ /p/ /n/ /g/ /u/ /r/ /d/`.
 ### 5/6 Billetera
