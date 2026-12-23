@@ -112,7 +112,7 @@ Pistas ya vistas, por confirmar midiendo: íconos de 512 px de 164 a 340 KB · E
 - **NO mejoró:** los tiempos (ver, datos, fin) quedan casi iguales; solo bajan 24 a 27 KB en CM, Despega, BiciTaller y Estaciona. Siguen igual: CM portada 22, BiciTaller portada 42, Estaciona con sesión 54 (los tres buenos).
 - ⚠️ Reservaki `/equipo/` en computador: "ver" 1116 → 1540, porque lo primero que se veía era la barra en el lugar equivocado. Lo arregla el punto 7 (parte 3). · Tienda de Despega: "datos" 1128 → 1800 no es más lento, antes medía el pie; ahora mide la tienda.
 - ❌ Probado y descartado: `preload` de inter.woff2 (se ve algo 110 a 160 ms más tarde) · separación fija bajo la cabecera (corría 16 px las portadas). Fotos de negocios: ya usan miniatura y `loading="lazy"`, nada que ganar.
-- 🧪 `pruebas/g227p2.js` (falla con lo viejo). Pasan U1-U4, g213p1-p6, g227p1 y 23 viejas. Capturas iguales en 320/1280, claro/oscuro. `medir.js` DETALLE=1 dice de dónde a dónde se mueve cada cosa.
+- 🧪 `pruebas/g227p2.js` (falla con lo viejo). Pasan U1-U4, g213p1-p6, g227p1 y 24 viejas. Capturas iguales en 320/1280, claro/oscuro. `medir.js` DETALLE=1 dice de dónde a dónde se mueve cada cosa.
 - 🔎 Fallan también sin estos cambios o no parten aquí: g141 (igual en la parte 1) · g173 pide "copia igual al original" · g178 (ruta `aplicaciones`) · g23_ui (base sin crear).
 ### 3/6 Código
 - Cargar al abrir solo lo que esa pantalla usa: mapa de Estaciona, `ayuda.js` en "aspecto" + "cuenta" (💡 de G213), .js grandes de cada app, CSS sin uso comprobado. Cabecera y barra pintadas desde el HTML en CM `/app/` y Reservaki `/equipo/` (💡 de G213), idénticas a las de hoy.
