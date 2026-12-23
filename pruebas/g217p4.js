@@ -10,7 +10,7 @@ const H = '/home/user/', R = { billetera: process.env.BIL || H + 'billetera', bi
 process.env.ANCHO = '320';
 const nucleo = new Set(fs.readdirSync(__dirname + '/../nucleo'));
 // A propósito sin avisar: vuelven a lanzar el mismo error (avisa quien lo recibe).
-const LANZA = /^\{\s*if \((!\/Sin conexión\/\.test\(\w+\.message\)|!\w+\.cola|navigator\.onLine)\) throw \w+;/;
+const LANZA = /^\{\s*if \((!\/Sin conexión\/\.test\(\w+\.message\)|\w+\.message !== SIN_RED|!\w+\.cola|navigator\.onLine)\) throw \w+;/;
 // Lo mismo al final del catch (asistente de BiciTaller: la hoja del núcleo ia.js recibe el error y ahí se avisa).
 const LANZA_FIN = /^\{\s*if \((\w+)\.cola\) return \{ cola: true \}; throw [^;]*: \1; \}$/;
 const sinFalla = (raiz, app) => {

@@ -112,7 +112,7 @@ begin
   return jsonb_build_object('activo', (y ->> 'modulo')::boolean,
     'lista', (select coalesce(jsonb_agg(public.cfx_giftcard_json(g) order by g.created_at desc), '[]') from
       (select * from public.cfx_giftcards where negocio = n order by created_at desc limit 100) g),
-    'vendido_mes', (select coalesce(sum(monto), 0) from public.cfx_giftcards where negocio = n and not anulada and created_at >= date_trunc('month', now())),
+    'vendido_mes', (select coalesce(sum(monto), 0) from public.cfx_giftcards where negocio = n and not anulada and created_at >= date_trunc('month', now(), 'America/Santiago')),
     'saldo', (select coalesce(sum(saldo), 0) from public.cfx_giftcards where negocio = n and not anulada and vence >= public._cfx_gc_hoy()));
 end $$;
 

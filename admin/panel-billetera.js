@@ -12,7 +12,8 @@
     const { esc, toast, confirmar, rpc, fecha, fechaHora, dias, hace, plata, item, vacio, fallo, pedir } = X;
     const web = X.a.web;
     const funcion = (body) => X.fn('enviar', body);
-    const rel = (t) => { if (!t) return '—'; const d = Math.round((new Date(String(t).slice(0, 10) + 'T12:00:00') - new Date(new Date().toISOString().slice(0, 10) + 'T12:00:00')) / 864e5); return d === 0 ? 'hoy' : d === 1 ? 'mañana' : d === -1 ? 'ayer' : d > 0 ? 'en ' + d + ' días' : 'hace ' + -d + ' días'; };
+    const local = (d) => new Date(d - d.getTimezoneOffset() * 6e4).toISOString().slice(0, 10);  // G226: el día de aquí, no UTC (en la noche "vence mañana" salía "hoy")
+    const rel = (t) => { if (!t) return '—'; const dia = String(t).length > 10 ? local(new Date(t)) : String(t), d = Math.round((new Date(dia + 'T12:00:00') - new Date(local(new Date()) + 'T12:00:00')) / 864e5); return d === 0 ? 'hoy' : d === 1 ? 'mañana' : d === -1 ? 'ayer' : d > 0 ? 'en ' + d + ' días' : 'hace ' + -d + ' días'; };
     const fila = (n, sub, msg) => '<li><div class="grow"><b>' + esc(n.nombre) + '</b><div class="sub">' + esc(sub) + '</div></div>' + (n.whatsapp ? '<a class="btn small ghost" target="_blank" rel="noopener" href="' + esc(X.wa(n.whatsapp, msg)) + '">💬</a>' : '') + '</li>';
     const bloque = (t, l, sub, msg) => (l = Lx(l)).length ? '<div class="card"><h2>' + esc(t) + ' (' + l.length + ')</h2><ul class="list">' + l.map((n) => fila(n, sub(n), msg(n))).join('') + '</ul></div>' : '';
 
@@ -158,7 +159,7 @@
         z.innerHTML = '<div class="card">' + C.map(([k, t, d]) => '<label>' + esc(t) + '<input type="number" data-rg="' + k + '" value="' + esc(a[k] ?? '') + '"></label>' + (d ? '<p class="sub">' + esc(d) + '</p>' : '')).join('') +
           '<p class="sub">🤝 Los días por invitar se cambian en Control → 🎁 Referidos (un solo lugar).</p><div class="btns"><button type="button" id="rgOk">💾 Guardar reglas</button></div></div><div class="card"><h2>📅 Feriados</h2><p class="sub">En feriados no se puede cobrar.</p><div id="feL"></div>' +
           '<label>Fecha<input id="feF" type="date"></label><label>Nombre<input id="feN" maxlength="60"></label><div class="btns"><button type="button" class="small" id="feOk">➕ Agregar feriado</button></div></div>';
-        const feriados = async () => { const { data } = await X.c.from('feriados').select('*').gte('fecha', new Date().toISOString().slice(0, 10)).order('fecha');
+        const feriados = async () => { const { data } = await X.c.from('feriados').select('*').gte('fecha', local(new Date())).order('fecha');
           z.querySelector('#feL').innerHTML = '<ul class="list">' + ((data || []).map((x) => '<li><span class="grow">' + fecha(x.fecha + 'T12:00:00') + ' · ' + esc(x.nombre) + '</span><button type="button" class="small ghost" data-fd="' + esc(x.fecha) + '" aria-label="Borrar">🗑️</button></li>').join('') || '<li class="empty">Sin feriados próximos.</li>') + '</ul>'; };
         z.onclick = async (ev) => {
           const b = ev.target.closest('button'); if (!b) return;

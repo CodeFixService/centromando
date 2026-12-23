@@ -85,8 +85,18 @@ Punto de partida: main con G225 (núcleo 4.30). La parte 1 parte de `claude/g228
 - Billetera ahora: "Atrasados"/"Recuperado" partidos en las 3 cifras, "conectadas" y "Clientes" partidas, rojo sobre oscuro 3,5, `.bloq-pro` 3,2, enlaces 4,4, `.chico` 38, etiqueta 3,4.
 - Estaciona ahora: filas 40/44/46/62, enlaces azules 3,4, chips del mapa 30, pestañas 35, botón de `.cfx-rc` 22.
 - "Tapado por la barra" en `pulido.js`: "Activar Premium" es falsa alarma (carga después de bajar); "Parte de pago", "Guía de tallas", "Política de privacidad" y "Mis datos" ya salían antes.
-### 5/6 Billetera
-- Portada, `/app/`, `/admin/`, `/admin/socio/`, `/c/`, `/legal/`.
+### ✅ 5/6 Billetera (23/12, `claude/g228-parte5`)
+- Portada, `/app/`, `/admin/socio/`, `/c/`, `/legal/`, `/contador/`. Queda solo el blanco sobre verde (Josué decide). Todo en `css/app.css`, final, "G228 📐". Prueba `g228p5.js` (11 controles; los 11 fallan con lo viejo).
+- **Unido main con G226 publicada** (núcleo 4.31) en los 6. Falta que publique G227.
+**Para la siguiente:**
+- `pulido.js` nunca había mirado dos cosas de Billetera (corregido): el link del cliente `/c/` con cuenta (pedía la columna `codigo`; es `link_codigo`) y los módulos encendidos (ahí el negocio es la billetera, no la cuenta). Revisar que en Estaciona los módulos salgan encendidos de verdad.
+- Montos: `container-type:inline-size` en la cifra + `font-size:clamp(14px,17cqi,1.25em)` + `nowrap` = nunca partidos, sin tocar los anchos grandes.
+- Filas con foto, nombre, monto y botón: envolver con `:has(> .crece .nom)` y `flex-basis` 100 px; el nombre dejó de verse como "M…".
+- Ventanas con 3 botones o más: de a dos (`:has(> :nth-child(3))`); antes el núcleo las deslizaba y "Anular" quedaba escondido.
+- `:has(> .ic-e:only-child)` también acierta si hay texto al lado (el texto suelto no cuenta como hijo): excluir `.crece`.
+- Núcleo tocado (`tema.css`, "Parte 5", llega a las 6): botones de `.cfx-rc`, ✕ de Mis redes, letras de "Más equipos", pestaña dorada del Pro un poco más oscura. Miradas Mis redes y recurrentes a 320 oscuro en las 5 apps con capturas; detector pasado en las 6.
+- Las 6 lado a lado siguen pendientes (paso b).
+- Estaciona ahora (320 oscuro): key "Activar" 44/46, "Usar zona del mapa" y "Editar" 40/46, "Finalizar" vs "Cancelar reserva" 44/62, buscador de dirección 44/46, enlaces azules 3,4, `.pill.bad` 3,3, hora del chat 3,3, chips del mapa 30, `.fo-x` "Escribir datos de banco" 38, pestañas de Ingresar 35. El botón de recurrentes ya quedó.
 ### 6/6 Estaciona + cierre y main
 - a) Estaciona: portada, mapa, conductor, dueño, admin, `/contador/`. Commit y push en su rama.
 - b) Las 6 lado a lado (320 y 1280): botón principal, tarjeta, campo, título y hoja deben verse de la misma familia.
@@ -105,6 +115,8 @@ Punto de partida: main con G225 (núcleo 4.30). La parte 1 parte de `claude/g228
 - Despega: un pedido con despacho sin dirección muestra "Despacho a" y nada más (en `/r/`, Pedidos y el comprobante).
 - BiciTaller: `taller/taller.js` ~1382 escribe `style=""display:block…` (comillas dobles repetidas; se compensó con CSS). Una orden terminada muestra "Estado del trabajo" vacío. `/r/` dice "Tu plan: Plan Plan Ciclista". `/t/` muestra "Reservas como … ·" con un punto suelto, y Usuarios de `/admin/` "· ·" si falta el teléfono.
 - `pulido.js` abría la página del taller con `/t/?t=` y la página lee `?s=`: nunca se había revisado. Corregido en la prueba.
+- Billetera: ☰ Más → "📏 Guía de tallas" (módulo oculto de fábrica) avisa "CFX_TALLAS.guiaDe is not a function": `vTallas` usa `guiaDe` antes de que cargue `tallas.js` (el cargador de `ayuda.js` no la trae). No se arregló: es lógica.
+- Billetera: textos armados en JS: "1 clientes", "anotado 2026-12" en Gastos fijos.
 - CM: `alineado.js cm` anota un 404 en `/admin/#resumen`; no se investigó de dónde sale.
 
 ## Bloqueado
