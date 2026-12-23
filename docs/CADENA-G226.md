@@ -73,7 +73,7 @@ Origen: Josué (23/12/2026) pidió textual: "Hace también una revisión complet
 - 👆 Doble toque y sin señal: comprobante del cliente, bici, calificar, repuestos y venta de mostrador quedan una sola vez.
 - 💸 Editar un producto o repuesto no pisa el stock; el balance no esconde cobros si falla la consulta; meses con más de 500 movimientos y más de 1000 clientes se ven completos (**buscar en la parte 5: el servidor entrega de a 1000**); cuotas que parten el 31.
 - ✍️ No se borra lo escrito al cambiar el estado de la orden, al volver a la app o si el servidor rechaza. El sí/no del cliente al presupuesto no se pisa.
-- Prueba: `g226p4.js` (7 grupos, 4 a la vez, ~2 min; `node g226p4.js <grupo>`).
+- Prueba: `g226p4.js` (7 grupos, 4 a la vez, ~2 min; `node g226p4.js <grupo>`). Pasan U1 a U4, g226p1-p3 y ~160 viejas. Fallan igual con el código de antes: g112, g164b, g173, g185b, g196f, g198b, g34_panel, g44b, g61_ui, g93b · g33_dominio (solo CM, 2 ✗: mirar en la parte 5). Las viejas de a una por base: varias comparten `p_g66_*` y chocan si corren juntas.
 ### 5/6 Código de Estaciona, Centro de Mando, núcleo JS, `sw.js` y funciones Edge
 - Lo mismo, más: paso de una versión vieja a la nueva sin quedar pegado, caché, Asistente, pagos. Funciones Edge: se corrigen en el repo y se deja el paso para que Josué las pegue; decir cuál, dónde y por qué.
 ### 6/6 Cierre: unir, probar y publicar en main de los 6
