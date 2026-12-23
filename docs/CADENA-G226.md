@@ -66,8 +66,14 @@ Origen: Josué (23/12/2026) pidió textual: "Hace también una revisión complet
 - 🤫 Errores tragados que ahora se dicen: guardar o borrar producto sin señal, borrar movimiento, bloquear contacto, suspender, abrir una hora. La Boleta SII desde la caja de Reservaki no funcionaba (`ev.currentTarget` después de un `await`): **buscar ese patrón en las otras apps.**
 - 💬 Respuestas atrasadas de otro chat o bandeja, y textos a medio escribir que se borraban.
 - Prueba: `g226p3.js` (6 grupos, 4 a la vez, ~1,5 min; `node g226p3.js <grupo>` para uno). Pasan U1 a U4, g226p1, g226p2 y las viejas del tema. No corrió `g199a` (Estaciona): pide historial de git que el clon no trae.
-### 4/6 Código de BiciTaller y Billetera, archivo por archivo
-- Lo mismo que la parte 3, con sus links públicos y comprobantes.
+### ✅ 4/6 Código de BiciTaller y Billetera, archivo por archivo
+**Resultado (rama `claude/g226-parte4`):** errores corregidos con 42 pruebas que fallan con el código viejo y pasan con el nuevo. Sin cambios de núcleo. **BiciTaller cambió SQL (`taller_trabajo`): subir su bd en la parte 6.**
+- 📴 Las dos abren sin internet con lo guardado, y "Cerrar sesión" sin internet ahora sí cierra (antes al volver entraba sola). **Parte 5: mirar las dos cosas en Estaciona y CM.**
+- 🔗 Links públicos sin señal cargan solos; `/r/` no consulta sin parar con el plazo en 0; si la dirección a domicilio no se guarda, lo dice.
+- 👆 Doble toque y sin señal: comprobante del cliente, bici, calificar, repuestos y venta de mostrador quedan una sola vez.
+- 💸 Editar un producto o repuesto no pisa el stock; el balance no esconde cobros si falla la consulta; meses con más de 500 movimientos y más de 1000 clientes se ven completos (**buscar en la parte 5: el servidor entrega de a 1000**); cuotas que parten el 31.
+- ✍️ No se borra lo escrito al cambiar el estado de la orden, al volver a la app o si el servidor rechaza. El sí/no del cliente al presupuesto no se pisa.
+- Prueba: `g226p4.js` (7 grupos, 4 a la vez, ~2 min; `node g226p4.js <grupo>`).
 ### 5/6 Código de Estaciona, Centro de Mando, núcleo JS, `sw.js` y funciones Edge
 - Lo mismo, más: paso de una versión vieja a la nueva sin quedar pegado, caché, Asistente, pagos. Funciones Edge: se corrigen en el repo y se deja el paso para que Josué las pegue; decir cuál, dónde y por qué.
 ### 6/6 Cierre: unir, probar y publicar en main de los 6
@@ -92,4 +98,5 @@ Origen: Josué (23/12/2026) pidió textual: "Hace también una revisión complet
 ## Bloqueado
 (nada aún)
 - Sospechas de la parte 3 (sin reproducir, no tocadas). Despega: anular en Caja una venta pagada con gift card no devuelve el saldo · si el servidor rechaza una venta de la Caja, `subirReg(...).catch(()=>{})` no lo dice · "Repetir" del catálogo reemplaza el carrito sin preguntar · se acepta precio negativo en productos. Reservaki: "Caja de hoy $0" si falla `ver_caja` · foto del chat "(imagen vencida)" cuando solo no hay señal. Las dos: con wifi pero sin internet real, una acción puede esperar ~30 s.
+- Sospechas de la parte 4 (sin reproducir, no tocadas). BiciTaller: el chat minimizado cuenta mensajes de otros clientes · `/t/`: si se pierde la respuesta de `reservar`, el reintento dice "ya no está disponible". Billetera: comprobante del portal con la respuesta perdida y reintentado puede quedar 2 veces · una sección que falla sin señal deja a la vista la anterior · `admin.js` (`feriados`, `fichaNegocio`) cierra la primera ventana que encuentra, no la suya · `cargarReclamados` y Datos no dicen si la consulta falla.
 - `celular.js` en Despega y Reservaki (visual, no comparado con el código de antes; le toca a G228): en ☰ Más del barbero, "Clientes y fidelidad" y "Ordenar categorías" salen encimados a 320 px · el botón + tapa "No entrar en este equipo" · el Asistente flotante tapa botones en Inicio y Pedidos de Despega.
