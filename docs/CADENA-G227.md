@@ -114,8 +114,17 @@ Pistas ya vistas, por confirmar midiendo: íconos de 512 px de 164 a 340 KB · E
 - ❌ Probado y descartado: `preload` de inter.woff2 (se ve algo 110 a 160 ms más tarde) · separación fija bajo la cabecera (corría 16 px las portadas). Fotos de negocios: ya usan miniatura y `loading="lazy"`, nada que ganar.
 - 🧪 `pruebas/g227p2.js` (falla con lo viejo). Pasan U1-U4, g213p1-p6, g227p1 y 24 viejas. Capturas iguales en 320/1280, claro/oscuro. `medir.js` DETALLE=1 dice de dónde a dónde se mueve cada cosa.
 - 🔎 Fallan también sin estos cambios o no parten aquí: g141 (igual en la parte 1) · g173 pide "copia igual al original" · g178 (ruta `aplicaciones`) · g23_ui (base sin crear).
-### 3/6 Código
-- Cargar al abrir solo lo que esa pantalla usa: mapa de Estaciona, `ayuda.js` en "aspecto" + "cuenta" (💡 de G213), .js grandes de cada app, CSS sin uso comprobado. Cabecera y barra pintadas desde el HTML en CM `/app/` y Reservaki `/equipo/` (💡 de G213), idénticas a las de hoy.
+### ✅ 3/6 Código · rama `claude/g227-parte3`
+- ✅ `nucleo/tarde.js` (`CFX_TARDE`): pagos, vitrina, respaldo y modulos (~63 KB) ya no bajan al abrir; llegan con el primer toque o a los 4 s, y mientras hay suplentes con los mismos nombres. Páginas: `TARDE` en sincronizar.py (portadas de las 6 y los paneles, menos Billetera). ⚠️ Lo que necesita la respuesta al tiro (`CFX_TIPO`, `CodeFixVitrina.leer`, `transfLeer`…) lleva antes `if (window.CFX_TARDE) await CFX_TARDE.traer('pagos')`. Cabecera del archivo = instrucciones.
+- ✅ CM `/app/` (cabecera y barra) y Reservaki `/equipo/` (cabecera) escritas en el HTML. Si cambian CM.TABS o los íconos, cambiar también app/index.html (g227p3 avisa).
+- ✅ Estaciona: `qrcode.js` y `admin.js` solo al usarlos; el motor del mapa se pide desde el `<head>` con prioridad baja, solo si se abre en el mapa.
+- **320 px, 1.ª visita con sesión, antes → después (ver · datos · .js KB):** CM 1936 → 988 · 2844 → 2608 · 306 → 262 | Reservaki 1660 → 1088 · 2800 → 2700 · 403 → 362 | Despega 1060 → 1016 · 2912 → 2872 · 332 → 308 | BiciTaller 1100 → 1036 · 2948 → 2828 · 403 → 342 | Estaciona 1152 → 1084 · igual · 626 → 545 y **mapa listo 2412 → 1808**. Portadas: ver 36 a 72 ms antes, 43 a 81 KB menos.
+- **2.ª visita, ver:** CM 504 → 136 · Reservaki 396 → 164. **1280:** Reservaki 1532 → 1056; las otras 40 a 90 ms antes.
+- **NO mejoró:** 2.ª visita de Despega, BiciTaller y Estaciona (casi igual) · "datos" de la portada de Despega 1352 → 1448 · medir.js no cuenta lo que baja después: esos KB igual llegan, pero sin competir.
+- ❌ Deshecho: Billetera `/app/` con tarde.js (datos 3112 → 3228, 11 repeticiones; probado también con `preconnect`: no lo arregla). Queda como estaba. · ❌ No hecho: partir `ayuda.js` (punto 6, opcional): es lo más riesgoso y en Billetera bajar .js no adelantó los datos.
+- 💡 Parte 4: en Despega Inicio, `cargarTienda`, `cargarFlow` y `MODT.cargar` (index.html) todavía traen vitrina, pagos y modulos al abrir; Reservaki trae pagos por el aviso "sin medio de pago" de Hoy. Los datos parten cuando terminan de correr todos los .js: pedirlos antes es la ganancia grande.
+- 🧪 `pruebas/g227p3.js` (falla con lo viejo). Pasan U1-U4, g213p1-p6, g227p1-p2 y 73 viejas (g147 ajustada: leía vitrina al tiro). Capturas con sesión iguales en 320/1280, claro/oscuro; la campana de Reservaki salía a veces de 21 y a veces de 18 px según el orden de carga, ahora siempre 18.
+- 🔎 Fallan igual con el código anterior: g102, g107, g112, g176, g198b, g214p2, g220a, g24_modulos, g32_qr, g59c_modulos, u_ui (no termina).
 ### 4/6 Datos
 - Menos pedidos a Supabase al abrir: juntar, pedir a la vez, no repetir, traer solo columnas y filas que se ven. Índices donde `explain` con datos de prueba abundantes muestre que falta. Guardar en el teléfono solo lo que ya permite `CFX_COLA`; nunca datos de una cuenta a la vista de otra.
 ### 5/6 Caché y segunda visita

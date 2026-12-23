@@ -1433,7 +1433,8 @@
   // Botones: Ver módulo (abre su ficha de 🧩 Módulos con 🎁 prueba si aplica) · Ahora no · No mostrar más. Nunca encima de otra ventana.
   let tiendaCarga = null;
   function tienda() {
-    if (window.CFX_MODULOS_TIENDA) return Promise.resolve(window.CFX_MODULOS_TIENDA);
+    if (window.CFX_MODULOS_TIENDA && !window.CFX_MODULOS_TIENDA.tarde) return Promise.resolve(window.CFX_MODULOS_TIENDA);
+    if (window.CFX_MODULOS_TIENDA) return window.CFX_TARDE.traer('modulos').then(() => window.CFX_MODULOS_TIENDA, () => null);
     if (!yo) return Promise.resolve(null);
     return tiendaCarga || (tiendaCarga = new Promise((ok) => {
       const s = document.createElement('script'); s.src = yo.replace(/ayuda\.js(\?.*)?$/, 'modulos.js');

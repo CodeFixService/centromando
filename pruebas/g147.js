@@ -20,7 +20,7 @@ const entrar = async (t, p, mail) => {
     await t.sim.crearUsuario('dueno@x.cl', 'clave123'); await su('update public.profiles set clave_temporal = false, tour_visto = true where true').catch(() => {});
     await C('dueno@x.cl', 'public.cfx_redes_guardar($2)', [JSON.stringify([{ red: 'tiktok', url: 'https://www.tiktok.com/@barberiahnos' }, { red: 'whatsapp', url: 'https://wa.me/56911111111' }])]);
     await entrar(t, p, 'dueno@x.cl');
-    const tx = await p.evaluate(() => window.CodeFixVitrina && CodeFixVitrina.redes.siguenos ? CodeFixVitrina.redes.siguenos([{ red: 'instagram', url: 'https://instagram.com/x.y' }, { red: 'whatsapp', url: 'https://wa.me/56911111111' }]) : 'sin siguenos');
+    const tx = await p.evaluate(async () => { if (window.CFX_TARDE) await CFX_TARDE.traer('vitrina'); return window.CodeFixVitrina && CodeFixVitrina.redes.siguenos ? CodeFixVitrina.redes.siguenos([{ red: 'instagram', url: 'https://instagram.com/x.y' }, { red: 'whatsapp', url: 'https://wa.me/56911111111' }]) : 'sin siguenos'; });
     ok(tx === 'Instagram @x.y · WhatsApp', '🧩 núcleo siguenos (sin mostrar el número): ' + tx);
     await p.goto(t.base + '/equipo/#enlace'); await p.waitForTimeout(3000); await t.sinModales(p);
     let s = await p.locator('[data-siguenos]:visible').last().innerText().catch(() => '');

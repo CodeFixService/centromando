@@ -9,7 +9,7 @@
 //   CodeFixVitrina.editor(nodo, perfil, { politicas })  dibuja los campos; CodeFixVitrina.leer(nodo) devuelve el objeto para guardar.
 (function () {
   const IC = (e, n, c) => (window.CodeFixIconos ? window.CodeFixIconos.ic(n, c) : e);  // QA 1.7: ícono escrito en el código (emoji si iconos.js aún no cargó)
-  if (window.CodeFixVitrina) return;
+  if (window.CodeFixVitrina && !window.CodeFixVitrina.tarde) return;  // G227: .tarde = suplente de tarde.js
   const esc = (s) => window.CFX_ESC(s);  // seguro.js (núcleo)
   const B = 'var(--brand, #2563eb)';
   let css = false;

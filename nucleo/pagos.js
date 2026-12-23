@@ -20,7 +20,7 @@
 (function () {
   'use strict';
   const IC = (e, n, c) => (window.CodeFixIconos ? window.CodeFixIconos.ic(n, c) : e);  // QA 1.7: ícono escrito en el código (emoji si iconos.js aún no cargó)
-  if (window.CFX_PAGOS) return;
+  if (window.CFX_PAGOS && !window.CFX_PAGOS.tarde) return;  // G227: .tarde = suplente de tarde.js
   const AQUI = ((document.currentScript && document.currentScript.src) || '').replace(/[^/]*$/, '');
   const css = document.createElement('style');
   css.textContent =
@@ -604,7 +604,7 @@
   'use strict';
   const IC = (e, n, c) => (window.CodeFixIconos ? window.CodeFixIconos.ic(n, c) : e);  // QA 1.7: ícono escrito en el código (emoji si iconos.js aún no cargó)
   const TX = (s) => (window.CodeFixIconos && window.CodeFixIconos.txt ? window.CodeFixIconos.txt(s) : esc(s));  // QA 1.7: dato con emoji → ícono escrito + texto escapado
-  if (window.CFX_COBRO) return;
+  if (window.CFX_COBRO && !window.CFX_COBRO.tarde) return;
   const esc = (s) => (window.CFX_ESC ? window.CFX_ESC(s) : String(s == null ? '' : s).replace(/[&<>"']/g, (c) => '&#' + c.charCodeAt(0) + ';'));
   const plata = (n) => '$' + Math.round(Number(n) || 0).toLocaleString('es-CL');
   const avisar = (t) => (window.CFX_AVISO ? window.CFX_AVISO(t) : window.CFX_DIALOGO ? window.CFX_DIALOGO.avisar(t) : null);

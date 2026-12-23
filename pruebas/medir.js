@@ -2,7 +2,7 @@
 // Uso: node medir.js <carpeta de antes> [carpeta de después] [app,app]   → "antes → después"
 //      node medir.js /home/user [-] [app,app]                          → mide solo esa carpeta
 //   Antes = git -C <repo> archive <commit> | tar x -C <carpeta>/<repo>, en los 6.
-//   REP=5 repeticiones · ANCHO=320 (o 1280: computador, procesador ×2 en vez de ×4) · VISTA=segunda (ya abrió antes: service worker y caché llenos) · PUBLICAS=1 (tienda, reserva y cobro con datos) · SESION=1 solo con sesión · DETALLE=1 pedidos a Supabase, archivos y saltos de una vuelta · USO=1 cuánto de cada .js NO se usa al abrir (los tiempos de esa corrida no valen)
+//   REP=5 repeticiones · ANCHO=320 (o 1280: computador, procesador ×2 en vez de ×4) · VISTA=segunda (ya abrió antes: service worker y caché llenos) · PUBLICAS=1 (tienda, reserva y cobro con datos) · SESION=1 solo con sesión · DETALLE=1 pedidos a Supabase, archivos y saltos de una vuelta · MIRA='expresión' (columna mira) ms hasta que se cumple, p. ej. MIRA='window.maplibregl && L.maplibreGL' · USO=1 cuánto de cada .js NO se usa al abrir (los tiempos de esa corrida no valen)
 //   ver = primer contenido · lleno = aparece lo más grande de la pantalla (los datos) · listo = 700 ms sin pedidos · js / total = KB por la red · archivos = pedidos al sitio
 //   supa = pedidos a Supabase · fila = cuántos van uno detrás de otro (cada uno suma una espera) · salto = movimiento de pantalla (CLS × 1000; bueno < 100)
 //   Ojo: desde G227 los tiempos no se comparan con la tabla de G213 (antes HTTP/1.1 y Supabase sin espera).
@@ -93,6 +93,7 @@ const enFila = (l) => { let fin = 0, n = 0; l.slice().sort((a, b) => a[1] - b[1]
       await p.addInitScript(() => { window.__lcp = 0; window.__cls = 0; window.__saltos = []; const r = (q) => '[' + [q.x, q.y, q.width, q.height].map(Math.round) + ']', v = (t, f) => { try { new PerformanceObserver((l) => l.getEntries().forEach(f)).observe({ type: t, buffered: true }); } catch (e) {} };
         v('largest-contentful-paint', (e) => { window.__lcp = Math.round(e.startTime); });
         v('layout-shift', (e) => { if (e.hadRecentInput) return; window.__cls += e.value; window.__saltos.push(Math.round(e.value * 1000) + '@' + Math.round(e.startTime) + ' ' + (e.sources || []).slice(0, 3).map((x) => x.node && (x.node.id ? '#' + x.node.id : (x.node.nodeName || '') + '.' + (x.node.className || '')) + r(x.previousRect) + '→' + r(x.currentRect)).join(', ')); }); });
+      if (process.env.MIRA) await p.addInitScript('(() => { const t = setInterval(() => { let v; try { v = (' + process.env.MIRA + '); } catch (e) {} if (v) { clearInterval(t); window.__mira = Math.round(performance.now()); } }, 15); })()');
       const cdp = await c.newCDPSession(p); await cdp.send('Network.enable');
       if (!SEGUNDA) await cdp.send('Network.emulateNetworkConditions', { offline: false, latency: LAT, downloadThroughput: BYTES, uploadThroughput: 2e6 / 8 });
       await cdp.send('Emulation.setCPUThrottlingRate', { rate: ANCHO < 900 ? 4 : 2 });
@@ -102,9 +103,9 @@ const enFila = (l) => { let fin = 0, n = 0; l.slice().sort((a, b) => a[1] - b[1]
       if (process.env.USO) await p.coverage.startJSCoverage();
       await p.goto(base + url, { waitUntil: 'commit' });
       while (Date.now() - t0 < 15000 && !(n && vivos <= 0 && est.vivos <= 0 && Date.now() - Math.max(ult, est.ult) > 700)) await p.waitForTimeout(50);
-      const v = await p.evaluate(() => { const e = performance.getEntriesByName('first-contentful-paint')[0]; return { ver: e ? Math.round(e.startTime) : 0, lleno: window.__lcp, salto: Math.round(window.__cls * 1000), saltos: window.__saltos }; }).catch(() => ({ ver: 0, lleno: 0, salto: 0 }));
+      const v = await p.evaluate(() => { const e = performance.getEntriesByName('first-contentful-paint')[0]; return { ver: e ? Math.round(e.startTime) : 0, lleno: window.__lcp, salto: Math.round(window.__cls * 1000), saltos: window.__saltos, mira: window.__mira || 0 }; }).catch(() => ({ ver: 0, lleno: 0, salto: 0 }));
       const P = est.pedidos.slice(), kb = (f) => Math.round(P.filter(([x]) => f.test(x)).reduce((a, x) => a + x[1], 0) / 1024), S = [...supa.values()], uso = process.env.USO ? sobra(await p.coverage.stopJSCoverage(), P) : null; await c.close();
-      return { ver: v.ver, lleno: v.lleno, listo: ult - t0, js: kb(/\.js$/), total: kb(/./), archivos: P.length, supa: S.length, fila: enFila(S), salto: v.salto, _: { S, P, saltos: v.saltos, uso } };
+      return { ver: v.ver, lleno: v.lleno, listo: ult - t0, js: kb(/\.js$/), total: kb(/./), archivos: P.length, supa: S.length, fila: enFila(S), salto: v.salto, mira: v.mira, _: { S, P, saltos: v.saltos, uso } };
     };
     try {
       const [url, correo, sel, tab] = await APPS[app][2]({ sim, base });
@@ -119,7 +120,7 @@ const enFila = (l) => { let fin = 0, n = 0; l.slice().sort((a, b) => a[1] - b[1]
         const m = { antes: [], despues: [] };
         for (let i = 0; i < REP; i++) for (const k of UNA ? ['antes'] : (i % 2 ? ['despues', 'antes'] : ['antes', 'despues'])) m[k].push(await una((k === 'antes' ? ANTES : DESPUES) + '/' + REPO[app], u, ses));
         const v = (k, x) => mediana(m[k].map((z) => z[x]));
-        console.log(app + ' · ' + nombre + ': ' + JSON.stringify(Object.fromEntries(['ver', 'lleno', 'listo', 'js', 'total', 'archivos', 'supa', 'fila', 'salto'].map((x) => [x, UNA ? v('antes', x) : v('antes', x) + ' → ' + v('despues', x)]))));
+        console.log(app + ' · ' + nombre + ': ' + JSON.stringify(Object.fromEntries(['ver', 'lleno', 'listo', 'js', 'total', 'archivos', 'supa', 'fila', 'salto'].concat(process.env.MIRA ? 'mira' : []).map((x) => [x, UNA ? v('antes', x) : v('antes', x) + ' → ' + v('despues', x)]))));
         if (process.env.DETALLE) { const x = m[UNA ? 'antes' : 'despues'][0]._;
           x.S.forEach((y) => console.log('   ☁ ' + y[0] + '-' + y[1] + ' ' + y[2]));
           console.log('   📄 ' + x.P.filter((y) => y[1] > 4096).sort((a, b) => b[1] - a[1]).map((y) => y[0] + ' ' + Math.round(y[1] / 1024)).join(' · '));

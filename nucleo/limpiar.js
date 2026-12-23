@@ -49,7 +49,7 @@
     const r = await confirmar(nombre, !!(o.respaldo && window.CFX_RESPALDO));
     if (!r) return false;
     try {
-      if (r.respaldo) CFX_RESPALDO.excel('respaldo-' + nombre.toLowerCase().replace(/\W+/g, '-'), await o.respaldo());
+      if (r.respaldo) await CFX_RESPALDO.excel('respaldo-' + nombre.toLowerCase().replace(/\W+/g, '-'), await o.respaldo());
       if (btn) { btn.disabled = true; btn.textContent = '🧹 Limpiando…'; }
       await o.borrar();
       if (o.listo) await o.listo();
