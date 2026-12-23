@@ -98,7 +98,7 @@ Punto de partida: main con G225 (núcleo 4.30). La parte 1 parte de `claude/g228
 - Las 6 lado a lado siguen pendientes (paso b).
 - Estaciona ahora (320 oscuro): key "Activar" 44/46, "Usar zona del mapa" y "Editar" 40/46, "Finalizar" vs "Cancelar reserva" 44/62, buscador de dirección 44/46, enlaces azules 3,4, `.pill.bad` 3,3, hora del chat 3,3, chips del mapa 30, `.fo-x` "Escribir datos de banco" 38, pestañas de Ingresar 35. El botón de recurrentes ya quedó.
 ### ✅ 6/6 Estaciona + cierre y main (23/12, `claude/g228-parte6`)
-- **Estaciona** (a): portada, mapa, conductor, dueño, admin y `/contador/`. De 18 causas a 320 oscuro a solo el blanco sobre azul. Todo en `css/app.css`, final, "G228 📐". Prueba `g228p6.js` (13 controles).
+- **Estaciona** (a): portada, mapa, conductor, dueño, admin y `/contador/`. De 18 causas a 320 oscuro a solo el blanco sobre azul. Todo en `css/app.css`, final, "G228 📐". Prueba `g228p6.js` (14 controles).
 - **Familia** (b, 320 y 1280): Billetera tenía el margen lateral doble en ≤360 (tarjetas más angostas); en Estaciona la barra de arriba quedaba clara encima del fondo de la hoja; ícono del título de las hojas con el mismo cuadrito en las 6.
 - Núcleo tocado (`tema.css`, "Parte 6", llega a las 6): botones grises de Estudio, Botón flotante y Links de pago; título de hoja en 2 líneas; ⭐ sobre botón dorado; cuadrito del ícono. `alineado.js` detecta ahora botones sin estilo (`gris`).
 - En Billetera "Mis redes" es página y no hoja: así está hecha, no se cambió.
@@ -125,7 +125,7 @@ Punto de partida: main con G225 (núcleo 4.30). La parte 1 parte de `claude/g228
 - Billetera: textos armados en JS: "1 clientes", "anotado 2026-12" en Gastos fijos.
 - CM: `alineado.js cm` anota un 404 en `/admin/#resumen`; no se investigó de dónde sale.
 
-- Estaciona: abrir o recargar directo el link `#/mas/cuenta` abre la hoja dos veces y el QR no sale en la visible (desde adentro de la app está bien). Es lógica, ya pasaba.
+- Estaciona: abrir o recargar directo el link `#/mas/cuenta` abría la hoja dos veces y sin QR en la visible. Unido con G227 el QR ya salió en la prueba; falta confirmarlo en el teléfono.
 - Estaciona: la barra de uso de "Mis estacionamientos" y "Mi cuenta" queda verde con 3 de 1 (en "Mi plan" sale roja). Textos: "1 reservas", "p. m.." y "¿Cuántas meses más?".
 
 ## Bloqueado
