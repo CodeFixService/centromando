@@ -43,7 +43,7 @@ const APPS = {
     await su("update public.talleres set direccion = 'Av. Libertador Bernardo O''Higgins 1234, Santiago', telefono = '+56911111111' where id = $1", [a.id]).catch((x) => console.log(x.message));
     await encender(su, a.owner_id);
     return [{ rol: 'publico', url: null }, { rol: 'negocio', url: '/', email: 'taller@x.cl', pass: 'clave123' }, { rol: 'mecanico', url: '/', email: 'mecanico@x.cl', pass: 'clave123' }, { rol: 'cliente', url: '/', email: 'ciclista@x.cl', pass: 'clave123' }];
-  }, PAGINAS: { publico: ['/', '/t/?t=$SLUG', '/t/?t=noexiste', '/r/?t=noexiste', '/d/', '/n/', '/p/?t=noexiste', '/g/?t=noexiste', '/u/?t=noexiste'], negocio: ['/taller/'], mecanico: ['/taller/'], cliente: ['/cliente/'] } },
+  }, PAGINAS: { publico: ['/', '/t/?s=$SLUG', '/t/?s=noexiste', '/r/?t=noexiste', '/d/', '/n/', '/p/?t=noexiste', '/g/?t=noexiste', '/u/?t=noexiste'], negocio: ['/taller/'], mecanico: ['/taller/'], cliente: ['/cliente/'] } },
   billetera: { repo: 'billetera', cuentas: async (t) => {
     const su = t.sim.su; await t.sim.crearUsuario(ADM, 'admin123'); await su('select privado.fijar_admin()');
     const u = await t.sim.crearUsuario('dueno@x.cl', 'clave123'), c = await t.sim.pool.connect();
@@ -55,7 +55,7 @@ const APPS = {
     for (const [n, pr, st] of [['Bebida 3 litros retornable', 2990, 3], ['Pan', 1200, null], ['Arriendo de carretilla', 1189990, 0]]) await su('insert into public.productos (negocio, nombre, precio, stock) values ($1,$2,$3,$4)', [neg, n, pr, st]);
     for (const [tp, m, ca, d] of [['ingreso', 1250000, 'Ventas', 'Venta grande del sábado con despacho a domicilio'], ['gasto', 389990, 'Proveedores', null], ['gasto', 4500, 'Bencina y peajes varios', 'Ida a la feria']]) await su("insert into public.caja (id, negocio, tipo, monto, categoria, descripcion) values (gen_random_uuid(),$1,$2,$3,$4,$5)", [neg, tp, m, ca, d]);
     c.release(); await encender(su, u.id);
-    t.cli = cl[0]; t.codigo = (await su('select codigo from public.clientes where id = $1', [cl[0]]).catch(() => [{}]))[0].codigo || 'x';
+    t.cli = cl[0]; t.codigo = (await su('select link_codigo codigo from public.clientes where id = $1', [cl[0]]).catch(() => [{}]))[0].codigo || 'x';
     return [{ rol: 'publico', url: null }, { rol: 'negocio', url: '/#ingresar', email: 'dueno@x.cl', pass: 'clave123' }];
   }, PAGINAS: { publico: ['/', '/#ingresar', '/#crear', '/c/', '/c/#$CODIGO', '/c/#noexiste1', '/legal/', '/c/?garantia=00000000000000000000aa', '/c/?arriendo=00000000000000000000000000000000'],
     negocio: ['/app/', '/app/#cliente/$CLI', '/app/#anotar', '/app/#anotar/$CLI', '/app/#comprobantes', '/app/#reportes', '/app/#productos', '/app/#pendientes', '/app/#plan', '/app/#cuenta', '/app/#avisos', '/app/#cobranza', '/app/#fijos', '/app/#pagar', '/app/#cierre', '/app/#encargos', '/app/#noexiste'] } },
