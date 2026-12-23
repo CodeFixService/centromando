@@ -280,7 +280,7 @@
     '.cfxk{border:1px dashed var(--brand,#2563eb);border-radius:16px;padding:16px;margin:14px auto;max-width:480px;text-align:center;background:var(--cfx-tarjeta,#fff);color:var(--cfx-texto,inherit)}' +
     '.cfxk .ico{font-size:42px;line-height:1}.cfxk h2{margin:6px 0 2px;font-size:19px}.cfxk p{margin:4px 0;color:var(--cfx-texto-2,#5b6472)}' +
     '.cfxk button{width:100%;min-height:46px;border-radius:12px;font:inherit;font-weight:800;margin-top:10px;cursor:pointer;border:0;background:var(--brand,#2563eb);color:#fff}' +
-    '.cfxk button+button{background:transparent;color:var(--brand,#2563eb);border:1px solid var(--brand,#2563eb)}';
+    '.cfxk button+button{background:transparent;color:var(--cfx-marca-tx,var(--brand,#2563eb));border:1px solid var(--brand,#2563eb)}';
   document.head.appendChild(css2);
 
   // Guion de cada demo (datos de ejemplo). k: izq/der = burbujas · aviso · fila · gran (emoji grande) · barras.

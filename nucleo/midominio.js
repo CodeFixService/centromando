@@ -10,7 +10,7 @@
   const esc = (s) => String(s == null ? '' : s).replace(/[&<>"']/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
   const CSS = '.cfx-dm{display:grid;gap:12px;min-width:0}.cfx-dm p{margin:0}.cfx-dm h3{margin:0;font-size:16px}' +
     '.cfx-dm-c{border:1px solid var(--cfx-borde,#d4d4d8);border-radius:var(--cfx-radio,14px);padding:12px;background:var(--cfx-tarjeta,transparent);display:grid;gap:8px;min-width:0}' +
-    '.cfx-dm-sub{color:var(--cfx-texto-2,#71717a);font-size:13px}.cfx-dm ol{margin:0;padding-left:20px;display:grid;gap:4px}' +
+    '.cfx-dm-sub{color:var(--cfx-texto-2,#71717a);font-size:13px}.cfx-dm label.cfx-dm-chk{display:flex;align-items:center;gap:8px;margin:0}.cfx-dm .cfx-dm-chk input{width:22px;height:22px;min-height:0;margin:0;flex:none}.cfx-dm ol{margin:0;padding-left:20px;display:grid;gap:4px}' +
     '.cfx-dm input{width:100%;min-height:44px;box-sizing:border-box;border-radius:12px;border:1px solid var(--cfx-borde,#d4d4d8);background:var(--cfx-campo,transparent);color:inherit;font:inherit;padding:8px 12px}' +
     '.cfx-dm-bt{min-height:44px;border-radius:12px;border:1px solid var(--cfx-borde,#d4d4d8);background:var(--cfx-campo,transparent);color:inherit;font:inherit;font-weight:600;cursor:pointer;padding:6px 12px}' +
     '.cfx-dm-bt.pri{width:100%;border:0;background:var(--brand,var(--marca,#2563eb));color:#fff;font-weight:800}.cfx-dm-bt:disabled{opacity:.5}' +
@@ -79,7 +79,7 @@
     if (!d || !d.puede) { z.innerHTML = '<div class="cfx-dm"><p class="cfx-dm-sub">🌐 El dominio propio lo pone el dueño del negocio.</p></div>'; return; }
     const x = d.dominio || null, est = x ? x.estado : '';
     const pedir = (val) => '<div class="cfx-dm-c"><label for="cfxDmIn"><b>Tu dominio</b></label><input id="cfxDmIn" inputmode="url" autocomplete="off" autocapitalize="off" spellcheck="false" maxlength="200" placeholder="www.minegocio.cl" value="' + esc(val || '') + '">' +
-      '<label class="cfx-dm-sub"><input type="checkbox" id="cfxDmCn" style="width:auto;min-height:0"' + (x && x.modo === 'cname' ? ' checked' : '') + '> Avanzado: prefiero crear un registro CNAME (no sirve en NIC Chile)</label>' +
+      '<label class="cfx-dm-sub cfx-dm-chk"><input type="checkbox" id="cfxDmCn"' + (x && x.modo === 'cname' ? ' checked' : '') + '><span>Avanzado: prefiero crear un registro CNAME (no sirve en NIC Chile)</span></label>' +
       '<button type="button" class="cfx-dm-bt pri" data-a="pedir">🌐 Pedir mi dominio</button></div>';
     const quitar = '<button type="button" class="cfx-dm-bt" data-a="quitar">🗑️ Quitar dominio</button>';
     let html = '<div class="cfx-dm">';

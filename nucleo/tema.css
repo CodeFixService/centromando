@@ -485,7 +485,7 @@ html .cfx-mm-pag > .cfx-aj-g small { opacity: 1; }
 /* Buscador y ⚙ Filtros en la misma línea (el margen de "label" de cada app lo corría 3 px). */
 .cfx-fx-fila > label.cfx-fx-caja { margin: 0; }
 /* Lo primero de una tarjeta parte en el relleno de la tarjeta, sin hueco extra arriba. */
-:is(.card, .tarjeta) > :is(label, h2, h3, h4, p):first-child { margin-top: 0; }
+:is(.card, .tarjeta) > :is(label, h2, h3, h4, p):first-child, :is(.card, .tarjeta) > .cfx-tit-rep:first-child + :is(p, label) { margin-top: 0; }
 /* La campana se ve de 32 px pero se toca en 40. */
 .cfx-cab > [data-cfx-campana]::before { content: ''; position: absolute; inset: -5px; border-radius: 50%; }
 /* Botones del núcleo que en Estaciona y Billetera salían como texto suelto (ahí "button" a secas no trae estilo): el botón principal de siempre. */

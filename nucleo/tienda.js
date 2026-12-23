@@ -13,7 +13,7 @@
   const css = d.createElement('style');
   css.textContent = `
   .t-vistas{display:flex;justify-content:flex-end;gap:6px;margin:0 0 10px}
-  .t-vistas button{width:38px;height:38px;min-height:0;padding:0;border-radius:12px;display:grid;place-items:center;background:var(--field);color:var(--muted);box-shadow:none;border:1.5px solid transparent;transition:transform .15s,border-color .2s,color .2s}
+  .t-vistas button{width:40px;height:40px;min-height:0;padding:0;border-radius:12px;display:grid;place-items:center;background:var(--field);color:var(--muted);box-shadow:none;border:1.5px solid transparent;transition:transform .15s,border-color .2s,color .2s}
   .t-vistas button.on{border-color:${B};color:${B};background:color-mix(in srgb,${B} 12%,var(--card))}
   .t-vistas button:active{transform:scale(.9)} .t-vistas svg{width:18px;height:18px}
   #grid.v1{grid-template-columns:1fr!important} #grid.v2{grid-template-columns:repeat(2,minmax(0,1fr))!important} #grid.v3{grid-template-columns:repeat(3,minmax(0,1fr))!important;gap:8px!important}
@@ -73,13 +73,13 @@
   #grid .item .foto,#grid .item>b{cursor:pointer}
   .t-ficha{display:flex;flex-direction:column;gap:10px;padding-bottom:84px}
   .t-ficha img{width:100%;aspect-ratio:1;object-fit:cover;border-radius:16px;background:var(--field)}
-  .t-ficha h3{margin:0;font-size:20px} .t-ficha .t-p{color:${B};font-size:24px;font-weight:800}
+  .t-ficha h3{margin:0;font-size:20px} .t-ficha .t-p{color:var(--cfx-marca-tx,${B});font-size:24px;font-weight:800}
   .t-ficha .t-d{color:var(--muted);white-space:pre-line;margin:0} .t-ficha .opc-ch{min-height:38px;font-size:14px;padding:6px 14px} .t-ficha .opc-ch.sw{width:38px;padding:4px}
   .t-ficha .t-q{display:flex;align-items:center;gap:12px} .t-ficha .t-q button{width:42px;height:42px;min-height:0;padding:0;border-radius:12px;font-size:20px}
   .t-ficha .t-q b{min-width:28px;text-align:center;font-size:18px}
-  .t-barra{position:sticky;bottom:0;margin:0 -16px -16px;padding:12px 16px calc(12px + env(safe-area-inset-bottom));background:var(--card);box-shadow:0 -6px 18px rgba(0,0,0,.08);display:flex}
+  .t-barra{position:sticky;bottom:calc(-28px - env(safe-area-inset-bottom));margin:0 -16px -16px;padding:12px 16px calc(12px + env(safe-area-inset-bottom));background:var(--card);box-shadow:0 -6px 18px rgba(0,0,0,.08);display:flex}
   .t-mas{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:8px} .t-mas button{display:flex;flex-direction:column;align-items:stretch;gap:4px;padding:6px;min-height:0;border-radius:14px;background:var(--field);color:inherit;box-shadow:none;text-align:left;font-weight:600;font-size:13px}
-  .t-mas img,.t-mas i{width:100%;aspect-ratio:1;object-fit:cover;border-radius:10px;background:var(--card);display:grid;place-items:center;font-style:normal;font-size:28px} .t-mas span{overflow:hidden;text-overflow:ellipsis;white-space:nowrap} .t-mas small{color:${B};font-weight:800}
+  .t-mas img,.t-mas i{width:100%;aspect-ratio:1;object-fit:cover;border-radius:10px;background:var(--card);display:grid;place-items:center;font-style:normal;font-size:28px} .t-mas span{overflow:hidden;text-overflow:ellipsis;white-space:nowrap} .t-mas small{color:var(--cfx-marca-tx,${B});font-weight:800}
   .t-barra button{flex:1;min-height:50px;font-size:16px;font-weight:800;border-radius:14px}
   @media (prefers-reduced-motion:reduce){#grid .item,#grid .item .foto,.opc-ch,#grid .foto-esq,#grid .t-sk i{animation:none!important;transition:none!important}}`;
   d.head.appendChild(css);

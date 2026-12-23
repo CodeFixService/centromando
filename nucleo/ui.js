@@ -982,7 +982,7 @@
     '.cj-t{flex:1;min-width:0;display:flex;flex-direction:column;line-height:1.25}.cj-t b{font-size:15px;font-weight:600;overflow-wrap:anywhere}.cj-t small{font-size:12.5px;color:var(--cfx-texto-2,#6b7280)}' +
     '.cj-p{flex:none;font-weight:800;font-variant-numeric:tabular-nums;font-size:14.5px}' +
     '.cj-pie{display:flex;align-items:center;gap:10px;padding:8px 12px 12px;border-top:1px solid var(--cfx-borde,#dce3ea)}.cj-pie small{flex:1;min-width:0;color:var(--cfx-texto-2,#6b7280)}' +
-    '.cj-pie button{min-height:44px;margin:0!important;padding:0 22px!important;border-radius:12px!important;border:0!important;background:' + M + '!important;color:var(--cfx-mas-ink,#fff)!important;font-weight:800!important;cursor:pointer}' +
+    '.cj-pie button{min-height:44px;margin:0!important;padding:0 22px!important;border-radius:12px!important;border:0!important;background:' + M + '!important;color:var(--brand-ink,#fff)!important;font-weight:800!important;cursor:pointer}' +
     '.cj-libre{padding:10px 12px}' +
     '.cj-vacio{padding:16px;text-align:center;color:var(--cfx-texto-2,#6b7280);font-size:14px}';
   (d.head || d.documentElement).appendChild(css);

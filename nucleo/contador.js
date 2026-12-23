@@ -7,8 +7,8 @@
 (function () {
   'use strict';
   const plata = (n) => (n < 0 ? '−' : '') + '$' + Math.abs(Math.round(Number(n) || 0)).toLocaleString('es-CL');
-  const CSS = '.cfx-ct{display:grid;gap:12px;min-width:0;max-width:640px;margin:0 auto}.cfx-ct h1{margin:0;font-size:22px}.cfx-ct h2{margin:0 0 6px;font-size:17px}.cfx-ct p{margin:2px 0}' +
-    '.cfx-ct-c{border:1px solid var(--cfx-borde,#d4d4d8);border-radius:var(--cfx-radio,14px);padding:12px;background:var(--cfx-tarjeta,transparent);display:grid;gap:6px;min-width:0}' +
+  const CSS = '.cfx-ct{display:grid;gap:12px;min-width:0;max-width:640px;margin:0 auto}:is(.card,.tarjeta)>.cfx-ct{max-width:none;margin:0}.cfx-ct h1{margin:0;font-size:22px}.cfx-ct h2{margin:0 0 6px;font-size:17px}.cfx-ct p{margin:2px 0}' +
+    '.cfx-ct-c.cfx-ct-no{text-align:center;padding:24px 16px;font-weight:600}.cfx-ct-c{border:1px solid var(--cfx-borde,#d4d4d8);border-radius:var(--cfx-radio,14px);padding:12px;background:var(--cfx-tarjeta,transparent);display:grid;gap:6px;min-width:0}' +
     '.cfx-ct-sut{color:var(--cfx-texto-2,#71717a);font-size:13px}.cfx-ct-l{display:flex;justify-content:space-between;gap:8px;align-items:baseline}.cfx-ct-l>span{min-width:0}.cfx-ct-l>b{white-space:nowrap}' +
     '.cfx-ct-mes{display:flex;justify-content:space-between;align-items:center;gap:8px}.cfx-ct-mes strong{text-transform:capitalize;text-align:center}' +
     '.cfx-ct-big{font-size:30px;font-weight:800;text-align:center}.cfx-ct-ok{color:var(--cfx-ok,#059669)}.cfx-ct-mal{color:var(--cfx-mal,#dc2626)}' +
@@ -55,7 +55,7 @@
     async function cargar() {
       let D;
       try { D = await rpcPublica('cfx_contador_ver', { p_token: t, p_mes: mes }); }
-      catch (e) { z.replaceChildren(h('div', { class: 'vacio cfx-ct' }, '🔒 ' + msj(e))); return; }
+      catch (e) { z.replaceChildren(h('div', { class: 'vacio cfx-ct cfx-ct-c cfx-ct-no' }, h('span', { class: 'cfx-ct-big' }, '🔒'), msj(e))); return; }
       const caja = D.caja || [], ing = caja.filter((x) => x.tipo === 'ingreso'), gas = caja.filter((x) => x.tipo === 'gasto');
       const tI = ing.reduce((a, x) => a + +x.total, 0), tG = gas.reduce((a, x) => a + +x.total, 0), filas = D.filas || [];
       const lista = (L) => L.length ? L.map((x) => h('div', { class: 'cfx-ct-l' }, h('span', null, h('div', null, x.categoria), h('div', { class: 'cfx-ct-sut' }, x.n + (+x.n === 1 ? ' registro' : ' registros'))), h('b', null, plata(x.total)))) : h('p', { class: 'cfx-ct-sut' }, 'Sin registros');

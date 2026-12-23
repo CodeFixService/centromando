@@ -69,7 +69,7 @@
     b.type = 'button'; b.className = 'cfx-limpiar btn';
     b.textContent = o.texto || '🧹 Limpiar reporte';
     b.title = 'Borra solo el registro de este reporte para empezar de cero';
-    b.style.cssText = 'background:transparent;border:1px solid #d9534f;color:#d9534f;border-radius:8px;padding:6px 12px;font-size:.9em;cursor:pointer';
+    b.style.cssText = 'background:transparent;border:1px solid currentColor;color:var(--cfx-mal-tx,#d9534f);border-radius:8px;padding:6px 12px;font-size:.9em;cursor:pointer';
     b.onclick = () => ejecutar(o, b);
     nodo.appendChild(b);
     return b;

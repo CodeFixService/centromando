@@ -18,7 +18,7 @@
     '.cfx-ta-bt.pri{border:0;background:var(--brand,var(--marca,#059669));color:#fff;font-weight:800}.cfx-ta-bt.anc{width:100%}.cfx-ta-bt.on{background:var(--brand,var(--marca,#059669));color:#fff;border-color:transparent}' +
     '.cfx-ta-dos{display:grid;grid-template-columns:1fr 1fr;gap:8px}.cfx-ta-pl{display:flex;flex-wrap:wrap;gap:6px}' +
     '.cfx-ta-res{font-size:22px;font-weight:800;text-align:center}.cfx-ta-fila{display:grid;grid-template-columns:1.2fr 1fr 1fr;gap:6px}' +
-    '.cfx-ta details summary{cursor:pointer;min-height:44px;display:flex;align-items:center;font-weight:700}' +
+    '.cfx-ta details.cfx-ta-c{margin:0;max-width:none}.cfx-ta details.cfx-ta-c:not([open]){display:block;padding-block:0}.cfx-ta details summary{cursor:pointer;min-height:44px;display:flex;align-items:center;font-weight:700}' +
     '@media (max-width:420px){.cfx-ta-dos{grid-template-columns:1fr}}';
   function estilo() { if (!document.getElementById('cfx-ta-css')) { const s = document.createElement('style'); s.id = 'cfx-ta-css'; s.textContent = CSS; document.head.appendChild(s); } }
   function h(tag, at, ...hijos) {

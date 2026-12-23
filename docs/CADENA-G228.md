@@ -53,8 +53,15 @@ Punto de partida: main con G225 (núcleo 4.30). La parte 1 parte de `claude/g228
 - App de color claro: `:root{--cfx-marca-osc:80%}` en su CSS oscurece su color SOLO como letra en modo claro (falta en Reservaki, BiciTaller y Billetera). En las 5: `a`, `.alt`, `.danger` y pills todavía usan el color puro → pasarlos a las variables de arriba (como en `shared/app.css` del CM).
 - "Blanco sobre el color de la marca" sale en rojo en la lista y NO se toca (Josué decide).
 - Despega: "Quitar" vs select en Mi equipo (40/48), vistas y ♥ de 36-38, subpestañas 38. Reservaki: `.orden` ↑↓ corridos 3 px, `.seg` 33 px, "Miércoles" partido en la tabla. BiciTaller: Reserva vs fecha en Agenda (40/52), ✕ en `.bt-pr`. Billetera: montos partidos ("$3.08/4.990") y "Atrasados" cortado en las 3 cifras a 320, `.chico` 38, rojo sobre oscuro. Estaciona: filas `.row` 40/44/46/62, chips del mapa 30 px, pestañas de Ingresar 35.
-### 2/6 DespegaPyme
-- Portada, `apps/*`, tienda `/t/`, `/r/`, `/n/`.
+### ✅ 2/6 DespegaPyme (23/12, `claude/g228-parte2`)
+- Portada, `apps/*`, tienda `/t/`, `/r/`, `/n/`. De ~24 causas a solo las del verde con letra blanca (Josué decide) y la campana de 32 px (se toca en 40). Todo en `shared/core.css`, final, "G228 📐".
+**Para la siguiente:**
+- `ALTO=2400` antes de `alineado.js` hace capturas altas: se ve la hoja o página entera de una vez. `RAIZ=<copia vieja>` (con `git archive` y los mismos enlaces de carpeta) para comparar con lo anterior.
+- El recorrido NO cubre: portada sin cuenta, `/contador/`, ni un `/r/` con link válido (el token de prueba debe medir 24). Hay que abrirlos aparte; ahí había varios defectos.
+- Núcleo tocado (llega a las 6, ya mirado): barra "Agregar" de la ficha pegada abajo, `.t-vistas` 40, `.cfx-re` ✎ ✕ redondos de 40, tablas de tallas a todo el ancho, título del plan Pro, comprobante sin partir "Cliente", link de contador inválido en tarjeta, "Listo" del cajón, aviso de dominio con casilla.
+- Ideas de CSS que sirvieron y quizás hagan falta en tu app: `.btns` que llena la fila en ≤480, última tarjeta impar a todo el ancho, `h2 > .ic-e{margin-right:0}` si el título ya usa `gap`, `padding-block` en botones de dos líneas, casillas con `min-width:22px`.
+- Reservaki ahora (320 oscuro, sin contar el dorado con blanco): ↑↓ de `.orden` corridos 3 px, "Miércoles" partido en la tabla de `/b/`, `.alt` dorado 3,7, `.fo-err` 3,7.
+- Billetera y Estaciona: el botón de `.cfx-rc` (cobros, compras y arriendos recurrentes) mide 22 px y sale sin estilo.
 ### 3/6 Reservaki
 - Portada, `/equipo/`, `/cliente/`, `/registro/`, `/admin/`, reserva pública `/b/`, `/r/`.
 ### 4/6 BiciTaller
@@ -75,6 +82,8 @@ Punto de partida: main con G225 (núcleo 4.30). La parte 1 parte de `claude/g228
 
 ## Encontrado en el camino
 - `pulido.js` dice que en Billetera "Letra más grande" no hace nada al tocar: parece falsa alarma (cambia el tamaño, no el texto). Mirarlo en la parte 5.
+- Despega: el comprobante dice "Síguenos: WhatsApp WhatsApp" (nombre y valor repetidos) y Mejores clientes dice "1 pedidos". Son textos armados en JS: no se tocaron.
+- Despega: un pedido con despacho sin dirección muestra "Despacho a" y nada más (en `/r/`, Pedidos y el comprobante).
 
 ## Bloqueado
 (nada aún)
