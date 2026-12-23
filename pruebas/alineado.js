@@ -1,6 +1,6 @@
 // 📐 G228 · ¿Todo cuadradito? Usa el recorrido de pulido.js (todas las cuentas, pestañas, opciones del Más, páginas públicas) y en cada pantalla mide lo que ese no mira:
 //   altura (distinta en una misma fila) · centro (corrido en la fila) · borde (no calza entre hermanos) · espacio (separación desigual entre iguales) ·
-//   radio (esquinas distintas en lo mismo) · ícono (descentrado) · contraste (< 4,5; < 3 en letra grande) · chico (botón de menos de 40 px) · palabra (partida a la mitad).
+//   radio (esquinas distintas en lo mismo) · ícono (descentrado) · contraste (< 4,5; < 3 en letra grande) · chico (botón de menos de 40 px) · palabra (partida a la mitad) · gris (botón sin estilo).
 // Uso: ANCHO=320 TEMA=dark [MOD=1] [PROC=8] [VER=altura,borde] node alineado.js despega|reservaki|bicitaller|billetera|estaciona|cm [rol]
 //   Sale agrupado por causa: tipo · cuántas pantallas · dónde está en el código · ejemplo. También muestra lo de pulido.js. Detalle → capturas/alineado/<app>-<ancho>-<tema>.txt
 // Se reparte en PROC procesos (cada uno con su base; Postgres con max_connections = 600). Autoprueba (desorden puesto a propósito y una página pareja): node alineado.js auto
@@ -51,6 +51,7 @@ const enPagina = () => {
   // Botones: ícono centrado y tamaño para el dedo.
   for (const b of raiz.querySelectorAll('button, a.btn, a.boton, [role=button], select')) {
     const r = vis(b); if (!r || fuera(b)) continue; const s = getComputedStyle(b), T = b.innerText ? b.innerText.trim() : '';
+    if (b.tagName === 'BUTTON' && /^rgba?\((239, 239, 239|107, 107, 107|19, 1, 1|59, 59, 59|16, 16, 16)/.test(s.backgroundColor) && s.borderTopStyle !== 'solid') di('gris', b, 'botón sin estilo (gris del navegador) · "' + tx(b) + '"');
     if (innerWidth < 900 && caja(s) && r.height < 39.5 && !b.closest('p, li > small') && !b.matches('.cfx-pest') && b.offsetHeight < 40 && ![-19, 19].every((d) => { const y = r.top + r.height / 2 + d, q = document.elementFromPoint(r.left + r.width / 2, y); return y > 0 && y < innerHeight && q && b.contains(q); })) di('chico', b, px(r.width) + '×' + px(r.height) + ' px · "' + tx(b) + '"');
     const ic = [...b.querySelectorAll('svg, img')].filter(vis); if (ic.length !== 1 || /absolute/.test(getComputedStyle(ic[0]).position)) continue;
     const i = ic[0].getBoundingClientRect(), dx = i.left + i.width / 2 - r.left - r.width / 2, dy = i.top + i.height / 2 - r.top - r.height / 2;
@@ -81,13 +82,13 @@ const enPagina = () => {
 const medir = (p) => p.evaluate(enPagina);
 module.exports = { medir };
 
-const TIPOS = ['medidor', 'altura', 'centro', 'borde', 'espacio', 'radio', 'icono', 'palabra', 'contraste', 'chico'];
+const TIPOS = ['medidor', 'gris', 'altura', 'centro', 'borde', 'espacio', 'radio', 'icono', 'palabra', 'contraste', 'chico'];
 async function auto() {
   const { chromium } = require('playwright'), b = await chromium.launch(), p = await b.newPage({ viewport: { width: 390, height: 800 } }); let mal = 0;
   const base = '<style>*{box-sizing:border-box}body{margin:16px;font:16px/1.4 sans-serif;color:#111;background:#fff}.f{display:flex;gap:8px;align-items:center;margin:0 0 16px}button,input{height:44px;border:1px solid #999;border-radius:12px;background:#eee;color:#111;padding:0 12px}.c{border:1px solid #999;border-radius:14px;padding:12px;margin:0 0 12px}.i{width:44px;padding:0;display:grid;place-items:center}</style>';
   const pag = (x) => base + `<div class=f><input ${x.altura ? 'style="height:38px"' : ''} placeholder=Buscar><button ${x.radio ? 'style="border-radius:4px"' : ''}>Buscar</button></div><div class=f ${x.centro ? 'style="align-items:flex-start"' : ''}><button>Uno</button><button ${x.centro ? 'style="margin-top:6px"' : ''}>Dos</button></div>
     <main><div class=c>Uno</div><div class=c ${x.espacio ? 'style="margin-bottom:20px"' : ''}>Dos</div><div class=c ${x.borde ? 'style="margin-left:5px"' : ''}>Tres</div><div class=c>Cuatro</div></main><button class=i aria-label=x ${x.icono ? 'style="padding:0;place-items:center start"' : ''}><svg width=20 height=20><rect width=20 height=20 /></svg></button>
-    <p ${x.contraste ? 'style="color:#999"' : ''}>Texto de prueba</p><p ${x.palabra ? 'style="width:60px;overflow-wrap:anywhere"' : ''}>Comprobantes</p><button ${x.chico ? 'style="height:28px"' : ''}>Tocar</button>`;
+    <p ${x.contraste ? 'style="color:#999"' : ''}>Texto de prueba</p><p ${x.palabra ? 'style="width:60px;overflow-wrap:anywhere"' : ''}>Comprobantes</p>${x.gris ? '<button style="all:revert">Gris</button>' : ''}<button ${x.chico ? 'style="height:28px"' : ''}>Tocar</button>`;
   const ver = async (x) => { await p.setContent(pag(x)); return [...new Set((await medir(p)).map((y) => y[0]))]; };
   const ok = (c, m) => { console.log((c ? '  ✓ ' : '  ✗ ') + m); if (!c) mal++; };
   const n = await ver({}); ok(!n.length, 'página pareja: sin alarmas ' + n.join(','));

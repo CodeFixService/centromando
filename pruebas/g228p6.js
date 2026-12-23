@@ -1,0 +1,41 @@
+// 📐 G228 6/6 · Estaciona: lo que se arregló sigue parejo. Cada control falla con el diseño anterior.
+//   Uso: node g228p6.js   (RAIZ=/otra/carpeta para mirar una copia vieja)
+process.env.ANCHO = process.env.ANCHO || '320'; process.env.MOD = '1';
+const { execSync } = require('child_process'), { abrir } = require('./h'), { APPS } = require('./pulido'), { medir } = require('./alineado');
+const H = process.env.RAIZ || '/home/user', A = H + '/estacionamiento', DB = 'g228p6' + (process.env.RAIZ ? 'v' : '');
+(async () => {
+  let mal = 0; const ok = (c, m) => { console.log((c ? '  ✓ ' : '  ✗ ') + m); if (!c) mal++; };
+  execSync(__dirname + '/base.sh ' + A + ' ' + DB, { stdio: 'ignore' });
+  const t = await abrir(A, DB, { dialogosApp: true }); await APPS.estaciona.cuentas(t); const su = t.sim.su;
+  const id = async (m) => (await su('select id from auth.users where email = $1', [m]))[0].id, d = t.dueno, c = await id('conductor@x.cl');
+  const e = (await su("select id from public.estacionamientos where titulo = 'Patio'"))[0].id, libre = (await su("insert into public.estacionamientos (dueno, titulo, direccion, comuna, lat, lng, precio_hora, precio_dia, precio_mes) values ((select id from public.perfiles where es_admin limit 1), 'Libre', 'Los Leones 45', 'Providencia', -33.445, -70.65, 2500, 18000, 1250000) returning id"))[0].id;
+  const arr = async (est, pag, i, f) => (await su("insert into public.arriendos (estacionamiento, dueno, arrendatario, modalidad, estado, pago_estado, cantidad, total, monto_pagar, inicio, fin, patente) values ($1,$2,$3,'dia',$4,$5,1,1189990,1189990,now()+$6::interval,now()+$7::interval,'BBCL23') returning id", [e, d, c, est, pag, i, f]))[0].id;
+  const rev = await arr('en_revision', 'en_revision', '40 days', '41 days');
+  const entrar = async (m) => { const { page: p } = await t.nuevo(); await p.setViewportSize({ width: +process.env.ANCHO, height: 900 }); await p.emulateMedia({ colorScheme: 'dark' });
+    if (m) { await p.goto(t.base + '/#/mas'); await p.click('button[data-t=in]'); await p.fill('#lEmail', m); await p.fill('#lClave', 'clave123'); await p.click('#fIn button.btn'); await p.waitForTimeout(2500); await t.sinModales(p); } return p; };
+  const ir = async (p, u, espera) => { await p.goto('about:blank'); /* las hojas de Más se abren desde adentro, como al usarla */ const mas = /^#\/mas\//.test(u); await p.goto(t.base + '/' + (mas ? '#/reservas' : u)); if (mas) { await p.waitForTimeout(1200); await t.sinModales(p); await p.evaluate((h) => { location.hash = h; }, u); } await p.waitForSelector(espera, { timeout: 12000 }); await p.waitForTimeout(700); };
+  const lado = (p, s) => p.evaluate((q) => [...document.querySelectorAll(q)].filter((x) => x.getClientRects().length).map((x) => { const r = x.getBoundingClientRect(); return { x: r.left, y: r.top, w: r.width, h: r.height, d: r.right, b: r.bottom }; }), s);
+  const color = (p, s) => p.evaluate((q) => { const x = document.querySelector(q); return x && getComputedStyle(x).color; }, s);
+  const med = async (p, ...tipos) => (await medir(p)).filter((x) => tipos.includes(x[0]) && !/#ffffff sobre #/.test(x[2])).map((x) => x[1] + ' ' + x[2]);
+  const control = async (nom, f) => { try { await f(); } catch (x) { ok(false, nom + ': ' + x.message.split('\n')[0]); } };
+  const publico = async () => { const p = await entrar();
+    await control('Ingresar', async () => { await ir(p, '', '#btnEntrar'); await p.click('#btnEntrar'); await p.waitForTimeout(500); const l = await med(p, 'chico', 'contraste'); ok(!l.length, 'Ingresar: pestañas para el dedo y enlaces legibles ' + l.slice(0, 1)); });
+    await control('Mapa', async () => { await p.setViewportSize({ width: 1280, height: 800 }); await ir(p, '', '#btnLista'); await p.click('#btnLista'); await p.waitForTimeout(500); const h = (await lado(p, '#hojaLista'))[0], n = (await lado(p, 'nav.cfx-barra'))[0]; ok(h.x >= n.d - 1, 'Computador: la lista del mapa no queda bajo el menú (' + Math.round(h.x) + ' / ' + Math.round(n.d) + ')'); });
+  };
+  const conductor = async () => { const p = await entrar('conductor@x.cl');
+    await control('Ficha', async () => { await ir(p, '#/e/' + libre, '.acciones .btn'); const r = await p.evaluate(() => { const b = document.querySelector('#dSol'), g = document.createRange(); g.selectNodeContents(b); return b.getBoundingClientRect().right - g.getBoundingClientRect().right; }), z = await lado(p, '.precio'), f = (await lado(p, '.precios'))[0]; ok(r >= 8 && Math.abs(z[2].d - f.d) < 2, 'Ficha: "Reservar" con aire (' + Math.round(r) + ' px) y precios que llenan la fila'); });
+    await control('Perfil', async () => { await ir(p, '#/u/' + d, '#pChat'); const a = (await lado(p, '#pChat'))[0], k = (await lado(p, '.card.center'))[0]; ok(a.x > k.x + 10, 'Perfil: "Contactar" entero (' + Math.round(a.x - k.x) + ' px del borde)'); });
+    await control('Reservas', async () => { await ir(p, '#/reservas/mias', '.card[data-ar]'); const w = (await lado(p, '.card[data-ar] .row > .grow')).map((x) => Math.round(x.w)); ok(w.length && w.every((x) => x > 170), 'Mis arriendos: el monto y el nombre usan todo el ancho (' + w + ')'); });
+  };
+  const dueno = async () => { const p = await entrar('dueno@x.cl');
+    await control('Reserva', async () => { await ir(p, '#/r/' + rev, '#rAprobar'); const i = await color(p, '#rAprobar .ic-e'), k = await color(p, '#rAprobar'); ok(i === k, 'Aprobar: el ícono se ve sobre el verde'); });
+    await control('Aceptada', async () => { await ir(p, '#/r/' + t.r1, '#rFin'); const a = (await lado(p, '#rCancelar'))[0], b = (await lado(p, '#rFin'))[0], k = (await lado(p, '.vista > .card')).filter((x) => x.b <= a.y + 1).pop(); ok(Math.abs(a.h - b.h) < 1.5 && a.y - k.b >= 10, 'Cancelar y Finalizar: iguales y despegados de la tarjeta (' + [a.h, b.h, a.y - k.b].map(Math.round) + ')'); });
+    await control('Ganancias', async () => { await ir(p, '#/mas/ganancias', '.barra'); const h = await lado(p, '.row.between > b + b'); ok(h.length && h.every((x) => x.h < 30), 'Ganancias: el % en una línea (' + h.map((x) => Math.round(x.h)) + ')'); });
+    await control('Cuenta', async () => { await ir(p, '#/mas/cuenta', '.candado'); const y = await p.evaluate(() => { const k = document.querySelector('.candado'), s = getComputedStyle(k, '::after'), q = k.querySelector('p'); return q.getBoundingClientRect().top - k.getBoundingClientRect().top - parseFloat(s.top) - parseFloat(s.height); }); ok(y >= 0, 'Alerta de zona: "Premium" no tapa el texto (' + Math.round(y) + ')'); });
+    for (const [k, s] of [['links', '.fo-x'], ['estudio', '.cfx-est .e-big']]) await control(k, async () => { await ir(p, '#/mas/' + k, s); const l = await med(p, 'gris'); ok(!l.length, 'Más → ' + k + ': ningún botón gris sin estilo ' + l.slice(0, 1)); });
+    await control('Hoja', async () => { await ir(p, '#/mas/links', '.fo-x'); const z = await p.evaluate(() => { const n = (s) => +getComputedStyle(document.querySelector(s)).zIndex; return [n('header.top'), n('.cfx-hoja-m')]; }); ok(z[0] < z[1], 'Hoja abierta: la barra de arriba queda detrás del fondo (' + z + ')'); });
+    await control('Estrellas', async () => { await p.emulateMedia({ colorScheme: 'light' }); const c = await p.evaluate(() => { const s = document.createElement('span'); s.className = 'estrellas'; document.body.append(s); const v = getComputedStyle(s).color; s.remove(); const l = v.match(/\d+/g).slice(0, 3).map((x) => { x /= 255; return x <= .03928 ? x / 12.92 : ((x + .055) / 1.055) ** 2.4; }); return 1.05 / (.2126 * l[0] + .7152 * l[1] + .0722 * l[2] + .05); }); ok(c >= 4.5, 'Estrellas legibles en modo claro (' + c.toFixed(1) + ')'); });
+  };
+  await Promise.all([publico(), conductor(), dueno()]);
+  await t.cerrar(); console.log(mal ? mal + ' con problema' : 'TODO OK'); process.exit(mal ? 1 : 0);
+})();

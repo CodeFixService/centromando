@@ -526,3 +526,15 @@ html .cfx-av-todos { color: var(--cfx-mal-tx); }
 .cfx-re .cfx-re-fila button.alt.cfx-redondo { border: 1px solid var(--cfx-borde); background: var(--cfx-campo); color: var(--cfx-texto); }
 html .cfx-eqt-chips small { opacity: 1; }
 .cfx-eqt h3 > .ic-e { margin-right: 0; }
+/* Parte 6 (visto desde Estaciona): botones del Estudio, del botón flotante y de los datos de banco que en Estaciona y Billetera salían grises, sin estilo (ahí "button" a secas no trae ninguno).
+   Va con :where (peso cero): en las apps que sí visten sus botones no cambia nada. */
+:where(.cfx-est, .cfx-iaf-bt, .cfx-btns-auto) :where(button.ok, button.si, button.e-big:not(.alt)) { padding: 0 16px; border: 0; border-radius: var(--cfx-radio-chico, 12px); background: var(--brand, var(--marca, #2563eb)); color: var(--brand-ink, #fff); font: 700 15px/1.2 var(--cfx-letra); cursor: pointer; }
+:where(.cfx-est, .cfx-iaf-bt, .cfx-btns-auto) :where(button.alt, button[data-iaf]:not(.si)) { min-height: 40px; padding: 6px 12px; border: 1px solid var(--cfx-borde); border-radius: 10px; background: var(--cfx-campo); color: var(--cfx-texto); font: 600 14px/1.2 var(--cfx-letra); cursor: pointer; }
+:where(.cfx-iaf-bt) :where(button:disabled) { opacity: .5; }
+/* Título largo de una hoja: dos líneas en vez de cortarse con "…". */
+html .cfx-hm-cab h2 .cfx-hm-tx { white-space: normal; display: -webkit-box; -webkit-box-orient: vertical; -webkit-line-clamp: 2; line-height: 1.2; }
+@media (max-width: 359px) { html .cfx-hm-cab h2 .cfx-hm-tx { font-size: 16.5px; } }
+html .cfxp-btn > button > .ic-e:not(#x) { color: inherit !important; }  /* la ⭐ dorada no se veía sobre el botón dorado */
+/* Ícono del título de una hoja: mismo cuadrito en las 6, lo ponga el núcleo o la app. */
+html .cfx-hm-cab h2 > .ic-e:first-child { flex: none; display: grid; place-items: center; width: 30px; height: 30px; margin: 0; border-radius: 10px; background: color-mix(in srgb, var(--brand, var(--marca, #2563eb)) 14%, transparent); color: var(--cfx-marca-tx, var(--brand, var(--marca, #2563eb))); }
+html .cfx-hm-cab h2 > .ic-e:first-child svg { width: 18px; height: 18px; }
