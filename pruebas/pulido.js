@@ -55,8 +55,8 @@ const APPS = {
     await c.query("select public.crear_venta_cuotas(gen_random_uuid(), $1, 'Refrigerador de dos puertas con dispensador', 1250000, 100000, 6, 'mensual', current_date + 20, true)", [cl[1]]).catch((e) => console.log('cuotas', e.message));
     for (const [n, pr, st] of [['Bebida 3 litros retornable', 2990, 3], ['Pan', 1200, null], ['Arriendo de carretilla', 1189990, 0]]) await su('insert into public.productos (negocio, nombre, precio, stock) values ($1,$2,$3,$4)', [neg, n, pr, st]);
     for (const [tp, m, ca, d] of [['ingreso', 1250000, 'Ventas', 'Venta grande del sábado con despacho a domicilio'], ['gasto', 389990, 'Proveedores', null], ['gasto', 4500, 'Bencina y peajes varios', 'Ida a la feria']]) await su("insert into public.caja (id, negocio, tipo, monto, categoria, descripcion) values (gen_random_uuid(),$1,$2,$3,$4,$5)", [neg, tp, m, ca, d]);
-    c.release(); await encender(su, u.id);
-    t.cli = cl[0]; t.codigo = (await su('select codigo from public.clientes where id = $1', [cl[0]]).catch(() => [{}]))[0].codigo || 'x';
+    c.release(); await encender(su, neg);  // aquí el negocio de los módulos es la billetera, no la cuenta
+    t.cli = cl[0]; t.codigo = (await su('select link_codigo as codigo from public.clientes where id = $1', [cl[0]]).catch(() => [{}]))[0].codigo || 'x';
     return [{ rol: 'publico', url: null }, { rol: 'negocio', url: '/#ingresar', email: 'dueno@x.cl', pass: 'clave123' }];
   }, PAGINAS: { publico: ['/', '/#ingresar', '/#crear', '/c/', '/c/#$CODIGO', '/c/#noexiste1', '/legal/', '/c/?garantia=00000000000000000000aa', '/c/?arriendo=00000000000000000000000000000000'],
     negocio: ['/app/', '/app/#cliente/$CLI', '/app/#anotar', '/app/#anotar/$CLI', '/app/#comprobantes', '/app/#reportes', '/app/#productos', '/app/#pendientes', '/app/#plan', '/app/#cuenta', '/app/#avisos', '/app/#cobranza', '/app/#fijos', '/app/#pagar', '/app/#cierre', '/app/#encargos', '/app/#noexiste'] } },
