@@ -17,7 +17,7 @@
 (function () {
   'use strict';
   const IC = (e, n, c) => (window.CodeFixIconos ? window.CodeFixIconos.ic(n, c) : e);  // QA 1.7: ícono escrito en el código (emoji si iconos.js aún no cargó)
-  if (window.CFX_MODULOS_TIENDA) return;
+  if (window.CFX_MODULOS_TIENDA && !window.CFX_MODULOS_TIENDA.tarde) return;  // G227: .tarde = suplente de tarde.js
   const esc = (s) => window.CFX_ESC(s);
   const pesos = (n) => '$' + Math.round(Number(n) || 0).toLocaleString('es-CL');
   const fecha = (d) => /^infinity$/i.test(String(d)) ? 'siempre' : new Date(/^\d{4}-\d{2}-\d{2}$/.test(d) ? d + 'T12:00' : d).toLocaleDateString('es-CL', { day: 'numeric', month: 'short' });
@@ -452,5 +452,6 @@
     if (g) g.onclick = async () => { if (await activarPrueba(o.rpc, clave, g)) { if (o.alCambiar) o.alCambiar(); else location.reload(); } };
     return true;
   }
-  window.CFX_MODULOS_TIENDA = { montar, probar, candado, prueba, demo: escena };  // G210: demo(clave, nombre, detalle) → { html, ms } (pop-up de lanzamiento)
+  const puede = (window.CFX_MODULOS_TIENDA || {}).puede;  // lo que la app le puso al suplente
+  window.CFX_MODULOS_TIENDA = Object.assign({ montar, probar, candado, prueba, demo: escena }, puede ? { puede } : {});  // G210: demo(clave, nombre, detalle) → { html, ms } (pop-up de lanzamiento)
 })();

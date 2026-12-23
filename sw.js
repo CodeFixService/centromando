@@ -2,10 +2,12 @@
    Cada celular usa la versión que tiene guardada; cuando el administrador libera una versión nueva (Administración → Versiones,
    o al correr instalar.sql) la app la descarga completa y se actualiza sola.
    Cada versión vive en su propio caché "cm-app-<versión>" y "cm-meta" guarda cuál se está usando. También recibe las notificaciones. */
-const ARCHIVOS = ['./', 'index.html', 'manifest.webmanifest', 'version.json', 'icons/icon-192.png', 'icons/icon-512.png',
-  'shared/app.css', 'shared/app.js', 'shared/publica.js', 'shared/ayuda-mas.js', 'shared/errores.js', 'shared/cola.js', 'shared/empresa.js', 'shared/buscar.js', 'shared/limpiar.js', 'shared/equipos.js', 'shared/filtro.js', 'shared/vendor/letras/inter.woff2', 'shared/vendor/letras/roboto.woff2', 'shared/vendor/letras/open-sans.woff2', 'shared/vendor/letras/montserrat.woff2', 'shared/vendor/letras/nunito.woff2', 'shared/ui.js', 'shared/vendor/bootstrap-utilities.min.css', 'shared/seguro.js', 'shared/vitrina.js', 'shared/datos.js', 'shared/carga.js', 'shared/ayuda.js', 'shared/ia.js', 'shared/premium.js', 'shared/humano.js', 'shared/verificar.js', 'shared/pagos.js', 'shared/respaldo.js', 'shared/voz.js', 'shared/fotos.js', 'shared/auto.js', 'shared/barra.js', 'shared/tema.css', 'shared/galaxia.css', 'shared/config.js', 'shared/vendor/supabase.js',
-  'app/', 'app/index.html', 'app/cm.css', 'app/cm.js', 'app/estilo.js', 'app/m-hoy.js', 'app/m-tablero.js', 'app/m-checklist.js', 'admin/anuncios.js', 'app/m-metas.js', 'app/m-cerebro.js', 'app/m-estudio.js', 'shared/est-motor.js', 'shared/est-importador.js',
-  'app/m-insights.js', 'app/m-pedidos.js', 'shared/vendor/qrcode.js', 'shared/qr.js', 'shared/comprobante.js', 'shared/impresora.js', 'app/m-panel.js', 'app/m-mas.js', 'admin/', 'admin/index.html', 'admin/admin.js', 'admin/apps.js', 'admin/dinero.js', 'admin/panel.js', 'admin/panel-despega.js', 'admin/panel-barberia.js', 'admin/panel-bicitaller.js', 'admin/panel-estaciona.js', 'admin/panel-billetera.js', 'admin/pagos.js', 'admin/control.js', 'admin/optimizar.js', 'admin/modulos.js', 'admin/analitica.js', 'admin/mensajes.js', 'shared/iconos.js', 'shared/instalar.js'];
+// G227: la lista no lleva los íconos de 512 (los pide el teléfono al instalar) ni las letras que casi nadie usa: la elegida se guarda al usarla.
+//   'x/' ya es la página 'x/index.html': no se baja dos veces. 'no-cache' = pregunta si cambió; lo que ya bajó la página no se baja de nuevo.
+const ARCHIVOS = ['./', 'manifest.webmanifest', 'version.json', 'icons/icon-192.png',
+  'shared/app.css', 'shared/app.js', 'shared/adelanto.js', 'shared/tarde.js', 'shared/publica.js', 'shared/ayuda-mas.js', 'shared/errores.js', 'shared/cola.js', 'shared/empresa.js', 'shared/buscar.js', 'shared/limpiar.js', 'shared/equipos.js', 'shared/filtro.js', 'shared/vendor/letras/inter.woff2', 'shared/ui.js', 'shared/vendor/bootstrap-utilities.min.css', 'shared/seguro.js', 'shared/vitrina.js', 'shared/datos.js', 'shared/carga.js', 'shared/ayuda.js', 'shared/ia.js', 'shared/premium.js', 'shared/humano.js', 'shared/verificar.js', 'shared/pagos.js', 'shared/respaldo.js', 'shared/voz.js', 'shared/fotos.js', 'shared/auto.js', 'shared/barra.js', 'shared/tema.css', 'shared/galaxia.css', 'shared/config.js', 'shared/vendor/supabase.js',
+  'app/', 'app/cm.css', 'app/cm.js', 'app/estilo.js', 'app/m-hoy.js', 'app/m-tablero.js', 'app/m-checklist.js', 'admin/anuncios.js', 'app/m-metas.js', 'app/m-cerebro.js', 'app/m-estudio.js', 'shared/est-motor.js', 'shared/est-importador.js',
+  'app/m-insights.js', 'app/m-pedidos.js', 'shared/vendor/qrcode.js', 'shared/qr.js', 'shared/comprobante.js', 'shared/impresora.js', 'app/m-panel.js', 'app/m-mas.js', 'admin/', 'admin/admin.js', 'admin/apps.js', 'admin/dinero.js', 'admin/panel.js', 'admin/panel-despega.js', 'admin/panel-barberia.js', 'admin/panel-bicitaller.js', 'admin/panel-estaciona.js', 'admin/panel-billetera.js', 'admin/pagos.js', 'admin/control.js', 'admin/optimizar.js', 'admin/modulos.js', 'admin/analitica.js', 'admin/mensajes.js', 'shared/iconos.js', 'shared/instalar.js'];
 const META = 'cm-meta';
 let reinstalando = null;
 // "?t=" evita copias viejas del CDN (GitHub guarda archivos hasta 10 minutos).
@@ -20,6 +22,14 @@ async function versionActual() {
   const r = await (await caches.open(META)).match('actual');
   return r ? r.text() : null;
 }
+// G227 🔤 Las letras ya guardadas pasan de una versión a otra (la elegida sigue sirviendo sin internet). Si algún día cambia una letra, va con otro nombre.
+async function traerLetras(c, pre) {
+  for (const k of await caches.keys()) {
+    if (!k.startsWith(pre)) continue;
+    const v = await caches.open(k);
+    for (const r of await v.keys()) if (/\/vendor\/letras\//.test(r.url) && !(await c.match(r))) await c.put(r, await v.match(r));
+  }
+}
 // Descarga todos los archivos de una versión y la deja como la actual (si falta algo, no cambia nada).
 async function instalarVersion(v) {
   const c = await caches.open('cm-app-' + v);
@@ -27,18 +37,21 @@ async function instalarVersion(v) {
   const conf = await (await fetch('shared/config.js' + marca, { cache: 'no-store' })).text();
   if (!conf.includes("VERSION: '" + v + "'")) throw new Error('La versión ' + v + ' aún se está publicando. Prueba de nuevo en unos minutos.');
   await Promise.all(ARCHIVOS.map(async (f) => {
-    const res = await fetch(f + marca, { cache: 'no-store' });
+    const res = await fetch(f, { cache: 'no-cache' });
     if (!res.ok) throw new Error('No se pudo descargar ' + f);
     await c.put(new Request(f), await limpia(res));
   }));
+  await traerLetras(c, 'cm-app-');
   await (await caches.open(META)).put('actual', new Response(v));
   for (const k of await caches.keys()) if (k.startsWith('cm-') && k !== META && k !== 'cm-app-' + v) await caches.delete(k);
   return v;
 }
 
+// G227: si ya hay un sw.js trabajando, el nuevo toma el mando al cerrar la app. Relevarlo con la app abierta dejaba a veces la recarga pegada (3 a 10 % en las pruebas).
+//   La versión no espera por esto: "Actualizar" la baja con cualquiera de los dos.
 self.addEventListener('install', (e) => {
   // Primera vez en este celular: guarda la versión publicada hoy. Si ya había una, la conserva.
-  e.waitUntil(versionActual().then((v) => v || pedirVersion().then(instalarVersion)).catch((err) => cfxFalla(err, 'install')).then(() => self.skipWaiting()));
+  e.waitUntil(versionActual().then((v) => v || pedirVersion().then(instalarVersion)).catch((err) => cfxFalla(err, 'install')).then(() => self.registration.active || self.skipWaiting()));
 });
 self.addEventListener('activate', (e) => e.waitUntil(self.clients.claim()));
 
@@ -61,14 +74,14 @@ self.addEventListener('fetch', (e) => {
     const v = await versionActual();
     if (!v && !reinstalando) reinstalando = pedirVersion().then(instalarVersion).catch((err) => cfxFalla(err, 'install')).then(() => { reinstalando = null; });
     const c = v ? await caches.open('cm-app-' + v) : null;
-    const hit = c && await c.match(req, { ignoreSearch: true });
+    const hit = c && (await c.match(req, { ignoreSearch: true }) || (/\/index\.html$/.test(url.pathname) && await c.match(url.pathname.replace(/index\.html$/, ''))));
     if (hit) return limpia(hit);
     try {
       const res = await limpia(await fetch(req));
       if (res.ok && c && url.pathname.startsWith(new URL(self.registration.scope).pathname)) c.put(req, res.clone());
       return res;
     } catch (err) {
-      if (req.mode === 'navigate' && c) return (await limpia(await c.match('index.html'))) || Response.error();
+      if (req.mode === 'navigate' && c) return (await limpia(await c.match('./'))) || Response.error();
       return Response.error();
     }
   })());

@@ -57,22 +57,30 @@
   CM.completados = (desde, hasta) => CM.items.filter((i) => i.hecho_at && (i.tipo === 'tarea' || i.tipo === 'check') && CM.diaHecho(i) >= desde && CM.diaHecho(i) <= hasta);
 
   // G226: el servidor entrega máximo 1000 filas por pedido: con más, lo ÚLTIMO anotado no aparecía. Se piden por tandas.
-  CM.todos = async () => {
-    const L = [];
-    for (let i = 0; i < 20000; i += 1000) { const r = await q(sb.from('items').select('*').order('created_at', { ascending: true }).order('id').range(i, i + 999)); L.push(...r); if (r.length < 1000) break; }
+  // G227: por = solo esos (los míos por dueño, con el índice). Pedir "todo lo que puedo ver" hacía revisar los de todas las cuentas.
+  CM.todos = async (por) => {
+    const L = [], t = () => { const x = sb.from('items').select('*'); return por ? por(x) : x; };
+    for (let i = 0; i < 20000; i += 1000) { const r = await q(t().order('created_at', { ascending: true }).order('id').range(i, i + 999)); L.push(...r); if (r.length < 1000) break; }
     return L;
   };
   // Cambios en camino: si algo se anota, cambia o borra mientras se cargan los datos, esa carga ya nació vieja y se pide de nuevo (lo recién anotado desaparecía).
   let enCamino = 0, movs = 0;
   const mueve = () => { enCamino++; movs++; return () => { enCamino--; movs++; }; };
   CM.cargar = async (vez) => {
-    const desde = sumarDias(hoy(), -45), m0 = movs;
+    const desde = sumarDias(hoy(), -45), m0 = movs, yo = (CM.cuenta || {}).id;
     const r = await Promise.all([
-      CM.todos(),
+      CM.todos(yo && ((x) => x.eq('owner', yo))),
       q(sb.from('espacios').select('*').order('orden')),
       q(sb.from('uso_dia').select('*').gte('dia', desde)),
       A.rpc('compartidos_info').catch(() => null)
     ]);
+    if (yo) {  // aparte, los que me compartieron
+      const de = Object.keys((r[3] || {}).conmigo || {}), van = [];
+      if (!r[3]) van.push(CM.todos((x) => x.neq('owner', yo)));  // no se supo qué me compartieron: como antes
+      for (let i = 0; i < de.length; i += 100) van.push(q(sb.from('items').select('*').in('id', de.slice(i, i + 100))));
+      const otros = [].concat(...await Promise.all(van)).filter((x) => x.owner !== yo);
+      if (otros.length) r[0] = r[0].concat(otros).sort((a, b) => (a.created_at < b.created_at ? -1 : a.created_at > b.created_at ? 1 : 0));
+    }
     if ((m0 !== movs || enCamino) && (vez || 0) < 3) { await new Promise((ok) => setTimeout(ok, 300)); return CM.cargar((vez || 0) + 1); }
     CM.items = r[0]; CM.espacios = r[1]; CM.uso = r[2]; CM.comp = r[3] || { mios: {}, conmigo: {} }; CM.sync = Date.now();
   };

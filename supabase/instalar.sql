@@ -144,7 +144,7 @@ end $$;
 create or replace function public.admin_email() returns text
 language sql immutable as $$ select 'juanjosuecastilloloyola@gmail.com'::text $$;
 create or replace function public.db_version() returns text
-language sql immutable as $$ select '5.09'::text $$;
+language sql immutable as $$ select '5.10'::text $$;
 create or replace function public.cfg_int(c text) returns int
 language sql stable security definer set search_path = '' as $$
   select (valor #>> '{}')::int from public.config where clave = c
@@ -1395,6 +1395,7 @@ create table if not exists public.compartidos (
   creado timestamptz not null default now(),
   primary key (item, con));
 create index if not exists compartidos_con_idx on public.compartidos (con);
+create index if not exists compartidos_de_idx on public.compartidos (de);  -- G227: compartidos_info en cada apertura
 create table if not exists public.compartido_log (
   id bigserial primary key, item uuid not null references public.items (id) on delete cascade,
   quien uuid, accion text not null check (length(accion) <= 160), creado timestamptz not null default now());

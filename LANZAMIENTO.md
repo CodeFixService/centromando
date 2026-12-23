@@ -95,6 +95,15 @@ Logo y nombre → WhatsApp → productos con foto → link de pago o ⚡ Mercado
 2. CM → Apps → 🚀 Liberar en las 6.
 3. En el teléfono: cierra la app, ábrela y mira que el botón ✨ aparezca sin tocar ☰ Más.
 
+## G227 🚀 Velocidad de carga (núcleo 4.32 · CM 6.62 bd 5.10 · Despega 7.96 bd 6.36 · Reservaki 4.53 bd 3.67 · Billetera 1.21.207 bd 116 · BiciTaller 3.133 bd 3.13 · Estaciona 2.121 bd 111; funciones Edge sin cambio)
+Incluye G220 a G226: con estos pasos basta para actualizar y liberar. Nada nuevo a la vista: es lo mismo, más rápido.
+1. Cloudflare → espera **Listo** en las 6.
+2. CM → **Apps** → ⬆️ **Actualizar base** en CM y Reservaki (si no lo tocas, se actualizan solas en unos 10 minutos). Mira que digan: CM 5.10 · Reservaki 3.67. Las otras 4 no cambian.
+3. En tu teléfono abre cada app → toca **Actualizar** si te lo pide → recorre lo de siempre.
+4. CM → **Apps** → 🚀 **Liberar** en las 6.
+5. ⚠️ **BiciTaller cambia para ti:** desde ahora también hay que **Liberarla**, como las otras 5. Antes todos veían lo publicado al tiro. Esta vez a tus usuarios les llega sola; desde la próxima versión, solo cuando la liberes.
+6. Si aún no lo hiciste: paso 4 de "G226 🔎" (pegar la función `enviar` de Estaciona).
+
 ## G226 🔎 Revisión completa (núcleo 4.31 · CM 6.61 bd 5.09 · Despega 7.95 bd 6.36 · Reservaki 4.52 bd 3.66 · Billetera 1.21.206 bd 116 · BiciTaller 3.132 bd 3.13 · Estaciona 2.120 bd 111, función enviar 1.7; las demás funciones sin cambio)
 Incluye G220 a G225: con estos pasos basta para actualizar y liberar.
 1. Cloudflare → espera **Listo** en las 6.

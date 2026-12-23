@@ -487,8 +487,10 @@
   // tocar uno abre otra hoja con el texto completo y ‹ › para pasar uno por uno. lista() → [{ id, titulo, cuerpo, de, fecha, leido, url, imagen }].
   let avN = 0, avL = [];
   const fechaAv = (f) => { try { return f ? new Date(f).toLocaleString('es', { dateStyle: 'short', timeStyle: 'short' }) : ''; } catch (e) { return ''; } };
+  let avT = 0;
   async function contarAvisos() {
     if (!CFG.avisos || typeof CFG.avisos.lista !== 'function') return;
+    avT = Date.now();
     try { avL = (await CFG.avisos.lista()) || []; avN = avL.filter((x) => !x.leido).length; pintarBoya(); } catch (e) { window.CFX_ERRORES && CFX_ERRORES.falla(e, 'ayuda · avisos'); /* sin red */ }
   }
   async function ventanaAvisos() {
@@ -641,6 +643,7 @@
   // G206 🌐 ¿Esta cuenta es dueña de un negocio? (cfx_dominio_mio().puede) → muestra "🌐 Mi dominio". Se guarda por app y correo; se revisa al iniciar.
   const domClave = () => 'cfx-dom-puede:' + APP + ':' + String(CFG.email || '').toLowerCase();
   function domPuede() { try { return localStorage.getItem(domClave()) === '1'; } catch (e) { return false; } }
+  let domT = 0;
   function domRevisar() {
     if (!R || CFG.admin) return;
     Promise.resolve().then(() => R('cfx_dominio_mio')).then((d) => { try { localStorage.setItem(domClave(), d && d.puede ? '1' : '0'); } catch (e) { /* sin espacio */ } }).catch(() => { /* base sin la función: no se muestra */ });
@@ -1249,7 +1252,7 @@
   // ---------- Inicio ----------
   async function revisar() {
     if (!R) return;
-    contarAvisos();
+    if (Date.now() - avT > 3000) contarAvisos();  // al abrir, iniciar() los acaba de contar
     try { estado = await R('cfx_guia') || estado; } catch (e) { return; }
     estado.items = estado.items || [];
     pintarBoya();
@@ -1358,11 +1361,11 @@
     const primera = !R;
     R = o.rpc; APP = o.app || APP; NOMBRE_APP = o.marca || NOMBRE_APP;
     IA_PEND.splice(0).forEach((f) => f());  // G211 p3: menús armados antes de iniciar suman 🧠 ahora
-    setTimeout(domRevisar, 1500);  // G206: después de que la app termine de cargar
+    clearTimeout(domT); domT = setTimeout(domRevisar, 1500);  // G206: después de que la app termine de cargar (iniciar corre 2 veces al abrir: una sola pregunta)
     if ('equipo_redes' in o) EQUIPO_REDES = !!o.equipo_redes;  // G142 c: la app dice si esta cuenta atiende en un negocio (barbero, mecánico…)
-    if (primera) R('cfx_sitio').then((s) => { try { if (s && typeof s === 'object') localStorage.setItem('cfx:sitio', JSON.stringify({ dominio: s.dominio || '', url: s.url || '', activo: !!s.activo })); } catch (e) { /* nada */ } }).catch(() => { /* base sin la función todavía */ });
+    if (primera) setTimeout(() => R('cfx_sitio').then((s) => { try { if (s && typeof s === 'object') localStorage.setItem('cfx:sitio', JSON.stringify({ dominio: s.dominio || '', url: s.url || '', activo: !!s.activo })); } catch (e) { /* nada */ } }).catch(() => { /* base sin la función todavía */ }), 1500);  // G227: después de los datos
     // G203 🏢 Datos de la empresa escritos en CM → Pagos (base vieja sin cfx_empresa → queda empresa.js).
-    if (primera && window.CFX_EMPRESA && window.CFX_EMPRESA.usar) Promise.resolve().then(() => R('cfx_empresa')).then((b) => window.CFX_EMPRESA.usar(b)).catch(() => { /* base vieja */ });
+    if (primera && window.CFX_EMPRESA && window.CFX_EMPRESA.usar) new Promise((r) => setTimeout(r, 1500)).then(() => R('cfx_empresa')).then((b) => window.CFX_EMPRESA.usar(b)).catch(() => { /* base vieja */ });
     if (primera) { pinRevisar(); pushAbri(); setTimeout(peTraer, 0); if (window.CFX_PAGOS && window.CFX_PAGOS.mpVolver) window.CFX_PAGOS.mpVolver(R);  // G85 vuelta de Mercado Pago
       document.addEventListener('visibilitychange', () => { if (document.visibilityState === 'visible') pushAbri(); }); }
     Object.assign(CFG, o);
@@ -1373,7 +1376,7 @@
       if (!SOCIOS_NUCLEO.includes(APP)) { location.replace(panelCM()); return; }
       R('cfx_es_socio').then((s) => { if (!s) location.replace(panelCM()); }).catch(() => { /* base sin socios: se queda */ });
     }
-    contarAvisos();
+    if (Date.now() - avT > 3000) contarAvisos();  // G227: iniciar corre 2 veces al abrir
     if (!CFG.foto && !(window.CFX_PERFIL_APP || {}).foto) CFG.foto = lsL(fotoKey()) || null;  // foto guardada por BASE (este celular)
     try { if (!sessionStorage.getItem('cfx-inicio')) sessionStorage.setItem('cfx-inicio', location.pathname + location.search); } catch (e) { /* nada */ }
     if (window.CFX_PREMIUM && 'premium' in o) window.CFX_PREMIUM.marcar({ premium: !CFG.admin && !!CFG.premium, id: CFG.id, hasta: CFG.hasta, beneficios: CFG.beneficios });
@@ -1433,7 +1436,8 @@
   // Botones: Ver módulo (abre su ficha de 🧩 Módulos con 🎁 prueba si aplica) · Ahora no · No mostrar más. Nunca encima de otra ventana.
   let tiendaCarga = null;
   function tienda() {
-    if (window.CFX_MODULOS_TIENDA) return Promise.resolve(window.CFX_MODULOS_TIENDA);
+    if (window.CFX_MODULOS_TIENDA && !window.CFX_MODULOS_TIENDA.tarde) return Promise.resolve(window.CFX_MODULOS_TIENDA);
+    if (window.CFX_MODULOS_TIENDA) return window.CFX_TARDE.traer('modulos').then(() => window.CFX_MODULOS_TIENDA, () => null);
     if (!yo) return Promise.resolve(null);
     return tiendaCarga || (tiendaCarga = new Promise((ok) => {
       const s = document.createElement('script'); s.src = yo.replace(/ayuda\.js(\?.*)?$/, 'modulos.js');
@@ -2171,6 +2175,11 @@
       }
     });
   } catch (e) { /* sin visualViewport */ }
+  // G227: en la primera visita la letra baja antes de que el service worker mande y no quedaba guardada. Se la pide de nuevo (sale de lo ya bajado): sin internet sigue la elegida.
+  try {
+    const sw = navigator.serviceWorker;
+    if (sw && !sw.controller) sw.addEventListener('controllerchange', () => performance.getEntriesByType('resource').forEach((x) => { if (/\/vendor\/letras\//.test(x.name)) fetch(x.name).catch(() => {}); }), { once: true });
+  } catch (e) { /* sin service worker */ }
   window.CFX_LETRA = { leer: ltLeer, guardar: ltGuardar, pintar: pintarLetra, TAM: LT_TAM, FAM: LT_FAM };
   // ---------- G140 🎨 Personalizar: barra de abajo (tipo, tamaño, nombres), temas listos y guardado en la base ----------
   // Todo es por usuario y por app. Se guarda en este celular (se ve al tiro, sin internet) y en la base (cfx_personal): en otro celular queda igual.

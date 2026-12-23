@@ -46,6 +46,7 @@
   }
   // G142 c 📱 "Síguenos" en el comprobante: las redes del negocio (el que vende), si la app no las pasó.
   async function redesDe(c) {
+    if (window.CFX_TARDE) await CFX_TARDE.traer('vitrina').catch(() => { /* sale con el nombre corto de la red */ });
     if (c.redes || c.cliente_ve) return;
     const R = (window.CFX_AYUDA_PEND || {}).rpc; if (typeof R !== 'function') return;
     try { const d = await R('cfx_redes_mias'); if (d && Array.isArray(d.lista)) c.redes = d.lista; } catch (_) { /* sin redes */ }

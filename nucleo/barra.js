@@ -256,7 +256,9 @@
     });
   }
   let tPila = 0, rafPila = 0;
-  const pedirPila = () => { clearTimeout(tPila); tPila = setTimeout(apilar, 350); };
+  // G227 🚀 El pie se muestra (cfx-pie-ya, tema.css) cuando la página lleva 1 s sin cambios: así los datos que llegan no lo empujan a la vista.
+  let tPie = 0; const verPie = () => { apilar(); raiz.classList.add('cfx-pie-ya'); tPie = -1; };
+  const pedirPila = () => { clearTimeout(tPila); tPila = setTimeout(apilar, 350); if (tPie >= 0) { clearTimeout(tPie); tPie = setTimeout(verPie, 1000); } };
   new MutationObserver(pedirPila).observe(document.documentElement, { childList: true, subtree: true });
   addEventListener('scroll', () => { if (!rafPila) rafPila = requestAnimationFrame(() => { rafPila = 0; tapar(); }); }, { passive: true, capture: true });
   addEventListener('resize', pedirPila);

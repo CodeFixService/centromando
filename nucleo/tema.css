@@ -237,6 +237,16 @@ nav.cfx-barra > .cfx-mas .cfx-ico svg { display: block !important; margin: 0 !im
   nav.cfx-barra > .cfx-vacio { display: block; min-height: 50px; }
 }
 @media (min-width: 900px) { nav.cfx-barra > .cfx-vacio { display: none !important; } }
+/* G227 🚀 Nada salta al cargar (barra.js pone las clases; si algo falla, se muestra igual a los 6 s):
+   · en computador el menú del costado se muestra cuando ya está en su lugar (antes partía abajo, a todo el ancho)
+   · el pie se muestra cuando la pantalla ya tiene sus datos (antes salía arriba y los datos lo empujaban) */
+@keyframes cfxEspera { from, to { visibility: hidden; } }
+@media (min-width: 900px) {
+  html:not(.cfx-barra-lista) :is(nav.nav, nav.tabs:not(.sub), nav#nav):not(.cfx-barra) { animation: cfxEspera 6s; }
+}
+/* · .cfx-tras: lo que va debajo de algo que aún se está pidiendo. Se muestra cuando la página quita .cfx-llegan (o a los 3 s) */
+.cfx-llegan .cfx-tras { animation: cfxEspera 3s !important; }
+html:not(.cfx-pie-ya) :is(footer, .pie):not(:is(dialog, .cfx-hoja-m) *) { animation: cfxEspera 6s; }
 /* El + exactamente al centro de su círculo */
 nav.cfx-barra > .cfx-mas .cfx-ico, nav.cfx-barra > .cfx-mas .cfx-ico svg { transform: none; }
 nav.cfx-barra > .cfx-mas .cfx-ico svg { width: 28px !important; height: 28px !important; }

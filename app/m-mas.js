@@ -34,16 +34,18 @@
     const [it, us] = await Promise.all([CM.todos(), A.q(sb.from('uso_dia').select('*'))]);
     const d = modal('<h2>' + CM.ico('bajar', 18) + ' Descargar mis datos</h2><p class="muted">' + it.length + ' registros. El Excel se lee fácil; la copia completa sirve para guardar todo tal cual.</p>' +
       '<div class="btns"><button type="button" class="ghost" data-f="json">Copia completa</button><button type="button" data-f="xlsx">Excel</button></div>');
-    d.onclick = (e) => {
+    d.onclick = async (e) => {
       const b = e.target.closest('[data-f]'); if (!b) return;
-      if (b.dataset.f === 'json') CFX_RESPALDO.json('centro-de-mando', { exportado: new Date().toISOString(), espacios: CM.espacios, items: it, uso: us });
+      try {
+      if (b.dataset.f === 'json') await CFX_RESPALDO.json('centro-de-mando', { exportado: new Date().toISOString(), espacios: CM.espacios, items: it, uso: us });
       else {
         const esp = Object.fromEntries((CM.espacios || []).map((x) => [x.id, x.nombre])), hojas = { Espacios: (CM.espacios || []).map((x) => ({ nombre: x.nombre, modo: x.modo, archivado: x.archivado })) };
         it.forEach((x) => { const k = x.tipo.charAt(0).toUpperCase() + x.tipo.slice(1); (hojas[k] = hojas[k] || []).push({ titulo: x.titulo, detalle: x.cuerpo, estado: x.estado, fecha: x.fecha, espacio: esp[x.espacio_id] || '', etiquetas: (x.etiquetas || []).join(', '), datos: Object.keys(x.datos || {}).length ? x.datos : '', creado: x.created_at, hecho: x.hecho_at }); });
         hojas['Uso por día'] = us.map((x) => ({ dia: x.dia, minutos_app: x.app_min, trabajo: x.trabajo_min, descanso: x.descanso_min, foco: x.foco_min, aperturas: x.aperturas }));
-        CFX_RESPALDO.excel('centro-de-mando', hojas);
+        await CFX_RESPALDO.excel('centro-de-mando', hojas);
       }
       d.close(); toast('Descargado');
+      } catch (er) { window.CFX_ERRORES && CFX_ERRORES.falla(er, 'm-mas'); toast(er.message); }
     };
   }
   // Pagar Pro: módulo común del núcleo (precios, link y transferencia se editan en el Centro de Mando → Pagos).

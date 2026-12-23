@@ -51,7 +51,7 @@ INI, FIN = '-- >>> CFX núcleo (no editar aquí: se copia de saas/nucleo/sql con
 TABLA = re.compile(r'create table (?:if not exists )?((?:public|privado)\.[a-z_]+)', re.I)
 CABEZA = ('seguro.js', 'humano.js', 'equipos.js', 'carga.js', 'cola.js', 'errores.js')  # G214: errores.js (🛟 capturador) al final de la lista = queda PRIMERO en la página  # G199: cola.js (📴 bandeja de salida sin internet) · van primero en el <head> (antes de que la app cree su conexión a Supabase)
 JS = ('iconos.js', 'instalar.js', 'barra.js', 'ui.js', 'auto.js', 'fotos.js', 'voz.js', 'respaldo.js', 'pagos.js', 'verificar.js', 'premium.js', 'empresa.js', 'ayuda.js', 'datos.js', 'vitrina.js', 'filtro.js', 'limpiar.js', 'buscar.js')
-A_PEDIDO = ('ayuda-mas.js', 'publica.js')  # G213 🪶: va a todas las apps y a la lista del service worker, pero NO se enlaza: ayuda.js la carga al abrir una de sus ventanas. publica.js solo se enlaza en PUBLICAS
+A_PEDIDO = ('ayuda-mas.js', 'publica.js', 'tarde.js', 'adelanto.js')  # G213 🪶: va a todas las apps y a la lista del service worker, pero NO se enlaza: ayuda.js la carga al abrir una de sus ventanas. publica.js solo se enlaza en PUBLICAS
 # G213 🪶 Páginas públicas (las abre un cliente desde un link, casi siempre sin cuenta): del grupo JS enlazan solo CORTOS + lo suyo (lo que esa página usa
 # apenas se abre). El resto lo trae publica.js, a pedido o todo junto si hay sesión. Página pública nueva → aquí.
 CORTOS = ('iconos.js', 'ui.js', 'auto.js', 'fotos.js', 'empresa.js')
@@ -60,6 +60,25 @@ PUBLICAS = {
     'barberia': {'b/index.html': ('vitrina.js',), 'r/index.html': ()},
     'Aplicaciones': {'t/index.html': ('pagos.js', 'vitrina.js', 'filtro.js'), 'r/index.html': ('pagos.js',), 'n/index.html': ()},
     'emprendedor': {'c/index.html': ('vitrina.js',)},
+}
+# G227 🚀 Páginas de entrada (portada y app): estos 4 no se enlazan; tarde.js los trae después de los datos o al usarlos.
+TARDE_JS = ('pagos.js', 'vitrina.js', 'respaldo.js', 'modulos.js')
+TARDE = {
+    'saas': ('index.html', 'app/index.html'),
+    'Aplicaciones': ('index.html',),
+    'barberia': ('index.html', 'equipo/index.html'),
+    'taller': ('index.html', 'taller/index.html'),
+    'emprendedor': ('index.html',),  # el panel /app/ no: medido, sus datos salían 0,1 s después
+    'estacionamiento': ('index.html',),
+}
+# G227 🚀 Páginas que piden sus datos apenas abren (adelanto.js, justo después de config.js). Qué piden: window.CFX_PIDE, escrito en el <head> de cada una.
+ADELANTO = {
+    'saas': ('app/index.html',),
+    'Aplicaciones': ('index.html',),
+    'barberia': ('equipo/index.html',),
+    'taller': ('taller/index.html',),
+    'emprendedor': ('app/index.html',),
+    'estacionamiento': ('index.html',),
 }
 # Módulos de JS opcionales: se copian solo a las apps que los usan (la app los enlaza donde corresponde; no van en todas las páginas).
 OPCIONAL = {'Aplicaciones': ('estudio.js', 'recurrente.js', 'cierre.js', 'est-motor.js', 'est-importador.js', 'est-links.js', 'tienda.js', 'despacho.js', 'modulos.js', 'qr.js', 'comprobante.js', 'impresora.js', 'tap.js', 'contador.js', 'resenas.js', 'giftcards.js', 'cupones.js', 'midominio.js', 'ia.js', 'encargos.js', 'garantias.js', 'ficha.js', 'tallas.js', 'arriendos.js', 'ofertas.js'), 'saas': ('ia.js', 'est-motor.js', 'est-importador.js', 'est-links.js', 'qr.js', 'comprobante.js', 'impresora.js'), 'barberia': ('estudio.js', 'recurrente.js', 'cierre.js', 'est-motor.js', 'est-importador.js', 'est-links.js', 'qr.js', 'modulos.js', 'comprobante.js', 'impresora.js', 'boleta.js', 'contador.js', 'resenas.js', 'giftcards.js', 'cupones.js', 'midominio.js', 'ia.js', 'encargos.js', 'garantias.js', 'ficha.js', 'arriendos.js'),  # G37: comprobante + impresora · G39: módulos
@@ -114,7 +133,31 @@ def aliviar(s, ruta, extras):
     return s[:sitio] + etiqueta + s[sitio:]
 
 
-def enlazar(repo, js, css, publicas):
+def retrasar(s, ruta, hay):
+    """G227 🚀 Página de TARDE: quita los enlaces de TARDE_JS y pone tarde.js antes de los archivos de la app (deja sus suplentes listos)."""
+    for n in TARDE_JS + ('tarde.js',):
+        s = re.sub(r'<script [^>]*src="' + re.escape(ruta + n) + r'"[^>]*></script>\n?', '', s)
+    etiqueta = '<script defer src="' + ruta + 'tarde.js" data-falta="' + ' '.join(n[:-3] for n in hay) + '"></script>\n'
+    m = re.search(r'<script [^>]*src="' + re.escape(ruta + 'humano.js') + r'"[^>]*></script>\n?', s)
+    return s[:m.end()] + etiqueta + s[m.end():]
+
+
+def adelantar(s, ruta):
+    """G227 🚀 Página de ADELANTO: adelanto.js justo después de config.js (necesita la dirección de la base, y va antes de que la app cree su conexión)."""
+    s = re.sub(r'<script [^>]*src="' + re.escape(ruta + 'adelanto.js') + r'"[^>]*></script>\n?', '', s)
+    m = re.search(r'<script [^>]*src="' + re.escape(ruta + 'config.js') + r'(?:\?[^"]*)?"[^>]*></script>\n?', s)
+    return s[:m.end()] + '<script defer src="' + ruta + 'adelanto.js"></script>\n' + s[m.end():]
+
+
+def preconectar(html, url):
+    # G227: conectarse a Supabase cuesta ~300 ms y recién partía al correr adelanto.js. Con esto los datos llegan 40 a 200 ms antes (medir.js PERFIL=1).
+    html = re.sub(r'<link rel="preconnect" href="https://[a-z0-9]+\.supabase\.co" crossorigin>\n', '', html)
+    k = html.rfind('\n', 0, max(html.find('<title'), 0)) + 1
+    return html[:k] + '<link rel="preconnect" href="' + url + '" crossorigin>\n' + html[k:] if 0 < k < html.find('</head>') and 'config.js' in html else html
+
+
+def enlazar(repo, js, css, publicas, tarde=(), adelanto=()):
+    conf = CONF.search(open(os.path.join(repo, js, 'config.js'), encoding='utf-8').read())
     for f in paginas(repo):
         p = os.path.join(repo, f)
         s = open(p, encoding='utf-8').read()
@@ -144,7 +187,13 @@ def enlazar(repo, js, css, publicas):
                 nuevo = nuevo.replace('</body>', '<script defer src="' + rel + js + '/' + nombre + '"></script>\n</body>', 1)
         if f in publicas:
             nuevo = aliviar(nuevo, rel + js + '/', publicas[f])
+        if f in tarde:
+            nuevo = retrasar(nuevo, rel + js + '/', [n for n in TARDE_JS if os.path.exists(os.path.join(repo, js, n))])
+        if f in adelanto:
+            nuevo = adelantar(nuevo, rel + js + '/')
         nuevo = diferir(nuevo)
+        if conf:
+            nuevo = preconectar(nuevo, conf.group(1).rstrip('/'))
         k = nuevo.find('<script')
         if 0 <= k < nuevo.find('</head>'):
             nuevo = nuevo[:k] + ANTENA + '\n' + nuevo[k:]
@@ -171,9 +220,10 @@ def cachear(repo, js, css, sw):
     if not os.path.exists(p):
         return
     s = open(p, encoding='utf-8').read()
-    falta = [x for x in [js + '/' + n for n in CABEZA + JS + A_PEDIDO] + [css + '/tema.css'] + [css + '/' + v for v in VENDOR_CSS + LETRAS] if "'" + x + "'" not in s]
+    falta = [x for x in [js + '/' + n for n in CABEZA + JS + A_PEDIDO] + [css + '/tema.css'] + [css + '/' + v for v in VENDOR_CSS + LETRAS[:1]] if "'" + x + "'" not in s]
     if not falta:
         return
+    # G227: de las letras solo va la de siempre (inter); las otras las guarda sw.js cuando alguien las elige.
     # Se agregan junto al primer archivo de esa carpeta que ya esté en la lista.
     m = re.search(r"'" + re.escape(js) + r"/[^']+\.js',", s)
     if not m:
@@ -239,7 +289,7 @@ def copiar(listos):
             os.makedirs(os.path.dirname(os.path.join(r, css, v)), exist_ok=True)
             shutil.copy(os.path.join(AQUI, v), os.path.join(r, css, v))
         shutil.copy(os.path.join(AQUI, '_headers'), os.path.join(r, '_headers'))  # encabezados de seguridad (Cloudflare)
-        enlazar(r, js, css, PUBLICAS.get(repo, {}))
+        enlazar(r, js, css, PUBLICAS.get(repo, {}), TARDE.get(repo, ()), ADELANTO.get(repo, ()))
         cachear(r, js, css, sw)
         fallas_sw(r, sw)
         sql_comun(r, repo)
