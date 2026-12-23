@@ -42,10 +42,14 @@ Origen: Josué (22/12/2026) pidió dividir en 6 todo lo que salió de la revisi�
 - Lo ya suelto en producción: no se tocó ni se contó (el túnel solo lee fallas y errores).
 - Pruebas viejas, 0 errores reales en las apps: g209b y g209d (sin recargar ia.sql) · g210p1 (10: G216 escondió arriendos y suscripciones) · g212p5 (la descarga cambió en G223) · g208 (faltaba recargar la página) · g195 (usaba la fecha UTC: fallaba de noche en Chile).
 - Notas al día y `__pycache__` fuera del repo. Prueba `g225p2.js` (4 s, sin navegador). Cambió SQL en las 6: subir bd en las 6 en la parte 6.
-### 3/6 ⬜ Pulido a fondo: Despega, Reservaki y BiciTaller
-- Recorrer TODAS las pantallas (menú, ☰ Más, módulos, ajustes, páginas públicas) con cada tipo de cuenta (dueño, equipo, cliente, sin cuenta), a 320 y 360 px, claro y oscuro. Apoyo: `celular.js`, `recorrido.js`, `barrido.js`, y mirar las capturas.
-- Buscar: errores de consola, texto cortado o encimado, botones que no hacen nada o que no se alcanzan, cosas tapadas por el menú, letras que no se leen, pantallas vacías sin explicación, esperas sin aviso y datos escritos que se pierden.
-- Flujos completos de verdad: vender y anular (el stock vuelve justo), reservar / mover / cancelar, orden de taller de principio a fin, cupón, pago con comprobante.
+### 3/6 ✅ Pulido a fondo: Despega, Reservaki y BiciTaller · rama `claude/g225-parte3` (en los 6)
+- Recorridas todas las cuentas y opciones del ☰ Más: 320 oscuro con todos los módulos y 360 claro en plan gratis (320 claro y 360 oscuro no se repitieron). Quedó en 0 errores de consola.
+- Menús por rol: el cliente ya no ve el Asistente (`ia: false`) · el trabajador no ve "Pasar a PRO" (`pro: false`) · un botón que la app esconde a un rol no vuelve en el ☰ Más (mecánico → Clientes no abría) · el vendedor de Despega no tenía ☰ Más (salir, perfil) y veía "Mi tienda".
+- "Mi Caja" del cliente gratis (Despega) abría solo la primera vez: `CFX_MENU` con `ir: '#…'` ya abre siempre. Sirve a las 6.
+- Reservaki `reserva_cupon`: el abono nunca queda mayor que el total, y lo pagado de más con saldo a favor vuelve. Cambió SQL: subir bd de Reservaki en la parte 6.
+- También: tallas mostraba "null", rubro propio de Despega se borraba al guardar, pestañas, horas y avisos cortados a 320 px, letras de poco contraste.
+- Flujos bien: vender y anular (g220c, g74a_caja), reservar/mover/anular/cupón (g225p3), orden de taller (g74a_caja), comprobante (g37_comprobante).
+- **Para la parte 4:** `pruebas/pulido.js` recorre cada cuenta y opción: agregar ahí Billetera, Estaciona y CM en `APPS` (uso arriba del archivo; `PARTE=1/3` lo reparte). "Tapado por la barra" en ☰ Más es falsa alarma. Prueba `g225p3.js` (17 s).
 ### 4/6 ⬜ Pulido a fondo: Billetera, Estaciona y Centro de Mando
 - Lo mismo que la parte 3. Flujos: fiado y abono, ingreso y gasto creando una categoría nueva (falla #21: en gastos ya está bien; comprobar en ingresos), abrir y cerrar caja · publicar, reservar y pagar estacionamiento · CM: aprobar un pago, módulos, cupones, mensajes, salud.
 ### 5/6 ⬜ Lo que se repite en las 6: seguridad, sin internet y fallas en vivo
@@ -61,7 +65,7 @@ Origen: Josué (22/12/2026) pidió dividir en 6 todo lo que salió de la revisi�
 - Cerrar con un resumen corto: qué quedó hecho, qué no y sus pasos. No abrir otro chat.
 
 ## Encontrado en el camino
-- (parte 3, visto en el código, sin probar) Reservaki `reserva_cupon` (instalar.sql, G205 e) baja el total pero no el abono: con un cupón grande el abono podría quedar mayor que el total.
+- (parte 3, sin causa hallada) `celular.js barberia` dio una vez "Cannot read properties of undefined (reading 'app_nombre')". Ese texto no existe en Reservaki: solo en CM `index.html:76` y BiciTaller; `pulido.js` no lo repite. Mirar en la parte 4 al abrir el CM.
 
 ## Fuera de esta cadena
 - Borrar tablas viejas (necesita respaldo y un OK propio de Josué) · encender la oferta PRIMERACOMPRA en Portafolio.

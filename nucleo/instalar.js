@@ -74,7 +74,8 @@
     '.cfx-av-tarj .cfx-av-ic{flex:none;width:36px;height:36px;border-radius:50%;display:grid;place-items:center;background:var(--cfx-color);color:#fff}.cfx-av-tarj .cfx-av-ic svg{width:18px;height:18px}' +
     '.cfx-av-tarj div{flex:1;min-width:0}.cfx-av-tarj b{display:block;font-size:14.5px}.cfx-av-tarj small{display:block;color:var(--cfx-texto-2,#5b6472);font-size:12.5px}' +
     '.cfx-av-tarj .cfx-av-si{flex:none;min-height:40px;padding:0 14px;border-radius:12px;border:0;background:var(--cfx-color);color:#fff;font:700 14px/1 inherit;cursor:pointer}' +
-    '.cfx-av-tarj .cfx-av-x{flex:none;width:36px;height:36px;min-height:0;padding:0;display:grid;place-items:center;border-radius:10px;border:0;background:transparent;color:var(--cfx-texto-2,#64748b);cursor:pointer}';
+    '.cfx-av-tarj .cfx-av-x{flex:none;width:36px;height:36px;min-height:0;padding:0;display:grid;place-items:center;border-radius:10px;border:0;background:transparent;color:var(--cfx-texto-2,#64748b);cursor:pointer}' +
+    '@media(max-width:380px){.cfx-av-tarj{gap:8px;padding:10px;flex-wrap:wrap}.cfx-av-tarj div{flex:1 1 150px}.cfx-av-tarj .cfx-av-x{order:1}.cfx-av-tarj .cfx-av-si{order:2;flex:1 1 100%}}';
   document.head.appendChild(css);
   const SVG = {
     compartir: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M12 3v12M7 8l5-5 5 5M5 12v8h14v-8"/></svg>',

@@ -118,7 +118,8 @@ async function login(t, p, c) {
   await p.waitForTimeout(3000); await t.sinModales(p);
 }
 
-(async () => {
+module.exports = { cortes, APPS };
+if (require.main === module) (async () => {
   const pedidas = process.argv.slice(2), informe = [];
   const ANCHOS = (process.env.ANCHOS || '320,360').split(',').map(Number), TEMAS = (process.env.TEMAS || 'light,dark').split(',');
   for (const [nombre, A] of Object.entries(APPS)) {

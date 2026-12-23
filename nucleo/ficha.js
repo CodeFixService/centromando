@@ -10,8 +10,8 @@
     '.cfx-fi-c{border:1px solid var(--cfx-borde,#d4d4d8);border-radius:var(--cfx-radio,14px);padding:12px;display:grid;gap:8px;min-width:0;background:var(--cfx-tarjeta,transparent)}' +
     '.cfx-fi-sut{color:var(--cfx-texto-2,#71717a);font-size:13px;overflow-wrap:anywhere}' +
     '.cfx-fi input,.cfx-fi select{width:100%;box-sizing:border-box;min-height:44px;border-radius:12px;border:1px solid var(--cfx-borde,#d4d4d8);background:var(--cfx-campo,transparent);color:inherit;font:inherit;padding:8px 10px}' +
-    '.cfx-fi label{display:grid;gap:4px;font-size:13px;color:var(--cfx-texto-2,#71717a);min-width:0}.cfx-fi label.cfx-fi-chk{display:flex;align-items:center;gap:8px;color:inherit;font-size:14px;min-height:44px}' +
-    '.cfx-fi label.cfx-fi-chk input{width:22px;min-height:22px;flex:none}' +
+    '.cfx-fi label{display:grid;gap:4px;font-size:13px;color:var(--cfx-texto-2,#71717a);min-width:0}.cfx-fi label.cfx-fi-chk{display:flex;align-items:center;gap:8px;margin:0;color:inherit;font-size:14px;min-height:44px}' +
+    '.cfx-fi label.cfx-fi-chk input{width:22px;height:22px;min-height:22px;margin:0;flex:none}' +
     '.cfx-fi-bt{display:inline-flex;align-items:center;justify-content:center;gap:4px;min-height:44px;min-width:44px;border-radius:12px;border:1px solid var(--cfx-borde,#d4d4d8);background:var(--cfx-campo,transparent);color:inherit;font:inherit;font-weight:600;cursor:pointer;padding:6px 12px;box-sizing:border-box}' +
     '.cfx-fi-bt.pri{border:0;background:var(--brand,var(--marca,#059669));color:#fff;font-weight:800}.cfx-fi-bt.anc{width:100%}.cfx-fi-bt:disabled{opacity:.5}' +
     '.cfx-fi-dos{display:grid;grid-template-columns:1fr 1fr;gap:8px}.cfx-fi-l{display:grid;gap:8px}.cfx-fi-acc{display:flex;flex-wrap:wrap;gap:6px}' +

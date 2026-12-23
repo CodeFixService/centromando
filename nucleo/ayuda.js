@@ -197,7 +197,7 @@
       '.cfx-aj.cfx-lista:not(.cfx-hoja-m .cfx-lista)>.cfx-fila:hover{border-color:var(--pf)!important}}' +
     '.cfx-fila-ic{flex:none;width:40px;height:40px;border-radius:13px;display:grid;place-items:center;font-size:20px;line-height:1;background:color-mix(in srgb,var(--pf) 14%,transparent);color:var(--pf)}.cfx-fila-ic svg{width:21px;height:21px}' +
     '.cfx-fila-t{flex:1;min-width:0;display:flex;flex-direction:column;align-items:flex-start;gap:2px;text-align:left!important}.cfx-fila-t b{font:700 15.5px/1.25 var(--cfx-letra,system-ui,sans-serif)}.cfx-fila-t small{font:500 12.5px/1.3 var(--cfx-letra,system-ui,sans-serif);color:var(--cfx-texto-2,#5b6472)}' +
-    '.cfx-fila-dato{flex:none;max-width:40%;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;padding:3px 9px;border-radius:999px;font:800 12px/1.4 var(--cfx-letra,system-ui,sans-serif);background:color-mix(in srgb,var(--pf) 14%,transparent);color:var(--pf)}' +
+    '.cfx-fila-dato{flex:none;max-width:40%;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;padding:3px 9px;border-radius:999px;font:800 12px/1.4 var(--cfx-letra,system-ui,sans-serif);background:color-mix(in srgb,var(--pf) 14%,transparent);color:color-mix(in srgb,var(--pf) 62%,var(--cfx-texto,#111827))}' +
     '.cfx-fila-chev{flex:none;color:var(--cfx-texto-2,#5b6472);opacity:.7}.cfx-fila-rojo .cfx-fila-t b{color:var(--cfx-mal,#dc2626)}.cfx-fila-rojo .cfx-fila-ic{background:color-mix(in srgb,var(--cfx-mal,#dc2626) 12%,transparent);color:var(--cfx-mal,#dc2626)}' +
     // Perfil compacto arriba del menú (toca y abre Foto y nombre).
     '.cfx-mmas [data-pf-cab]{display:block;margin:0 0 4px;padding:14px;border-radius:20px;background:linear-gradient(135deg,color-mix(in srgb,var(--pf) 14%,var(--cfx-tarjeta,#fff)),var(--cfx-tarjeta,#fff));' +
@@ -969,7 +969,7 @@
     }
     const abrir = (k) => {
       const s = L.find((x) => x.k === k); if (!s) return undefined;
-      if (s.ir) { if (/^#/.test(s.ir)) location.hash = s.ir; else location.href = s.ir; return undefined; }
+      if (s.ir) { if (/^#/.test(s.ir)) { if (location.hash === s.ir) dispatchEvent(new Event('hashchange')); else location.hash = s.ir; } else location.href = s.ir; return undefined; }  // G225: ya estaba en ese # (abrió y cerró la hoja) → se abre igual
       if (s.accion) return s.accion();
       let lugar = null;
       const h = hoja('<span class="cfx-hm-ic no-ico">' + icono(s) + '</span><span class="cfx-hm-tx">' + esc(s.t) + '</span>', () => {
@@ -998,7 +998,7 @@
     const n = document.querySelector('nav.cfx-barra'), X = (n && n.cfxExtras) || [];
     const g0 = (L.find((s) => s && s.grupo) || {}).grupo || '';
     X.forEach((b, i) => {
-      if (b.classList.contains('cfx-menu-app') || b.classList.contains('cfx-mas')) return;
+      if (b.classList.contains('cfx-menu-app') || b.classList.contains('cfx-mas') || b.hidden || b.classList.contains('hidden')) return;  // G225: lo que la app escondió a este rol no se ofrece en el menú
       const t = (b.getAttribute('aria-label') || b.textContent || '').replace(/\d+/g, '').trim(); if (!t) return;
       const k = 'cfx-barra-' + (b.dataset.v || b.dataset.r || b.dataset.k || b.dataset.tab || i);
       if (L.some((s) => s.k === k || normal(s.t) === normal(t) || (s.ir && b.getAttribute('href') && destino(s.ir) === destino(b.getAttribute('href'))))) return;
@@ -2538,7 +2538,7 @@
     if (op.menu) L = [{ k: 'perfil', ico: '👤', t: 'Mi perfil', d: 'Foto, nombre, personalizar y contraseña', accion: () => abrirPerfil(), grupo: conf }].concat(propias.map((x) => Object.assign({ grupo: conf }, x)));
     const PROPIO = /^(mi perfil|perfil|foto y nombre|color y modo|personalizar|apariencia|estilo)$/i;
     if (op.menu) op.items = (op.items || []).filter((x) => x && !['perfil', 'yo', 'estilo'].includes(x.k) && !PROPIO.test(String(x.t || '').trim()));
-    if (op.menu) { const app = (op.items || []).filter(Boolean), esConf = (x) => x.grupo === 'Configuración'; L = app.filter((x) => !esConf(x)).concat(L, app.filter(esConf), app.some((x) => x.k === 'reparar') ? [] : [{ k: 'reparar', ico: '🛠️', t: 'Reparar la app', d: 'Si algo falla o no se actualiza', accion: reparar, grupo: conf }]); L = L.concat(cuentaItems(L.map((x) => x.k))); }
+    if (op.menu) { const app = (op.items || []).filter(Boolean), esConf = (x) => x.grupo === 'Configuración'; L = app.filter((x) => !esConf(x)).concat(L, app.filter(esConf), app.some((x) => x.k === 'reparar') ? [] : [{ k: 'reparar', ico: '🛠️', t: 'Reparar la app', d: 'Si algo falla o no se actualiza', accion: reparar, grupo: conf }]); L = L.concat(cuentaItems(L.map((x) => x.k).concat(op.pro === false ? ['premium'] : []))); }  // G225: pro: false = menú de un trabajador (el plan lo activa el dueño)
     el.classList.add('cfx-pf-w');
     const h = ajustes(el, L, { menu: op.menu, buscarEn: op.buscarEn, buscar: op.buscar, arriba: '<div data-pf-cab' + (op.menu ? ' role="button" tabindex="0" aria-label="Mi perfil"' : '') + '></div>' + (valor(P.arriba) || ''),
       alPintar: (w) => { pintarCabeza(); const c = w.querySelector('[data-pf-cab]'); if (c && op.menu) c.onclick = () => abrirPerfil(); } });
@@ -2712,7 +2712,8 @@
   //   Ahora: si ya se sabe que 'ia' está prendido entra al tiro (sin parpadeo); si el núcleo aún no inicia, espera a iniciar(); y solo se salta un menú que fue reemplazado.
   let iaFuente = false, MOD_V = null; const IA_PEND = [];
   const conIA = (el, h, o) => { if (!el || !h || !h.sumar) return; el.cfxMenuH = h;
-    const poner = (m) => { if (!m || el.cfxMenuH !== h) return; h.quitar((x) => esOculto(x, m)); if (m.ia !== true && !o.ia) return; h.sumar([IA_ITEM(o), IAF_ITEM(o)]); iafMontar();
+    const poner = (m) => { if (!m || el.cfxMenuH !== h) return; h.quitar((x) => esOculto(x, m)); if (o.ia === false || (m.ia !== true && !o.ia)) return;  // G225: ia: false = menú de un cliente (el Asistente es solo del negocio)
+      h.sumar([IA_ITEM(o), IAF_ITEM(o)]); iafMontar();
       if (!iaFuente && window.CFX_BUSCAR && window.CFX_BUSCAR.fuente) { iaFuente = true;
         window.CFX_BUSCAR.fuente({ k: 'ia', t: 'Asistente IA', ico: 'chispa', min: 4, buscar: async (q) => [{ t: '🧠 Preguntarle al asistente: “' + q + '”', d: 'Te llevo a la opción con los datos listos', accion: () => window.CFX_IA.abrir({ texto: q }) }] }); } };
     if (MOD_V) return poner(MOD_V);
@@ -2727,7 +2728,7 @@
     if (R) ir(0); else IA_PEND.push(() => ir(0));
   }
   window.CFX_MENU = { montar: (el, items, o) => { MENU_USADO = true; o = o || {}; if (o.categorias) items = CFX_CATEGORIAS.agrupar(items, o);
-    const h = perfil(el, o.perfil, { items, menu: true, buscarEn: o.buscarEn, buscar: o.buscar }); conIA(el, h, o); return h; }, hoja, cerrar: cerrarHojas, asistente: () => iafMontar() };  // asistente: G220, la app que lo trae siempre (CM) pone el botón flotante sin esperar el ☰ Más
+    const h = perfil(el, o.perfil, { items, menu: true, pro: o.pro, buscarEn: o.buscarEn, buscar: o.buscar }); conIA(el, h, o); return h; }, hoja, cerrar: cerrarHojas, asistente: () => iafMontar() };  // asistente: G220, la app que lo trae siempre (CM) pone el botón flotante sin esperar el ☰ Más
 
   window.CFX_AJUSTES = { montar: ajustes, registro };
   // 🧩 Módulos que el Centro de Mando tiene prendidos en esta app (cfx_modulos). Si la base aún no lo tiene, todo queda prendido.

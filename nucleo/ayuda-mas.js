@@ -71,7 +71,7 @@
     const rpc = (o && o.rpc) || N.R; if (!rpc) return;
     let vigia = null;
     const caja = dialogo('<h2>💬 Soporte</h2><p style="margin:0 0 4px">Escríbenos lo que necesites. Te avisamos cuando respondamos.</p><div class="ca-cuerpo"><div class="ca-msjs"><p>Cargando…</p></div></div>' +
-      '<div class="ca-escribir"><textarea maxlength="1000" rows="1" placeholder="Escribe tu mensaje…"></textarea><button type="button" class="ca-si" data-enviar>Enviar</button></div>' +
+      '<div class="ca-escribir"><textarea maxlength="1000" rows="1" aria-label="Escribe tu mensaje" placeholder="Escribe aquí…"></textarea><button type="button" class="ca-si" data-enviar>Enviar</button></div>' +
       '<p class="ca-err" style="color:#dc2626;margin:4px 0 0;min-height:1em"></p><div class="ca-pie"><button type="button" data-cerrar>Cerrar</button></div>', () => clearInterval(vigia));
     const lista = caja.querySelector('.ca-msjs'), cuerpo = caja.querySelector('.ca-cuerpo'), ta = caja.querySelector('textarea'), err = caja.querySelector('.ca-err');
     async function cargar() {

@@ -12,8 +12,8 @@
     '.cfx-ta-c{border:1px solid var(--cfx-borde,#d4d4d8);border-radius:var(--cfx-radio,14px);padding:12px;display:grid;gap:8px;min-width:0;background:var(--cfx-tarjeta,transparent)}' +
     '.cfx-ta-sut{color:var(--cfx-texto-2,#71717a);font-size:13px;overflow-wrap:anywhere}' +
     '.cfx-ta input,.cfx-ta select,.cfx-ta textarea{width:100%;box-sizing:border-box;min-height:44px;border-radius:12px;border:1px solid var(--cfx-borde,#d4d4d8);background:var(--cfx-campo,transparent);color:inherit;font:inherit;padding:8px 10px}' +
-    '.cfx-ta label{display:grid;gap:4px;font-size:13px;color:var(--cfx-texto-2,#71717a);min-width:0}.cfx-ta label.cfx-ta-chk{display:flex;align-items:center;gap:8px;color:inherit;font-size:14px;min-height:44px}' +
-    '.cfx-ta label.cfx-ta-chk input{width:22px;min-height:22px;flex:none}' +
+    '.cfx-ta label{display:grid;gap:4px;font-size:13px;color:var(--cfx-texto-2,#71717a);min-width:0}.cfx-ta label.cfx-ta-chk{display:flex;align-items:center;gap:8px;margin:0;color:inherit;font-size:14px;min-height:44px}' +
+    '.cfx-ta label.cfx-ta-chk input{width:22px;height:22px;min-height:22px;margin:0;flex:none}' +
     '.cfx-ta-bt{display:inline-flex;align-items:center;justify-content:center;gap:4px;min-height:44px;min-width:44px;border-radius:12px;border:1px solid var(--cfx-borde,#d4d4d8);background:var(--cfx-campo,transparent);color:inherit;font:inherit;font-weight:600;cursor:pointer;padding:6px 12px;box-sizing:border-box}' +
     '.cfx-ta-bt.pri{border:0;background:var(--brand,var(--marca,#059669));color:#fff;font-weight:800}.cfx-ta-bt.anc{width:100%}.cfx-ta-bt.on{background:var(--brand,var(--marca,#059669));color:#fff;border-color:transparent}' +
     '.cfx-ta-dos{display:grid;grid-template-columns:1fr 1fr;gap:8px}.cfx-ta-pl{display:flex;flex-wrap:wrap;gap:6px}' +
@@ -97,7 +97,7 @@
         extra.textContent = r.talla ? r.extra : '';
       };
       Object.values(f).forEach((x) => x.addEventListener(x.tagName === 'SELECT' ? 'change' : 'input', calc));
-      zona.replaceChildren(pl, ...campos, res, extra, d.nota ? h('p', { class: 'cfx-ta-sut' }, d.nota) : null);
+      zona.replaceChildren(pl, ...campos, res, extra, ...(d.nota ? [h('p', { class: 'cfx-ta-sut' }, d.nota)] : []));  // G225: replaceChildren(null) escribe "null"
     };
     pintar();
     z.replaceChildren(zona);
