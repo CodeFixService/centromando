@@ -42,11 +42,66 @@ Pistas ya vistas, por confirmar midiendo: íconos de 512 px de 164 a 340 KB · E
 14. Respuestas cortas, en español, pasos fáciles.
 
 ## Partes
-### 1/6 Medir y ordenar (no cambia las apps)
-- Tabla "antes" con `medir.js` en las 6 (portada y con sesión) + lo que falta medir: **segunda visita** (con service worker y caché), computador, y las páginas públicas más usadas (tienda, reserva, cobro). Lo que `medir.js` no cubra se le agrega.
-- En vivo: tiempo de respuesta, compresión y encabezados de caché reales de los 6 sitios.
-- Por app: qué archivos pesan, cuáles no se usan al abrir, cuántos pedidos a Supabase hace y si van en fila, y qué movimiento de pantalla (CLS) hay.
-- Dejar aquí la lista de arreglos ordenada por ganancia real, repartida en las partes 2 a 5. Las partes siguientes siguen esa lista por sobre los ejemplos de abajo.
+### ✅ 1/6 Medir y ordenar (no cambia las apps) · rama `claude/g227-parte1`
+- Solo se tocaron `pruebas/medir.js`, `pruebas/sim.js` (exporta `manejar`), `pruebas/g227p1.js` (nueva) y este archivo. Las 5 apps y el núcleo están iguales a main.
+- `medir.js` ahora: HTTP/2, caché como Cloudflare, 150 ms también en Supabase y 2 vueltas por conexión. Opciones: `VISTA=segunda` · `ANCHO=1280` · `PUBLICAS=1` · `DETALLE=1` (pedidos, archivos, saltos) · `USO=1` (código sin usar). Una sola carpeta: `node medir.js /home/user -`. ⚠️ No comparar con los tiempos de la tabla de G213.
+- Carpeta "antes" para las partes 2 a 6: `git -C <repo> archive <commit de "Punto de partida"> | tar x -C <carpeta>/<repo>`.
+
+**ANTES** (320 px, 5 Mbps, procesador ×4 más lento, mediana de 5; ms). ver = se ve algo · datos = lo más grande a la vista · fin = deja de cargar · fila = pedidos a Supabase uno detrás de otro · salto = CLS×1000 (bueno < 100)
+
+| | 1.ª visita ver / datos / fin | KB (.js) | 2.ª visita ver / datos / fin | Supabase (fila) | salto |
+|---|---|---|---|---|---|
+| CM portada | 1048 / 1048 / 1991 | 389 (275) | 188 / 188 / 736 | 1 (1) | 22 |
+| CM con sesión | 2072 / 3136 / 4533 | 424 (306) | 836 / 1880 / 3561 | 21 (6) | 8 |
+| Despega portada | 1080 / 1688 / 2160 | 478 (328) | 156 / 628 / 797 | 2 (1) | 111 |
+| Despega con sesión | 1084 / 4092 / 5149 | 483 (332) | 196 / 2352 / 2916 | **45 (9)** | **1493** |
+| Reservaki portada | 1068 / 2340 / 2681 | 365 (285) | 224 / 748 / 890 | 1 (1) | 4 |
+| Reservaki con sesión | 1832 / 3448 / 4040 | 480 (403) | 728 / 2096 / 2680 | 23 (7) | 86 |
+| Billetera portada | 1264 / 1752 / 2724 | 393 (281) | 468 / 1756 / 1556 | 2 (2) | 1 |
+| Billetera con sesión | 1112 / 3528 / 4085 | 474 (364) | 284 / 2404 / 4047 | 18 (8) | 76 |
+| BiciTaller portada | 1068 / 1484 / 2031 | 394 (282) | **476** / 856 / 1137 | 1 (1) | 42 |
+| BiciTaller con sesión | 1140 / 3296 / 4458 | 479 (403) | **480** / 2324 / 3766 | 28 (8) | 26 |
+| Estaciona portada | 1196 / 1196 / 2791 | **748 (626)** | 272 / 272 / 1236 | 3 (1) | 1 |
+| Estaciona con sesión | 1180 / 1192 / 2959 | **748 (626)** | 292 / 292 / 1579 | 12 (2) | 54 |
+| Despega tienda /t/ * | 964 / 1176 / 2755 | 383 (299) | 184 / 388 / 1581 | 13 (3) | 185 |
+| Reservaki reserva /b/ * | 964 / 2088 / 2422 | 344 (268) | 260 / 1004 / 1215 | 7 (3) | 104 |
+| BiciTaller reserva /t/ * | 904 / 1952 / 2348 | 379 (260) | 436 / 1244 / 1652 | 11 (4) | 134 |
+| Billetera cuenta del cliente /c/ * | 1712 / 1712 / 1932 | 303 (228) | 868 / 868 / 949 | 3 (2) | 0 |
+
+`*` mediana de 3. En Estaciona "datos" no cuenta el mapa: aquí las teselas llegan vacías. Billetera "datos" en la 2.ª visita puede salir después de "fin" (no se buscó por qué).
+
+**Computador** (1280 px, ×2 más lento, mediana de 3): 1.ª visita con sesión, datos / fin / salto: CM 2620 / 2427 / 147 · Despega 2600 / 2765 / **593** · Reservaki 2728 / 3515 / 183 · Billetera 3064 / 3737 / 85 · BiciTaller 2696 / 4414 / **281** · Estaciona 1160 / 2652 / 161. 2.ª visita, datos: CM 1312 · Despega 1436 · Reservaki 1376 · Billetera 1664 · BiciTaller 1540 · Estaciona 164. Portadas: datos 1004 a 2244 ms; salto en Despega 151 y Estaciona 148.
+
+**En vivo** (23/12, desde la sesión, no desde Chile): los 6 responden en 0,09 a 0,39 s, con HTTP/2, HTTP/3 ofrecido y Brotli. /shared, /js y sw.js: `no-cache`; el resto `max-age=0, must-revalidate`; version.json `no-store`. Volver a preguntar da 304 sin bajar nada. Cloudflare está bien: el margen está en las apps.
+
+**Qué se vio**
+- En la 2.ª visita no se baja nada: la espera es **Supabase en fila** (6 a 9 vueltas de ~160 ms) más el procesador. Es lo que más pesa en el uso diario.
+- Código sin usar al abrir: 63 a 76 % (191 a 477 KB). En todas, KB que sobran: ayuda ~36 de 63 · supabase ~22 de 28 · ui 19 de 28 · pagos 16 de 20 · vitrina 15 de 17 · modulos 14 de 18 · respaldo 8 de 8 · qr 6 de 6.
+- `icon-192.png` (34 a 54 KB) baja al abrir en 5 de las 6 (en Reservaki, 54 KB, solo al instalar). Con 256 colores quedaría en 5 a 14 KB y el de 512 en 17 a 56 (prueba en 3 apps; falta mirar que no se note).
+- Al instalarse, cada sw.js baja 67 a 102 archivos (1,1 a 1,4 MB): íconos de 512 y las 5 letras, aunque se use 1.
+
+### 📋 Lista de arreglos por ganancia (manda sobre los ejemplos de cada parte)
+**Parte 2 · imágenes, letras y saltos**
+1. Íconos 192 y 512 de las 6 a 256 colores, comparando a la vista; si se nota, solo sin pérdida (−5 a −50 %). Los copia el teléfono al instalar: mismo nombre y tamaño.
+2. Letra inter.woff2 (47 KB) se descubre tarde: probar `preload` SOLO si la página usa esa letra, y medir que no atrase el resto.
+3. Saltos: Despega Inicio (516 `#titulo`/main · 322 `#cProMini` y footer · 639 es la luz de la guía de la primera vez, no lo ve quien ya la cerró) · Despega portada 93 y tienda (footer.marca) · BiciTaller /t/ 134 (`#cerrado`, pie) y computador 281 · Reservaki /b/ 104 (main, botones) e Inicio 72 (pie) · Estaciona, CM y Reservaki en computador. Guardar el espacio, sin cambiar cómo queda.
+**Parte 3 · código**
+4. Estaciona: `maplibre-gl.js` 207 KB (el 33 % de su .js). Ya va a pedido, pero el mapa es la portada: bajarlo sin que compita con el resto; `qrcode.js` (12) y `admin.js` (9) solo cuando se usan.
+5. Núcleo en las 6 con sesión y portada: pagos, vitrina, respaldo, qr, modulos y buscar a pedido o después de los datos (como `publica.js`). Hasta ~65 KB.
+6. `ayuda.js` en "aspecto" + "cuenta" (hasta ~36 KB). Es lo más riesgoso: al final y solo si 4 y 5 salieron bien.
+7. CM `/app/` y Reservaki `/equipo/`: cabecera y barra en el HTML (hoy "se ve algo" a 2072 y 1832; las demás ~1100).
+**Parte 4 · datos** (la mayor ganancia diaria)
+8. Despega Inicio, 45 pedidos: ~14 son de Ajustes, que está cerrado (`index.html` ~l.999-1313: mis_links_pago, mp_estado, cfx_flow_neg_estado, boleta_estado, mi_equipo, conexiones_estado, mi_marca_web, premium_info, mi_correo, cfx_redes_mias, mi_despacho) → pedirlos al abrir su hoja. Repetidos: cfx_pago_estado ×5, hoy_negocio ×3 (`cuenta.js` contar + `index.html` ~l.802), my_inbox ×3, cfx_msg_sin_leer ×3, tienda_info, cfx_modulos y cfx_clave_debo ×2.
+9. BiciTaller Inicio: `taller_reservas` ×5 en 2 vueltas (`taller.js` l.168-172) → las 5 a la vez; notificaciones ×4, taller_panel ×2.
+10. Billetera: fila mi_estado → cfx_pago_estado → mis_modulos → gastos_fijos_aplicar → tablero → resumen_caja → cpp_pronto. Juntar las que no dependen entre sí. ⚠️ gastos_fijos_aplicar escribe: debe terminar antes de resumen_caja.
+11. Reservaki `equipo.js` l.112-127: ver_caja y espera_resumen esperan a cargarDatos sin necesitarlo · mis_avisos y cfx_modulos ×2.
+12. CM `/app/`: config_publica, cfx_guia y cfx_dominio_mio ×2 · items espera a config_publica.
+13. Núcleo en las 6: cfx_equipo_registrar, cfx_clave_debo, cfx_sitio, cfx_pin_estado, cfx_empresa, cfx_guia, cfx_personal y cfx_dominio_mio salen al abrir y compiten con los datos → después de los datos, menos los que bloquean por seguridad (clave, PIN, equipos): esos quedan donde están.
+**Parte 5 · caché**
+14. BiciTaller: su sw.js pregunta por internet cada archivo en cada apertura (37 a 44 pedidos; ver 476 en vez de ~200, y peor con internet lento). Pasarlo a "primero lo guardado", por versión, como las otras 5, sin dejar a nadie en una versión vieja.
+15. Precarga del sw.js: sacar los íconos de 512 y las letras que no se usan, guardándolas al usarlas (sin internet la letra ELEGIDA debe seguir). En Despega `./` e `index.html` bajan dos veces la misma página (40 KB).
+16. `preconnect` a Supabase en las 6: hoy conectar cuesta ~300 ms y recién parte al correr el .js. Solo Estaciona tiene uno, y es al mapa.
+
 ### 2/6 Imágenes, íconos y letras
 - Íconos y fotos propias más livianos sin que se note · tamaño fijo para que nada salte · lo que está más abajo se carga al llegar · letras sin frenar el texto · fotos subidas por los negocios: pedirlas del tamaño que se muestran si ya existe cómo (sin servicios pagados).
 ### 3/6 Código
@@ -63,4 +118,5 @@ Pistas ya vistas, por confirmar midiendo: íconos de 512 px de 164 a 340 KB · E
 
 ## Josué decide
 ## Encontrado en el camino
+- `pruebas/pulido.js` abre páginas públicas con la dirección mala y por eso no las revisa con datos: BiciTaller `/t/?t=$SLUG` (es `?s=`) y Billetera `/c/#$CODIGO` (la columna es `link_codigo`, no `codigo`). Corregir en la parte 6 si G226 no lo hizo.
 ## Bloqueado
