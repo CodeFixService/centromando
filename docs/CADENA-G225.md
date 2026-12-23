@@ -67,7 +67,14 @@ Origen: Josué (22/12/2026) pidió dividir en 6 todo lo que salió de la revisi�
 - Sin internet: pedir o reservar sin cuenta y perder la respuesta creaba dos → `cfx_op_invitado` (mismo número de operación). Despega: si quien compró borra su cuenta, el pedido se queda en la tienda.
 - Estaciona: dos `mis_links` a la vez chocaban → corregido.
 - Pruebas: `g225p5.js` (`node g225p5.js 2` corre solo esa); `h.js` ya no deja que una prueba llegue a producción. Dan falla sin ser de la app: g128b de 21 a 24 h de Chile (usa la fecha UTC) y `central.js` en Despega desde "Vender en redes" (línea 468, prueba atrasada, no revisada más allá).
-### 6/6 ⬜ Cierre: unir, probar y publicar en main de los 6
+### 6/6 ✅ Cierre: unir, probar y publicar en main de los 6 · rama `claude/g225-parte6` (en los 6)
+- Main no había avanzado en ninguno: no hubo nada que unir. Pasaron las 48 pruebas de la lista. No hubo que corregir ninguna app.
+- Versiones: núcleo 4.30 · CM 6.60 bd 5.08 · Despega 7.94 bd 6.35 · Reservaki 4.51 bd 3.65 · Billetera 1.21.205 bd 115 · BiciTaller 3.131 bd 3.12 · Estaciona 2.119 bd 110. Funciones sin cambio (no hay `corto.ts` nuevo).
+- Actualización probada como en vivo: bases con datos creadas con el código de main y encima lo nuevo, 2 veces, dentro de un `execute` como `auto_actualizar`: 0 errores y 0 filas perdidas.
+- Pruebas en paralelo: cada grupo con su Postgres y su `/tmp` propios (`unshare -m`); U1 y U2 no a la vez; no dejar puesta `TAL` (g217p4 la lee como carpeta).
+- Pasos de Josué: LANZAMIENTO.md "G225 🎯".
+
+Lo que se pedía en esta parte:
 - Regla 7 y todas las pruebas: U1 a U4 · g225p1-p5 · g224 · g223a-d · g221 · g222 · g220a-c · g218a-f · cupon_primera · g217p1-p5 · g216p1-p5 · g215 · g215b · g214p1-p6 · g213p1-p6. Si algo falla, corregir antes de publicar; si no se puede, dejar ESO fuera de main y decirlo.
 - Versiones con `versiones.py --subir`, bd en las que cambió el SQL, `corto.ts` si cambió una función. PROMPT.md, PLAN.md y APP.md al día · LANZAMIENTO.md "G225 🎯" con los pasos de Josué.
 - **Publicar en main de los 6** (push normal) y comprobar en GitHub que main quedó con las versiones nuevas.

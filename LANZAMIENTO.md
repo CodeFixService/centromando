@@ -95,6 +95,16 @@ Logo y nombre → WhatsApp → productos con foto → link de pago o ⚡ Mercado
 2. CM → Apps → 🚀 Liberar en las 6.
 3. En el teléfono: cierra la app, ábrela y mira que el botón ✨ aparezca sin tocar ☰ Más.
 
+## G225 🎯 Ajuste fino: sin errores (núcleo 4.30 · CM 6.60 bd 5.08 · Despega 7.94 bd 6.35 · Reservaki 4.51 bd 3.65 · Billetera 1.21.205 bd 115 · BiciTaller 3.131 bd 3.12 · Estaciona 2.119 bd 110; funciones sin cambio)
+Incluye G220 a G224: si no alcanzaste a hacer esos pasos, con estos basta para actualizar y liberar.
+1. Cloudflare → espera **Listo** en las 6.
+2. CM → **Apps** → ⬆️ **Actualizar base** en las 6 (si no lo tocas, se actualizan solas en unos 10 minutos).
+3. Prueba y luego CM → **Apps** → 🚀 **Liberar** en las 6 → en tu teléfono abre cada app y toca **Actualizar**.
+4. Billetera → Anotar → **Venta o ingreso** → escribe un monto → **➕ Crear o borrar categorías** → crea una → el monto sigue ahí. Si está bien, cierra la falla **#21** en CM → Mensajes → 🐞 Fallas.
+5. BiciTaller como cliente → cambia el color → cambia de bicicleta y de menú → el color se queda. Si está bien, cierra la falla **#23**.
+6. CM → 🩺 **Salud**, al día siguiente: los "401 Missing authorization" de Estaciona no deberían aumentar. Si siguen: Supabase de Estaciona → Edge Functions → **enviar** → apaga **Verify JWT** → guarda.
+Las funciones de Supabase no cambiaron: no hay que pegar nada.
+
 ## G223 🎓 El Asistente aprende + IA avanzada que sí se descarga (núcleo 4.28 · CM 6.58 bd 5.07 · Despega 7.92 bd 6.34 · Reservaki 4.49 bd 3.64 · Billetera 1.21.203 bd 114 · BiciTaller 3.129 bd 3.11 · Estaciona 2.117 bd 109; funciones sin cambio)
 Incluye G221 (botón del Asistente al abrir la app) y G222 (Salud legible).
 1. Cloudflare → las 6 en **Listo** (Centro de Mando primero: de ahí baja la IA avanzada).
