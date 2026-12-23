@@ -58,8 +58,14 @@ Origen: Josué (23/12/2026) pidió textual: "Hace también una revisión complet
 - Dos personas a la vez: misma hora, mismo cupo, último producto, doble toque.
 - Fechas: día y mes en hora de Chile, no UTC (también cambio de horario y fin de mes).
 - Permisos: agregar filas de ejemplo a lo que `pruebas/intruso.js` no cubre (lista en CADENA-G225, parte 5) y correrlo. Consultas sin límite y borrados en cascada que pierdan datos de otro.
-### 3/6 Código de Despega y Reservaki, archivo por archivo
-- Errores tragados (catch vacío), promesas sin esperar, botón que se puede tocar dos veces, datos sin escapar en HTML, formularios que se borran, estados vacíos, vencidos o de otro rol, links públicos (/r/, /b/, tienda).
+### ✅ 3/6 Código de Despega y Reservaki, archivo por archivo
+**Resultado (rama `claude/g226-parte3`):** 37 errores que fallan con el código viejo y pasan con el nuevo. Sin cambios de SQL ni de núcleo.
+- 🔗 Links públicos sin señal (`/r/`, `/t/`, `/b/`): decían "no encontrado" o mostraban horas tomadas como libres; ahora avisan y cargan solos. `/r/` ya no consulta sin parar con el tiempo en 0 ni cierra los datos de transferencia; la foto del comprobante se conserva si falla el envío.
+- 📴 Sin internet y con la sesión de más de 1 hora, las dos apps quedaban en blanco: ahora abren con lo guardado (`sesion()` en `shared/cuenta.js`). **Parte 4 y 5: mirar lo mismo en BiciTaller, Billetera, Estaciona y CM.**
+- 👆 Doble toque: producto, mover stock, cobro con gift card. 📦 Editar un producto no pisa el stock vendido mientras tanto (las dos apps).
+- 🤫 Errores tragados que ahora se dicen: guardar o borrar producto sin señal, borrar movimiento, bloquear contacto, suspender, abrir una hora. La Boleta SII desde la caja de Reservaki no funcionaba (`ev.currentTarget` después de un `await`): **buscar ese patrón en las otras apps.**
+- 💬 Respuestas atrasadas de otro chat o bandeja, y textos a medio escribir que se borraban.
+- Prueba: `g226p3.js` (6 grupos, 4 a la vez, ~1,5 min; `node g226p3.js <grupo>` para uno). Pasan U1 a U4, g226p1, g226p2 y las viejas del tema. No corrió `g199a` (Estaciona): pide historial de git que el clon no trae.
 ### 4/6 Código de BiciTaller y Billetera, archivo por archivo
 - Lo mismo que la parte 3, con sus links públicos y comprobantes.
 ### 5/6 Código de Estaciona, Centro de Mando, núcleo JS, `sw.js` y funciones Edge
@@ -85,3 +91,4 @@ Origen: Josué (23/12/2026) pidió textual: "Hace también una revisión complet
 
 ## Bloqueado
 (nada aún)
+- Sospechas de la parte 3 (sin reproducir, no tocadas). Despega: anular en Caja una venta pagada con gift card no devuelve el saldo · si el servidor rechaza una venta de la Caja, `subirReg(...).catch(()=>{})` no lo dice · "Repetir" del catálogo reemplaza el carrito sin preguntar · se acepta precio negativo en productos. Reservaki: "Caja de hoy $0" si falla `ver_caja` · foto del chat "(imagen vencida)" cuando solo no hay señal. Las dos: con wifi pero sin internet real, una acción puede esperar ~30 s.
