@@ -9,6 +9,7 @@ process.env.ANCHO = process.env.ANCHO || '320';
 const { execSync } = require('child_process'), fs = require('fs');
 const { abrir } = require('./h'), { crear } = require('./sim'), { revisar } = require('./auditoria'), { cortes, ADM, APPS: CEL } = require('./celular');
 const ANCHO = process.env.ANCHO, TEMA = process.env.TEMA || 'dark', MOD = !!process.env.MOD, H = process.env.RAIZ || '/home/user';
+const EXTRA = process.env.ALINEADO ? require('./alineado').medir : null;  // G228: alineado.js usa este mismo recorrido y mide además si todo calza
 const PNG = 'data:image/png;base64,iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAYAAAAfFcSJAAAADUlEQVR42mNk+M9QDwADhgGAWjR9awAAAABJRU5ErkJggg==';
 
 const encender = async (su, dueno) => {
@@ -139,6 +140,7 @@ if (require.main !== module) module.exports = { APPS }; else (async () => {
       const conHoja = await p.locator('dialog[open], .cfx-hoja-m, .velo, #modal:not([hidden])').count();  // lo de atrás de una hoja no cuenta
       const h = [...await letra(p, donde), ...await revisar(p, donde).catch((e) => [['grave', donde + ': ' + e.message]]), ...await cortes(p, donde)].filter((x) => x[0] !== 'bajo' && !/Ordenar categorías|flotante "Asistente IA/.test(x[1]) && !(conHoja && /tapado por|encimados/.test(x[1])));
       if (!(await t.anchoOk(p))) h.push(['grave', donde + ': se sale del ancho (' + await p.evaluate(() => document.documentElement.scrollWidth) + ' px)']);
+      if (EXTRA) for (const x of await EXTRA(p).catch((e) => [['medidor', '', e.message.split('\n')[0]]])) console.log('@@' + JSON.stringify([c.rol + ' ' + donde, ...x]));
       await p.evaluate(() => { scrollTo(0, 0); document.querySelectorAll('.cfx-hm-zona').forEach((z) => { z.scrollTop = 0; }); });
       await p.screenshot({ path: dir + '/' + c.rol + '-' + PN + String(++n).padStart(3, '0') + '-' + donde.replace(/[^\p{L}\p{N}]+/gu, '_').slice(-48) + '.png' });
       for (const e of [...new Set(t.errores.slice(e0))]) if (!/TUNNEL|ERR_NAME|ERR_INTERNET|ERR_CONNECTION/.test(e)) h.push(['ERROR', donde + ': ' + e.slice(0, 260)]);

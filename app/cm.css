@@ -143,3 +143,11 @@ dialog .fila .barra{flex:1;margin:0}
 .est-ritmo{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:8px}.est-ritmo label{margin:0;font-size:13px}.est-ritmo input{width:100%}
 /* G225: el buscador del Cerebro no va pegado al botón de abajo */
 #bq { margin-bottom: 10px; }
+/* G228 📐 fila con campo + botón: misma altura · el lápiz de Espacios a la derecha · "Nueva tarea" con más lugar en celular angosto · palabras enteras en Optimizar */
+.fila:has(>input:not([type=checkbox]):not([type=radio]))>button.small{align-self:stretch}
+.fila>.dot+span{flex:1;min-width:0}
+@media (max-width:360px){.cap select{max-width:104px;padding-left:10px}}
+#ctlCuerpo .grid>button.ghost{flex-direction:column;align-items:flex-start;gap:2px}
+.cfx-hm-zona button[data-act=vincular]{align-self:stretch}
+h3 .dot{margin:0 4px 0 6px}
+.x{position:relative}.fila>.x::after{content:"";position:absolute;inset:-4px}

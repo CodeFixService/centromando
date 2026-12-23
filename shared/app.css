@@ -23,7 +23,7 @@ body {
   -webkit-font-smoothing: antialiased; -webkit-tap-highlight-color: transparent;
 }
 body.con-tabs { padding-bottom: calc(80px + env(safe-area-inset-bottom)); }
-a { color: var(--brand); }
+a { color: var(--cfx-marca-tx, var(--brand)); }
 img { max-width: 100%; }
 
 /* Barra superior */
@@ -88,9 +88,9 @@ button:hover, .btn:hover { filter: brightness(1.06); }
 button:active, .btn:active { transform: scale(.98); }
 button:disabled { opacity: .5; cursor: default; }
 button:focus-visible, .btn:focus-visible { outline: 3px solid var(--brand-line); outline-offset: 2px; }
-.alt { background: var(--brand-soft) !important; color: var(--brand) !important; }
+.alt { background: var(--brand-soft) !important; color: var(--cfx-marca-tx, var(--brand)) !important; }
 .ghost { background: var(--field) !important; color: var(--text) !important; border: 1px solid var(--line) !important; }
-.danger { background: color-mix(in srgb, var(--bad) 12%, transparent) !important; color: var(--bad) !important; }
+.danger { background: color-mix(in srgb, var(--bad) 12%, transparent) !important; color: var(--cfx-mal-tx, var(--bad)) !important; }
 .okb { background: var(--ok) !important; color: #fff !important; }
 .gold { background: linear-gradient(135deg, #fbbf24, #f59e0b) !important; color: #3b2300 !important; }
 .small { padding: 8px 12px; font-size: 14px; border-radius: 10px; }
@@ -116,9 +116,9 @@ button:focus-visible, .btn:focus-visible { outline: 3px solid var(--brand-line);
 /* Etiquetas */
 .pill { display: inline-flex; align-items: center; gap: 4px; font-size: 12px; font-weight: 700; line-height: 1; padding: 5px 9px;
   border-radius: 99px; background: var(--field); color: var(--muted); border: 1px solid var(--line); white-space: nowrap; }
-.pill.ok { background: color-mix(in srgb, var(--ok) 15%, transparent); color: var(--ok); border-color: transparent; }
+.pill.ok { background: color-mix(in srgb, var(--ok) 15%, transparent); color: var(--cfx-ok-tx, var(--ok)); border-color: transparent; }
 .pill.warn { background: color-mix(in srgb, var(--warn) 16%, transparent); color: var(--warn); border-color: transparent; }
-.pill.bad { background: color-mix(in srgb, var(--bad) 13%, transparent); color: var(--bad); border-color: transparent; }
+.pill.bad { background: color-mix(in srgb, var(--bad) 13%, transparent); color: var(--cfx-mal-tx, var(--bad)); border-color: transparent; }
 .pill.info { background: color-mix(in srgb, #3b82f6 15%, transparent); color: color-mix(in srgb, #3b82f6 62%, var(--text)); border-color: transparent; }
 .pill.pro { background: linear-gradient(135deg, #fbbf24, #f59e0b); color: #3b2300; border-color: transparent; }
 .pill.dark { background: var(--text); color: var(--card); border-color: transparent; }
