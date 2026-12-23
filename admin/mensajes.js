@@ -131,7 +131,7 @@
           '<td data-l="Foto">' + (ft && /^data:image\/(webp|jpeg|png);base64,/.test(ft) ? '<a href="' + ft + '" target="_blank"><img src="' + ft + '" alt="Foto falla ' + esc(x.id) + '"></a>' : x.con_foto ? '(no se pudo bajar)' : '—') + '</td></tr>';
       }).join('');
       const json = JSON.stringify(F.map((x) => ({ app: x.app.id, id: x.id, estado: x.estado, rol: x.rol, texto: x.texto, datos: x.datos, arreglo: x.arreglo || '', con_foto: !!x.con_foto, creado: x.creado }))).replace(/</g, '\\u003c');
-      const hoy = new Date().toISOString().slice(0, 10);
+      const hoy = new Date(Date.now() - new Date().getTimezoneOffset() * 6e4).toISOString().slice(0, 10);  // G226: el día de aquí (toISOString es UTC: en la noche ya era mañana)
       const html = '<!doctype html><html lang="es"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>Fallas ' + hoy + '</title><style>' +
         'body{font:15px/1.4 system-ui,sans-serif;margin:16px;color:#1b1f24;background:#fff}h1{font-size:20px}table{border-collapse:collapse;width:100%}th,td{border:1px solid #ccd;padding:8px;vertical-align:top;text-align:left}' +
         'th{background:#eef1f6}.tx{white-space:pre-wrap;word-break:break-word}td{word-break:break-word}img{max-width:220px;max-height:360px;border-radius:8px}ul{margin:4px 0;padding-left:18px}.ar{white-space:pre-wrap;background:#eef6ff;padding:6px;border-radius:6px}' +

@@ -452,7 +452,7 @@
     }
     let d; try { d = await rpc('cfx_promos_mias'); } catch (e) { window.CFX_ERRORES && CFX_ERRORES.falla(e, 'ayuda'); z.innerHTML = '<p class="muted">⚠️ ' + esc(e.message || e) + '</p>'; return; }
     let ed = null, foto = '';
-    const hoy = new Date().toISOString().slice(0, 10);
+    const hoy = new Date(Date.now() - new Date().getTimezoneOffset() * 6e4).toISOString().slice(0, 10);  // G226: el día de aquí (toISOString es UTC: en la noche ya era mañana)
     const estado = (x) => !x.activo ? '⏸️ Pausada' : x.hasta && x.hasta < hoy ? '⌛ Terminó' : x.desde && x.desde > hoy ? '📅 Desde el ' + fecha(x.desde) : '🟢 Al aire';
     const fila = (x) => '<div class="cfx-pr-f">' + (x.imagen ? '<img class="cfx-pr-img" alt="" src="' + esc(window.CFX_URL(x.imagen)) + '">' : '<span class="cfx-pr-img"></span>') +
       '<div><b>' + esc(x.titulo) + '</b><br><small class="muted">' + estado(x) + (x.hasta ? ' · hasta el ' + fecha(x.hasta) : '') + '</small><br>' +

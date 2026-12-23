@@ -225,7 +225,7 @@
     dlg.classList.add('hoja-pedido');
     if (p) CM.activarCompartir(dlg, p);
     const $$ = (x) => dlg.querySelector('#' + x);
-    let foto = null, editando = null;
+    let foto = null, editando = null; const sobran = [];  // fotos de lo quitado: se borran al GUARDAR (si se cancela, el pedido las sigue usando)
     function pintarSuma() {
       const t = totalDe(d), v = porVerificar(d), a = num($$('pA') ? $$('pA').value : d.abono);
       $$('pSum').innerHTML = d.items.length ? 'Total: <b>' + plata(t) + '</b>' + (v ? ' <span class="warn">+ ' + v + ' por verificar</span>' : '') + (a ? ' · Abono ' + plata(a) + ' · Saldo <b>' + plata(Math.max(0, t - a)) + '</b>' : '') : '';
@@ -266,8 +266,8 @@
     $$('iCols').onclick = (e) => { const b = e.target.closest('[data-c]'); if (!b) return; $$('iC').value = b.dataset.c; dlg.querySelectorAll('#iCols button').forEach((x) => x.classList.toggle('on', x === b)); };
     $$('iFb').onclick = () => $$('iF').click();
     $$('iF').onchange = async () => { const f = $$('iF').files[0]; if (!f) return; $$('iFt').textContent = 'Guardando…'; try { foto = await CM.fotos.guardar(f, 900); $$('iFt').textContent = 'Foto lista ✓'; } catch (er) { window.CFX_ERRORES && CFX_ERRORES.falla(er, 'm-pedidos'); $$('iFt').textContent = 'Agregar'; toast(er.message); } };
-    $$('pItems').onclick = (e) => { const b = e.target.closest('[data-x]'); if (!b) return; const [x] = d.items.splice(Number(b.dataset.x), 1); if (x && x.foto) CM.fotos.borrar(x.foto); pintarItems(); };
-    if (p) $$('pDel').onclick = async () => { if (await A.confirmar('¿Eliminar el pedido de ' + p.titulo + '?\nSi lo necesitas, descárgalo o compártelo antes.', 'Sí, eliminar')) { dlg.close(); (p.datos.items || []).forEach((x) => CM.fotos.borrar(x.foto)); CM.del(p.id); toast('Pedido eliminado'); } };
+    $$('pItems').onclick = (e) => { const b = e.target.closest('[data-x]'); if (!b) return; const [x] = d.items.splice(Number(b.dataset.x), 1); if (x && x.foto) sobran.push(x.foto); pintarItems(); };
+    if (p) $$('pDel').onclick = async () => { if (await A.confirmar('¿Eliminar el pedido de ' + p.titulo + '?\nSi lo necesitas, descárgalo o compártelo antes.', 'Sí, eliminar')) { dlg.close(); if (await CM.del(p.id)) { (p.datos.items || []).forEach((x) => CM.fotos.borrar(x.foto)); toast('Pedido eliminado'); } } };
     $$('pOk').onclick = async () => {
       if ($$('iQ').value.trim()) agregar(); // lo que quedó escrito abajo también se guarda
       const titulo = $$('pQ').value.trim();
@@ -281,7 +281,7 @@
       try {
         if (p) await CM.upd(p.id, { titulo, fecha: $$('pF').value || null, datos: nd });
         else await CM.add('pedido', { titulo, fecha: $$('pF').value || null, datos: nd, estado: 'abierto' });
-        dlg.close(); toast('Pedido guardado');
+        sobran.splice(0).forEach((f) => CM.fotos.borrar(f)); dlg.close(); toast('Pedido guardado');
       } catch (er) { window.CFX_ERRORES && CFX_ERRORES.falla(er, 'm-pedidos'); $$('pErr').textContent = er.message; }
     };
     pintarItems();
@@ -304,7 +304,7 @@
   async function borrarIds(ids) {
     CM.items = CM.items.filter((i) => !ids.includes(i.id)); CM.emit();
     const { error } = await A.sb.from('items').delete().in('id', ids);
-    if (error) { toast(A.friendly(error)); await CM.cargar(); CM.emit(); }
+    if (error) { await CM.cargar().catch(() => {}); CM.emit(); throw new Error(A.friendly(error)); }
   }
 
   // Marcas de un pedido compartido: ✓ comprado, "No hay" (queda tachado, no se borra) y reemplazo de otra línea.

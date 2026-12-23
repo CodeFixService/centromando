@@ -139,7 +139,7 @@
     if (!f) { const m = n.match(/\b(\d{1,2})[/-](\d{1,2})(?:[/-](\d{2,4}))?\b/); if (m && +m[2] >= 1 && +m[2] <= 12 && +m[1] >= 1 && +m[1] <= 31) { let y = m[3] ? +m[3] : H.getFullYear(); if (y < 100) y += 2000; f = new Date(y, +m[2] - 1, +m[1]); if (!m[3] && f < new Date(H.getFullYear(), H.getMonth(), H.getDate() - 1)) f.setFullYear(y + 1); } }
     if (!f) { const m = n.match(new RegExp('\\b(\\d{1,2}) de (' + MESES.join('|') + ')(?: (?:de |del )?(\\d{4}))?')); if (m) { const y = m[3] ? +m[3] : H.getFullYear(); f = new Date(y, MESES.indexOf(m[2]), +m[1]); if (!m[3] && f < new Date(H.getFullYear(), H.getMonth(), H.getDate() - 1)) f.setFullYear(y + 1); } }
     if (!f) { const m = n.match(new RegExp('\\b(?:el |este |proximo |el proximo )?(' + DIAS.join('|') + ')\\b')); if (m) { const w = DIAS.indexOf(m[1]); let k = (w - H.getDay() + 7) % 7; if (k === 0 || /proximo/.test(m[0])) k = k || 7; f = new Date(H.getFullYear(), H.getMonth(), H.getDate() + k); } }
-    if (!f) { const m = n.match(/\bel (\d{1,2})\b(?!\s*(?:de la|%|:|lucas?|mil|pesos))/); if (m && +m[1] >= 1 && +m[1] <= 31) { f = new Date(H.getFullYear(), H.getMonth(), +m[1]); if (f < new Date(H.getFullYear(), H.getMonth(), H.getDate())) f.setMonth(f.getMonth() + 1); } }
+    if (!f) { const m = n.match(/\bel (\d{1,2})\b(?!\s*(?:de la|%|:|lucas?|mil|pesos))/); if (m && +m[1] >= 1 && +m[1] <= 31) { for (let k = 0; k < 4 && !(f && f.getDate() === +m[1] && f >= new Date(H.getFullYear(), H.getMonth(), H.getDate())); k++) f = new Date(H.getFullYear(), H.getMonth() + k, +m[1]); } }  // el próximo mes que TIENE ese día (el 31 en febrero → 31 de marzo, no 3)
     if (f && !isNaN(f)) D.fecha = iso(f);
     // hora
     let h = null, mi = 0;

@@ -85,12 +85,16 @@
     if (/Database error saving new user/i.test(m)) return 'No se pudo crear la cuenta. Intenta de nuevo o escribe a soporte.';
     return m.replace(/^\w*Error:\s*/, '') || 'Error';
   }
+  // G226: sin señal se avisa al tiro; con el permiso de 1 hora vencido, cada pedido esperaba ~30 s y la app quedaba en blanco.
+  const conRed = () => { if (navigator.onLine === false) throw new Error('Sin conexión. Revisa tu internet.'); };
   async function rpc(name, args) {
+    conRed();
     const { data, error } = await sb.rpc(name, args || {});
     if (error) throw new Error(friendly(error));
     return data;
   }
   async function q(p) {
+    conRed();
     const { data, error } = await p;
     if (error) throw new Error(friendly(error));
     return data;
@@ -112,9 +116,18 @@
   /* ---------- Sesión ---------- */
   let cuenta = null;
   try { cuenta = JSON.parse(localStorage.getItem('bt:cuenta')); } catch (e) { cuenta = null; }
+  // G226: la sesión guarda 1 hora de permiso. Sin señal no se puede renovar, pero la persona NO salió: { sinRed } si en el teléfono sigue la sesión de esta misma cuenta.
+  async function sesion() {
+    const guardada = () => { try { const s = JSON.parse(localStorage.getItem('bt-auth')); return !!(s && s.user && cuenta && s.user.id === cuenta.id); } catch (e) { return false; } };
+    const pedida = sb.auth.getSession(), plazo = navigator.onLine === false ? 0 : 4000;
+    const r = guardada() ? await Promise.race([pedida, new Promise((ok) => setTimeout(ok, plazo))]) : await pedida;
+    if (r && r.data.session) return {};
+    return (!r || r.error) && guardada() ? { sinRed: true } : null;
+  }
   async function refrescar() {
-    const { data } = await sb.auth.getSession();
-    if (!data.session) { cuenta = null; localStorage.removeItem('bt:cuenta'); return null; }
+    const s = await sesion();
+    if (!s) { cuenta = null; localStorage.removeItem('bt:cuenta'); return null; }
+    if (s.sinRed) return cuenta;
     try {
       cuenta = await rpc('mi_cuenta');
       if (cuenta) localStorage.setItem('bt:cuenta', JSON.stringify(cuenta));
@@ -163,7 +176,7 @@
   async function salir() {
     try { const s = await subActual(); if (s) await sb.rpc('push_quitar', { p_endpoint: s.endpoint }); } catch (e) { /* sin red */ }
     try { await sb.auth.signOut(); } catch (e) { /* sin red */ }
-    cuenta = null; localStorage.removeItem('bt:cuenta');
+    cuenta = null; localStorage.removeItem('bt:cuenta'); localStorage.removeItem('bt-auth');  // G226: sin red signOut no la borra y al volver entraba sola
     location.replace(ROOT + 'index.html');
   }
   // Registro abierto: la persona crea su cuenta con correo y contraseña (7 días de Pro de prueba).
@@ -367,7 +380,7 @@
     if (error) throw new Error('No se pudo conectar con la función "servidor".');
     if (!data || !data.ok) throw new Error((data && data.error) || 'No se pudo borrar');
     try { await sb.auth.signOut(); } catch (e) { /* sin red */ }
-    cuenta = null; localStorage.removeItem('bt:cuenta');
+    cuenta = null; localStorage.removeItem('bt:cuenta'); localStorage.removeItem('bt-auth');  // G226: sin red signOut no la borra y al volver entraba sola
     return data;
   }
 
