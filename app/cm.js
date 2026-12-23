@@ -58,12 +58,21 @@
 
   CM.cargar = async () => {
     const desde = sumarDias(hoy(), -45);
+    // G227: los míos por dueño (con el índice) y aparte los que me compartieron; pedir "todo lo que puedo ver" hacía revisar los de todas las cuentas.
+    const yo = (CM.cuenta || {}).id;
     const r = await Promise.all([
-      q(sb.from('items').select('*').order('created_at', { ascending: true }).limit(5000)),
+      q((yo ? sb.from('items').select('*').eq('owner', yo) : sb.from('items').select('*')).order('created_at', { ascending: true }).limit(5000)),
       q(sb.from('espacios').select('*').order('orden')),
       q(sb.from('uso_dia').select('*').gte('dia', desde)),
       A.rpc('compartidos_info').catch(() => null)
     ]);
+    if (yo) {
+      const de = Object.keys((r[3] || {}).conmigo || {}), van = [];
+      if (!r[3]) van.push(q(sb.from('items').select('*').neq('owner', yo).limit(5000)));  // no se supo qué me compartieron: como antes
+      for (let i = 0; i < de.length; i += 100) van.push(q(sb.from('items').select('*').in('id', de.slice(i, i + 100))));
+      const otros = [].concat(...await Promise.all(van)).filter((x) => x.owner !== yo);
+      if (otros.length) r[0] = r[0].concat(otros).sort((a, b) => (a.created_at < b.created_at ? -1 : a.created_at > b.created_at ? 1 : 0));
+    }
     CM.items = r[0]; CM.espacios = r[1]; CM.uso = r[2]; CM.comp = r[3] || { mios: {}, conmigo: {} }; CM.sync = Date.now();
   };
   CM.emit = () => { cancelAnimationFrame(CM._raf); CM._raf = requestAnimationFrame(() => { if (CM.pintar) CM.pintar(); }); };

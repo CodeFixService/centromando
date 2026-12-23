@@ -20,7 +20,7 @@
    Nunca se recarga con un formulario a medio llenar ni con algo guardándose, y nunca se toca 'cfx-offline'.
    Lo que la app ataja (parte 4): un catch que muestra un mensaje o sigue de largo escondía también errores de programación. CFX_ERRORES.falla(e, 'dónde') anota SOLO
      esos (TypeError, ReferenceError…); un aviso de la app, algo de la base (ya se vio al consultar) o la falta de internet no se anotan. Las fallas del service worker llegan por mensaje (sw-errores.js).
-   API: CFX_ERRORES.anotar(tipo, mensaje, donde) · .falla(error, donde) · .activo() · .enviar() · .pendientes() · .limpio(texto) */
+   API: CFX_ERRORES.anotar(tipo, mensaje, donde) · .falla(error, donde) · .lee(función) ¿solo lee? · .activo() · .enviar() · .pendientes() · .limpio(texto) */
 (function () {
   'use strict';
   // G213 🪶 CFX_LISTO(f): corre f cuando ya cargaron TODOS los archivos de la página. Con defer cada archivo corre con readyState en 'interactive' aunque
@@ -526,5 +526,5 @@
     antes.splice(0).forEach(([t, e]) => { try { (t === 'error' ? alError : alPromesa)(e); } catch (x) { /* anotar nunca rompe la app */ } });
   }
 
-  w.CFX_ERRORES = { anotar: (t, m, x) => anotar(t, m, x), falla, enviar, limpio, activo: () => activo === true, pendientes: () => cola.map((x) => Object.assign({}, x)) };
+  w.CFX_ERRORES = { anotar: (t, m, x) => anotar(t, m, x), lee: (f) => LEEN.has(f), falla, enviar, limpio, activo: () => activo === true, pendientes: () => cola.map((x) => Object.assign({}, x)) };
 })();

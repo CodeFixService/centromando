@@ -1394,6 +1394,7 @@ create table if not exists public.compartidos (
   creado timestamptz not null default now(),
   primary key (item, con));
 create index if not exists compartidos_con_idx on public.compartidos (con);
+create index if not exists compartidos_de_idx on public.compartidos (de);  -- G227: compartidos_info en cada apertura
 create table if not exists public.compartido_log (
   id bigserial primary key, item uuid not null references public.items (id) on delete cascade,
   quien uuid, accion text not null check (length(accion) <= 160), creado timestamptz not null default now());

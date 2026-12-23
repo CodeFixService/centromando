@@ -51,7 +51,7 @@ INI, FIN = '-- >>> CFX núcleo (no editar aquí: se copia de saas/nucleo/sql con
 TABLA = re.compile(r'create table (?:if not exists )?((?:public|privado)\.[a-z_]+)', re.I)
 CABEZA = ('seguro.js', 'humano.js', 'equipos.js', 'carga.js', 'cola.js', 'errores.js')  # G214: errores.js (🛟 capturador) al final de la lista = queda PRIMERO en la página  # G199: cola.js (📴 bandeja de salida sin internet) · van primero en el <head> (antes de que la app cree su conexión a Supabase)
 JS = ('iconos.js', 'instalar.js', 'barra.js', 'ui.js', 'auto.js', 'fotos.js', 'voz.js', 'respaldo.js', 'pagos.js', 'verificar.js', 'premium.js', 'empresa.js', 'ayuda.js', 'datos.js', 'vitrina.js', 'filtro.js', 'limpiar.js', 'buscar.js')
-A_PEDIDO = ('ayuda-mas.js', 'publica.js', 'tarde.js')  # G213 🪶: va a todas las apps y a la lista del service worker, pero NO se enlaza: ayuda.js la carga al abrir una de sus ventanas. publica.js solo se enlaza en PUBLICAS
+A_PEDIDO = ('ayuda-mas.js', 'publica.js', 'tarde.js', 'adelanto.js')  # G213 🪶: va a todas las apps y a la lista del service worker, pero NO se enlaza: ayuda.js la carga al abrir una de sus ventanas. publica.js solo se enlaza en PUBLICAS
 # G213 🪶 Páginas públicas (las abre un cliente desde un link, casi siempre sin cuenta): del grupo JS enlazan solo CORTOS + lo suyo (lo que esa página usa
 # apenas se abre). El resto lo trae publica.js, a pedido o todo junto si hay sesión. Página pública nueva → aquí.
 CORTOS = ('iconos.js', 'ui.js', 'auto.js', 'fotos.js', 'empresa.js')
@@ -69,6 +69,15 @@ TARDE = {
     'barberia': ('index.html', 'equipo/index.html'),
     'taller': ('index.html', 'taller/index.html'),
     'emprendedor': ('index.html',),  # el panel /app/ no: medido, sus datos salían 0,1 s después
+    'estacionamiento': ('index.html',),
+}
+# G227 🚀 Páginas que piden sus datos apenas abren (adelanto.js, justo después de config.js). Qué piden: window.CFX_PIDE, escrito en el <head> de cada una.
+ADELANTO = {
+    'saas': ('app/index.html',),
+    'Aplicaciones': ('index.html',),
+    'barberia': ('equipo/index.html',),
+    'taller': ('taller/index.html',),
+    'emprendedor': ('app/index.html',),
     'estacionamiento': ('index.html',),
 }
 # Módulos de JS opcionales: se copian solo a las apps que los usan (la app los enlaza donde corresponde; no van en todas las páginas).
@@ -133,7 +142,14 @@ def retrasar(s, ruta, hay):
     return s[:m.end()] + etiqueta + s[m.end():]
 
 
-def enlazar(repo, js, css, publicas, tarde=()):
+def adelantar(s, ruta):
+    """G227 🚀 Página de ADELANTO: adelanto.js justo después de config.js (necesita la dirección de la base, y va antes de que la app cree su conexión)."""
+    s = re.sub(r'<script [^>]*src="' + re.escape(ruta + 'adelanto.js') + r'"[^>]*></script>\n?', '', s)
+    m = re.search(r'<script [^>]*src="' + re.escape(ruta + 'config.js') + r'(?:\?[^"]*)?"[^>]*></script>\n?', s)
+    return s[:m.end()] + '<script defer src="' + ruta + 'adelanto.js"></script>\n' + s[m.end():]
+
+
+def enlazar(repo, js, css, publicas, tarde=(), adelanto=()):
     for f in paginas(repo):
         p = os.path.join(repo, f)
         s = open(p, encoding='utf-8').read()
@@ -165,6 +181,8 @@ def enlazar(repo, js, css, publicas, tarde=()):
             nuevo = aliviar(nuevo, rel + js + '/', publicas[f])
         if f in tarde:
             nuevo = retrasar(nuevo, rel + js + '/', [n for n in TARDE_JS if os.path.exists(os.path.join(repo, js, n))])
+        if f in adelanto:
+            nuevo = adelantar(nuevo, rel + js + '/')
         nuevo = diferir(nuevo)
         k = nuevo.find('<script')
         if 0 <= k < nuevo.find('</head>'):
@@ -260,7 +278,7 @@ def copiar(listos):
             os.makedirs(os.path.dirname(os.path.join(r, css, v)), exist_ok=True)
             shutil.copy(os.path.join(AQUI, v), os.path.join(r, css, v))
         shutil.copy(os.path.join(AQUI, '_headers'), os.path.join(r, '_headers'))  # encabezados de seguridad (Cloudflare)
-        enlazar(r, js, css, PUBLICAS.get(repo, {}), TARDE.get(repo, ()))
+        enlazar(r, js, css, PUBLICAS.get(repo, {}), TARDE.get(repo, ()), ADELANTO.get(repo, ()))
         cachear(r, js, css, sw)
         fallas_sw(r, sw)
         sql_comun(r, repo)

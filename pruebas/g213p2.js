@@ -22,7 +22,7 @@ const SIN = /(^docs\/|guia|legal|actualizar\.html|^contador\/|^apps\/admin\/)/; 
     if (!S.length || !/CFX_ANTES=\[\]/.test(S[0][2])) mal('CFX_ANTES no va primero');
     if (ord.slice(0, 2).join() !== 'errores.js,cola.js' || !(ord.indexOf('seguro.js') < ord.findIndex((x) => !['errores.js', 'cola.js', 'equipos.js', 'carga.js', 'humano.js', 'seguro.js'].includes(x)))) mal('orden ' + ord.slice(0, 6).join());
     if (ord.includes('ayuda-mas.js')) mal('enlaza ayuda-mas.js');
-    S.forEach((x, i) => { if (!x[1] && i && !/^\s*window\.CFX_BARRA = /.test(x[2]) && !/localStorage\.getItem\('est:tema'\)/.test(x[2])) mal('script de la página corre antes que sus archivos'); });
+    S.forEach((x, i) => { if (!x[1] && i && !/^\s*window\.CFX_BARRA = /.test(x[2]) && !/^\s*(\/\/.*\s*)?window\.CFX_PIDE = /.test(x[2]) && !/localStorage\.getItem\('est:tema'\)/.test(x[2])) mal('script de la página corre antes que sus archivos'); });
     if (!fs.readFileSync(H + r + '/sw.js', 'utf8').includes("'" + js + "/ayuda-mas.js'")) mal('sw.js sin ayuda-mas.js');
   }
   const b = await chromium.launch(), nada = [], srv = {}, raro = [];
