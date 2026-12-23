@@ -90,9 +90,9 @@ const enFila = (l) => { let fin = 0, n = 0; l.slice().sort((a, b) => a[1] - b[1]
         await dormir(1500); while (Date.now() - est.ult < 1500) await dormir(200); await q.close(); await dormir(200);
       }
       const p = await c.newPage(); est.pedidos = []; est.vivos = 0; est.libre = 0; est.lento = SEGUNDA; est.frio = true;
-      await p.addInitScript(() => { window.__lcp = 0; window.__cls = 0; window.__saltos = []; const v = (t, f) => { try { new PerformanceObserver((l) => l.getEntries().forEach(f)).observe({ type: t, buffered: true }); } catch (e) {} };
+      await p.addInitScript(() => { window.__lcp = 0; window.__cls = 0; window.__saltos = []; const r = (q) => '[' + [q.x, q.y, q.width, q.height].map(Math.round) + ']', v = (t, f) => { try { new PerformanceObserver((l) => l.getEntries().forEach(f)).observe({ type: t, buffered: true }); } catch (e) {} };
         v('largest-contentful-paint', (e) => { window.__lcp = Math.round(e.startTime); });
-        v('layout-shift', (e) => { if (e.hadRecentInput) return; window.__cls += e.value; window.__saltos.push(Math.round(e.value * 1000) + '@' + Math.round(e.startTime) + ' ' + (e.sources || []).slice(0, 3).map((x) => x.node && (x.node.id ? '#' + x.node.id : (x.node.nodeName || '') + '.' + (x.node.className || ''))).join(',')); }); });
+        v('layout-shift', (e) => { if (e.hadRecentInput) return; window.__cls += e.value; window.__saltos.push(Math.round(e.value * 1000) + '@' + Math.round(e.startTime) + ' ' + (e.sources || []).slice(0, 3).map((x) => x.node && (x.node.id ? '#' + x.node.id : (x.node.nodeName || '') + '.' + (x.node.className || '')) + r(x.previousRect) + '→' + r(x.currentRect)).join(', ')); }); });
       const cdp = await c.newCDPSession(p); await cdp.send('Network.enable');
       if (!SEGUNDA) await cdp.send('Network.emulateNetworkConditions', { offline: false, latency: LAT, downloadThroughput: BYTES, uploadThroughput: 2e6 / 8 });
       await cdp.send('Emulation.setCPUThrottlingRate', { rate: ANCHO < 900 ? 4 : 2 });

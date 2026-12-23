@@ -493,9 +493,11 @@
   async function publico(nodo, o) {
     if (!nodo) return; o = o || {};
     const pinta = (L) => { nodo.innerHTML = botones(L, { titulo: o.titulo === undefined ? 'Síguenos' : o.titulo, solo: o.solo }); nodo.hidden = !limpiar(L).length; unWa(nodo, o.viejo); };
-    pinta(o.respaldo || []);
+    // G227 🚀 El WhatsApp del negocio (viejo) casi siempre vuelve como red: se pinta desde ya en ese lugar y la fila no empuja la página al llegar la respuesta.
+    const v = typeof o.viejo === 'string' ? document.querySelector(o.viejo) : o.viejo, wa = v && o.rpc && o.llave && (String(v.getAttribute('href') || v.dataset.wa || '').match(/wa\.me\/(\d+)/) || [])[1];
+    pinta(wa ? conViejas([{ red: 'whatsapp', url: 'https://wa.me/' + wa, auto: true }], o.respaldo) : o.respaldo || []);
     if (!o.rpc || !o.llave) return;
-    try { const L = await o.rpc('cfx_redes_publicas', { p_llave: String(o.llave) }); if (limpiar(L).length) pinta(conViejas(L, o.respaldo)); } catch (e) { window.CFX_ERRORES && CFX_ERRORES.falla(e, 'vitrina · redes'); /* sin red: quedan las de antes */ }
+    try { const L = await o.rpc('cfx_redes_publicas', { p_llave: String(o.llave) }); if (limpiar(L).length) pinta(conViejas(L, o.respaldo)); else if (wa) pinta(o.respaldo || []); } catch (e) { window.CFX_ERRORES && CFX_ERRORES.falla(e, 'vitrina · redes'); if (wa) pinta(o.respaldo || []); /* sin red: quedan las de antes */ }
   }
   async function editorRedes(nodo, o) {
     if (!nodo) return; o = o || {}; estilosR();
