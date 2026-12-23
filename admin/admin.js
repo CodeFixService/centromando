@@ -93,8 +93,8 @@
         '<div id="rSrv"><p class="sub">Revisando servidores…</p></div>';
     } catch (e) { window.CFX_ERRORES && CFX_ERRORES.falla(e, 'admin'); el('resumen').innerHTML = '<p class="err">' + esc(e.message) + '</p>'; }
     { const b = buscador(), t = el('resumen').querySelector('.titulo-v'); if (b) { if (t) t.after(b); else el('resumen').prepend(b); } }
-    // Súper panel: lo que espera en las 7 apps (pagos, verificaciones y versiones por liberar), con un toque a cada sección.
-    el('resumen').insertAdjacentHTML('beforeend', '<div class="card" id="r6"><h2>Las 7 apps</h2><p class="sub">Revisando…</p></div>');
+    // Súper panel: lo que espera en las 6 apps (pagos, verificaciones y versiones por liberar), con un toque a cada sección.
+    el('resumen').insertAdjacentHTML('beforeend', '<div class="card" id="r6"><h2>Las 6 apps</h2><p class="sub">Revisando…</p></div>');
     // G38 · 💰 Dinero (solo admin): ingresos por app/módulo, por vencer y morosos → WhatsApp de cobro.
     if (SUPER) { el('resumen').insertAdjacentHTML('beforeend', '<div class="card" id="rDin"><h2>💰 Dinero</h2><p class="sub">Revisando…</p></div>'); window.DineroCM.montar($('rDin')).catch((x) => { window.CFX_ERRORES && CFX_ERRORES.falla(x, 'admin'); if ($('rDin')) $('rDin').innerHTML = '<h2>💰 Dinero</h2><p class="sub warn">' + esc(x.message) + '</p>'; }); }
     (async () => {
@@ -114,7 +114,7 @@
       }));
       const r6 = $('r6'); if (!r6) return;
       // Carrusel: tarjetas compactas que se deslizan (número arriba, texto abajo).
-      r6.innerHTML = '<h2>Las 7 apps</h2><div class="car-apps">' +
+      r6.innerHTML = '<h2>Las 6 apps</h2><div class="car-apps">' +
         [['Pagos por revisar', pagos, 'pagos'], ['Mensajes sin leer', msjs, 'mensajes'], ['🐞 Fallas nuevas', fallas, 'mensajes'], ['Verificaciones', verif, 'control'], ['Por liberar', lib.length, 'apps'], ['Conectadas', con.length + '/' + M.APPS.length, 'apps']]
           .map((x) => '<button type="button" class="car-it' + (+String(x[1]).split('/')[0] && x[2] !== 'apps' ? ' hay' : '') + '" data-ir="' + x[2] + '"><b>' + x[1] + '</b><span>' + x[0] + '</span></button>').join('') + '</div>' +
         (lib.length ? '<p class="sub">Listas para liberar: ' + esc(lib.join(', ')) + '</p>' : '') +
@@ -336,7 +336,7 @@
     const d = modal('<h2>' + esc(titulo || '✅ Cuenta creada') + '</h2><p class="sub">Envíale este mensaje' + (n ? ' a ' + esc(window.CFX_CL.telVer(n)) : '') + ':</p><textarea rows="8" readonly>' + esc(m) + '</textarea><div class="btns"><button class="ghost" data-cerrar type="button">Cerrar</button><button class="ghost" id="nkC" type="button">📋 Copiar</button><a class="btn" id="nkW" target="_blank" rel="noopener" href="' + esc(wa) + '">💬 Enviar por WhatsApp</a></div>');
     d.querySelector('#nkC').onclick = async () => { try { await navigator.clipboard.writeText(m); } catch (x) { const t = d.querySelector('textarea'); t.select(); document.execCommand('copy'); } toast('Copiado'); };
   }
-  // Precios, links y transferencia ya no van aquí: se editan una vez para las 7 apps en Pagos.
+  // Precios, links y transferencia ya no van aquí: se editan una vez para las 6 apps en Pagos.
   const CFG = [['dias_prueba', 'Días de prueba Pro'], ['soporte_whatsapp', 'WhatsApp de soporte', 1], ['dias_comprobantes', 'Guardar comprobantes (días)'], ['limite_db_mb', 'Límite de base de datos (MB)'], ['auditoria_max', 'Máximo de filas del registro']];
   function ajustes() {
     const A = window.CFX_AYUDA;
@@ -350,7 +350,7 @@
       A && A.terminos && { k: 'terminos', ico: '📄', t: 'Términos y condiciones', accion: () => A.terminos(), grupo: 'Cuenta y ayuda' },
       A && A.privacidad && { k: 'privacidad', ico: '🔒', t: 'Política de privacidad', accion: () => A.privacidad(), grupo: 'Cuenta y ayuda' },
       A && A.salir && { k: 'salir', ico: '🚪', t: 'Cerrar sesión', rojo: true, accion: A.salir, grupo: 'Cuenta y ayuda' }
-    ], { arriba: '<div class="titulo-v"><h2>Ajustes</h2></div><p class="sub">Precios, textos, cupones y avisos de las 7 apps están en Pagos y Control.</p>' });
+    ], { arriba: '<div class="titulo-v"><h2>Ajustes</h2></div><p class="sub">Precios, textos, cupones y avisos de las 6 apps están en Pagos y Control.</p>' });
   }
   function generales(z) {
     const c = pub.config || {};
@@ -385,7 +385,7 @@
     try {
       filas = await rpc('admin_auditoria', { p_limite: 5000 });
       z.innerHTML = '<div class="card"><p class="sub">' + filas.length + ' filas. Quién cambió o borró algo y por qué. Descárgalo y, si eres administrador, vacíalo para liberar espacio.</p><div class="btns-s"><button type="button" id="rD">Descargar CSV</button>' + (SUPER ? '<button type="button" class="ghost" id="rV">Vaciar lo descargado</button>' : '') + '</div></div>' +
-        '<button type="button" class="aviso-ver" id="rApps">🧹 Respaldo y limpieza de las 7 apps<br><span class="sub">En Apps: descarga el Excel de cada una, borra lo que ya no sirve y revisa tablas sobrantes.</span></button>' +
+        '<button type="button" class="aviso-ver" id="rApps">🧹 Respaldo y limpieza de las 6 apps<br><span class="sub">En Apps: descarga el Excel de cada una, borra lo que ya no sirve y revisa tablas sobrantes.</span></button>' +
         filas.slice(0, 100).map((f) => '<div class="card"><div class="fila"><span class="tit">' + esc(f.accion) + '</span><span class="sub">' + App.hace(f.created_at) + '</span></div><p class="sub">' + esc(f.quien_email || '') + ' (' + esc(f.rol || '') + ') · ' + esc(f.detalle || '') + (f.motivo ? '<br><b>Motivo:</b> ' + esc(f.motivo) : '') + '</p></div>').join('');
       $('rD').onclick = () => { const c = (s) => '"' + String(s == null ? '' : s).replace(/"/g, '""') + '"'; const csv = 'id,fecha,quien,rol,accion,detalle,motivo\n' + filas.map((f) => [f.id, f.created_at, f.quien_email, f.rol, f.accion, f.detalle, f.motivo].map(c).join(',')).join('\n'); const u = URL.createObjectURL(new Blob(['﻿' + csv], { type: 'text/csv' })); App.descargar(u, 'registro-' + App.hoy() + '.csv'); setTimeout(() => URL.revokeObjectURL(u), 4000); App.pendienteVaciar = true; toast('Descargado'); };
       $('rApps').onclick = () => show('apps');

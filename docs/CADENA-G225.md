@@ -50,8 +50,14 @@ Origen: Josué (22/12/2026) pidió dividir en 6 todo lo que salió de la revisi�
 - También: tallas mostraba "null", rubro propio de Despega se borraba al guardar, pestañas, horas y avisos cortados a 320 px, letras de poco contraste.
 - Flujos bien: vender y anular (g220c, g74a_caja), reservar/mover/anular/cupón (g225p3), orden de taller (g74a_caja), comprobante (g37_comprobante).
 - **Para la parte 4:** `pruebas/pulido.js` recorre cada cuenta y opción: agregar ahí Billetera, Estaciona y CM en `APPS` (uso arriba del archivo; `PARTE=1/3` lo reparte). "Tapado por la barra" en ☰ Más es falsa alarma. Prueba `g225p3.js` (17 s).
-### 4/6 ⬜ Pulido a fondo: Billetera, Estaciona y Centro de Mando
-- Lo mismo que la parte 3. Flujos: fiado y abono, ingreso y gasto creando una categoría nueva (falla #21: en gastos ya está bien; comprobar en ingresos), abrir y cerrar caja · publicar, reservar y pagar estacionamiento · CM: aprobar un pago, módulos, cupones, mensajes, salud.
+### 4/6 ✅ Pulido a fondo: Billetera, Estaciona y Centro de Mando · rama `claude/g225-parte4` (en los 6)
+- `pulido.js` ya cubre las 6: `billetera`, `estaciona` y `cm` (roles `usuario` y `mando`: cada sección de Control × cada app + cada fila de su 🧭 Panel, con las otras 5 bases conectadas). Recorrido 320 oscuro (Billetera y Estaciona con todos los módulos) y 360 claro en plan gratis. El CM es largo: repartir con `PARTE=1/2`.
+- Billetera #21: en "Venta o ingreso" no se podía crear una categoría → opción "➕ Crear o borrar categorías"; queda elegida y no borra el monto. En gastos ya estaba bien (comprobado).
+- Núcleo `ui.js` (CFX_VENTA): a 320 px la casilla "Precio" de "Otro" quedaba sin ancho → ahora baja a otra línea. Núcleo `premium.js`: dorado de la barra más oscuro en claro.
+- Estaciona: error `_leaflet_pos` al salir rápido de una ficha con mapa (`js/mapa.js`) · título de ventana debajo de la ✕ · etiquetas verde y ámbar que no se leían en claro.
+- CM: dos pantallas pidiendo a la vez la llave de una app chocaban (`cm_puente_secreto`) · decía "7 apps" (son 6) y "GitHub → SaaS" (es centromando) · colores de aviso en claro. Cambió SQL solo en el CM: subir bd en la parte 6.
+- Flujos bien (prueba `g225p4.js`, 1 min, `node g225p4.js 2` corre solo esa): ingreso, gasto, fiado, abono y caja · publicar, reservar, comprobante, aprobar · CM: pago, mensaje, cupón, módulos, salud.
+- Falsas alarmas de `pulido.js`: "Letra más grande no hace nada" (sí cambia), estrellas doradas, `/#/e/0000…` 400 y, en el CM, los 404/401 de `/admin/#resumen` (las otras apps aún sin conectar).
 ### 5/6 ⬜ Lo que se repite en las 6: seguridad, sin internet y fallas en vivo
 - **Fallas en vivo:** leer el túnel y clasificar cada error nuevo. Los "Timeout of 5000 ms" de las tareas: ver si basta un `timeout_milliseconds` mayor, sin duplicar envíos. "JWT expired" y "refresh token not found": que la app pida entrar de nuevo con un mensaje claro. "No se pudo instalar la app… sw.js Rejected" (Estaciona): buscar la causa.
 - **Seguridad:** con las bases locales, que un negocio no lea ni cambie datos de otro y que sin sesión no se pueda lo que no corresponde. Las funciones que solo sirven con cuenta (p. ej. `cfx_clave_lista` y `cfx_clave_reponer`, que ya se protegen por dentro) → quitar además el permiso a `anon`.
@@ -65,7 +71,9 @@ Origen: Josué (22/12/2026) pidió dividir en 6 todo lo que salió de la revisi�
 - Cerrar con un resumen corto: qué quedó hecho, qué no y sus pasos. No abrir otro chat.
 
 ## Encontrado en el camino
-- (parte 3, sin causa hallada) `celular.js barberia` dio una vez "Cannot read properties of undefined (reading 'app_nombre')". Ese texto no existe en Reservaki: solo en CM `index.html:76` y BiciTaller; `pulido.js` no lo repite. Mirar en la parte 4 al abrir el CM.
+- (parte 3, sin causa hallada) `celular.js barberia` dio una vez "Cannot read properties of undefined (reading 'app_nombre')". Ese texto no existe en Reservaki: solo en CM `index.html:76` y BiciTaller; `pulido.js` no lo repite. Parte 4: no apareció al recorrer el CM completo.
+
+- (parte 4) Reservaki no da `db_version` sin sesión (Despega, BiciTaller y CM sí): el CM muestra "Base de datos —" hasta conectar. No molesta; decidir en la parte 5 con los permisos.
 
 ## Fuera de esta cadena
 - Borrar tablas viejas (necesita respaldo y un OK propio de Josué) · encender la oferta PRIMERACOMPRA en Portafolio.

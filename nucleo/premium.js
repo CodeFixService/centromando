@@ -16,7 +16,7 @@
   const css = document.createElement('style');
   css.textContent =
     'html.cfx-premium:not(.cfx-con-cinta) body::before{content:"";position:fixed;top:0;left:0;right:0;height:3px;z-index:2147482000;background:linear-gradient(90deg,#f7d774,#d9a21b,#f7d774);pointer-events:none}' +
-    'html.cfx-premium nav.cfx-barra>.on,html.cfx-premium nav.cfx-barra>.activo,html.cfx-premium nav.cfx-barra>[aria-current="page"]{color:#c58b00!important}' +
+    'html.cfx-premium nav.cfx-barra>.on,html.cfx-premium nav.cfx-barra>.activo,html.cfx-premium nav.cfx-barra>[aria-current="page"]{color:color-mix(in srgb,#c58b00 80%,var(--cfx-texto,#111827))!important}' +
     // 🐞 CM #9 (G203): el + grande del menú ya NO es dorado con Premium: lleva SIEMPRE el color de la app (var(--brand), como en ReservaAki),
     //   así cambia al elegir otro color en las 6 apps. Premium se nota en la cinta dorada de arriba.
     'dialog.cfx-hola{border:0;padding:0;margin:auto auto 0;width:100%;max-width:520px;background:transparent}dialog.cfx-hola::backdrop{background:rgba(15,23,42,.55)}' +

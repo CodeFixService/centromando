@@ -1347,7 +1347,8 @@ begin
   select secreto into s from public.cm_puentes where app = p_app;
   if s is null then
     s := replace(gen_random_uuid()::text, '-', '') || replace(gen_random_uuid()::text, '-', '');
-    insert into public.cm_puentes (app, secreto) values (p_app, s);
+    insert into public.cm_puentes (app, secreto) values (p_app, s) on conflict (app) do nothing;  -- G225: dos pantallas a la vez piden la misma llave
+    select secreto into s from public.cm_puentes where app = p_app;
   end if;
   return s;
 end $$;

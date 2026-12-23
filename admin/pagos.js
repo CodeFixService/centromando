@@ -248,7 +248,7 @@
   }
 
   // G190 4/6 ⚠️ Freno para cobrar: sin razón social y RUT avisa (no bloquea nada). G203 (túnel CM #8): dice DÓNDE ponerlos
-  // y se escriben aquí mismo (🏢 Datos de tu empresa → base de las 7 apps, rpc cfx_empresa_guardar); nucleo/empresa.js queda de respaldo.
+  // y se escriben aquí mismo (🏢 Datos de tu empresa → base de las 6 apps, rpc cfx_empresa_guardar); nucleo/empresa.js queda de respaldo.
   let emp = null;
   const EMPK = [['razon', 'Razón social', 'CodeFix SpA', 'organization'], ['rut', 'RUT de la empresa', '77.123.456-7', 'off'], ['giro', 'Giro', 'Desarrollo de software', 'off'],
     ['domicilio', 'Domicilio', 'Av. Siempre Viva 123, Maipú', 'street-address'], ['correo', 'Correo del negocio (reclamos y datos)', 'contacto@tuempresa.cl', 'email']];
@@ -256,14 +256,14 @@
   function empresaAviso() {
     if (empLista()) return '';
     return '<div class="card" data-cfx-empresa-falta><h3 style="margin:0 0 4px">⚠️ Antes de cobrar: faltan los datos de tu empresa (razón social y RUT)</h3>' +
-      '<p class="sub" style="margin:0 0 8px"><b>Dónde:</b> aquí mismo, más abajo en <b>Pagos → 🏢 Datos de tu empresa</b>. Escríbelos y toca <b>Guardar en las 7 apps</b>: salen solos en términos, privacidad, comprobantes y boletas. Puedes seguir usando Pagos mientras tanto.</p>' +
+      '<p class="sub" style="margin:0 0 8px"><b>Dónde:</b> aquí mismo, más abajo en <b>Pagos → 🏢 Datos de tu empresa</b>. Escríbelos y toca <b>Guardar en las 6 apps</b>: salen solos en términos, privacidad, comprobantes y boletas. Puedes seguir usando Pagos mientras tanto.</p>' +
       '<button type="button" class="small" id="empIr">✏️ Escribir la razón social</button></div>';
   }
   function empresaCard() {
-    return '<div class="card" id="empCard"><h2>🏢 Datos de tu empresa</h2><p class="sub">Quién cobra en las 7 apps (Ley del consumidor). Sale en términos, privacidad, comprobantes y boletas. Se guarda en la base de cada app.</p>' +
+    return '<div class="card" id="empCard"><h2>🏢 Datos de tu empresa</h2><p class="sub">Quién cobra en las 6 apps (Ley del consumidor). Sale en términos, privacidad, comprobantes y boletas. Se guarda en la base de cada app.</p>' +
       EMPK.map((k) => '<label>' + esc(k[1]) + '<input id="emp_' + k[0] + '" maxlength="120" autocomplete="' + k[3] + '"' + (k[0] === 'correo' ? ' type="email" inputmode="email"' : '') +
         ' placeholder="' + esc(k[2]) + '" value="' + esc((emp && emp[k[0]]) || '') + '"></label>').join('') +
-      '<div class="btns-s"><button type="button" class="small" id="empOk">💾 Guardar en las 7 apps</button></div><div id="empRes"></div></div>';
+      '<div class="btns-s"><button type="button" class="small" id="empOk">💾 Guardar en las 6 apps</button></div><div id="empRes"></div></div>';
   }
   async function empresaGuardar() {
     const p = {}; EMPK.forEach((k) => { p[k[0]] = raiz.querySelector('#emp_' + k[0]).value.trim(); });
@@ -281,13 +281,13 @@
 
   async function render(el) {
     raiz = el;
-    el.innerHTML = '<div class="titulo-v"><h2>Pagos</h2><span class="sub">Las 7 apps</span></div><p class="sub">Cargando…</p>';
+    el.innerHTML = '<div class="titulo-v"><h2>Pagos</h2><span class="sub">Las 6 apps</span></div><p class="sub">Cargando…</p>';
     await M().preparar();
     try { cfg = await A.rpc('cfx_pagos_config'); } catch (x) { cfg = null; }
     { const E = global.CFX_EMPRESA, r = E && E.respaldo ? E.respaldo() : {}; let b = null; try { b = await A.rpc('cfx_empresa'); } catch (x) { /* base sin G203 */ }
       emp = {}; EMPK.forEach((k) => { emp[k[0]] = String((b && b[k[0]]) || r[k[0]] || '').trim(); }); }
     const sin = M().APPS.filter((a) => !(M().estado[a.id] || {}).conectado);
-    el.innerHTML = '<div class="titulo-v"><h2>Pagos</h2><span class="sub">Las 7 apps</span></div>' +
+    el.innerHTML = '<div class="titulo-v"><h2>Pagos</h2><span class="sub">Las 6 apps</span></div>' +
       (sin.length ? '<div class="card"><p class="sub" style="margin:0 0 10px">Para ver y aprobar sus pagos, conecta:</p><div class="apps-con" style="display:flex;flex-wrap:wrap;gap:8px">' + sin.map((a) => '<button type="button" class="small ghost" data-con="' + a.id + '">' + esc(a.nombre.split(' ·')[0]) + '</button>').join('') + '</div></div>' : '') +
       empresaAviso() +
       '<div class="seg chips"><button type="button" class="chip' + (filtro === 'pendiente' ? ' on' : '') + '" data-f="pendiente">Por revisar</button><button type="button" class="chip' + (filtro === 'todos' ? ' on' : '') + '" data-f="todos">Todos</button></div>' +
@@ -296,7 +296,7 @@
       '<label>App<select id="pgExApp">' + M().APPS.map((a) => '<option value="' + a.id + '">' + esc(a.nombre) + '</option>').join('') + '</select></label>' +
       '<label>Correo de la cuenta<input id="pgEx" type="email"></label><div class="btns-s"><button type="button" class="small" id="pgExSi">Eximir</button><button type="button" class="small ghost" id="pgExNo">Quitar</button></div></div>' +
       '<div class="card"><h2>🎁 Liberar el registro</h2><p class="sub">Por los días que elijas nadie queda bloqueado por el primer pago, y las cuentas que se creen en ese tiempo quedan en la versión gratis (sin primer pago). Al terminar, vuelve el cobro normal para las nuevas.</p>' +
-      '<label>App<select id="lbApp"><option value="todas">Las 7 apps</option>' + M().APPS.map((a) => '<option value="' + a.id + '">' + esc(a.nombre) + '</option>').join('') + '</select></label>' +
+      '<label>App<select id="lbApp"><option value="todas">Las 6 apps</option>' + M().APPS.map((a) => '<option value="' + a.id + '">' + esc(a.nombre) + '</option>').join('') + '</select></label>' +
       '<label>Días<input id="lbDias" type="number" inputmode="numeric" min="1" max="90" value="7"></label>' +
       '<div class="btns-s"><button type="button" class="small" id="lbSi">Liberar</button><button type="button" class="small ghost" id="lbNo">Terminar ahora</button></div><div id="lbRes"></div></div>';
     el.querySelector('#pgGuardar').onclick = guardarTodas;

@@ -118,7 +118,7 @@ async function login(t, p, c) {
   await p.waitForTimeout(3000); await t.sinModales(p);
 }
 
-module.exports = { cortes, APPS };
+module.exports = { ADM, cortes, APPS };
 if (require.main === module) (async () => {
   const pedidas = process.argv.slice(2), informe = [];
   const ANCHOS = (process.env.ANCHOS || '320,360').split(',').map(Number), TEMAS = (process.env.TEMAS || 'light,dark').split(',');

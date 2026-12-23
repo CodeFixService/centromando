@@ -1,5 +1,5 @@
 /* Centro de Mando · 📊 Analítica (E25): lo que calculó el análisis nocturno (Python en GitHub Actions → cfx_analisis de cada base).
-   Arriba las 7 apps en una lista; al tocar una se ven sus números, la curva de 30 días y los consejos. Usa las conexiones de Apps (MisApps). */
+   Arriba las 6 apps en una lista; al tocar una se ven sus números, la curva de 30 días y los consejos. Usa las conexiones de Apps (MisApps). */
 (function (global) {
   'use strict';
   const A = global.App, { esc } = A;
@@ -10,7 +10,7 @@
   const num = (n) => Number(n || 0).toLocaleString('es-CL');
   const cambio = (p) => (p == null ? '' : ' <small class="' + (p >= 0 ? 'ok' : 'warn') + '">' + (p >= 0 ? '▲ ' : '▼ ') + Math.abs(p) + '%</small>');
   const nf = (x) => /Could not find|does not exist|PGRST202/i.test(x.message) ? 'La base de esta app aún no tiene la analítica (⚡ Actualizar base).' : x.message;
-  const SIN = 'Aún sin cálculo: se hace solo cada noche. Para hacerlo ahora: GitHub → SaaS → Actions → "Análisis nocturno" → Run workflow.';
+  const SIN = 'Aún sin cálculo: se hace solo cada noche. Para hacerlo ahora: GitHub → centromando → Actions → "Análisis nocturno" → Run workflow.';
 
   // Barras de 30 días (una sola serie: el título la nombra). Al tocar o pasar el dedo, cada barra dice su día y valor.
   function barras(serie, fmt) {
@@ -37,7 +37,7 @@
       (v ? '<h3>Ventas por día</h3>' + barras(v.serie || [], $$) : '') + '<h3>Cuentas nuevas por día</h3>' + barras(u.serie || [], num) + '</div>' +
       ((d.consejos || []).length ? '<div class="card"><h2>💡 Qué dice</h2><ul class="list">' + d.consejos.map((c) => '<li style="padding:6px 0">' + esc(c) + '</li>').join('') + '</ul></div>' : '') +
       (v && v.top && v.top.length ? '<div class="card"><h2>🏆 Los que más venden (30 d)</h2>' + v.top.map((t, i) => '<div class="fila" style="padding:6px 0;border-top:1px solid var(--line)"><span class="grow">' + (i + 1) + '. ' + esc(t.nombre) + '</span><b>' + $$(t.monto) + '</b></div>').join('') + '</div>' : '') +
-      '<p class="sub">Se calcula sola cada noche (GitHub → SaaS → Actions → Análisis nocturno). Los negocios ven sus clientes en riesgo y productos quietos en su app.</p>';
+      '<p class="sub">Se calcula sola cada noche (GitHub → centromando → Actions → Análisis nocturno). Los negocios ven sus clientes en riesgo y productos quietos en su app.</p>';
   }
 
   function pintar() {

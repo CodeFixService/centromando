@@ -1,4 +1,4 @@
-/* Centro de Mando · Control de las 7 apps desde un solo lugar (funciones comunes cfx_* del núcleo).
+/* Centro de Mando · Control de las 6 apps desde un solo lugar (funciones comunes cfx_* del núcleo).
    Eliges la app arriba y manejas: aviso a todos, planes (interruptores sí/no y límites), textos, keys de Premium,
    cupones, verificaciones de identidad y el registro de lo que se hizo. Usa las conexiones de Apps (MisApps). */
 (function (global) {
@@ -28,7 +28,7 @@
     caja().innerHTML = '<div class="card"><h2>Aviso a todos</h2><p class="sub">Les llega a la campanita y como notificación.</p>' +
       '<label>A quién<select id="avD"><option value="todos">Todos</option><option value="negocios">Negocios (cuentas principales)</option><option value="clientes">Clientes</option><option value="premium">Solo Premium</option><option value="gratis">Solo gratis</option><option value="ofertas">Publicidad: solo quienes aceptaron ofertas</option></select></label>' +
       '<label>Título<input id="avT" maxlength="80"></label><label>Mensaje<textarea id="avC" maxlength="240" rows="3"></textarea></label>' +
-      '<label class="fila" style="gap:8px"><input type="checkbox" id="avTodas" style="width:auto" checked> Enviar en las 7 apps (a todas las cuentas)</label><button type="button" class="block" id="avG">Enviar</button><div id="avR"></div></div>';
+      '<label class="fila" style="gap:8px"><input type="checkbox" id="avTodas" style="width:auto" checked> Enviar en las 6 apps (a todas las cuentas)</label><button type="button" class="block" id="avG">Enviar</button><div id="avR"></div></div>';
     raiz.querySelector('#avG').onclick = async () => {
       const apps = raiz.querySelector('#avTodas').checked ? M().APPS.filter(conectada) : [app()], res = [];
       if (!(await confirmar('Se envía a ' + raiz.querySelector('#avD').selectedOptions[0].text.toLowerCase() + ' en ' + apps.length + ' app(s).', 'Enviar'))) return;
@@ -180,7 +180,7 @@
       '<div class="grid2"><label>Código<input id="cC" maxlength="20" placeholder="FERIA20" autocapitalize="characters"></label><label>% descuento<input id="cP" type="number" value="20" min="1" max="100"></label>' +
       '<label>Usos máximos<input id="cU" type="number" placeholder="sin límite"></label><label>Vence<input id="cV" type="date"></label></div>' +
       '<label class="fila" style="gap:8px"><input type="checkbox" id="cPri" style="width:auto"> Solo para la primera compra de cada cuenta</label>' +
-      '<label class="fila" style="gap:8px"><input type="checkbox" id="cTodas" style="width:auto" checked> Guardar en las 7 apps</label><button type="button" class="block" id="cG">Guardar cupón</button><div id="cR"></div></div>' +
+      '<label class="fila" style="gap:8px"><input type="checkbox" id="cTodas" style="width:auto" checked> Guardar en las 6 apps</label><button type="button" class="block" id="cG">Guardar cupón</button><div id="cR"></div></div>' +
       '<div class="card"><h2>⭐ Cupones de Premium de ' + esc(app().nombre) + '</h2>' + (L.map((x) => '<div class="fila" style="padding:4px 0;border-top:1px solid var(--line)"><span class="grow"><b>' + esc(x.codigo) + '</b> · ' + x.pct + '%' +
         '<br><span class="sub">' + x.usos + (x.usos_max ? ' de ' + x.usos_max : '') + ' usos' + (x.vence ? ' · vence ' + A.fCorta(x.vence) : '') + (x.primera ? ' · solo primera compra' : '') + (x.activo ? '' : ' · pausado') + '</span></span>' +
         '<button type="button" class="small ghost" data-b="' + esc(x.codigo) + '">Borrar</button></div>').join('') || '<p class="empty">Sin cupones</p>') + '</div>' +
@@ -232,13 +232,13 @@
     try { h = await rpc('cfx_humano') || {}; } catch (x) { window.CFX_ERRORES && CFX_ERRORES.falla(x, 'control'); caja().innerHTML = '<p class="sub warn">' + esc(nf(x)) + '</p>'; return; }
     caja().innerHTML = '<div class="card"><h2>Verificación humana</h2><p class="sub">Con Cloudflare Turnstile, antes de entrar o crear una cuenta aparece "Confirma que no eres un robot". Evita cuentas falsas y ataques.</p>' +
       '<ol class="sub"><li>En Cloudflare → Turnstile crea un sitio con los dominios de tus apps y copia la <b>site key</b> y la <b>secret key</b>.</li>' +
-      '<li>Pega la site key aquí y guárdala en las 7 apps.</li><li>En cada Supabase: Authentication → Attack Protection → CAPTCHA → Turnstile, pega la secret key y guarda.</li></ol>' +
+      '<li>Pega la site key aquí y guárdala en las 6 apps.</li><li>En cada Supabase: Authentication → Attack Protection → CAPTCHA → Turnstile, pega la secret key y guarda.</li></ol>' +
       '<p class="sub">Primero el paso 2 y después el 3 (si no, nadie puede entrar). Para apagarlo: deja vacío y guarda, y apágalo en Supabase.</p>' +
       '<label>Site key<input id="huK" value="' + esc(h.site_key || '') + '" placeholder="0x4AAAAAAA…"></label>' +
       '<label>Secret key (compras sin cuenta) <input id="huS" type="password" autocomplete="off" placeholder="' + (h.invitados ? '•••• guardada · vacío = no cambiar' : 'Opcional: 0x4AAAAAAA…') + '"></label>' +
       '<p class="sub">Con la secret key, las compras sin cuenta de la tienda también piden la verificación y la base la revisa con Cloudflare (no sale de la base). ' +
       (h.invitados ? '✅ Activa en esta app. <label class="fila" style="gap:8px;display:inline-flex"><input type="checkbox" id="huQ" style="width:auto"> Quitarla</label>' : 'Sin secret key: las compras sin cuenta no la piden.') + '</p>' +
-      '<label class="fila" style="gap:8px"><input type="checkbox" id="huTodas" style="width:auto" checked> Guardar en las 7 apps</label><button type="button" class="block" id="huG">Guardar</button><div id="huR"></div></div>';
+      '<label class="fila" style="gap:8px"><input type="checkbox" id="huTodas" style="width:auto" checked> Guardar en las 6 apps</label><button type="button" class="block" id="huG">Guardar</button><div id="huR"></div></div>';
     raiz.querySelector('#huG').onclick = async () => {
       const apps = raiz.querySelector('#huTodas').checked ? M().APPS.filter(conectada) : [app()], res = [];
       const q = raiz.querySelector('#huQ'), sec = q && q.checked ? '' : (raiz.querySelector('#huS').value.trim() || null);
@@ -537,9 +537,9 @@
     try { s = await rpc('cfx_salud'); } catch (x) { window.CFX_ERRORES && CFX_ERRORES.falla(x, 'control'); caja().innerHTML = '<p class="sub warn">' + esc(nf(x)) + '</p>'; return; }
     const dias = (t) => (t ? (Date.now() - new Date(t)) / 864e5 : 99), r = s.respaldo || null;
     caja().innerHTML = '<div class="card"><h2>Salud de ' + esc(app().nombre) + '</h2>' +
-      '<p>' + (dias(s.ping) < 3 ? '✅' : '⚠️') + ' Ping anti-pausa: ' + (s.ping ? A.hace(s.ping) : 'nunca (revisa GitHub → SaaS → Actions → Salud)') + '</p>' +
-      '<p>' + (r && dias(r.cuando) < 2 ? '✅' : '⚠️') + ' Respaldo: ' + (r ? A.hace(r.cuando) + ' · ' + esc(r.mb) + ' MB' : 'nunca (falta su secreto en GitHub → SaaS → Settings → Secrets)') + '</p>' +
-      '<p>' + (s.analisis && dias(s.analisis.cuando) < 2 ? '✅' : '⚠️') + ' Análisis nocturno: ' + (s.analisis ? A.hace(s.analisis.cuando) + ' · ' + esc(s.analisis.negocios) + ' negocios' : 'nunca (GitHub → SaaS → Actions → Análisis nocturno)') + '</p>' +
+      '<p>' + (dias(s.ping) < 3 ? '✅' : '⚠️') + ' Ping anti-pausa: ' + (s.ping ? A.hace(s.ping) : 'nunca (revisa GitHub → centromando → Actions → Salud)') + '</p>' +
+      '<p>' + (r && dias(r.cuando) < 2 ? '✅' : '⚠️') + ' Respaldo: ' + (r ? A.hace(r.cuando) + ' · ' + esc(r.mb) + ' MB' : 'nunca (falta su secreto en GitHub → centromando → Settings → Secrets)') + '</p>' +
+      '<p>' + (s.analisis && dias(s.analisis.cuando) < 2 ? '✅' : '⚠️') + ' Análisis nocturno: ' + (s.analisis ? A.hace(s.analisis.cuando) + ' · ' + esc(s.analisis.negocios) + ' negocios' : 'nunca (GitHub → centromando → Actions → Análisis nocturno)') + '</p>' +
       '<p>' + (s.errores_24h ? '⚠️ ' + s.errores_24h : '✅ 0') + (s.errores_24h === 1 ? ' error' : ' errores') + ' en las últimas 24 h' + (s.errores_24h && s.distintos_24h ? ' · ' + s.distintos_24h + (s.distintos_24h === 1 ? ' distinto' : ' distintos') : '') + '</p></div>' + capturador(s.capturador) + (s.capturador && s.capturador.activo ? errores(s.errores) + carga(s.carga) : carga(s.carga) +
       '<div class="card"><div class="fila"><h2 class="grow">Errores</h2>' + (s.errores.length ? '<button type="button" class="small" data-er="todos">Borrar todos</button>' : '') + '</div>' +
       (s.errores.map((e) => '<div style="padding:6px 0;border-top:1px solid var(--line)"><div class="fila"><b class="grow">' + esc(e.mensaje) + '</b><button type="button" class="small ghost" data-er="' + e.id + '">Borrar</button></div>' +
@@ -862,10 +862,10 @@
     raiz = el;
     if (SOCIO() && /^(planes|textos|optimizar)$/.test(seccion)) seccion = 'negocios';
     try { const s0 = sessionStorage.getItem('cm-control-secc'); if (s0) { sessionStorage.removeItem('cm-control-secc'); if (F[s0]) seccion = s0; } } catch (x) { /* nada */ }  // G85: desde Pagos → 🏷️ Cupones
-    el.innerHTML = '<div class="titulo-v"><h2>Control</h2><span class="sub">Las 7 apps</span></div><p class="sub">Cargando…</p>';
+    el.innerHTML = '<div class="titulo-v"><h2>Control</h2><span class="sub">Las 6 apps</span></div><p class="sub">Cargando…</p>';
     await M().preparar();
     const a = app();
-    el.innerHTML = '<div class="titulo-v"><h2>Control</h2><span class="sub">Las 7 apps</span></div>' +
+    el.innerHTML = '<div class="titulo-v"><h2>Control</h2><span class="sub">Las 6 apps</span></div>' +
       '<div id="ctlApps"></div>' +  // G85: caja de apps (antes, 7 botones que bajaban de línea)
       '<div class="chips" data-cfx-pestanas>' + SECC.filter((s) => !(SOCIO() && /^(planes|textos|optimizar)$/.test(s[0]))).map((s) => '<button type="button" class="chip' + (s[0] === seccion ? ' on' : '') + '" data-s="' + s[0] + '">' + s[1] + '</button>').join('') + '</div><div id="ctlCuerpo"></div>';
     await M().cajaApps(el.querySelector('#ctlApps'), actual, (id) => { actual = id; render(el); }, { sub: (x) => conectada(x) ? '' : '🔌 Sin conectar' });
