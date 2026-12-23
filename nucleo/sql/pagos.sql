@@ -187,6 +187,7 @@ begin
   if coalesce(length(p_comprobante), 0) < 200 then raise exception 'Sube la foto del comprobante'; end if;
   if cup is not null and p_producto is not null then perform public.cfx_modulo_precio_neg(p_producto, public.cfx_negocio_cuenta((y ->> 'id')::uuid), cup);  -- G195: cupón de módulos
   elsif cup is not null then perform public.cfx_cupon_ver(cup); end if;
+  perform pg_advisory_xact_lock(hashtextextended('cfx-pago:' || (y ->> 'id'), 0));  -- G226 2/6: dos toques a la vez dejaban 2 pagos
   if exists (select 1 from public.cfx_pagos where cuenta = (y ->> 'id')::uuid and estado = 'pendiente' and medio not in ('mp', 'flow')) then raise exception 'Ya tienes un pago en revisión. Te avisamos apenas se apruebe.'; end if;
   if (select count(*) from public.cfx_pagos where cuenta = (y ->> 'id')::uuid and creado > now() - interval '1 day' and medio not in ('mp', 'flow')) >= 5 then raise exception 'Demasiados intentos hoy. Escribe a soporte.'; end if;
   insert into public.cfx_pagos (cuenta, email, nombre, rol, periodo, monto, medio, nota, comprobante, cupon, meses, producto)

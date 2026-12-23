@@ -157,6 +157,7 @@ declare n uuid := public.cfx_negocio_cuenta(auth.uid()); c public.cfx_modulos_cu
 begin
   if n is null or public.cfx_negocio_dueno(n) is distinct from auth.uid() then raise exception 'Solo el dueño del negocio'; end if;
   if not public.cfx_venta_item_ok(coalesce(p_item, '')) then raise exception 'Elige un módulo'; end if;
+  perform pg_advisory_xact_lock(hashtextextended('cfx-cupon:' || upper(trim(coalesce(p_codigo, ''))), 0));  -- G226 2/6: dos toques a la vez lo usaban 2 veces
   c := public.cfx_modulo_cupon(p_codigo, p_item, n);
   if c.tipo = 'pct' then return jsonb_build_object('ok', false, 'tipo', 'pct', 'pct', c.valor, 'codigo', c.codigo); end if;
   perform set_config('cfx.motivo', '🏷️ cupón ' || c.codigo, true);

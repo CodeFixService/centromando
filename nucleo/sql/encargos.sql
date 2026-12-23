@@ -196,6 +196,8 @@ begin
   if e.estado = p_estado then return public.cfx_encargo_json(e) || jsonb_build_object('avisado', false); end if;
   if p_estado = 'anulado' and not coalesce((y ->> 'dueno')::boolean, false) then raise exception 'Solo el dueño anula (devuelve el abono)'; end if;
   if coalesce(p_cobro, 0) < 0 then raise exception 'Monto no válido'; end if;
+  if p_estado = 'entregado' and e.precio is not null and coalesce(p_cobro, 0) > greatest(0, e.precio - (e.abono - e.devuelto) - e.pagado) then  -- G226 2/6: igual que al abonar
+    raise exception 'Con eso pasa del precio ($%)', e.precio; end if;
   if p_estado = 'anulado' then dev := e.abono - e.devuelto; end if;
   update public.cfx_encargos set estado = p_estado, updated_at = now(),
     devuelto = devuelto + dev,

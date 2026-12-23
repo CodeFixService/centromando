@@ -45,7 +45,15 @@ Origen: Josué (23/12/2026) pidió textual: "Hace también una revisión complet
 - `node tunel/fallas.mjs errores`: revisar las 6, separando lo de versiones viejas ya corregido de lo que sigue (js/codigo de Reservaki, BiciTaller #2, Estaciona #1 `js/pagos.js:249`, CM "se congeló más de 3 segundos").
 - Estaciona: al borrar su cuenta un conductor, el dueño conserva el historial de arriendos sin los datos personales del conductor.
 - Pruebas que fallan sin ser de la app: g128b (fecha UTC) y `central.js` en Despega (línea 468).
-### 2/6 Bases de datos de las 6 y núcleo SQL
+### ✅ 2/6 Bases de datos de las 6 y núcleo SQL
+**Resultado (rama `claude/g226-parte2`):** 39 verificaciones que fallan con el código viejo y pasan con el nuevo.
+- 👥 Dos personas a la vez: Despega (última unidad, stock movido 2 veces, gift card usada en 2 pedidos, pedido cancelado que revivía) · Reservaki (saldo) · BiciTaller (cancelar y reagendar) · Billetera (saldo tras 2 anulaciones, fiado cobrado 2 veces) · Estaciona (misma hora para 2 personas) · núcleo (pago y cupón de meses con doble toque).
+- 📅 Hora de Chile: cupones, garantías, gift cards, ofertas, espera, mantención, recordatorios, topes e ingresos del mes · Estaciona suma días y meses en hora de Chile · cuenta mensual del día 31 de Billetera.
+- 🗑️ Estaciona: no se borra un lugar con reservas pagadas o devoluciones pendientes · Billetera: si el negocio conectado se borra, queda avisado el saldo.
+- 🔴 Despega: `instalar.sql` fallaba al actualizar si la base tenía alguna cuenta de equipo (línea 35, regla de roles vieja). Parte 6: comprobar que la base en vivo de Despega sí quede en la bd nueva.
+- 🕵️ `intruso.js` tiene fila en todas las tablas que faltaban: 0 problemas en las 6 y encuentra el hoyo puesto a propósito. Consultas sin límite: nada que falle.
+- Cambió SQL en las 6 (subir bd en la parte 6). Parte 3 a 5: hay 2 mensajes nuevos: al borrar un lugar con reservas (Estaciona, `js/app.js:630`) y al cobrar de más en un encargo (núcleo).
+- Pruebas: `g226p2.js` (6 apps a la vez, ~10 s; `node g226p2.js <app>` para una). Pasan U1 a U4, `g226p1` y 41 pruebas viejas del tema (las g59, g65, g74c, g84 y g91 necesitan su base hecha antes con `base.sh`; g53b, con `reservaki/supabase/pruebas/correr.sh`).
 - Plata y stock: totales, abonos, descuentos, redondeo, anular dos veces, montos negativos o nulos, cobros repetidos.
 - Dos personas a la vez: misma hora, mismo cupo, último producto, doble toque.
 - Fechas: día y mes en hora de Chile, no UTC (también cambio de horario y fin de mes).
@@ -68,6 +76,9 @@ Origen: Josué (23/12/2026) pidió textual: "Hace también una revisión complet
 - ⚠️ Corren a la vez otras dos cadenas que tocan las 6 apps: G227 (velocidad) y G228 (revisión visual). Main va a avanzar: en la parte 6, regla 8 al pie de la letra (versiones por encima de las suyas, resolver `nucleo/` y volver a sincronizar).
 - Sospecha (sin reproducir): Reservaki tuvo demoras "Timeout of 5000 ms" a las 05:00 y 07:00 UTC del 23/12, y todas sus llamadas ya usan 20 s. Puede que su base no se haya actualizado a la 3.65 o que tenga otra tarea a mano.
 - Sospecha (sin reproducir): CM "se congeló más de 3 segundos" (#89 y #90), 1 persona, 1 solo momento, justo al pasar de 6.58 a 6.59. Es de velocidad: va en el otro chat.
+
+- `billetera/supabase/pruebas/pruebas.sql` línea 38 ("prueba gratis") falla igual con el código de antes: prueba desactualizada, no es de la app.
+- Sospecha 2/6 (sin corregir): membresías de Reservaki y planes de BiciTaller mensuales que parten un 31 se quedan en el 28 después de febrero · Billetera: anular en la caja el gasto de una cuenta por pagar la deja "pagada" · Billetera: se puede cerrar una conexión con saldo distinto de 0 · BiciTaller: pasar de completada a cancelada no devuelve el stock · núcleo: a un encargo se le puede bajar el precio por debajo de lo ya pagado.
 
 ## Fuera de esta cadena
 - Velocidad y rendimiento (otro chat, falta que Josué confirme) · borrar tablas viejas · oferta PRIMERACOMPRA · funciones nuevas o mover módulos entre apps · Contenido, Portafolio, Reservehub y Capstone.

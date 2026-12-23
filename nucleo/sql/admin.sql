@@ -232,7 +232,7 @@ declare c public.cfx_cupones; y jsonb;
 begin
   if auth.uid() is null then raise exception 'Inicia sesión'; end if;
   select * into c from public.cfx_cupones where codigo = upper(trim(coalesce(p_codigo, '')));
-  if c.codigo is null or not c.activo or (c.vence is not null and c.vence < current_date) or (c.usos_max is not null and c.usos >= c.usos_max) then
+  if c.codigo is null or not c.activo or (c.vence is not null and c.vence < (now() at time zone 'America/Santiago')::date) or (c.usos_max is not null and c.usos >= c.usos_max) then
     raise exception 'Cupón no válido o vencido';
   end if;
   if c.primera then
@@ -400,11 +400,12 @@ language plpgsql stable security definer set search_path = '' as $$
 declare n int := greatest(1, least(coalesce(p_meses, 6), 24));
 begin
   perform <CHK>;
-  return (select jsonb_agg(jsonb_build_object('mes', to_char(m, 'YYYY-MM'),
-      'cuentas', (select count(*) from auth.users u where u.created_at >= m and u.created_at < m + interval '1 month'),
-      'pagos', (select count(*) from public.cfx_pagos p where p.estado = 'aprobado' and p.creado >= m and p.creado < m + interval '1 month' and p.creado >= public.cfx_ingresos_desde()),
-      'ingresos', (select coalesce(sum(p.monto), 0) from public.cfx_pagos p where p.estado = 'aprobado' and p.creado >= m and p.creado < m + interval '1 month' and p.creado >= public.cfx_ingresos_desde())) order by m)
-    from generate_series(date_trunc('month', now()) - make_interval(months => n - 1), date_trunc('month', now()), interval '1 month') m);
+  return (select jsonb_agg(jsonb_build_object('mes', to_char(l, 'YYYY-MM'),
+      'cuentas', (select count(*) from auth.users u where u.created_at >= m and u.created_at < f),
+      'pagos', (select count(*) from public.cfx_pagos p where p.estado = 'aprobado' and p.creado >= m and p.creado < f and p.creado >= public.cfx_ingresos_desde()),
+      'ingresos', (select coalesce(sum(p.monto), 0) from public.cfx_pagos p where p.estado = 'aprobado' and p.creado >= m and p.creado < f and p.creado >= public.cfx_ingresos_desde())) order by m)
+    from generate_series(date_trunc('month', now() at time zone 'America/Santiago') - make_interval(months => n - 1), date_trunc('month', now() at time zone 'America/Santiago'), interval '1 month') l,
+      lateral (select l at time zone 'America/Santiago' m, (l + interval '1 month') at time zone 'America/Santiago' f) z);
 end $$;
 revoke all on function public.cfx_series(int) from public, anon;
 grant execute on function public.cfx_series(int) to authenticated;
