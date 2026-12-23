@@ -65,6 +65,7 @@ Origen: Josué (23/12/2026) pidió textual: "Hace también una revisión complet
 - Cerrar con un resumen corto: qué quedó hecho, qué no y sus pasos. No abrir otro chat.
 
 ## Encontrado en el camino
+- ⚠️ Corren a la vez otras dos cadenas que tocan las 6 apps: G227 (velocidad) y G228 (revisión visual). Main va a avanzar: en la parte 6, regla 8 al pie de la letra (versiones por encima de las suyas, resolver `nucleo/` y volver a sincronizar).
 - Sospecha (sin reproducir): Reservaki tuvo demoras "Timeout of 5000 ms" a las 05:00 y 07:00 UTC del 23/12, y todas sus llamadas ya usan 20 s. Puede que su base no se haya actualizado a la 3.65 o que tenga otra tarea a mano.
 - Sospecha (sin reproducir): CM "se congeló más de 3 segundos" (#89 y #90), 1 persona, 1 solo momento, justo al pasar de 6.58 a 6.59. Es de velocidad: va en el otro chat.
 
