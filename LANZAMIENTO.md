@@ -95,6 +95,14 @@ Logo y nombre → WhatsApp → productos con foto → link de pago o ⚡ Mercado
 2. CM → Apps → 🚀 Liberar en las 6.
 3. En el teléfono: cierra la app, ábrela y mira que el botón ✨ aparezca sin tocar ☰ Más.
 
+## G228 🎨 Todo cuadradito (núcleo 4.33 · CM 6.63 bd 5.10 · Despega 7.97 bd 6.36 · Reservaki 4.54 bd 3.67 · Billetera 1.21.208 bd 116 · BiciTaller 3.134 bd 3.13 · Estaciona 2.122 bd 111; bases y funciones Edge sin cambio)
+Incluye G220 a G227: con estos pasos basta para actualizar y liberar. Solo cambia el aspecto: mismo estilo, todo parejo.
+1. Cloudflare → espera **Listo** en las 6.
+2. CM → **Apps** → mira que CM diga base 5.10 y Reservaki 3.67 (venían con G227). Si no, toca ⬆️ **Actualizar base**.
+3. En tu teléfono abre cada app → toca **Actualizar** si te lo pide → recorre lo de siempre.
+4. CM → **Apps** → 🚀 **Liberar** en las 6 (BiciTaller también).
+5. Si aún no lo hiciste: paso 4 de "G226 🔎" (pegar la función `enviar` de Estaciona).
+
 ## G227 🚀 Velocidad de carga (núcleo 4.32 · CM 6.62 bd 5.10 · Despega 7.96 bd 6.36 · Reservaki 4.53 bd 3.67 · Billetera 1.21.207 bd 116 · BiciTaller 3.133 bd 3.13 · Estaciona 2.121 bd 111; funciones Edge sin cambio)
 Incluye G220 a G226: con estos pasos basta para actualizar y liberar. Nada nuevo a la vista: es lo mismo, más rápido.
 1. Cloudflare → espera **Listo** en las 6.
