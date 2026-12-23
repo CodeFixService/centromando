@@ -32,16 +32,24 @@ async function intruso(repo, solo) {
   await c.query("set session_replication_role = replica");
   const juntar = async () => { for (const n in T) { if (global_.test(n) || !T[n].some((x) => x.col === 'id' && x.ty === 'uuid')) continue; for (const r of await q(`select id from ${n} x where to_jsonb(x)::text ~ $1 and to_jsonb(x)::text !~ $2 limit 40`, [patron(), B]).catch(() => [])) if (!ids.includes(r.id)) ids.push(r.id); } };
   await juntar(); const sin = [];
+  // G226 2/6: tablas con reglas que los datos de relleno no cumplen → su fila de ejemplo a mano.
+  const HASH = require('crypto').createHash('sha256').update('ZZA' + dueno).digest('hex'), otroA = A.find((x) => x !== dueno) || dueno, MENOR = [dueno, otroA === dueno ? 'ffffffff-0000-4000-8000-000000000000' : otroA].sort(), neg = repo === 'billetera' ? (await q('select id from public.negocios where dueno = $1', [dueno]))[0].id : dueno;
+  const FILAS = { 'public.cfx_pruebas_usadas': { hash: HASH, item: 'zza' }, 'public.cfx_fallas': { cuenta: dueno, texto: 'ZZA no me funciona la caja', email: 'zza@x.cl' }, 'public.cfx_tunel': { id: 1, hash: HASH }, 'public.cfx_catalogo_propio': { negocio: neg, lista: 'marcas', valor: 'ZZA marca' },
+    'public.cfx_equipos': { sesion: require('crypto').randomUUID(), usuario: dueno, dispositivo: 'ZZA-equipo-0001', nombre: 'ZZA teléfono' }, 'public.suscripciones': { negocio_id: dueno, cliente_id: otroA, items: '[{"clave":"p1","cant":1}]', cada: 30, entrega: 'retiro', direccion: 'ZZA 123' },
+    'public.ml_vinculos': { negocio_id: dueno, item_id: 'MLC123456', clave: 'p1', titulo: 'ZZA polera' }, 'public.cm_puentes': { app: 'zza', secreto: 'ZZA' + HASH }, 'public.vinculos': { a: MENOR[0], b: MENOR[1] },
+    'public.conexiones': { a: neg, b: 'ffffffff-0000-4000-8000-000000000000', solicitada_por: 'ffffffff-0000-4000-8000-000000000000' }, 'public.conexion_movs': { autor: 'ffffffff-0000-4000-8000-000000000000', tipo: 'presto', monto: 5000, descripcion: 'ZZA préstamo' },
+    'public.recordatorios_cliente': { tel_norm: '911110000', nombre: 'ZZA Ana', telefono: '+56911110000' } };
+  ids.push(HASH);
   for (let vuelta = 0; vuelta < 3; vuelta++) {
     for (const n in T) {
       if (global_.test(n) || (await q(`select 1 from ${n} x where to_jsonb(x)::text ~ $1 and to_jsonb(x)::text !~ $2 limit 1`, [patron(), B])).length) continue;
       const nom = [], val = []; let falta = '';
       for (const x of T[n]) {
-        if (x.gen) continue; let v; const fijo = FIJOS.find(([re, ty]) => re.test(x.col) && ty.test(x.ty));
+        if (x.gen) continue; let v; const fila = (FILAS[n] || {})[x.col]; if (fila !== undefined) { nom.push('"' + x.col + '"'); val.push(fila); continue; }
+        const fijo = FIJOS.find(([re, ty]) => re.test(x.col) && ty.test(x.ty));
         const lits = x.chk ? [...x.chk.matchAll(/'([^']+)'::text/g)].map((m) => m[1]).filter((l) => /^[\wáéíóúñ -]+$/.test(l)) : [];
         if (x.fk) { const r = await q(`select id from ${x.fk} z where id::text = any($1) order by id::text = $2 desc limit 1`, [ids, dueno]).catch(() => []); if (r.length) v = r[0].id; else { const r2 = await q(`select id from ${x.fk} z where to_jsonb(z)::text ~ $1 limit 1`, [patron()]).catch(() => []); if (r2.length) v = r2[0].id; } }
         else if (x.ty === 'uuid' && !(x.col === 'id' && x.def)) v = x.col === 'id' ? require('crypto').randomUUID() : dueno;
-        else if (n === 'public.conexiones' && x.col === 'b') v = 'ffffffff-0000-4000-8000-000000000000';
         else if (fijo && (x.nn || !/estado/.test(x.col))) v = fijo[2];
         else if (!x.nn || x.def) { if (x.ty === 'text' && !x.def && !lits.length && !/token|clave|codigo/.test(x.col)) v = 'ZZA'; else continue; }
         else if (/^(text|character)/.test(x.ty)) v = lits[0] || (/token/.test(x.col) ? require('crypto').randomBytes(16).toString('hex') : 'ZZA' + nom.length);

@@ -104,7 +104,7 @@ language plpgsql stable security definer set search_path = '' as $$
 begin
   if not public.cfx_fid_ok(p_negocio, 'cupones') then return null; end if;
   return (select c.porcentaje from public.cfx_descuentos c
-          where c.owner_id = p_negocio and c.codigo = public.cfx_desc_codigo(p_codigo) and c.activo and (c.hasta is null or c.hasta >= current_date));
+          where c.owner_id = p_negocio and c.codigo = public.cfx_desc_codigo(p_codigo) and c.activo and (c.hasta is null or c.hasta >= (now() at time zone 'America/Santiago')::date));
 end $$;
 
 -- Suma un uso (la app la llama cuando el pedido ya quedó guardado).

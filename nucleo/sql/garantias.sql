@@ -151,7 +151,7 @@ language sql immutable set search_path = '' as $$ select right(regexp_replace(co
 create or replace function public.cfx_garantia_json(g public.cfx_garantias, p_privado boolean default true) returns jsonb
 language sql stable set search_path = '' as $$
   select jsonb_build_object('que', g.que, 'cubre', g.cubre, 'detalle', g.detalle, 'meses', g.meses, 'desde', g.desde, 'hasta', g.hasta,
-    'dias', g.hasta - current_date, 'reclamo', g.reclamo, 'reclamo_nota', g.reclamo_nota, 'reclamo_at', g.reclamo_at, 'respuesta', g.respuesta,
+    'dias', g.hasta - (now() at time zone 'America/Santiago')::date, 'reclamo', g.reclamo, 'reclamo_nota', g.reclamo_nota, 'reclamo_at', g.reclamo_at, 'respuesta', g.respuesta,
     'resuelto_at', g.resuelto_at, 'nombre', case when p_privado then g.nombre else split_part(g.nombre, ' ', 1) end)
   || case when p_privado then jsonb_build_object('id', g.id, 'ref_tipo', g.ref_tipo, 'ref_id', g.ref_id, 'telefono', g.telefono, 'token', g.token,
        'con_cuenta', g.cliente_uid is not null, 'created_at', g.created_at) else '{}'::jsonb end
@@ -166,9 +166,9 @@ begin
   n := (y ->> 'negocio')::uuid;
   if not public._cfx_loc_mod('garantias', n) then return jsonb_build_object('activo', false, 'lista', '[]'::jsonb); end if;
   return jsonb_build_object('activo', true, 'dueno', coalesce((y ->> 'dueno')::boolean, false),
-    'cuenta', (select jsonb_build_object('vigentes', count(*) filter (where hasta >= current_date), 'vencen', count(*) filter (where hasta between current_date and current_date + 30),
+    'cuenta', (select jsonb_build_object('vigentes', count(*) filter (where hasta >= (now() at time zone 'America/Santiago')::date), 'vencen', count(*) filter (where hasta between (now() at time zone 'America/Santiago')::date and (now() at time zone 'America/Santiago')::date + 30),
                  'reclamos', count(*) filter (where reclamo = 'abierto')) from public.cfx_garantias where negocio = n),
-    'lista', (select coalesce(jsonb_agg(public.cfx_garantia_json(g) order by (g.reclamo = 'abierto') desc, (g.hasta < current_date), g.hasta), '[]')
+    'lista', (select coalesce(jsonb_agg(public.cfx_garantia_json(g) order by (g.reclamo = 'abierto') desc, (g.hasta < (now() at time zone 'America/Santiago')::date), g.hasta), '[]')
               from (select * from public.cfx_garantias where negocio = n order by (reclamo = 'abierto') desc, created_at desc limit 500) g));
 end $$;
 
@@ -204,7 +204,7 @@ begin
   d := nullif(p ->> 'desde', '')::date;
   if gid is null then
     if (select count(*) from public.cfx_garantias where negocio = n) >= 20000 then raise exception 'Llegaste al máximo de 20.000 garantías'; end if;
-    d := coalesce(d, current_date);
+    d := coalesce(d, (now() at time zone 'America/Santiago')::date);
     insert into public.cfx_garantias (negocio, ref_tipo, ref_id, cliente_uid, nombre, telefono, tel_norm, que, cubre, detalle, meses, desde, hasta, creado_por)
     values (n, rt, ri, nullif(p ->> 'cliente_uid', '')::uuid, coalesce(public._cfx_loc_txt(p ->> 'nombre', 80), ''), tel, public._cfx_gar_tel(tel),
       public._cfx_loc_txt(p ->> 'que', 120), cu, coalesce(public._cfx_loc_txt(p ->> 'detalle', 300), ''), m, d, (d + make_interval(months => m))::date, auth.uid())
@@ -273,7 +273,7 @@ begin
   select * into g from public.cfx_garantias where token = p_token for update;
   if g.id is null then return jsonb_build_object('ok', false, 'error', 'Garantía no encontrada'); end if;
   if not public._cfx_loc_mod('garantias', g.negocio) then return jsonb_build_object('ok', false, 'error', 'El negocio ya no tiene las garantías activas'); end if;
-  if g.hasta < current_date then return jsonb_build_object('ok', false, 'error', 'Esta garantía ya venció'); end if;
+  if g.hasta < (now() at time zone 'America/Santiago')::date then return jsonb_build_object('ok', false, 'error', 'Esta garantía ya venció'); end if;
   if g.reclamo = 'abierto' then return jsonb_build_object('ok', false, 'error', 'Ya enviaste un reclamo: el negocio te va a contactar'); end if;
   if char_length(nt) < 3 then return jsonb_build_object('ok', false, 'error', 'Cuéntanos qué pasó'); end if;
   update public.cfx_garantias set reclamo = 'abierto', reclamo_nota = nt, reclamo_at = now(), respuesta = '', resuelto_at = null, updated_at = now() where id = g.id;

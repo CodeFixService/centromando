@@ -59,19 +59,22 @@
 
   /* G190 4/6 🧾 F29: lo cobrado por CodeFix en un mes (pagos APROBADOS de las apps, por fecha de aprobación), con neto e IVA
      (precios con IVA incluido: neto = total / 1,19) y cuántos tienen o no N° de boleta SII. 📥 Excel con CFX_RESPALDO. */
+  // G226: el día de aquí (lo aprobado el 31 en la noche es del 31; en UTC ya era del mes siguiente).
+  const diaDe = (g) => { const x = String(g.resuelto || g.creado || ''), d = new Date(x); if (x.length <= 10) return x; return isNaN(d) ? '' : new Date(d - d.getTimezoneOffset() * 6e4).toISOString().slice(0, 10); };
   function f29(pagos, mes) {   // mes = 'AAAA-MM'
-    const L = (pagos || []).filter((g) => g && g.estado === 'aprobado' && String(g.resuelto || g.creado || '').slice(0, 7) === mes);
+    const L = (pagos || []).filter((g) => g && g.estado === 'aprobado' && diaDe(g).slice(0, 7) === mes);
     const total = L.reduce((n, g) => n + (Math.round(+g.monto) || 0), 0), neto = Math.round(total / 1.19);
     const con = L.filter((g) => g.boleta).length;
     return { mes, n: L.length, total, neto, iva: total - neto, con, sin: L.length - con, pagos: L };
   }
   const mesDe = (d) => d.getFullYear() + '-' + String(d.getMonth() + 1).padStart(2, '0');
   const mesVer = (m) => { try { const [a, b] = m.split('-'); return new Date(+a, +b - 1, 1).toLocaleDateString('es-CL', { month: 'long', year: 'numeric' }); } catch (x) { return m; } };
+  let sinResp = []; // G226: apps que no contestaron: el total sale incompleto y hay que decirlo
   let P = null; // pagos aprobados de todas las apps (se cargan al abrir el F29)
   async function pagosTodos(M, con) {
-    const out = [];
+    const out = []; sinResp = [];
     await Promise.all(con.map(async (a) => {
-      try { (await M.rpcDe(M.cliente(a), 'cfx_pagos_lista', { p_estado: 'aprobado' })).forEach((g) => out.push(Object.assign({}, g, { app: nombreApp(a) }))); } catch (x) { /* app sin pagos nuevos */ }
+      try { (await M.rpcDe(M.cliente(a), 'cfx_pagos_lista', { p_estado: 'aprobado' })).forEach((g) => out.push(Object.assign({}, g, { app: nombreApp(a) }))); } catch (x) { sinResp.push(nombreApp(a)); }
       if (a.id === 'billetera') try {   // Billetera: conexiones extra (tabla aparte, sin N° de boleta)
         (await M.rpcDe(M.cliente(a), 'admin_pagos')).filter((s) => s.tipo === 'conexiones' && s.estado === 'aprobada').forEach((s) =>
           out.push({ id: s.id, estado: 'aprobado', monto: s.monto, resuelto: s.resuelto || s.creado, creado: s.creado, nombre: s.negocio_nombre, email: '', periodo: 'conexiones', medio: 'transferencia', app: nombreApp(a) }));
@@ -84,7 +87,8 @@
       '<table class="tabla" style="width:100%;font-size:13px"><tr><td>Total cobrado (IVA incluido)</td><td><b>' + $$(r.total) + '</b></td></tr>' +
       '<tr><td>Neto (total ÷ 1,19)</td><td>' + $$(r.neto) + '</td></tr><tr><td>IVA (total − neto)</td><td><b>' + $$(r.iva) + '</b></td></tr>' +
       '<tr><td>🧾 Con N° de boleta</td><td>' + r.con + '</td></tr><tr><td>Sin N° de boleta</td><td>' + (r.sin ? '<span class="pill warn">' + r.sin + '</span>' : '0') + '</td></tr></table>' +
-      (r.sin ? '<p class="sub warn">Emite la boleta de los que faltan (CM → Pagos → Todos → 📋 Copiar datos) antes de declarar.</p>' : '');
+      (r.sin ? '<p class="sub warn">Emite la boleta de los que faltan (CM → Pagos → Todos → 📋 Copiar datos) antes de declarar.</p>' : '') +
+      (sinResp.length ? '<p class="sub warn">⚠️ Total incompleto: no contestó ' + esc(sinResp.join(', ')) + '. Cierra y vuelve a abrir este resumen antes de declarar.</p>' : '');
   }
   async function f29Abrir(M, con) {
     const hoy = new Date(), meses = [mesDe(hoy), mesDe(new Date(hoy.getFullYear(), hoy.getMonth() - 1, 1))];
@@ -103,7 +107,7 @@
       try {
         global.CFX_RESPALDO.excel('f29-codefix-' + mes, {
           Resumen: [{ Mes: mes, Pagos: r.n, 'Total (IVA incluido)': r.total, Neto: r.neto, IVA: r.iva, 'Con boleta': r.con, 'Sin boleta': r.sin }],
-          Pagos: r.pagos.map((g) => ({ Fecha: String(g.resuelto || g.creado || '').slice(0, 10), App: g.app, Cliente: g.nombre || '', Correo: g.email || '',
+          Pagos: r.pagos.map((g) => ({ Fecha: diaDe(g), App: g.app, Cliente: g.nombre || '', Correo: g.email || '',
             Detalle: g.producto ? 'Módulo ' + g.producto : g.periodo === 'conexiones' ? 'Conexiones extra' : 'Premium ' + (g.periodo || ''),
             Total: Math.round(+g.monto) || 0, Neto: neto(g), IVA: (Math.round(+g.monto) || 0) - neto(g), 'N° boleta': g.boleta || '' }))
         });
@@ -111,7 +115,7 @@
       } catch (x) { window.CFX_ERRORES && CFX_ERRORES.falla(x, 'dinero'); toast('⚠️ ' + x.message); }
     });
     const pintar = () => { const z = d.querySelector('#f29R'); if (z && P) z.innerHTML = f29Html(f29(P, mes)); };
-    if (!P) P = await pagosTodos(M, con);
+    if (!P || sinResp.length) P = await pagosTodos(M, con);
     pintar();
   }
 

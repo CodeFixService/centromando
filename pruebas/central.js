@@ -10,7 +10,7 @@ const ok = (c, m) => { if (!c) throw new Error('FALLA: ' + m); console.log('ok',
     const v = JSON.parse(fs.readFileSync('/home/user/' + app + '/version.json')).version, m = fs.readFileSync('/home/user/' + app + '/' + f, 'utf8').match(re);
     if (!m || m[1] !== v) { fallas++; console.log('FALLA: ' + app + ': ' + f + ' dice ' + (m && m[1]) + ' y version.json ' + v); } else console.log('ok', app + ': versión del código = version.json');
   }
-  for (const app of ['saas', 'emprendedor', 'Aplicaciones', 'barberia', 'taller', 'estacionamiento']) {
+  for (const app of process.env.SOLO ? process.env.SOLO.split(',') : ['saas', 'emprendedor', 'Aplicaciones', 'barberia', 'taller', 'estacionamiento']) {  // SOLO=Aplicaciones node central.js
     const db = app === 'barberia' ? 'barberia_prueba' : 'p_' + app.toLowerCase();
     if (app !== 'barberia') require('child_process').execSync(__dirname + '/base.sh /home/user/' + app, { stdio: 'ignore' });
     const t = await abrir('/home/user/' + app, db); const p = t.page;
@@ -468,11 +468,12 @@ const ok = (c, m) => { if (!c) throw new Error('FALLA: ' + m); console.log('ok',
         await q.goto(t.base + '/#redes'); await q.reload(); await q.waitForTimeout(2500);
         // Con el celular lento la hoja a veces no terminaba de abrir (falla intermitente G18): se espera hasta 6 s.
         await q.waitForFunction(() => { const b = document.getElementById('redesBody'); return b && b.offsetParent; }, null, { timeout: 6000 }).catch(() => {});
-        const g18u0 = await q.evaluate(() => { const b = document.getElementById('redesBody'); return [!!b.offsetParent, /t\/\?s=/.test(b.querySelector('input').value), [...b.querySelectorAll('input')].some((i) => /\/t\/feed\?s=/.test(i.value)),
+        const g18u0 = await q.evaluate(() => { const b = document.getElementById('redesBody'); return [!!b.offsetParent, !b.querySelector('input'), !!b.querySelector('[data-rd="modredes"]'),  // los links son del módulo 'redes': en Free va el candado
           !document.getElementById('whUrl'), !!b.querySelector('[data-rd-ir="premium"]'), document.documentElement.scrollWidth <= innerWidth + 1]; });
         await t.sim.su("update public.profiles set plan = 'pro', pro_until = null where id = $1", [tid]);
         await t.sim.su("insert into extensions.http_respuestas (url_like, status, content) values ('%hooks.ejemplo.cl%', 200, 'ok') on conflict (url_like) do update set status = 200, content = 'ok'");
         await q.reload(); await q.waitForTimeout(2500);
+        g18u0.push(...await q.evaluate(() => { const v = [...document.querySelectorAll('#redesBody input')].map((i) => i.value); return [v.some((x) => /t\/\?s=/.test(x)), v.some((x) => /\/t\/feed\?s=/.test(x))]; }));
         await q.evaluate(() => { document.getElementById('whUrl').value = 'http://127.0.0.1/x'; document.querySelector('#redesBody [data-rd="guardar"]').click(); }); await q.waitForTimeout(1200);
         const g18malo = await q.evaluate(() => !document.getElementById('whSec'));
         await q.evaluate(() => { document.getElementById('whUrl').value = 'https://hooks.ejemplo.cl/orbita'; document.querySelector('#redesBody [data-rd="guardar"]').click(); }); await q.waitForTimeout(1500);

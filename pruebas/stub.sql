@@ -76,6 +76,8 @@ create function cron.schedule(n text, s text, c text) returns bigint language sq
      on conflict (jobname) do update set schedule = excluded.schedule, command = excluded.command returning jobid $$;
 create function cron.schedule(s text, c text) returns bigint language sql as
   $$ insert into cron.job (schedule, command) values (s, c) returning jobid $$;
+create function cron.alter_job(job_id bigint, schedule text default null, command text default null, database text default null, username text default null, active boolean default null) returns void language sql as
+  $$ update cron.job j set active = coalesce(alter_job.active, j.active) where j.jobid = job_id $$;
 create function cron.unschedule(id bigint) returns boolean language sql as $$ delete from cron.job where jobid = id; select true $$;
 create function cron.unschedule(n text) returns boolean language sql as $$ delete from cron.job where jobname = n; select true $$;
 -- net (pg_net)

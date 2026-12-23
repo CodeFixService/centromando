@@ -56,33 +56,51 @@
   CM.diaHecho = (i) => i.tipo === 'check' ? (i.fecha || '') : CM.diaDe(i.hecho_at);
   CM.completados = (desde, hasta) => CM.items.filter((i) => i.hecho_at && (i.tipo === 'tarea' || i.tipo === 'check') && CM.diaHecho(i) >= desde && CM.diaHecho(i) <= hasta);
 
-  CM.cargar = async () => {
-    const desde = sumarDias(hoy(), -45);
-    // G227: los míos por dueño (con el índice) y aparte los que me compartieron; pedir "todo lo que puedo ver" hacía revisar los de todas las cuentas.
-    const yo = (CM.cuenta || {}).id;
+  // G226: el servidor entrega máximo 1000 filas por pedido: con más, lo ÚLTIMO anotado no aparecía. Se piden por tandas.
+  // G227: por = solo esos (los míos por dueño, con el índice). Pedir "todo lo que puedo ver" hacía revisar los de todas las cuentas.
+  CM.todos = async (por) => {
+    const L = [], t = () => { const x = sb.from('items').select('*'); return por ? por(x) : x; };
+    for (let i = 0; i < 20000; i += 1000) { const r = await q(t().order('created_at', { ascending: true }).order('id').range(i, i + 999)); L.push(...r); if (r.length < 1000) break; }
+    return L;
+  };
+  // Cambios en camino: si algo se anota, cambia o borra mientras se cargan los datos, esa carga ya nació vieja y se pide de nuevo (lo recién anotado desaparecía).
+  let enCamino = 0, movs = 0;
+  const mueve = () => { enCamino++; movs++; return () => { enCamino--; movs++; }; };
+  CM.cargar = async (vez) => {
+    const desde = sumarDias(hoy(), -45), m0 = movs, yo = (CM.cuenta || {}).id;
     const r = await Promise.all([
-      q((yo ? sb.from('items').select('*').eq('owner', yo) : sb.from('items').select('*')).order('created_at', { ascending: true }).limit(5000)),
+      CM.todos(yo && ((x) => x.eq('owner', yo))),
       q(sb.from('espacios').select('*').order('orden')),
       q(sb.from('uso_dia').select('*').gte('dia', desde)),
       A.rpc('compartidos_info').catch(() => null)
     ]);
-    if (yo) {
+    if (yo) {  // aparte, los que me compartieron
       const de = Object.keys((r[3] || {}).conmigo || {}), van = [];
-      if (!r[3]) van.push(q(sb.from('items').select('*').neq('owner', yo).limit(5000)));  // no se supo qué me compartieron: como antes
+      if (!r[3]) van.push(CM.todos((x) => x.neq('owner', yo)));  // no se supo qué me compartieron: como antes
       for (let i = 0; i < de.length; i += 100) van.push(q(sb.from('items').select('*').in('id', de.slice(i, i + 100))));
       const otros = [].concat(...await Promise.all(van)).filter((x) => x.owner !== yo);
       if (otros.length) r[0] = r[0].concat(otros).sort((a, b) => (a.created_at < b.created_at ? -1 : a.created_at > b.created_at ? 1 : 0));
     }
+    if ((m0 !== movs || enCamino) && (vez || 0) < 3) { await new Promise((ok) => setTimeout(ok, 300)); return CM.cargar((vez || 0) + 1); }
     CM.items = r[0]; CM.espacios = r[1]; CM.uso = r[2]; CM.comp = r[3] || { mios: {}, conmigo: {} }; CM.sync = Date.now();
   };
   CM.emit = () => { cancelAnimationFrame(CM._raf); CM._raf = requestAnimationFrame(() => { if (CM.pintar) CM.pintar(); }); };
   CM.add = async (tipo, o) => {
     const row = Object.assign({ tipo, titulo: '', estado: DEF[tipo] || 'abierto' }, o || {});
     if (row.espacio_id === undefined && CM.ui.esp !== 'todo') { if (CM.ui.esp.indexOf('modo:') === 0) { const e = CM.espacios.find((x) => !x.archivado && x.modo === CM.ui.esp.slice(5)); if (e) row.espacio_id = e.id; } else row.espacio_id = CM.ui.esp; }
-    const { data, error } = await sb.from('items').insert(row).select().single();
-    if (error) throw new Error(A.friendly(error));
-    CM.items.push(data); CM.emit(); return data;
+    // Dos toques seguidos piden lo mismo: es un solo guardado.
+    const k = JSON.stringify(row); if (agregando.has(k)) return agregando.get(k);
+    const p = (async () => {
+      const ya = mueve();
+      try {
+        const { data, error } = await sb.from('items').insert(row).select().single();
+        if (error) throw new Error(A.friendly(error));
+        CM.items.push(data); CM.emit(); return data;
+      } finally { ya(); agregando.delete(k); }
+    })();
+    agregando.set(k, p); return p;
   };
+  const agregando = new Map();
   // Compartido: lo que otra cuenta vinculada me compartió (lo veo y lo cambio, pero no lo borro).
   CM.ajeno = (it) => !!(it && CM.cuenta && it.owner && it.owner !== CM.cuenta.id);
   CM.dueno = (it) => (CM.comp && CM.comp.conmigo && CM.comp.conmigo[it.id]) || '';
@@ -95,18 +113,20 @@
     it.updated_at = new Date().toISOString();
     CM.emit();
     const c = {}; ['estado', 'titulo', 'cuerpo', 'datos'].forEach((k) => { if (k in campos) c[k] = campos[k]; });
-    const { error } = CM.ajeno(it) ? await sb.rpc('compartido_guardar', { p_item: id, p_campos: c }) : await sb.from('items').update(campos).eq('id', id);
+    const ya = mueve();
+    const { error } = await (CM.ajeno(it) ? sb.rpc('compartido_guardar', { p_item: id, p_campos: c }) : sb.from('items').update(campos).eq('id', id)); ya();
     if (error) { Object.assign(it, prev); CM.emit(); throw new Error(A.friendly(error)); }
   };
   CM.datos = (id, parcial) => { const it = CM.get(id); return CM.upd(id, { datos: Object.assign({}, it.datos, parcial) }); };
   CM.del = async (id) => {
-    if (CM.ajeno(CM.get(id))) { toast('Solo quien lo creó lo puede borrar'); return; }
+    if (CM.ajeno(CM.get(id))) { toast('Solo quien lo creó lo puede borrar'); return false; }
     const quitar = new Set([id]);
     let cambio = true;
     while (cambio) { cambio = false; CM.items.forEach((i) => { if (i.padre && quitar.has(i.padre) && !quitar.has(i.id)) { quitar.add(i.id); cambio = true; } }); }
     CM.items = CM.items.filter((i) => !quitar.has(i.id)); CM.emit();
-    const { error } = await sb.from('items').delete().eq('id', id);
-    if (error) { toast(A.friendly(error)); await CM.cargar(); CM.emit(); }
+    const ya = mueve(), { error } = await sb.from('items').delete().eq('id', id); ya();
+    if (error) { toast(A.friendly(error)); await CM.cargar().catch(() => {}); CM.emit(); return false; }
+    return true;
   };
   const esps = () => CM.espacios.filter((e) => !e.archivado);
 
@@ -290,7 +310,7 @@
       lista.map((h) => '<div class="fila"><button type="button" class="chk' + (h.hecho_at ? ' on' : '') + '" data-h="' + h.id + '" aria-label="Marcar">' + (h.hecho_at ? CM.ico('check', 14) : '') + '</button><span class="grow">' + esc(h.titulo) +
         (h.tipo === 'resultado' ? ' <small class="muted">' + esc((h.datos.actual || 0) + '/' + (h.datos.objetivo || 0) + ' ' + (h.datos.unidad || '')) + '</small>' : '') + '</span><button type="button" class="x" data-x="' + h.id + '" aria-label="Quitar">' + CM.ico('x', 14) + '</button></div>').join('') +
       '<div class="row" style="margin-top:8px"><input id="hNuevo" placeholder="Agregar…" maxlength="200">' + (tipos.length > 1 ? sel('hTipo', tipos.map((t) => [t, NOMBRE[t]]), tipos[0]) : '') + '<button type="button" class="small" id="hAdd">Agregar</button></div>';
-    cont.onclick = async (e) => {
+    cont.onclick = async (e) => { try {
       const b = e.target.closest('[data-h]'), x = e.target.closest('[data-x]');
       if (b) { const h = CM.get(b.dataset.h); await CM.upd(h.id, { estado: h.hecho_at ? 'abierto' : (h.tipo === 'solucion' ? 'resuelto' : 'hecho') }); pintarHijos(dlg, it); }
       else if (x) { await CM.del(x.dataset.x); pintarHijos(dlg, it); }
@@ -300,13 +320,13 @@
         await CM.add(tp, { titulo: t, padre: it.id, espacio_id: it.espacio_id, datos: tp === 'resultado' ? { objetivo: 1, actual: 0, unidad: '' } : {} });
         pintarHijos(dlg, it); const n = dlg.querySelector('#hNuevo'); if (n) n.focus();
       }
-    };
+    } catch (er) { window.CFX_ERRORES && CFX_ERRORES.falla(er, 'cm'); toast(er.message); } };
     const n = cont.querySelector('#hNuevo'); if (n) n.onkeydown = (e) => { if (e.key === 'Enter') { e.preventDefault(); cont.querySelector('#hAdd').click(); } };
   }
 
   /* ---------- Aterrizaje (anti-agobio, 5 minutos) ---------- */
   CM.aterrizar = function () {
-    let paso = 1, lineas = [], pick = '', left = 25 * 60, corre = false, tid = null;
+    let paso = 1, lineas = [], pick = '', left = 25 * 60, corre = false, tid = null, guardada = false;
     try { A.rpc('uso_evento', { p_tipo: 'aterrizaje', p_min: 0 }).catch(() => {}); } catch (e) { /* sin red */ }
     const d = document.createElement('dialog'); d.className = 'aterrizaje'; document.body.appendChild(d);
     const cerrar = () => { clearInterval(tid); d.close(); setTimeout(() => d.remove(), 60); };
@@ -334,14 +354,15 @@
         if (corre) tid = setInterval(() => { left = Math.max(0, left - 1); const r = $$('#aRel'); if (r) r.textContent = pad(Math.floor(left / 60)) + ':' + pad(left % 60); if (!left) { clearInterval(tid); corre = false; toast('Se acabó el tiempo. Respira.'); dibujar(); } }, 1000);
         dibujar();
       };
-      if ($$('#aFin')) $$('#aFin').onclick = async () => {
-        const usados = Math.round((25 * 60 - left) / 60);
-        clearInterval(tid);
+      if ($$('#aFin')) $$('#aFin').onclick = async (ev) => {
+        const usados = Math.round((25 * 60 - left) / 60), b = ev.currentTarget; if (b.disabled) return; b.disabled = true;
+        clearInterval(tid); corre = false;
+        // Si se corta, no se cierra (se perdía lo escrito): al tocar de nuevo sigue con lo que falta.
         try {
-          await CM.add('tarea', { titulo: pick, fecha: hoy(), prioridad: 3 });
-          for (const r of lineas.filter((l) => l !== pick)) await CM.add('idea', { titulo: r, datos: { impacto: 3, ganas: 3, esfuerzo: 3 } });
+          if (!guardada) { await CM.add('tarea', { titulo: pick, fecha: hoy(), prioridad: 3 }); guardada = true; }
+          for (let r; (r = lineas.find((l) => l !== pick)) !== undefined;) { await CM.add('idea', { titulo: r, datos: { impacto: 3, ganas: 3, esfuerzo: 3 } }); lineas.splice(lineas.indexOf(r), 1); }
           if (usados > 0) A.rpc('uso_evento', { p_tipo: 'foco', p_min: usados }).catch(() => {});
-        } catch (e) { window.CFX_ERRORES && CFX_ERRORES.falla(e, 'cm'); toast(e.message); }
+        } catch (e) { window.CFX_ERRORES && CFX_ERRORES.falla(e, 'cm'); b.disabled = false; toast(e.message); return; }
         cerrar(); toast('Listo. Una cosa a la vez.'); CM.ir('hoy');
       };
     }
@@ -483,7 +504,8 @@
     // Recordatorio que se repite: tacharlo lo deja para la próxima vez (no se apaga).
     if (it.tipo === 'recordatorio' && it.repite && it.aviso_at) {
       const t = new Date(it.aviso_at);
-      while (t <= new Date()) { if (it.repite === 'mensual') t.setMonth(t.getMonth() + 1); else t.setDate(t.getDate() + (it.repite === 'semanal' ? 7 : 1)); }
+      const d0 = t.getDate();
+      while (t <= new Date()) { if (it.repite === 'mensual') { t.setDate(1); t.setMonth(t.getMonth() + 1); t.setDate(Math.min(d0, new Date(t.getFullYear(), t.getMonth() + 1, 0).getDate())); /* 31 ene → 28 feb, no 3 mar */ } else t.setDate(t.getDate() + (it.repite === 'semanal' ? 7 : 1)); }
       await CM.upd(it.id, { estado: 'abierto', aviso_at: t.toISOString() }); toast('Listo. Te lo recuerdo de nuevo el ' + A.fCorta(iso(t))); return;
     }
     await CM.upd(it.id, { estado: FIN[it.tipo] || 'hecho' });

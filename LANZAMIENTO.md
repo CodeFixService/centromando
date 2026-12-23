@@ -95,6 +95,29 @@ Logo y nombre → WhatsApp → productos con foto → link de pago o ⚡ Mercado
 2. CM → Apps → 🚀 Liberar en las 6.
 3. En el teléfono: cierra la app, ábrela y mira que el botón ✨ aparezca sin tocar ☰ Más.
 
+## G226 🔎 Revisión completa (núcleo 4.31 · CM 6.61 bd 5.09 · Despega 7.95 bd 6.36 · Reservaki 4.52 bd 3.66 · Billetera 1.21.206 bd 116 · BiciTaller 3.132 bd 3.13 · Estaciona 2.120 bd 111, función enviar 1.7; las demás funciones sin cambio)
+Incluye G220 a G225: con estos pasos basta para actualizar y liberar.
+1. Cloudflare → espera **Listo** en las 6.
+2. CM → **Apps** → ⬆️ **Actualizar base** en las 6 (si no lo tocas, se actualizan solas en unos 10 minutos). Mira que digan: CM 5.09 · Despega 6.36 · Reservaki 3.66 · Billetera 116 · BiciTaller 3.13 · Estaciona 111.
+3. Prueba y luego CM → **Apps** → 🚀 **Liberar** en las 6 → en tu teléfono abre cada app y toca **Actualizar**.
+4. Estaciona: pegar la función nueva `enviar` (es la única que cambió). Por qué: a veces mandaba el mismo aviso 2 veces, perdía avisos si la base estaba lenta y dejaba fotos sin borrar.
+   - GitHub → repo **Estacionamiento** → `supabase/functions/enviar/corto.ts` → botón **Copiar**.
+   - Supabase de Estaciona → **Edge Functions** → **enviar** → **Code** → borra todo, pega → **Deploy**.
+   - Mientras no la pegues, todo sigue funcionando como hoy.
+5. Estaciona, solo si al día siguiente siguen aumentando los "401 Missing authorization" en CM → 🩺 **Salud**: encontrar quién llama sin permiso cada minuto. Supabase de Estaciona → **SQL Editor** → pega esto → **Run** (solo mira, no cambia nada):
+   ```sql
+   select 'tarea' tipo, jobid::text id, jobname nombre, username quien, active activa,
+     substring(command from 'functions/v1/([a-zA-Z0-9_-]+)') funcion, command ~* 'authorization' con_permiso
+   from cron.job where command ~* 'http_(post|get|request)'
+   union all
+   select 'webhook', g.oid::text, g.tgname, c.relname, g.tgenabled <> 'D',
+     substring(encode(g.tgargs, 'escape') from 'functions/v1/([a-zA-Z0-9_-]+)'), encode(g.tgargs, 'escape') ~* 'authorization'
+   from pg_trigger g join pg_proc p on p.oid = g.tgfoid join pg_class c on c.oid = g.tgrelid
+   where p.proname = 'http_request' and not g.tgisinternal;
+   ```
+   Mándale a Claude una foto de la tabla (no trae claves). Lo normal es una sola fila: `estaciona-push`, con_permiso = true. Si sale otra con con_permiso = false, esa es la culpable. No borres nada antes de mostrarla.
+6. CM → Control → **Planes** → "Avisos de descanso" está en 30 (Gratis) y 60 (Premium). Cualquier número es "sí". Si no quieres que las cuentas gratis reciban ese aviso, pon **0** en Gratis.
+
 ## G225 🎯 Ajuste fino: sin errores (núcleo 4.30 · CM 6.60 bd 5.08 · Despega 7.94 bd 6.35 · Reservaki 4.51 bd 3.65 · Billetera 1.21.205 bd 115 · BiciTaller 3.131 bd 3.12 · Estaciona 2.119 bd 110; funciones sin cambio)
 Incluye G220 a G224: si no alcanzaste a hacer esos pasos, con estos basta para actualizar y liberar.
 1. Cloudflare → espera **Listo** en las 6.

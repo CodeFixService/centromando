@@ -38,7 +38,7 @@
       lista.replaceChildren(h('li', null, h('div', { class: 'cfx-cu-sut' }, 'Cargando…')));
       try {
         const l = (await o.rpc('cfx_desc_lista', {})) || [];
-        const hoy = new Date().toISOString().slice(0, 10);
+        const hoy = new Date(Date.now() - new Date().getTimezoneOffset() * 6e4).toISOString().slice(0, 10);  // G226: el día de aquí (toISOString es UTC: en la noche ya era mañana)
         lista.replaceChildren(...(l.length ? l.map((c) => h('li', { class: c.hasta && c.hasta < hoy ? 'venc' : null, 'data-cup': c.codigo },
           h('div', null, h('b', null, c.codigo), ' · −' + c.porcentaje + '%', h('div', { class: 'cfx-cu-sut' },
             (c.hasta ? (c.hasta < hoy ? 'Venció el ' : 'Hasta el ') + fecha(c.hasta) : 'Sin vencimiento') + ' · usado ' + (+c.usos || 0) + ' vez/veces')),

@@ -20,7 +20,7 @@
 window.CFX_PIDE = { sesion: 'bt-auth', lista: (id) => {
   const d = new Date(), dd = (n) => String(n).padStart(2, '0'); d.setDate(d.getDate() - 45);  // igual que CM.cargar
   let c = {}; try { c = JSON.parse(localStorage.getItem('bt:cuenta')) || {}; } catch (e) { /* nada */ }
-  return ['mi_cuenta', 'config_publica', 'compartidos_info', 'items?select=*&owner=eq.' + id + '&order=created_at.asc&limit=5000', 'espacios?select=*&order=orden.asc',
+  return ['mi_cuenta', 'config_publica', 'compartidos_info', 'items?select=*&owner=eq.' + id + '&order=created_at.asc,id.asc&offset=0&limit=1000', 'espacios?select=*&order=orden.asc',
     'uso_dia?select=*&dia=gte.' + d.getFullYear() + '-' + dd(d.getMonth() + 1) + '-' + dd(d.getDate()), 'notificaciones?select=*&order=created_at.desc&limit=60'].concat(c.rol === 'usuario' ? 'cfx_pago_estado' : []);
 } };
 </script>

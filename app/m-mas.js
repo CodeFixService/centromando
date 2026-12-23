@@ -27,11 +27,11 @@
         d.close(); await CM.cargar(); CM.pintar();
       } catch (er) { window.CFX_ERRORES && CFX_ERRORES.falla(er, 'm-mas'); toast(er.message); }
     };
-    const eb = d.querySelector('#eb'); if (eb) eb.onclick = async () => { await sb.from('espacios').update({ archivado: true }).eq('id', e.id); d.close(); await CM.cargar(); CM.pintar(); };
+    const eb = d.querySelector('#eb'); if (eb) eb.onclick = async () => { try { const { error } = await sb.from('espacios').update({ archivado: true }).eq('id', e.id); if (error) throw new Error(A.friendly(error)); d.close(); await CM.cargar(); CM.pintar(); } catch (er) { window.CFX_ERRORES && CFX_ERRORES.falla(er, 'm-mas'); toast(er.message); } };
   }
   // Respaldo: Excel para leer (una hoja por tipo) o copia completa en .json (núcleo: respaldo.js).
   async function descargarTodo() {
-    const [it, us] = await Promise.all([A.q(sb.from('items').select('*').limit(20000)), A.q(sb.from('uso_dia').select('*'))]);
+    const [it, us] = await Promise.all([CM.todos(), A.q(sb.from('uso_dia').select('*'))]);
     const d = modal('<h2>' + CM.ico('bajar', 18) + ' Descargar mis datos</h2><p class="muted">' + it.length + ' registros. El Excel se lee fácil; la copia completa sirve para guardar todo tal cual.</p>' +
       '<div class="btns"><button type="button" class="ghost" data-f="json">Copia completa</button><button type="button" data-f="xlsx">Excel</button></div>');
     d.onclick = async (e) => {
