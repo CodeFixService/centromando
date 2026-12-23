@@ -4,9 +4,9 @@
 const { execFile } = require('child_process'), fs = require('fs'), RAIZ = process.env.RAIZ || '/home/user';
 let f = 0; const ok = (c, m) => { console.log((c ? '✓ ' : '✗ ') + m); if (!c) f++; };
 const ICONOS = { centromando: 'icon-maskable-512', despegapyme: 'icon-maskable-512', reservaki: 'icon-maskable-512', bicitaller: 'icon-maskable-512', billetera: 'maskable-512', estacionamiento: 'icon-maskable-512' };
-const mal = []; for (const r in ICONOS) for (const [n, lado, max] of [['icon-192', 192, 16], ['icon-512', 512, 64], [ICONOS[r], 512, 64]]) {
+const mal = []; for (const r in ICONOS) for (const [n, lado, max] of [['icon-192', 192, r === 'billetera' ? 33 : 16], ['icon-512', 512, 64], [ICONOS[r], 512, 64]]) {
   const b = fs.readFileSync(RAIZ + '/' + r + '/icons/' + n + '.png'); if (b.readUInt32BE(16) !== lado || b.readUInt32BE(20) !== lado || b.length > max * 1024) mal.push(r + '/' + n + ' ' + b.readUInt32BE(16) + ' px ' + Math.round(b.length / 1024) + ' KB'); }
-ok(!mal.length, 'íconos: 192 px hasta 16 KB y 512 px hasta 64 KB' + (mal.length ? ' → ' + mal.join(' · ') : ''));
+ok(!mal.length, 'íconos: 192 px hasta 16 KB (Billetera 33) y 512 px hasta 64 KB' + (mal.length ? ' → ' + mal.join(' · ') : ''));
 const medir = (env, apps) => new Promise((listo) => execFile('node', [__dirname + '/medir.js', RAIZ, '-', apps], { env: { ...process.env, REP: '1', DETALLE: '1', ...env }, timeout: 150000 }, (e, sale) => {
   const v = []; let u = null; String(sale).split('\n').forEach((l) => { const m = /^(\S+ · [^:]+): \{/.exec(l); if (m) v.push(u = { n: m[1], s: 0 }); if (/^\s+↕/.test(l) && u) u.s = l.replace(/^\s+↕ /, '').split(' | ').filter((x) => !/cfx-tour-luz/.test(x)).reduce((a, x) => a + parseInt(x, 10), 0); }); listo(v); }));
 (async () => {

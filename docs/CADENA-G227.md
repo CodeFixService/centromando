@@ -103,8 +103,17 @@ Pistas ya vistas, por confirmar midiendo: íconos de 512 px de 164 a 340 KB · E
 15. Precarga del sw.js: sacar los íconos de 512 y las letras que no se usan, guardándolas al usarlas (sin internet la letra ELEGIDA debe seguir). En Despega `./` e `index.html` bajan dos veces la misma página (40 KB).
 16. `preconnect` a Supabase en las 6: hoy conectar cuesta ~300 ms y recién parte al correr el .js. Solo Estaciona tiene uno, y es al mapa.
 
-### 2/6 Imágenes, íconos y letras
-- Íconos y fotos propias más livianos sin que se note · tamaño fijo para que nada salte · lo que está más abajo se carga al llegar · letras sin frenar el texto · fotos subidas por los negocios: pedirlas del tamaño que se muestran si ya existe cómo (sin servicios pagados).
+### ✅ 2/6 Imágenes, letras y saltos · rama `claude/g227-parte2`
+- ✅ Íconos de 192 y 512 de las 6 a 256 colores con tramado (mismo nombre y tamaño; ampliados ×3 se ven iguales): los 3 grandes de cada app 392-570 → 92-139 KB. El de 192 de Billetera va SIN pérdida (32 KB): con el de 11 KB sus datos salían 0,28 s después en la 1.ª visita (la app se conectaba más tarde a Supabase). ⚠️ Parte 5: al poner `preconnect`, probar de nuevo el liviano.
+- ✅ Pie de página: se muestra cuando la página lleva 1 s quieta (`cfx-pie-ya`, barra.js) y menú del costado en computador cuando ya está en su lugar (tema.css). Si barra.js falla, aparecen solos a los 6 s.
+- ✅ `.cfx-llegan` / `.cfx-tras` (tema.css): lo de abajo espera a lo que se está pidiendo arriba, máx. 3 s. En Despega Inicio y BiciTaller /t/. Página nueva con módulos que llegan tarde → usar esto.
+- ✅ Redes públicas (vitrina.js): el WhatsApp del negocio se pinta desde el principio, sin esperar la respuesta.
+- **Saltos 320 px antes → después:** Despega Inicio 1493 → 670 (639 son la luz de la guía de la primera vez) · Despega portada 111 → 18 · tienda 185 → 0 · BiciTaller /t/ 254 → 17 · Reservaki /b/ 104 → 46 · Reservaki Inicio 86 → 14 · Billetera 76 → 10. **Computador con sesión (1 a 3 vueltas):** CM 147 → 14 · Despega 593 → 298 (290 la guía) · Reservaki 183 → 1 · Billetera 85 → 5 · BiciTaller 281 → 23 · Estaciona 160 → 11.
+- **NO mejoró:** los tiempos (ver, datos, fin) quedan casi iguales; solo bajan 24 a 27 KB en CM, Despega, BiciTaller y Estaciona. Siguen igual: CM portada 22, BiciTaller portada 42, Estaciona con sesión 54 (los tres buenos).
+- ⚠️ Reservaki `/equipo/` en computador: "ver" 1116 → 1540, porque lo primero que se veía era la barra en el lugar equivocado. Lo arregla el punto 7 (parte 3). · Tienda de Despega: "datos" 1128 → 1800 no es más lento, antes medía el pie; ahora mide la tienda.
+- ❌ Probado y descartado: `preload` de inter.woff2 (se ve algo 110 a 160 ms más tarde) · separación fija bajo la cabecera (corría 16 px las portadas). Fotos de negocios: ya usan miniatura y `loading="lazy"`, nada que ganar.
+- 🧪 `pruebas/g227p2.js` (falla con lo viejo). Pasan U1-U4, g213p1-p6, g227p1 y 23 viejas. Capturas iguales en 320/1280, claro/oscuro. `medir.js` DETALLE=1 dice de dónde a dónde se mueve cada cosa.
+- 🔎 Fallan también sin estos cambios o no parten aquí: g141 (igual en la parte 1) · g173 pide "copia igual al original" · g178 (ruta `aplicaciones`) · g23_ui (base sin crear).
 ### 3/6 Código
 - Cargar al abrir solo lo que esa pantalla usa: mapa de Estaciona, `ayuda.js` en "aspecto" + "cuenta" (💡 de G213), .js grandes de cada app, CSS sin uso comprobado. Cabecera y barra pintadas desde el HTML en CM `/app/` y Reservaki `/equipo/` (💡 de G213), idénticas a las de hoy.
 ### 4/6 Datos
