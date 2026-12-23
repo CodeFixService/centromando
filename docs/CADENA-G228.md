@@ -97,11 +97,12 @@ Punto de partida: main con G225 (núcleo 4.30). La parte 1 parte de `claude/g228
 - Núcleo tocado (`tema.css`, "Parte 5", llega a las 6): botones de `.cfx-rc`, ✕ de Mis redes, letras de "Más equipos", pestaña dorada del Pro un poco más oscura. Miradas Mis redes y recurrentes a 320 oscuro en las 5 apps con capturas; detector pasado en las 6.
 - Las 6 lado a lado siguen pendientes (paso b).
 - Estaciona ahora (320 oscuro): key "Activar" 44/46, "Usar zona del mapa" y "Editar" 40/46, "Finalizar" vs "Cancelar reserva" 44/62, buscador de dirección 44/46, enlaces azules 3,4, `.pill.bad` 3,3, hora del chat 3,3, chips del mapa 30, `.fo-x` "Escribir datos de banco" 38, pestañas de Ingresar 35. El botón de recurrentes ya quedó.
-### ⏳ 6/6 Estaciona + cierre y main (`claude/g228-parte6`) · a y b hechos, esperando a G227
+### ✅ 6/6 Estaciona + cierre y main (23/12, `claude/g228-parte6`)
 - **Estaciona** (a): portada, mapa, conductor, dueño, admin y `/contador/`. De 18 causas a 320 oscuro a solo el blanco sobre azul. Todo en `css/app.css`, final, "G228 📐". Prueba `g228p6.js` (13 controles).
 - **Familia** (b, 320 y 1280): Billetera tenía el margen lateral doble en ≤360 (tarjetas más angostas); en Estaciona la barra de arriba quedaba clara encima del fondo de la hoja; ícono del título de las hojas con el mismo cuadrito en las 6.
 - Núcleo tocado (`tema.css`, "Parte 6", llega a las 6): botones grises de Estudio, Botón flotante y Links de pago; título de hoja en 2 líneas; ⭐ sobre botón dorado; cuadrito del ícono. `alineado.js` detecta ahora botones sin estilo (`gris`).
 - En Billetera "Mis redes" es página y no hoja: así está hecha, no se cambió.
+- **Unido con G227** (núcleo 4.32 → 4.33): choques solo en copias del núcleo, `pulido.js` y APP.md de Billetera. Sobre lo unido pasan U1 a U4, g66, g226p1-p6, g227p1-p5 y g228p1-p6; `alineado.js` en las 6 a 320 oscuro: queda el blanco sobre el color de marca y la campana de 32 px (se toca en 40).
 - a) Estaciona: portada, mapa, conductor, dueño, admin, `/contador/`. Commit y push en su rama.
 - b) Las 6 lado a lado (320 y 1280): botón principal, tarjeta, campo, título y hoja deben verse de la misma familia.
 - c) **Esperar turno.** Mirar en cada repo si main ya tiene los cierres de G226 y de G227 (`git log origin/main`, LANZAMIENTO.md "G226 🔎" y "G227 🚀") y con `list_sessions` cómo van. Si falta alguna: dejar todo empujado, **no publicar**, avisar a Josué en una línea y volver a mirar con `send_later` cada 60 min, terminando el turno entre medio para que la otra cadena no crea que hay alguien publicando. Si una está detenida esperando a Josué, decirle cuál y qué le falta. Solo se publica antes si Josué lo pide en ese chat.
