@@ -1219,7 +1219,7 @@ begin
   select net.http_post(
     url := 'https://vqevujjraisrcoirswuq.supabase.co/functions/v1/servidor',
     headers := '{"Content-Type": "application/json", "Authorization": "Bearer eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9.eyJpc3MiOiJzdXBhYmFzZSIsInJlZiI6InZxZXZ1ampyYWlzcmNvaXJzd3VxIiwicm9sZSI6ImFub24iLCJpYXQiOjE3OTIzMzk3NzMsImV4cCI6MjEwNzkxNTc3M30.XHeUtKmMJ5sSMCeGCzYnsYS3xQwPYrDwuylw3p7ICFk"}'::jsonb,
-    body := jsonb_build_object('cron', public.cfx_cron_clave()))  -- G211 🔒
+    body := jsonb_build_object('cron', public.cfx_cron_clave()), timeout_milliseconds := 20000)  -- G211 🔒 · G225: con 5 s se anotaba como falla lo que solo demoró
 $c$);
 exception when others then
   raise notice 'Push automático no activado (%). Activa pg_net en Supabase → Database → Extensions.', sqlerrm;
@@ -1238,7 +1238,7 @@ begin
   loop
     execute 'revoke execute on function ' || r.f || ' from public, anon, authenticated';
     if r.proname in ('preparar_cuenta', 'cancelar_invitacion', 'preparar_borrado', 'push_pendientes', 'push_borrar_endpoint', 'auto_actualizar',
-                     'tareas_periodicas', 'marcar_aviso', 'avisar', 'avisar_staff', 'items_antes', 'espacios_antes', 'handle_new_user') then
+                     'tareas_periodicas', 'marcar_aviso', 'avisar', 'avisar_staff', 'auditar', 'items_antes', 'espacios_antes', 'handle_new_user') then
       if exists (select 1 from pg_roles where rolname = 'service_role') then execute 'grant execute on function ' || r.f || ' to service_role'; end if;
     else
       execute 'grant execute on function ' || r.f || ' to authenticated';
@@ -1579,7 +1579,8 @@ language plpgsql security definer set search_path = '' as $$
 declare r text; m jsonb; p jsonb; x jsonb; ms text; ps text;
 begin
   perform public.super_check();
-  if p_repo not in ('SaaS', 'Emprendedor', 'Aplicaciones', 'Barberia', 'Taller', 'Estacionamiento', 'Contenido') then raise exception 'Repo no válido'; end if;
+  if p_repo not in ('SaaS', 'Emprendedor', 'Aplicaciones', 'Barberia', 'Taller', 'Estacionamiento', 'Contenido',
+    'centromando', 'billetera', 'despegapyme', 'reservaki', 'bicitaller', 'estacionamiento') then raise exception 'Repo no válido'; end if;
   if p_accion not in ('confirmar', 'deshacer') then raise exception 'Acción no válida'; end if;
   r := '/repos/CodeFixService/' || p_repo;
   m := public.gh_api('GET', r || '/git/ref/heads/main'); p := public.gh_api('GET', r || '/git/ref/heads/pruebas');
@@ -3468,7 +3469,7 @@ begin
     perform net.http_post(
       url := (v ->> 'url') || '/rest/v1/rpc/cfx_aviso_externo',
       body := jsonb_build_object('p_app', v ->> 'app', 'p_secreto', v ->> 'secreto', 'p_titulo', left(p_titulo, 90), 'p_cuerpo', left(coalesce(p_cuerpo, ''), 240), 'p_tipo', p_tipo),
-      headers := jsonb_build_object('apikey', v ->> 'key', 'Authorization', 'Bearer ' || (v ->> 'key'), 'Content-Type', 'application/json'));
+      headers := jsonb_build_object('apikey', v ->> 'key', 'Authorization', 'Bearer ' || (v ->> 'key'), 'Content-Type', 'application/json'), timeout_milliseconds := 20000);
   exception when others then
     begin perform public.cfx_avisar_admin(p_titulo, p_cuerpo); exception when others then null; end;
   end;
@@ -10773,7 +10774,7 @@ declare
   ya jsonb; f record; partes text[] := '{}'; k text; t text; i int; sqlx text; res jsonb;
   claves text[];
 begin
-  if auth.uid() is null then return jsonb_build_object('error', 'Inicia sesión de nuevo'); end if;
+  if auth.uid() is null and coalesce(current_setting('cfx.invitado', true), '') <> '1' then return jsonb_build_object('error', 'Inicia sesión de nuevo'); end if;
   if p_rpc is null or p_rpc !~ '^[a-z_][a-z0-9_]{0,62}$' or p_rpc ~ '^(cfx_op|cfx_op_)' then
     raise exception 'cfx_op: RPC no válida (%)', coalesce(p_rpc, 'null') using errcode = 'P0001';
   end if;
@@ -10839,6 +10840,20 @@ grant execute on function public.cfx_op_tomar(uuid, text) to authenticated;
 grant execute on function public.cfx_op_guardar(uuid, text, jsonb) to authenticated;
 grant execute on function public.cfx_op_hecha(uuid) to authenticated;
 grant execute on function public.cfx_op(uuid, text, jsonb) to authenticated;
+
+-- G225 · Lo mismo para quien compra o reserva desde una página pública (con o sin cuenta): si se cortó la señal después de enviar, tocar de nuevo
+--   devuelve el MISMO pedido o la MISMA hora (antes: pedido doble, o "esa hora ya no está disponible" y sin su link). El op_id lo pone humano.js.
+--   Solo estas funciones, que ya son públicas y revisan todo por dentro.
+create or replace function public.cfx_op_invitado(p_op_id uuid, p_rpc text, p_args jsonb default '{}')
+returns jsonb language plpgsql security definer set search_path = public as $$
+begin
+  if p_op_id is null or coalesce(p_rpc, '') not in ('crear_pedido_invitado', 'crear_pedido', 'reservar_invitado', 'reservar', 'cfx_encargo_pedir', 'cfx_arriendo_pedir', 'cfx_oferta_pedir')
+    or (auth.uid() is null and not exists (select 1 from pg_proc p where p.pronamespace = 'public'::regnamespace and p.proname = p_rpc and has_function_privilege('anon', p.oid, 'execute'))) then raise exception 'No disponible'; end if;
+  perform set_config('cfx.invitado', '1', true);
+  return public.cfx_op(p_op_id, p_rpc, p_args);
+end $$;
+revoke all on function public.cfx_op_invitado(uuid, text, jsonb) from public;
+grant execute on function public.cfx_op_invitado(uuid, text, jsonb) to anon, authenticated;
 -- ---------------------------------------------------------------------
 -- G205 a 🧮 LINK PARA EL CONTADOR (módulo 'contador'; motor de Billetera G94 llevado al núcleo · UI: nucleo/contador.js = CFX_CONTADOR).
 --   El dueño crea un link de solo lectura (…/contador/?t=<token>) y se lo manda a su contador: ve ventas, gastos y cobros de cada mes
@@ -13639,6 +13654,20 @@ begin
       execute format('drop trigger if exists cfx_cuenta_borrada on public.%I', t);
       execute format('create trigger cfx_cuenta_borrada after delete on public.%I for each row execute function public.cfx_cuenta_borrada_t()', t);
     end if;
+  end loop;
+end $$;
+
+-- ---------- G225 · Permisos finales: lo que solo sirve con cuenta (o por dentro) no se puede llamar sin sesión ----------
+-- Ya se protegían por dentro (o no hacen nada solas); además se les quita el permiso a anon. Va al final: alcanza a todo el núcleo.
+do $$
+declare f record;
+begin
+  for f in select p.oid::regprocedure as fn from pg_proc p
+    where p.pronamespace = 'public'::regnamespace and p.prokind = 'f' and has_function_privilege('anon', p.oid, 'execute')
+      and p.proname in ('cfx_clave_lista', 'cfx_clave_reponer', 'cfx_ingresos_desde', 'cfx_boleta_dte', '_cfx_rec_hoy', '_cfx_rec_plata',
+        'cfx_es_admin', 'admin_email', 'borrar_avisos', 'soporte_borrar')
+  loop
+    execute 'revoke execute on function ' || f.fn || ' from public, anon';
   end loop;
 end $$;
 -- <<< CFX núcleo

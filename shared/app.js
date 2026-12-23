@@ -79,6 +79,7 @@
     if (/already registered|already been registered/i.test(m)) return 'Ese correo ya tiene cuenta. Inicia sesión.';
     if (/Password should be/i.test(m)) return 'La contraseña debe tener al menos 6 caracteres';
     if (/rate limit|too many/i.test(m)) return 'Demasiados intentos. Espera unos minutos.';
+    if (/JWT|token is expired|PGRST30[13]/i.test(m)) return 'Tu sesión terminó. Vuelve a entrar.';
     if (/Failed to fetch|NetworkError|Load failed/i.test(m)) return 'Sin conexión. Revisa tu internet.';
     if (/Could not find the function|schema cache|does not exist/i.test(m)) return 'Falta instalar la base de datos: corre supabase/instalar.sql en Supabase → SQL Editor (guía, paso 1).';
     if (/Database error saving new user/i.test(m)) return 'No se pudo crear la cuenta. Intenta de nuevo o escribe a soporte.';

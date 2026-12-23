@@ -124,7 +124,7 @@ const letra = (p, donde) => p.evaluate((donde) => {
 }, donde);
 
 const FILAS = '.cfx-aj-w .cfx-aj > .cfx-fila', [PN, PT] = (process.env.PARTE || '1/1').split('/').map(Number);  // PARTE=2/3 → reparte las opciones entre procesos
-(async () => {
+if (require.main !== module) module.exports = { APPS }; else (async () => {
   const app = process.argv[2], solo = process.argv[3], A = APPS[app], db = ['pul', app, ANCHO, TEMA, MOD ? 'm' : 'f', solo || '', PN].join('_');
   execSync(__dirname + '/base.sh ' + H + '/' + A.repo + ' ' + db, { stdio: 'ignore' });
   const t = await abrir(H + '/' + A.repo, db, { dialogosApp: true }), dir = __dirname + '/capturas/pulido/' + [app, ANCHO, TEMA, MOD ? 'mod' : 'free'].join('-'); fs.mkdirSync(dir, { recursive: true });

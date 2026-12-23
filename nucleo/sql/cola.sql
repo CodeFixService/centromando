@@ -70,7 +70,7 @@ declare
   ya jsonb; f record; partes text[] := '{}'; k text; t text; i int; sqlx text; res jsonb;
   claves text[];
 begin
-  if auth.uid() is null then return jsonb_build_object('error', 'Inicia sesión de nuevo'); end if;
+  if auth.uid() is null and coalesce(current_setting('cfx.invitado', true), '') <> '1' then return jsonb_build_object('error', 'Inicia sesión de nuevo'); end if;
   if p_rpc is null or p_rpc !~ '^[a-z_][a-z0-9_]{0,62}$' or p_rpc ~ '^(cfx_op|cfx_op_)' then
     raise exception 'cfx_op: RPC no válida (%)', coalesce(p_rpc, 'null') using errcode = 'P0001';
   end if;
@@ -136,3 +136,17 @@ grant execute on function public.cfx_op_tomar(uuid, text) to authenticated;
 grant execute on function public.cfx_op_guardar(uuid, text, jsonb) to authenticated;
 grant execute on function public.cfx_op_hecha(uuid) to authenticated;
 grant execute on function public.cfx_op(uuid, text, jsonb) to authenticated;
+
+-- G225 · Lo mismo para quien compra o reserva desde una página pública (con o sin cuenta): si se cortó la señal después de enviar, tocar de nuevo
+--   devuelve el MISMO pedido o la MISMA hora (antes: pedido doble, o "esa hora ya no está disponible" y sin su link). El op_id lo pone humano.js.
+--   Solo estas funciones, que ya son públicas y revisan todo por dentro.
+create or replace function public.cfx_op_invitado(p_op_id uuid, p_rpc text, p_args jsonb default '{}')
+returns jsonb language plpgsql security definer set search_path = public as $$
+begin
+  if p_op_id is null or coalesce(p_rpc, '') not in ('crear_pedido_invitado', 'crear_pedido', 'reservar_invitado', 'reservar', 'cfx_encargo_pedir', 'cfx_arriendo_pedir', 'cfx_oferta_pedir')
+    or (auth.uid() is null and not exists (select 1 from pg_proc p where p.pronamespace = 'public'::regnamespace and p.proname = p_rpc and has_function_privilege('anon', p.oid, 'execute'))) then raise exception 'No disponible'; end if;
+  perform set_config('cfx.invitado', '1', true);
+  return public.cfx_op(p_op_id, p_rpc, p_args);
+end $$;
+revoke all on function public.cfx_op_invitado(uuid, text, jsonb) from public;
+grant execute on function public.cfx_op_invitado(uuid, text, jsonb) to anon, authenticated;

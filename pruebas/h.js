@@ -44,7 +44,10 @@ async function abrir(repo, db, opts = {}) {
   const base = 'http://localhost:' + servidor.address().port;
   const errores = [];
   const sim = crear({ db, funciones: opts.funciones, log: (m) => errores.push(m) });
-  const browser = await chromium.launch();
+  // G225: lo simulado nunca sale a la red, pero al cerrar una página un envío "keepalive" se escapaba de la simulación y llegaba a la base REAL
+  // (los "g214 sin red" de Estaciona). El navegador de pruebas no puede encontrar *.supabase.co.
+  const px = process.env.HTTPS_PROXY || process.env.https_proxy;
+  const browser = await chromium.launch({ args: ['--host-resolver-rules=MAP *.supabase.co ~NOTFOUND', ...(px ? ['--proxy-server=' + px, '--proxy-bypass-list=*.supabase.co'] : [])] });
   const nuevo = async () => {
     const ctx = await browser.newContext({ viewport: { width: Number(process.env.ANCHO) || 360, height: Number(process.env.ALTO) || 740 }, serviceWorkers: 'block', locale: 'es-CL', timezoneId: 'America/Santiago', acceptDownloads: true, hasTouch: !!(opts.tactil || process.env.TACTIL), isMobile: !!(opts.tactil || process.env.TACTIL) });
     await ctx.route(/fonts\.(googleapis|gstatic)\.com|cdn\.jsdelivr\.net|unpkg\.com|tile|openstreetmap|cartocdn|challenges\.cloudflare/, (r) => {

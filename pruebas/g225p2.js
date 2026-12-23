@@ -100,7 +100,7 @@ async function app(repo) {
   } catch (e) { o.mal.push(e.message); o.error = true; }
   await c.end(); return o;
 }
-(async () => {
+if (require.main !== module) module.exports = { APPS }; else (async () => {
   const r = await Promise.all(Object.keys(APPS).map(app)), n = (f) => r.map((o) => o.repo + ' ' + f(o)).join(' · ');
   ok(r.every((o) => o.borrada && !o.sueltas.length), '1) Cuenta eliminada → tablas que quedaron sueltas: ' + n((o) => (o.error ? 'ERROR' : o.sueltas.length)), r);
   ok(r.every((o) => !o.perdidas.length && !o.mal.length), '2) Se conserva lo de plata y lo de los demás: ' + n((o) => (o.perdidas.length + o.mal.length ? 'MAL' : 'bien')), r);

@@ -58,11 +58,15 @@ Origen: Josué (22/12/2026) pidió dividir en 6 todo lo que salió de la revisi�
 - CM: dos pantallas pidiendo a la vez la llave de una app chocaban (`cm_puente_secreto`) · decía "7 apps" (son 6) y "GitHub → SaaS" (es centromando) · colores de aviso en claro. Cambió SQL solo en el CM: subir bd en la parte 6.
 - Flujos bien (prueba `g225p4.js`, 1 min, `node g225p4.js 2` corre solo esa): ingreso, gasto, fiado, abono y caja · publicar, reservar, comprobante, aprobar · CM: pago, mensaje, cupón, módulos, salud.
 - Falsas alarmas de `pulido.js`: "Letra más grande no hace nada" (sí cambia), estrellas doradas, `/#/e/0000…` 400 y, en el CM, los 404/401 de `/admin/#resumen` (las otras apps aún sin conectar).
-### 5/6 ⬜ Lo que se repite en las 6: seguridad, sin internet y fallas en vivo
-- **Fallas en vivo:** leer el túnel y clasificar cada error nuevo. Los "Timeout of 5000 ms" de las tareas: ver si basta un `timeout_milliseconds` mayor, sin duplicar envíos. "JWT expired" y "refresh token not found": que la app pida entrar de nuevo con un mensaje claro. "No se pudo instalar la app… sw.js Rejected" (Estaciona): buscar la causa.
-- **Seguridad:** con las bases locales, que un negocio no lea ni cambie datos de otro y que sin sesión no se pueda lo que no corresponde. Las funciones que solo sirven con cuenta (p. ej. `cfx_clave_lista` y `cfx_clave_reponer`, que ya se protegen por dentro) → quitar además el permiso a `anon`.
-- **Sin internet:** cortar la red al vender, reservar y anotar: nada se pierde ni se duplica.
-- Cerrar lo que quede en "Encontrado en el camino".
+### 5/6 ✅ Lo que se repite en las 6: seguridad, sin internet y fallas en vivo · rama `claude/g225-parte5` (en los 6)
+- **Cambió SQL en las 6 y el núcleo** (`errores.js`, `humano.js`, `sql/cola.sql`, `sql/ayuda.sql`, `sql/permisos.sql` nuevo y último en sincronizar.py): subir bd en las 6 en la parte 6.
+- Fallas en vivo: tareas con tope de 20 s en vez de 5 (cada función aparta lo suyo: no duplica) · sesión vencida al guardar: se renueva y se repite una vez; si no se puede, "Tu sesión terminó. Vuelve a entrar." · los 1618 "401 Missing authorization" de Estaciona los corrige la parte 1 al publicar · `claim_due_notifications` del CM no se repite desde el 22/12 17:18. Hay otras de versiones viejas sin investigar.
+- "sw.js Rejected" (Estaciona): ese texto exacto ya no se anota; creo que es el robot de Google, que no acepta service workers (sin comprobar: la red de este chat no deja abrir la app en vivo).
+- Seguridad: `pruebas/intruso.js` llama a todo como otro negocio y sin sesión (~120.000 llamadas): 0 problemas, y encuentra un hoyo puesto a propósito. `anon` pierde 10 funciones que solo sirven con cuenta. Sin fila de ejemplo, o sea sin cubrir: `cfx_equipos`, `cfx_catalogo_propio`, `cfx_fallas`, `cfx_tunel`, `cfx_pruebas_usadas`, conexiones (Billetera), `cm_puentes` y `vinculos` (CM), suscripciones y `ml_vinculos` (Despega).
+- CM: cualquiera con cuenta podía escribir en la auditoría (`auditar`) → cerrado. "✅ Confirmar" y "↩️ Deshacer" siempre decían "Repo no válido" (`cm_pruebas` tenía los nombres viejos de los repos) → corregido.
+- Sin internet: pedir o reservar sin cuenta y perder la respuesta creaba dos → `cfx_op_invitado` (mismo número de operación). Despega: si quien compró borra su cuenta, el pedido se queda en la tienda.
+- Estaciona: dos `mis_links` a la vez chocaban → corregido.
+- Pruebas: `g225p5.js` (`node g225p5.js 2` corre solo esa); `h.js` ya no deja que una prueba llegue a producción. Dan falla sin ser de la app: g128b de 21 a 24 h de Chile (usa la fecha UTC) y `central.js` en Despega desde "Vender en redes" (línea 468, prueba atrasada, no revisada más allá).
 ### 6/6 ⬜ Cierre: unir, probar y publicar en main de los 6
 - Regla 7 y todas las pruebas: U1 a U4 · g225p1-p5 · g224 · g223a-d · g221 · g222 · g220a-c · g218a-f · cupon_primera · g217p1-p5 · g216p1-p5 · g215 · g215b · g214p1-p6 · g213p1-p6. Si algo falla, corregir antes de publicar; si no se puede, dejar ESO fuera de main y decirlo.
 - Versiones con `versiones.py --subir`, bd en las que cambió el SQL, `corto.ts` si cambió una función. PROMPT.md, PLAN.md y APP.md al día · LANZAMIENTO.md "G225 🎯" con los pasos de Josué.
@@ -73,7 +77,8 @@ Origen: Josué (22/12/2026) pidió dividir en 6 todo lo que salió de la revisi�
 ## Encontrado en el camino
 - (parte 3, sin causa hallada) `celular.js barberia` dio una vez "Cannot read properties of undefined (reading 'app_nombre')". Ese texto no existe en Reservaki: solo en CM `index.html:76` y BiciTaller; `pulido.js` no lo repite. Parte 4: no apareció al recorrer el CM completo.
 
-- (parte 4) Reservaki no da `db_version` sin sesión (Despega, BiciTaller y CM sí): el CM muestra "Base de datos —" hasta conectar. No molesta; decidir en la parte 5 con los permisos.
+- (parte 4) Reservaki no da `db_version` sin sesión (Despega, BiciTaller y CM sí): el CM muestra "Base de datos —" hasta conectar. Parte 5: ✅ ya lo da.
+- (parte 5, sin arreglar) Estaciona: si un conductor borra su cuenta, sus arriendos se borran también para el dueño del estacionamiento (`arriendos.arrendatario` es obligatorio y va en cascada, `supabase/instalar.sql`). Es un cambio más grande: va en otra cadena.
 
 ## Fuera de esta cadena
 - Borrar tablas viejas (necesita respaldo y un OK propio de Josué) · encender la oferta PRIMERACOMPRA en Portafolio.

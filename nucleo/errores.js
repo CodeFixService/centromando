@@ -13,7 +13,7 @@
    para saber el negocio; la base los convierte en una cuenta y no guarda ninguno de los dos (nucleo/sql/salud.sql).
    Recuperar (parte 3, solo con el capturador prendido). Si se arregló sola, la persona no ve nada y el error viaja con 'r' = veces recuperadas:
      lectura que falló        se repite hasta 2 veces con espera. SOLO lecturas: GET y las funciones de LEEN (revisadas en la base con pruebas/lecturas.js)
-     sesión vencida           se renueva y se repite la lectura; si terminó de verdad, aviso con "Entrar"
+     sesión vencida           se renueva y se repite (también al escribir: la base la rechazó antes de hacer nada); si terminó de verdad, aviso con "Entrar"
      archivo que no cargó     se limpia la copia guardada y se recarga 1 sola vez cada 10 min
      pantalla en blanco       se reinicia la pantalla → se recarga limpia → mensaje con "Reintentar" · una parte pegada cargando: lo mismo, sin recargar
      escribir (ventas, pagos…) NUNCA se repite aquí: si no se supo si quedó, se avisa que revise antes. La bandeja (cola.js + cfx_op) es la única que reenvía.
@@ -327,8 +327,20 @@
         }
       }
     } catch (e) { /* mirar nunca cambia la consulta */ }
-    const p = f0.apply(this, arguments);
+    let p = f0.apply(this, arguments);
     try {
+      // G225: escribir con la sesión vencida. La base lo rechazó ANTES de hacer nada (PGRST301/303), así que repetirlo con la sesión nueva no duplica.
+      if (s && activo === true && on && s.tipo === 'base' && !(a instanceof Request) && (!o || o.body == null || typeof o.body === 'string')) {
+        const pide = p; p = pide.then(async (r) => {
+          if (r.status !== 401) return r;
+          const f = await leerError(s, metodo, r.clone()).catch(() => null);
+          if (!f || !/^PGRST30[13]$/.test(f.cod)) return r;
+          const tk = await renovar(); if (!tk || cancelada(null, o)) return r;
+          const r2 = await f0.apply(yoMismo, conToken(a, o, tk));
+          if (r2.status < 400) anotar(f.t, f.m, f.d, { r: 1 });
+          return r2;
+        });
+      }
       if (s) {
         vuelo++; if (!lee) escribiendo++;
         const fin = () => { vuelo--; if (!lee) escribiendo--; tResp = Date.now(); };

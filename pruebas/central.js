@@ -39,7 +39,7 @@ const ok = (c, m) => { if (!c) throw new Error('FALLA: ' + m); console.log('ok',
       const barra = await p.evaluate(async () => { CFX_CARGA.barra(true); await new Promise((r) => setTimeout(r, 400)); const on = document.querySelector('.cfx-carga-b.on') !== null; CFX_CARGA.barra(false); return on && !document.querySelector('.cfx-carga-b.on'); });
       ok(barra, app + ': barra de carga aparece y se va');
       // Reparar la app (núcleo): está en Configuración del menú común.
-      ok(await p.evaluate(() => { const d = document.createElement('div'); document.body.append(d); try { CFX_MENU.montar(d, []); return d.textContent.includes('Reparar la app'); } catch (e) { return fetch(document.querySelector('script[src*="ayuda.js"]').src).then((r) => r.text()).then((t) => t.includes("t: 'Reparar la app'")); } finally { d.remove(); } }), app + ': botón Reparar la app');
+      ok(await p.evaluate(() => { const d = document.createElement('div'); document.body.append(d); try { CFX_MENU.montar(d, []); return d.textContent.includes('Reparar la app'); } catch (e) { return fetch(document.querySelector('script[src*="ayuda.js"]').src).then((r) => r.text()).then((t) => /t: ?['"]Reparar la app/.test(t)); } finally { d.remove(); } }), app + ': botón Reparar la app');
       // Fotos (núcleo fotos.js): una foto grande se achica a WebP y queda bajo el peso del comprobante.
       const fz = await p.evaluate(async () => { if (!window.CFX_ACHICAR) return null; const c = document.createElement('canvas'); c.width = 3000; c.height = 2000; const g = c.getContext('2d');
         for (let i = 0; i < 4000; i++) { g.fillStyle = 'hsl(' + (i * 37 % 360) + ',70%,50%)'; g.fillRect((i * 97) % 3000, (i * 53) % 2000, 60, 40); }
@@ -322,6 +322,7 @@ const ok = (c, m) => { if (!c) throw new Error('FALLA: ' + m); console.log('ok',
         const st = await t.sim.su("select (select stock from public.catalog_items where client_key = 'cam')::int p, (select stock from public.variantes where clave = 'cam' and nombre = 'Rojo')::int r");
         await q.evaluate(() => document.querySelector('[data-v=productos]').click()); await q.waitForTimeout(300);
         await q.evaluate(() => { window.prompt = () => '4'; });
+        await q.evaluate(() => { const l = document.getElementById('invLista'); if (!l.offsetParent) document.querySelector('#invCard h2, #invCard h3').click(); });  // el inventario viene plegado
         await q.click('#invLista [data-inv="cam"][data-op="Azul"]'); await q.waitForTimeout(1500);
         const az = await t.sim.su("select stock::int a from public.variantes where clave = 'cam' and nombre = 'Azul'");
         const inv = await q.evaluate(() => document.getElementById('invKpis').textContent);
@@ -335,7 +336,7 @@ const ok = (c, m) => { if (!c) throw new Error('FALLA: ' + m); console.log('ok',
         // G14 · D21 + D22: cargar muchos productos (lista de WhatsApp, Excel y plantilla del rubro) y publicarlos de una vez.
         await q.evaluate(() => document.querySelector('[data-v=productos]').click()); await q.waitForTimeout(300);
         const [{ n: antes }] = await t.sim.su('select count(*)::int n from public.catalog_items where owner_id = $1', [tid]);
-        await q.click('#impPegar'); await q.fill('#impTxt', '*TORTAS:*\nTorta de chocolate - $15.000\nKuchen de manzana\n$8.000\nhttps://wa.me/p/123/56912345678\nVaso 300 ml 1.990\nCamisa 9000');
+        await q.evaluate(() => { if (!document.getElementById('impPegar').offsetParent) document.querySelector('#impCard > h2').click(); }); await q.click('#impPegar'); await q.fill('#impTxt', '*TORTAS:*\nTorta de chocolate - $15.000\nKuchen de manzana\n$8.000\nhttps://wa.me/p/123/56912345678\nVaso 300 ml 1.990\nCamisa 9000');
         await q.click('#impLeer'); await q.waitForTimeout(300);
         const d21 = await q.evaluate(() => [...document.querySelectorAll('#impLista .impF')].map((f) => [f.querySelector('[data-k=ok]').checked, f.querySelector('[data-k=nombre]').value, f.querySelector('[data-k=precio]').value, (f.querySelector('small') || {}).textContent || '']));
         ok(JSON.stringify(d21) === JSON.stringify([[true, 'Torta de chocolate', '15000', 'TORTAS'], [true, 'Kuchen de manzana', '8000', 'TORTAS'], [true, 'Vaso 300 ml', '1990', 'TORTAS'], [false, 'Camisa', '9000', 'TORTAS']]), 'Órbita: D21 lista de WhatsApp ' + JSON.stringify(d21));
@@ -395,7 +396,7 @@ const ok = (c, m) => { if (!c) throw new Error('FALLA: ' + m); console.log('ok',
           let vender = 'ok'; try { await Cuenta.rpc('caja_descontar', { p_items: [{ clave: 'cam', cant: 1 }] }); vender = 'vendió'; } catch (e) { vender = e.message; }
           return [vis('#invCard'), vis('nav.tabs button[data-v="vender"]'), vis('#bGuardarProd'), document.getElementById('invLista').textContent.includes('Camisa'), vender]; });
         await w.evaluate(() => { window.prompt = () => '2'; });
-        await w.click('#invLista [data-inv="cam"][data-op="Azul"]'); await w.waitForTimeout(1500);
+        await w.evaluate(() => { if (!document.getElementById('invLista').offsetParent) document.querySelector('#invCard > h2').click(); }); await w.click('#invLista [data-inv="cam"][data-op="Azul"]'); await w.waitForTimeout(1500);
         const [{ a: az2 }] = await t.sim.su("select stock::int a from public.variantes where clave = 'cam' and nombre = 'Azul'");
         ok(rolBd === 'bodega' && bo[0] && !bo[1] && !bo[2] && bo[3] && /permiso/i.test(bo[4]) && az2 === 11, 'Órbita: equipo con roles (bodega) ' + JSON.stringify([rolBd, bo, az2]));
         await t.foto('equipo-bodega', w);
@@ -629,14 +630,14 @@ const ok = (c, m) => { if (!c) throw new Error('FALLA: ' + m); console.log('ok',
         await t.foto('apps-probar');
         ok(pr.h === 'https://pruebas-despegapyme.codefixservice.workers.dev/?cfx-limpio=99.1&cfx-cero=1' && /v99\.1/.test(pr.t) && pr.otras === 1 && pr.bd, 'CM: Mis aplicaciones (cm-ramas=1) → 🧪 Probar (rama pruebas, abre limpio) y ⚡ Actualizar base siempre ' + JSON.stringify(pr));
         // ✅ Confirmar: deshabilitado hasta abrir 🧪 Probar; con el token guardado, la base del CM mueve main a pruebas en GitHub (simulado con stub.sql).
-        await t.sim.su("insert into extensions.http_respuestas (url_like, content) values ('%/repos/CodeFixService/Aplicaciones/git/ref/heads/main', '{\"object\":{\"sha\":\"aaa111\"}}'), ('%/repos/CodeFixService/Aplicaciones/git/ref/heads/pruebas', '{\"object\":{\"sha\":\"bbb222\"}}'), ('%/repos/CodeFixService/Aplicaciones/git/refs/heads/main', '{\"ref\":\"refs/heads/main\"}')");
+        await t.sim.su("insert into extensions.http_respuestas (url_like, content) values ('%/repos/CodeFixService/despegapyme/git/ref/heads/main', '{\"object\":{\"sha\":\"aaa111\"}}'), ('%/repos/CodeFixService/despegapyme/git/ref/heads/pruebas', '{\"object\":{\"sha\":\"bbb222\"}}'), ('%/repos/CodeFixService/despegapyme/git/refs/heads/main', '{\"ref\":\"refs/heads/main\"}')");
         await p.click('#appsGh'); await p.waitForTimeout(600); await p.fill('dialog #ghT', 'github_pat_prueba'); await p.click('dialog [data-si]'); await p.waitForTimeout(1200);
         const antes = await p.evaluate(() => document.querySelector('[data-app=aplicaciones] [data-a=pconf]').disabled);
         await p.evaluate(() => document.addEventListener('click', (ev) => { if (ev.target.closest('[data-a=probar]')) ev.preventDefault(); }));
         await p.click('[data-app=aplicaciones] [data-a=probar]'); await p.waitForTimeout(600);
         const despues = await p.evaluate(() => document.querySelector('[data-app=aplicaciones] [data-a=pconf]').disabled);
         await p.click('[data-app=aplicaciones] [data-a=pconf]'); await p.waitForTimeout(600); await p.click('dialog [data-si]'); await p.waitForTimeout(2500);
-        const [gh] = await t.sim.su("select public.cfx_secreto((select valor from cfx_secretos where clave = 'github')) tk, (select count(*) from extensions.http_log where method = 'PATCH' and uri like '%Aplicaciones/git/refs/heads/main' and content like '%bbb222%' and content like '%false%')::int pm, has_function_privilege('anon', 'public.cm_pruebas(text, text)', 'execute') an, has_function_privilege('authenticated', 'public.gh_api(text, text, jsonb)', 'execute') au");
+        const [gh] = await t.sim.su("select public.cfx_secreto((select valor from cfx_secretos where clave = 'github')) tk, (select count(*) from extensions.http_log where method = 'PATCH' and uri like '%despegapyme/git/refs/heads/main' and content like '%bbb222%' and content like '%false%')::int pm, has_function_privilege('anon', 'public.cm_pruebas(text, text)', 'execute') an, has_function_privilege('authenticated', 'public.gh_api(text, text, jsonb)', 'execute') au");
         await t.foto('apps-confirmar');
         ok(antes && !despues && gh.tk === 'github_pat_prueba' && gh.pm === 1 && !gh.an && !gh.au, 'CM: ✅ Confirmar tras 🧪 Probar (pruebas → main) ' + JSON.stringify([antes, despues, gh]));
         // G12 · C19 → G195: 🧩 Módulos de la tarjeta lleva a Control → 🧩 Módulos (fichas): apagar el chat.

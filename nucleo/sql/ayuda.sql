@@ -42,7 +42,7 @@ begin
     perform net.http_post(
       url := (v ->> 'url') || '/rest/v1/rpc/cfx_aviso_externo',
       body := jsonb_build_object('p_app', v ->> 'app', 'p_secreto', v ->> 'secreto', 'p_titulo', left(p_titulo, 90), 'p_cuerpo', left(coalesce(p_cuerpo, ''), 240), 'p_tipo', p_tipo),
-      headers := jsonb_build_object('apikey', v ->> 'key', 'Authorization', 'Bearer ' || (v ->> 'key'), 'Content-Type', 'application/json'));
+      headers := jsonb_build_object('apikey', v ->> 'key', 'Authorization', 'Bearer ' || (v ->> 'key'), 'Content-Type', 'application/json'), timeout_milliseconds := 20000);
   exception when others then
     begin perform public.cfx_avisar_admin(p_titulo, p_cuerpo); exception when others then null; end;
   end;
