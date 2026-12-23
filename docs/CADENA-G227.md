@@ -10,7 +10,7 @@ En vivo (se pueden abrir desde la sesión, sin cuenta): `<app>.codefixservice.wo
 Pistas ya vistas, por confirmar midiendo: íconos de 512 px de 164 a 340 KB · Estaciona `vendor/maplibre-gl.js` 803 KB y 621 KB de .js en la portada · `ayuda.js` 201 KB sin comprimir en cada app · Despega `index.html` 137 KB · `_headers` pone `no-cache` a `/shared/*` y `/js/*`.
 
 ## ⚠️ Otras cadenas a la vez
-- **G226 🔎** (revisión de errores, ramas `claude/g226-parteN`, chats "CodeFix G226 · Parte N/6") corre al mismo tiempo en los mismos 6 repos y su parte 6 también publica en main. Puede partir otra de aspecto visual. No tocar sus ramas ni sus chats, y no arreglar aquí errores de lógica: van en "Encontrado en el camino".
+- **G226 🔎** (revisión de errores, ramas `claude/g226-parteN`, chats "CodeFix G226 · Parte N/6") corre al mismo tiempo en los mismos 6 repos y su parte 6 también publica en main. También corre **G228** (revisión visual, chats "CodeFix G228 · Parte N/6"): lo de los saltos de pantalla de la parte 2 puede tocar los mismos archivos. No tocar sus ramas ni sus chats, y no arreglar aquí errores de lógica: van en "Encontrado en el camino".
 - Cambios chicos y puntuales: no reordenar ni reformatear archivos, para que unir sea fácil.
 - Al empezar cada parte: `git fetch origin main` en los 6. Si main avanzó, unirlo (`git merge`, regla 9) y volver a pasar las pruebas. Un arreglo de otra cadena nunca se pierde: ante un choque se conserva su arreglo y se rehace encima lo de velocidad. Si al unir cambió el aspecto a propósito, ese aspecto nuevo es el que "queda igual".
 - Parte 6: antes de publicar mirar con `list_sessions` si la parte 6 de otra cadena está trabajando. Si lo está, esperar con `send_later` (cada 20 min) a que termine, y recién ahí unir, probar todo de nuevo, subir versiones y publicar. Si esa parte está detenida esperando a Josué, avisarle a Josué. Volver a hacer `git fetch` justo antes del push. Si main avanzó, la tabla antes → después compara contra el main que se va a reemplazar.
@@ -45,6 +45,7 @@ Pistas ya vistas, por confirmar midiendo: íconos de 512 px de 164 a 340 KB · E
 ### ✅ 1/6 Medir y ordenar (no cambia las apps) · rama `claude/g227-parte1`
 - Solo se tocaron `pruebas/medir.js`, `pruebas/sim.js` (exporta `manejar`), `pruebas/g227p1.js` (nueva) y este archivo. Las 5 apps y el núcleo están iguales a main.
 - `medir.js` ahora: HTTP/2, caché como Cloudflare, 150 ms también en Supabase y 2 vueltas por conexión. Opciones: `VISTA=segunda` · `ANCHO=1280` · `PUBLICAS=1` · `DETALLE=1` (pedidos, archivos, saltos) · `USO=1` (código sin usar). Una sola carpeta: `node medir.js /home/user -`. ⚠️ No comparar con los tiempos de la tabla de G213.
+- 🧪 Pasan U1-U4, g213p1-p6 y g227p1 (falla con el medidor viejo).
 - Carpeta "antes" para las partes 2 a 6: `git -C <repo> archive <commit de "Punto de partida"> | tar x -C <carpeta>/<repo>`.
 
 **ANTES** (320 px, 5 Mbps, procesador ×4 más lento, mediana de 5; ms). ver = se ve algo · datos = lo más grande a la vista · fin = deja de cargar · fila = pedidos a Supabase uno detrás de otro · salto = CLS×1000 (bueno < 100)
