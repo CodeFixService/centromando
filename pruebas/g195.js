@@ -153,7 +153,7 @@ async function migracionBarberia() {
     await su('select public.cfx_modulos_avisar()');
     const nt = await su("select count(*)::int n from public.notifications where target_id = $1 and title like '📅%'", [a.id]);
     ok(nt[0].n === 1, '📅 aviso de cambio de precio a quien paga a mano');
-    await su("update public.cfx_modulos_registro set precio_desde = current_date where clave = 'chat'"); await su('select public.cfx_modulos_avisar()');
+    await su("update public.cfx_modulos_registro set precio_desde = public.cfx_modulos_hoy() where clave = 'chat'"); await su('select public.cfx_modulos_avisar()');
     ok((await su("select precio from public.cfx_modulos_registro where clave = 'chat'"))[0].precio === 1500, '📅 el día que parte, queda el precio nuevo');
     // 12) 🎁 lote para siempre a Free · 📊 métricas · 🔧 túnel sin llave
     const lt = await adm("public.cfx_modulos_lote('{\"items\": [\"promos\"], \"segmento\": \"free\", \"dias\": null, \"nota\": \"lanzamiento\"}')");

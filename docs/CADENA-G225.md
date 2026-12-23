@@ -35,10 +35,13 @@ Origen: Josué (22/12/2026) pidió dividir en 6 todo lo que salió de la revisi�
 - Capturador: Despega Caja ya avisa. BiciTaller estaba bien (avisa la hoja del núcleo): se corrigió g217p4, no la app.
 - Push: Estaciona, Despega y Reservaki (tarea + `despertar_enviador`, con `enviar_cabeceras()`) mandan la clave anon pública. CM, BiciTaller y Billetera ya la mandaban.
 - Prueba `g225p1.js` (`node g225p1.js 2` corre solo esa). Cambió SQL en Despega, Reservaki y Estaciona: subir bd en la parte 6.
-### 2/6 ⬜ Cuentas borradas + pruebas y notas al día
-- **Datos sin dueño:** no hay nada que limpie `cfx_giftcards` al eliminar la cuenta de un negocio. Revisar en cada app cómo se elimina una cuenta y qué tablas `cfx_*` del núcleo con `negocio`/`cuenta` quedan sueltas (giftcards, encargos, garantías, fichas, arriendos, ofertas, claves, notas). Que se limpien SOLO al eliminar esa cuenta y como ya se hace con el resto de sus datos. Pagos, boletas y lo que pida la ley: se conserva. Lo que ya quedó suelto en producción NO se borra: solo anotarlo.
-- **Pruebas viejas:** g209b y g209d (cargan SQL con `<CHK>` sin reemplazar), g210p1 (espera 12 módulos en espera y hay 10: comprobar si es por G216 antes de cambiar el número), g212p5 (busca un texto que ya no está). También g208, si sigue fallando. Si una muestra un error real, arreglar la app.
-- **Notas:** quitar de PROMPT.md, PLAN.md y APP.md los pendientes ya hechos y poner el ESTADO al día. Sacar del repo los `__pycache__` y sumarlos a `.gitignore`.
+### 2/6 ✅ Cuentas borradas + pruebas y notas al día · rama `claude/g225-parte2` (en los 6)
+- Núcleo `sql/cuentas_borradas.sql` (al final de la lista de sincronizar.py): trigger `cfx_cuenta_borrada` en profiles/perfiles y barberias/talleres/negocios → `cfx_cuenta_borrar(id)`. Antes quedaban sueltas entre 21 y 25 tablas por cada id de negocio, en las 6 apps.
+- Se conserva: pagos, cobros, suscripciones, boletas, historial de módulos, referidos, legal, registro y soporte. La compra recurrente se apaga; las llaves de Mercado Pago/Flow/OpenFactura se botan (la de Mercado Pago queda si hay una suscripción viva); el dominio andando pasa a "baja" con aviso al CM.
+- Si un paso falla, la cuenta se borra igual y queda en CM → Salud ("Cuenta borrada: no se limpió todo").
+- Lo ya suelto en producción: no se tocó ni se contó (el túnel solo lee fallas y errores).
+- Pruebas viejas, 0 errores reales en las apps: g209b y g209d (sin recargar ia.sql) · g210p1 (10: G216 escondió arriendos y suscripciones) · g212p5 (la descarga cambió en G223) · g208 (faltaba recargar la página) · g195 (usaba la fecha UTC: fallaba de noche en Chile).
+- Notas al día y `__pycache__` fuera del repo. Prueba `g225p2.js` (4 s, sin navegador). Cambió SQL en las 6: subir bd en las 6 en la parte 6.
 ### 3/6 ⬜ Pulido a fondo: Despega, Reservaki y BiciTaller
 - Recorrer TODAS las pantallas (menú, ☰ Más, módulos, ajustes, páginas públicas) con cada tipo de cuenta (dueño, equipo, cliente, sin cuenta), a 320 y 360 px, claro y oscuro. Apoyo: `celular.js`, `recorrido.js`, `barrido.js`, y mirar las capturas.
 - Buscar: errores de consola, texto cortado o encimado, botones que no hacen nada o que no se alcanzan, cosas tapadas por el menú, letras que no se leen, pantallas vacías sin explicación, esperas sin aviso y datos escritos que se pierden.

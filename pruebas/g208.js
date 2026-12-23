@@ -53,7 +53,7 @@ const Q = (db) => (s) => { try { return execSync(PSQL + db, { input: s, stdio: [
   await entrar(p, t.base, url, email, 'clave123');
   const enMas = () => p.evaluate(() => (window.CFX_BUSCAR_REG || []).filter((r) => r.menu && r.el.isConnected).some((r) => r.L().some((s) => s.k === 'ia')));
   Q(db)(`update public.cfx_modulos_registro set prendido = false where clave = 'ia'`);
-  await p.goto(t.base + '/app/#mas'); await p.waitForTimeout(2500);
+  await p.goto(t.base + '/app/#mas'); await p.reload(); await p.waitForTimeout(3000);  // reload: solo cambiar el # deja en memoria los módulos de antes
   const antes = await enMas();
   Q(db)(`update public.cfx_modulos_registro set prendido = true where clave = 'ia'`);
   await p.goto(t.base + '/app/?x=1#mas'); await p.reload(); await p.waitForTimeout(3000);

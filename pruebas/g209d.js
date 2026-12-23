@@ -12,7 +12,6 @@ const ok = (c, m) => { if (!c) { fallas++; console.log('✗ ' + m); } else conso
   try {
     const PSQL = 'psql -h ' + (process.env.PGHOST || '/var/tmp/pgb') + ' -p ' + (process.env.PGPORT || 54329) + ' -U postgres -v ON_ERROR_STOP=1 -qAt';
     execSync(__dirname + '/base.sh ' + __dirname + '/.. g209d', { stdio: 'ignore' });
-    execSync(PSQL + ' -d g209d -f ' + __dirname + '/../nucleo/sql/ia.sql');
     const out = execSync(PSQL + ' -d g209d', { input: `begin;
 create or replace function public.cfx_analisis_negocio(u uuid) returns uuid language sql as $$ select '00000000-0000-0000-0000-0000000000aa'::uuid $$;
 create or replace function public.cfx_modulo_de(p_modulo text, p_negocio uuid) returns boolean language sql as $$ select p_modulo = 'ia' and current_setting('t.x', true) = '1' $$;

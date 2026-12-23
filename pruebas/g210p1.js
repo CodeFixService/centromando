@@ -5,6 +5,7 @@
 //   2) 🛡️ regla de oro (Estaciona, 'acceso' en espera): quien tiene derecho o ya lo usó lo sigue viendo; quien nunca lo tuvo no (venta apagada y prendida);
 //      lo activo no cambia; la propuesta (admin) cuenta cuántos lo conservan;
 //   3) con la venta prendida: la tienda no muestra lo en espera a quien no lo tiene, no se prueba, y un pack '*' no lo regala (sí a quien lo tiene).
+//      (G216 escondió arriendos y suscripciones en Estaciona: la propuesta cuenta 10 en espera, las 12 del gancho menos esas 2)
 // Uso: node g210p1.js
 const { execSync } = require('child_process');
 const fs = require('fs');
@@ -65,7 +66,7 @@ q(`set session_replication_role = replica;
   const mC = J(q(como(C) + `select public.cfx_modulos()`)), mB = J(q(como(B) + `select public.cfx_modulos()`));
   const P = J(q(como(AD) + `select public.cfx_modulos_plan_propuesta()`)), ac = (P.modulos || []).find((m) => m.clave === 'acceso') || {};
   const r = [ve(A), ve(B), ve(C), mC.acceso, mC.destacar, mB.acceso, ac.conservan, ac.orden_lanzamiento, P.resumen && P.resumen.free + '/' + P.resumen.premio + '/' + P.resumen.espera];
-  ok(r.join() === 'truetrue,truetrue,falsetrue,false,true,true,2,1,2/2/12', '2) 🛡️ regla de oro: con derecho y quien ya lo usó lo siguen viendo, quien nunca lo tuvo no · lo activo igual · conservan 2 · ' + r.join());
+  ok(r.join() === 'truetrue,truetrue,falsetrue,false,true,true,2,1,2/2/10', '2) 🛡️ regla de oro: con derecho y quien ya lo usó lo siguen viendo, quien nunca lo tuvo no · lo activo igual · conservan 2 · ' + r.join());
 }
 
 // 3) Venta prendida: tienda, prueba y pack '*'
