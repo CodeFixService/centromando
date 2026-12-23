@@ -1,0 +1,74 @@
+# 🎨 CADENA G228 · Todo cuadradito: solo lo visual (6 chats seguidos, cada uno abre el siguiente)
+
+Origen: Josué (23/12/2026) pidió textual: "busca puros problemas visuales en todas las webs. Quiero que quede todo cuadradito (…) arregla puras cosas visuales de las 6 app directo al [main]", un chat por punto, y el 6.º pasa todo a main. Confirmó ("dale"): **una app por chat · ordenar y emparejar SIN cambiar el estilo · las 6 como familia, cada una con su color**. Y agregó: "intenta no chocar con otras ramas. Si ves que las ramas están pasando al main, tú no pases, lo pasamos al final (…) que no se dañe nada."
+Punto de partida: main con G225 (núcleo 4.30). La parte 1 parte de `claude/g228-plan` en centromando y de `main` en los otros 5. No se ha mirado todavía ninguna pantalla: la lista de problemas la hace cada parte en su app.
+
+## ⚠️ Otras cadenas a la vez: G228 SIEMPRE VA ÚLTIMA
+- **G226 🔎** (errores, `claude/g226-parteN`) y **G227 🚀** (velocidad, `claude/g227-parteN`) trabajan en los mismos 6 repos y también publican en main en su parte 6. No tocar sus ramas ni sus chats. Ellas **no esperan** a G228; G228 las espera a las dos.
+- G227 exige "el aspecto queda igual" comparando contra main: por eso nada de G228 entra a main antes que G227.
+- Para chocar poco: **arreglar en CSS siempre que se pueda**. HTML o JS solo si con CSS no se puede, y lo mínimo (una clase, un orden). No reordenar, renombrar ni reformatear archivos. No tocar SQL, `sw.js`, `_headers`, funciones Edge ni los `<script>`/`<link>` de las páginas.
+- Al empezar cada parte: `git fetch origin main` en los 6. Si main avanzó → unirlo a la rama (`git merge`, regla 9). Ante un choque se conserva lo de ellas y se rehace encima lo visual.
+
+## Límites (no se pasan aunque parezca útil)
+- **Main solo en la parte 6 y solo cuando G226 y G227 ya publicaron** (ver parte 6). Ningún chat libera versiones, publica funciones ni cambia ajustes de Supabase o Cloudflare.
+- **Solo lo visual.** Sin funciones nuevas, sin rediseño: mismos colores de marca, logos, letras, íconos, textos y distribución general. Nada se quita ni se esconde. Error de lógica → "Encontrado en el camino", no se arregla aquí.
+- **Sin cambios de base de datos.** Las bases en vivo no se tocan. Apps en vivo (`https://<repo>.codefixservice.workers.dev`): solo abrir y mirar, sin iniciar sesión ni crear nada.
+- Idea de mejora que sea gusto y no un defecto → "Josué decide".
+
+## Qué es "cuadradito" (lo que se busca en cada pantalla)
+1. **Alineado:** bordes izquierdo y derecho parejos entre título, tarjetas, campos y botones; íconos centrados con su texto; precios y números en la misma línea.
+2. **Parejo:** en una misma fila, botones, campos y tarjetas de la misma altura; mismo radio, borde y sombra para lo mismo; grillas sin una tarjeta suelta o deforme.
+3. **Espacios:** separaciones iguales entre cosas iguales (múltiplos de 4 px); nada pegado al borde ni huecos grandes sin razón.
+4. **Texto:** nada cortado, encimado ni partido en mitad de palabra sin necesidad; tamaños parejos por nivel; contraste legible (≥ 4,5 texto normal, ≥ 3 grande).
+5. **Tamaños:** se mira en 320, 390, 768 y 1280 px, claro y oscuro. Botones que se tocan: ≥ 40 px. Nada tapado por la barra de abajo, el + o los botones flotantes; sin scroll hacia el lado.
+6. **Estados:** vacío, cargando, error, texto muy largo, números grandes, foto que falta o de otra proporción, ventanas y hojas abiertas, teclado del celular.
+7. **Familia:** lo mismo se ve igual en las 6 (botón principal, tarjeta, campo, chip, título fijo, hoja). La regla es la de `nucleo/tema.css`; la app se ajusta a él y no al revés, salvo que el error esté en el núcleo.
+
+## Reglas para cada chat
+1. **Ahorrar contexto:** leer SOLO este archivo y el APP.md de la app que toca. PROMPT.md, PLAN.md, MEMORIA.md y otras CADENAS: solo grep (en PLAN.md, `G113` es la uniformidad anterior: no se deshace). Sin subagentes. Capturas: mirarlas a escala 1 y de a pocas; primero los detectores, después el ojo. Cada parte deja aquí máx. 12 líneas para la siguiente.
+2. **Repos** clonados de verdad en /home/user: centromando (CM + núcleo), despegapyme, reservaki, bicitaller, billetera, estacionamiento (en GitHub es `Estacionamiento`). ⛔ Contenido y Portafolio NO se tocan. Falta alguno → `add_repo` (CodeFixService, access push) y clonar con `--depth 50`. Enlaces: `cd /home/user; for p in SaaS:centromando saas:centromando Aplicaciones:despegapyme Barberia:reservaki barberia:reservaki Taller:bicitaller taller:bicitaller Emprendedor:billetera emprendedor:billetera Estacionamiento:estacionamiento; do ln -sfn ${p#*:} ${p%%:*}; done`
+3. **Ramas** `claude/g228-parteN` en los 6 repos, desde la parte anterior: `git fetch origin <RAMA_ANTERIOR> && git checkout -B claude/g228-parteN FETCH_HEAD`. Empujar los 6 aunque no se toquen.
+4. **Núcleo:** se edita solo en `nucleo/` (nunca las copias) → `python3 centromando/nucleo/sincronizar.py /home/user` → `git checkout icons/badge.png` en cada repo. Un cambio en `tema.css` llega a las 6: después hay que mirar las 6, no solo la propia.
+5. **Un problema cuenta si se ve en una captura.** Orden de cada parte: a) recorrer con los detectores y con capturas de TODAS las pantallas (con y sin cuenta, cada rol, cada opción del ☰ Más, módulos encendidos, páginas públicas, hojas y ventanas) · b) lista numerada con pantalla, ancho y tema · c) arreglar por causa (una regla que corrige diez pantallas antes que diez parches; sin `!important` si se puede) · d) captura de después y comparar: lo que no se quería cambiar debe seguir igual.
+6. **Pruebas por parte:** `pruebas/g228pN.js` (un control por problema importante, que falle con lo viejo) + `node alineado.js <app>` y `node pulido.js <app>` (320 dark y 390 light, con `MOD=1`) + `node universales.js U1`, `U3`, `U4` + las g228 anteriores. Si se tocó el núcleo: `alineado.js` en las 6 y `g66.js` (barra de abajo). U3 y U4 pueden ir a la vez.
+7. **Preparar pruebas:** Postgres 16 como en `docs/CADENA-G214.md` regla 6 (y `export PATH=/usr/lib/postgresql/16/bin:$PATH`) · `cd centromando/pruebas && npm i && mkdir -p capturas` · `cd centromando/nucleo && npm i` · `cd /home/user && npm init -y && npm i pg`. No commitear node_modules ni capturas.
+8. **Versiones:** solo en la parte 6.
+9. **Unir main:** antes, `git fetch --unshallow origin main` si el clon es corto. Choque en copias del núcleo: resolver `nucleo/` y volver a sincronizar. NUNCA forzar un push.
+10. **Permiso bloqueado:** no rodearlo; anotarlo en "Bloqueado", decírselo a Josué y seguir con lo demás.
+11. Nunca confirm/alert. Nada de datos personales de Josué en commits ni textos públicos; archivos con su correo (config.js, instalar.sql, schema.sql): no tocarlos.
+12. **Duda chica:** decidir lo más simple y anotarlo. Un arreglo que rompe otra cosa se deshace. No decir "listo" sin haberlo visto en captura.
+13. **Al terminar** (partes 1 a 5): commit, push, marcar ✅ y abrir UN solo chat siguiente con `create_session` (mismo entorno, sin source_url), título "CodeFix G228 · Parte N/6" y este prompt:
+    `Continúa la CADENA G228. Eres la parte N de 6. Rama anterior: <TU_RAMA>. Si falta algún repo en /home/user, conéctalo con add_repo (CodeFixService, access push) y clónalo. Lee centromando/docs/CADENA-G228.md en esa rama y sigue sus reglas.`
+    Antes de abrirlo, mirar con `list_sessions` que no exista ya. Si no se puede abrir, darle a Josué ese prompt listo para pegar. Si algo quedó roto y no se pudo arreglar ni deshacer: no abrir el siguiente y avisarle.
+14. Respuestas cortas, en español, pasos fáciles.
+
+## Partes
+### 1/6 Centro de Mando + base común
+- Crear `pruebas/alineado.js` reutilizando `pulido.js` (cuentas y recorrido), `auditoria.js` y `celular.js`. Agrega lo que ellos no miran: alturas distintas en una misma fila, bordes que no calzan entre hermanos, separaciones desiguales, radio distinto en elementos iguales, ícono descentrado, contraste < 4,5. `ANCHO`, `TEMA` y `MOD` por variable; salida corta y agrupada por causa. Probar que detecta un desorden puesto a propósito y que no llena de falsas alarmas.
+- Pasarlo por las 6 y dejar aquí, por app, los problemas más repetidos. Los que vienen del núcleo se arreglan en esta parte.
+- Después, todo el CM: portada, `/app/` (usuario y mando, cada sección de Control) y `/admin/`.
+### 2/6 DespegaPyme
+- Portada, `apps/*`, tienda `/t/`, `/r/`, `/n/`.
+### 3/6 Reservaki
+- Portada, `/equipo/`, `/cliente/`, `/registro/`, `/admin/`, reserva pública `/b/`, `/r/`.
+### 4/6 BiciTaller
+- Portada, `/taller/`, `/cliente/`, `/admin/` y las públicas `/t/ /p/ /n/ /g/ /u/ /r/ /d/`.
+### 5/6 Billetera
+- Portada, `/app/`, `/admin/`, `/admin/socio/`, `/c/`, `/legal/`.
+### 6/6 Estaciona + cierre y main
+- a) Estaciona: portada, mapa, conductor, dueño, admin, `/contador/`. Commit y push en su rama.
+- b) Las 6 lado a lado (320 y 1280): botón principal, tarjeta, campo, título y hoja deben verse de la misma familia.
+- c) **Esperar turno.** Mirar en cada repo si main ya tiene los cierres de G226 y de G227 (`git log origin/main`, LANZAMIENTO.md "G226 🔎" y "G227 🚀") y con `list_sessions` cómo van. Si falta alguna: dejar todo empujado, **no publicar**, avisar a Josué en una línea y volver a mirar con `send_later` cada 60 min, terminando el turno entre medio para que la otra cadena no crea que hay alguien publicando. Si una está detenida esperando a Josué, decirle cuál y qué le falta. Solo se publica antes si Josué lo pide en ese chat.
+- d) Con las dos en main: unir main en los 6 (regla 9) y **repetir las pruebas sobre lo unido**: U1 a U4 (U1 y U2 no a la vez), g228p1-p6, `alineado.js` y `pulido.js` en las 6, y las g226 y g227 que existan. Nada de ellas se pierde y las mejoras de velocidad siguen (`medir.js`: lo visual no puede dejar más lento el abrir).
+- e) Subir versiones con `nucleo/versiones.py --subir` (bd sin cambio), LANZAMIENTO.md "G228 🎨", PROMPT.md, PLAN.md y APP.md al día.
+- f) `git fetch` otra vez justo antes. **Publicar en main de los 6** (push normal) solo si todo pasa; comprobar en GitHub y en los sitios en vivo que abren con la versión nueva. Algo falla y no se arregla: dejar ESO fuera y decirlo.
+- g) Respuesta a Josué: qué se arregló por app, algunas capturas antes → después, qué quedó pendiente y sus pasos. No abrir otro chat.
+
+## Josué decide
+(nada aún)
+
+## Encontrado en el camino
+(nada aún)
+
+## Bloqueado
+(nada aún)
