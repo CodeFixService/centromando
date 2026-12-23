@@ -95,8 +95,8 @@ const entrar = async (p, base, url, email, sel, tab) => {
     const T = (await su3('select id, slug from public.talleres limit 1'))[0];
     const c = await t3.sim.crearUsuario('cli@x.cl', 'clave123', { rol: 'cliente', taller: T.id, nombre: 'Pepe', telefono: '+56912345672' });
     const cid = (await su3("select id from public.perfiles where email = 'cli@x.cl'"))[0].id || c.id;
-    await su3("insert into public.reservas (taller_id, fecha, hora, hora_fin, nombre, telefono, abono_monto, estado, cliente_id) values ($1, current_date, '10:00', '11:00', 'Pepe', '+56912345672', 0, 'confirmada', $2)", [T.id, cid]);
-    await su3("insert into public.reservas (taller_id, fecha, hora, hora_fin, nombre, telefono, abono_monto, estado) values ($1, current_date, '12:00', '13:00', 'Sin Cuenta', '+56912345673', 0, 'confirmada')", [T.id]);
+    await su3("insert into public.reservas (taller_id, fecha, hora, hora_fin, nombre, telefono, abono_monto, estado, cliente_id) values ($1, (now() at time zone 'America/Santiago')::date, '10:00', '11:00', 'Pepe', '+56912345672', 0, 'confirmada', $2)", [T.id, cid]);
+    await su3("insert into public.reservas (taller_id, fecha, hora, hora_fin, nombre, telefono, abono_monto, estado) values ($1, (now() at time zone 'America/Santiago')::date, '12:00', '13:00', 'Sin Cuenta', '+56912345673', 0, 'confirmada')", [T.id]);
     const { page: p } = await t3.nuevo();
     await entrar(p, t3.base, '/', 'taller@x.cl'); await t3.sinModales(p);
     const abrirOrden = async (n) => { await p.evaluate((n) => { const x = [...document.querySelectorAll('[data-r]')].find((y) => y.offsetParent && y.innerText.includes(n)); if (x) x.click(); }, n); await p.waitForTimeout(1800); };

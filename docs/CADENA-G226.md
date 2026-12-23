@@ -33,7 +33,14 @@ Origen: Josué (23/12/2026) pidió textual: "Hace también una revisión complet
 13. Respuestas cortas, en español, pasos fáciles.
 
 ## Partes
-### 1/6 Lo que falla en vivo + lo conocido sin arreglar
+### ✅ 1/6 Lo que falla en vivo + lo conocido sin arreglar
+**Resultado (rama `claude/g226-parte1`):**
+- 🅿️ Conductor que borra su cuenta: el dueño conserva los arriendos con plata, sin datos de la persona (trigger `perfil_arrendatario`, se quitó la llave foránea `arriendos_arrendatario_fkey`; "Cuenta eliminada" en pantalla). Lo activo se cierra sin devolución, el pago automático se apaga y se avisa al dueño. Lo que se borró antes no vuelve.
+- 🔴 401 de Estaciona, **causa sin confirmar**: la base en vivo YA tiene la bd 110 y el SQL de G225 sí cambia la tarea (probado con pg_cron real, 109 → 110 desde una tarea). Sigue llegando 1 por minuto: lo más probable es una tarea o webhook creado a mano en Supabase, que el repo no conoce. Paso para Josué en LANZAMIENTO "G226 🔎".
+- 🩺 Núcleo `salud.sql`: ese 401 ahora dice qué tarea llama sin permiso ("sin permiso: tarea X") y las demoras de pg_net se juntan en 1 error (antes, uno distinto por cada milisegundo). Parte 6: mirar `errores` unos 10 min después de publicar.
+- Errores en vivo ya corregidos en versiones nuevas: `reading 'k'` de pagos.js (Reservaki #5, BiciTaller #2, Estaciona #1: faltaba el caso sin precio) · "g214 sin red" (pruebas que se escapaban) · `claim_due_notifications` del CM. Reservaki #1 a #4 son avisos normales de la v3.7x.
+- Pruebas: `g226p1.js` (10 ✓) · g128b con fecha de Chile · `central.js` al día (los links de "Vender en redes" son del módulo) y con `SOLO=<app>`; antes: `./base.sh /home/user/barberia barberia_prueba`.
+- Cambió SQL en las 6: subir bd en las 6 en la parte 6.
 - Estaciona 401: encontrar la causa real (¿qué tarea o trigger llama sin cabecera?, ¿la base en vivo ya tiene la bd 110?, ¿queda otro camino que no usa `enviar_cabeceras()`?). Buscar lo mismo en las otras 5. Si depende de un ajuste de Supabase, dejar el paso exacto para Josué.
 - `node tunel/fallas.mjs errores`: revisar las 6, separando lo de versiones viejas ya corregido de lo que sigue (js/codigo de Reservaki, BiciTaller #2, Estaciona #1 `js/pagos.js:249`, CM "se congeló más de 3 segundos").
 - Estaciona: al borrar su cuenta un conductor, el dueño conserva el historial de arriendos sin los datos personales del conductor.
@@ -58,7 +65,8 @@ Origen: Josué (23/12/2026) pidió textual: "Hace también una revisión complet
 - Cerrar con un resumen corto: qué quedó hecho, qué no y sus pasos. No abrir otro chat.
 
 ## Encontrado en el camino
-(nada aún)
+- Sospecha (sin reproducir): Reservaki tuvo demoras "Timeout of 5000 ms" a las 05:00 y 07:00 UTC del 23/12, y todas sus llamadas ya usan 20 s. Puede que su base no se haya actualizado a la 3.65 o que tenga otra tarea a mano.
+- Sospecha (sin reproducir): CM "se congeló más de 3 segundos" (#89 y #90), 1 persona, 1 solo momento, justo al pasar de 6.58 a 6.59. Es de velocidad: va en el otro chat.
 
 ## Fuera de esta cadena
 - Velocidad y rendimiento (otro chat, falta que Josué confirme) · borrar tablas viejas · oferta PRIMERACOMPRA · funciones nuevas o mover módulos entre apps · Contenido, Portafolio, Reservehub y Capstone.
