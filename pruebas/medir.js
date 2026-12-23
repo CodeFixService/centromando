@@ -2,7 +2,7 @@
 // Uso: node medir.js <carpeta de antes> [carpeta de después] [app,app]   → "antes → después"
 //      node medir.js /home/user [-] [app,app]                          → mide solo esa carpeta
 //   Antes = git -C <repo> archive <commit> | tar x -C <carpeta>/<repo>, en los 6.
-//   REP=5 repeticiones · ANCHO=320 (o 1280: computador, procesador ×2 en vez de ×4) · VISTA=segunda (ya abrió antes: service worker y caché llenos) · PUBLICAS=1 (tienda, reserva y cobro con datos) · SESION=1 solo con sesión · DETALLE=1 pedidos a Supabase, archivos y saltos de una vuelta · MIRA='expresión' (columna mira) ms hasta que se cumple, p. ej. MIRA='window.maplibregl && L.maplibreGL' · USO=1 cuánto de cada .js NO se usa al abrir (los tiempos de esa corrida no valen)
+//   REP=5 repeticiones · ANCHO=320 (o 1280: computador, procesador ×2 en vez de ×4) · VISTA=segunda (ya abrió antes: service worker y caché llenos) · PUBLICAS=1 (tienda, reserva y cobro con datos) · SESION=1 solo con sesión · PERFIL=1 con un perfil normal de Chrome (el de siempre es de incógnito y ahí Chrome IGNORA preconnect) · SW=1 primera visita CON service worker, como en la vida real (su precarga compite; listo y KB la incluyen) · DETALLE=1 pedidos a Supabase, archivos y saltos de una vuelta · MIRA='expresión' (columna mira) ms hasta que se cumple, p. ej. MIRA='window.maplibregl && L.maplibreGL' · USO=1 cuánto de cada .js NO se usa al abrir (los tiempos de esa corrida no valen)
 //   ver = primer contenido · lleno = aparece lo más grande de la pantalla (los datos) · listo = 700 ms sin pedidos · js / total = KB por la red · archivos = pedidos al sitio
 //   supa = pedidos a Supabase · fila = cuántos van uno detrás de otro (cada uno suma una espera) · salto = movimiento de pantalla (CLS × 1000; bueno < 100)
 //   Ojo: desde G227 los tiempos no se comparan con la tabla de G213 (antes HTTP/1.1 y Supabase sin espera).
@@ -72,15 +72,22 @@ const mediana = (a) => a.slice().sort((x, y) => x - y)[Math.floor(a.length / 2)]
 const sobra = (l, P) => l.map((x) => { const n = (x.source || '').length, u = new Uint8Array(n).fill(1);
   x.functions.flatMap((f) => f.ranges).sort((a, b) => (b.endOffset - b.startOffset) - (a.endOffset - a.startOffset)).forEach((r) => u.fill(r.count ? 1 : 0, r.startOffset, r.endOffset));
   const ruta = new URL(x.url).pathname, kb = ((P.find((y) => y[0] === ruta) || [])[1] || 0) / 1024, no = 1 - u.reduce((a, b) => a + b, 0) / (n || 1); return [ruta, kb, no]; }).filter((x) => /\.js$/.test(x[0])).sort((a, b) => b[1] * b[2] - a[1] * a[2]);
+const perfiles = []; process.on('exit', () => perfiles.forEach((x) => { try { fs.rmSync(x, { recursive: true, force: true, maxRetries: 3 }); } catch (e) { /* Chrome aún lo cierra */ } }));
 const enFila = (l) => { let fin = 0, n = 0; l.slice().sort((a, b) => a[1] - b[1]).forEach(([i, f]) => { if (i >= fin) { n++; fin = f; } }); return n; };
 (async () => {
   console.log(`${ANCHO} px · ${SEGUNDA ? 'SEGUNDA visita' : 'primera visita'} · mediana de ${REP}`);
   for (const app of (solo ? solo.split(',') : Object.keys(REPO))) {
     const db = 'medir_' + app; execSync(__dirname + '/base.sh ' + (UNA ? ANTES : DESPUES) + '/' + REPO[app] + ' ' + db, { stdio: 'ignore' });
     const est = { raiz: (UNA ? ANTES : DESPUES) + '/' + REPO[app], pedidos: [], vivos: 0, ult: 0, libre: 0, lento: false }, s = await servir(est), base = 'https://localhost:' + s.address().port;
-    const sim = est.sim = crear({ db }), nav = await chromium.launch({ args: ['--host-resolver-rules=MAP * 127.0.0.1:' + s.address().port + ', EXCLUDE localhost', '--ignore-certificate-errors-spki-list=' + spki] });
+    const sim = est.sim = crear({ db }), opNav = { args: ['--host-resolver-rules=MAP * 127.0.0.1:' + s.address().port + ', EXCLUDE localhost', '--ignore-certificate-errors-spki-list=' + spki] }, nav = await chromium.launch(opNav);
     const ctxNuevo = async (extra) => {
-      const c = await nav.newContext(Object.assign({ viewport: { width: ANCHO, height: ANCHO < 900 ? 640 : 800 }, serviceWorkers: SEGUNDA ? 'allow' : 'block', locale: 'es-CL', timezoneId: 'America/Santiago' }, extra));
+      const op = Object.assign({ viewport: { width: ANCHO, height: ANCHO < 900 ? 640 : 800 }, serviceWorkers: SEGUNDA || process.env.SW ? 'allow' : 'block', locale: 'es-CL', timezoneId: 'America/Santiago' }, extra);
+      let c;
+      if (process.env.PERFIL) {
+        const guardado = op.storageState, dir = fs.mkdtempSync('/tmp/medir_perfil_'); delete op.storageState;
+        c = await chromium.launchPersistentContext(dir, { ...opNav, executablePath: '/opt/pw-browsers/chromium', ...op }); perfiles.push(dir);
+        if (guardado) await c.addInitScript((o) => { o.forEach((x) => { if (x.origin === location.origin) x.localStorage.forEach((y) => { if (localStorage.getItem(y.name) === null) localStorage.setItem(y.name, y.value); }); }); }, guardado.origins);
+      } else c = await nav.newContext(op);
       await c.addInitScript(() => { window.CFX_SIN_HOLA = true; window.CFX_SIN_OBLIGAR = true; }); return c;
     };
     const una = async (raiz, url, sesion) => {
@@ -89,13 +96,13 @@ const enFila = (l) => { let fin = 0, n = 0; l.slice().sort((a, b) => a[1] - b[1]
         const q = await c.newPage(); await q.goto(base + url); await q.evaluate(() => Promise.race([navigator.serviceWorker.ready, new Promise((r) => setTimeout(r, 8000))]));
         await dormir(1500); while (Date.now() - est.ult < 1500) await dormir(200); await q.close(); await dormir(200);
       }
-      const p = await c.newPage(); est.pedidos = []; est.vivos = 0; est.libre = 0; est.lento = SEGUNDA; est.frio = true;
+      const p = await c.newPage(); est.pedidos = []; est.vivos = 0; est.libre = 0; est.lento = SEGUNDA || !!process.env.SW; est.frio = true;
       await p.addInitScript(() => { window.__lcp = 0; window.__cls = 0; window.__saltos = []; const r = (q) => '[' + [q.x, q.y, q.width, q.height].map(Math.round) + ']', v = (t, f) => { try { new PerformanceObserver((l) => l.getEntries().forEach(f)).observe({ type: t, buffered: true }); } catch (e) {} };
         v('largest-contentful-paint', (e) => { window.__lcp = Math.round(e.startTime); });
         v('layout-shift', (e) => { if (e.hadRecentInput) return; window.__cls += e.value; window.__saltos.push(Math.round(e.value * 1000) + '@' + Math.round(e.startTime) + ' ' + (e.sources || []).slice(0, 3).map((x) => x.node && (x.node.id ? '#' + x.node.id : (x.node.nodeName || '') + '.' + (x.node.className || '')) + r(x.previousRect) + '→' + r(x.currentRect)).join(', ')); }); });
       if (process.env.MIRA) await p.addInitScript('(() => { const t = setInterval(() => { let v; try { v = (' + process.env.MIRA + '); } catch (e) {} if (v) { clearInterval(t); window.__mira = Math.round(performance.now()); } }, 15); })()');
       const cdp = await c.newCDPSession(p); await cdp.send('Network.enable');
-      if (!SEGUNDA) await cdp.send('Network.emulateNetworkConditions', { offline: false, latency: LAT, downloadThroughput: BYTES, uploadThroughput: 2e6 / 8 });
+      if (!SEGUNDA && !process.env.SW) await cdp.send('Network.emulateNetworkConditions', { offline: false, latency: LAT, downloadThroughput: BYTES, uploadThroughput: 2e6 / 8 });
       await cdp.send('Emulation.setCPUThrottlingRate', { rate: ANCHO < 900 ? 4 : 2 });
       let n = 0, ult = 0, vivos = 0; const t0 = Date.now(), supa = new Map();
       p.on('request', (r) => { vivos++; n++; ult = Date.now(); if (/supabase\.co\/(rest|auth|storage|functions)/.test(r.url())) supa.set(r, [Date.now() - t0, 1e9, r.method() + ' ' + r.url().replace(/^.*?\.co\//, '').slice(0, 140)]); });

@@ -2175,6 +2175,11 @@
       }
     });
   } catch (e) { /* sin visualViewport */ }
+  // G227: en la primera visita la letra baja antes de que el service worker mande y no quedaba guardada. Se la pide de nuevo (sale de lo ya bajado): sin internet sigue la elegida.
+  try {
+    const sw = navigator.serviceWorker;
+    if (sw && !sw.controller) sw.addEventListener('controllerchange', () => performance.getEntriesByType('resource').forEach((x) => { if (/\/vendor\/letras\//.test(x.name)) fetch(x.name).catch(() => {}); }), { once: true });
+  } catch (e) { /* sin service worker */ }
   window.CFX_LETRA = { leer: ltLeer, guardar: ltGuardar, pintar: pintarLetra, TAM: LT_TAM, FAM: LT_FAM };
   // ---------- G140 🎨 Personalizar: barra de abajo (tipo, tamaño, nombres), temas listos y guardado en la base ----------
   // Todo es por usuario y por app. Se guarda en este celular (se ve al tiro, sin internet) y en la base (cfx_personal): en otro celular queda igual.

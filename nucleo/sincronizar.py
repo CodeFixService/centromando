@@ -149,7 +149,15 @@ def adelantar(s, ruta):
     return s[:m.end()] + '<script defer src="' + ruta + 'adelanto.js"></script>\n' + s[m.end():]
 
 
+def preconectar(html, url):
+    # G227: conectarse a Supabase cuesta ~300 ms y recién partía al correr adelanto.js. Con esto los datos llegan 40 a 200 ms antes (medir.js PERFIL=1).
+    html = re.sub(r'<link rel="preconnect" href="https://[a-z0-9]+\.supabase\.co" crossorigin>\n', '', html)
+    k = html.rfind('\n', 0, max(html.find('<title'), 0)) + 1
+    return html[:k] + '<link rel="preconnect" href="' + url + '" crossorigin>\n' + html[k:] if 0 < k < html.find('</head>') and 'config.js' in html else html
+
+
 def enlazar(repo, js, css, publicas, tarde=(), adelanto=()):
+    conf = CONF.search(open(os.path.join(repo, js, 'config.js'), encoding='utf-8').read())
     for f in paginas(repo):
         p = os.path.join(repo, f)
         s = open(p, encoding='utf-8').read()
@@ -184,6 +192,8 @@ def enlazar(repo, js, css, publicas, tarde=(), adelanto=()):
         if f in adelanto:
             nuevo = adelantar(nuevo, rel + js + '/')
         nuevo = diferir(nuevo)
+        if conf:
+            nuevo = preconectar(nuevo, conf.group(1).rstrip('/'))
         k = nuevo.find('<script')
         if 0 <= k < nuevo.find('</head>'):
             nuevo = nuevo[:k] + ANTENA + '\n' + nuevo[k:]
@@ -210,9 +220,10 @@ def cachear(repo, js, css, sw):
     if not os.path.exists(p):
         return
     s = open(p, encoding='utf-8').read()
-    falta = [x for x in [js + '/' + n for n in CABEZA + JS + A_PEDIDO] + [css + '/tema.css'] + [css + '/' + v for v in VENDOR_CSS + LETRAS] if "'" + x + "'" not in s]
+    falta = [x for x in [js + '/' + n for n in CABEZA + JS + A_PEDIDO] + [css + '/tema.css'] + [css + '/' + v for v in VENDOR_CSS + LETRAS[:1]] if "'" + x + "'" not in s]
     if not falta:
         return
+    # G227: de las letras solo va la de siempre (inter); las otras las guarda sw.js cuando alguien las elige.
     # Se agregan junto al primer archivo de esa carpeta que ya esté en la lista.
     m = re.search(r"'" + re.escape(js) + r"/[^']+\.js',", s)
     if not m:
