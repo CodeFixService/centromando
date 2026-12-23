@@ -109,6 +109,10 @@ Logo y nombre → WhatsApp → productos con foto → link de pago o ⚡ Mercado
    ```
    Mándale a Claude una foto de la tabla (no trae claves). Lo normal es una sola fila: `estaciona-push`, con_permiso = true. Si sale otra con con_permiso = false, esa es la culpable. No borres nada antes de mostrarla.
 2. Reservaki: CM → **Apps** → mira que su base diga **3.65**. Si dice menos, toca ⬆️ **Actualizar base**.
+3. **Cuando G226 esté publicada** · Estaciona: pegar la función nueva `enviar` (es la única que cambió). Por qué: a veces mandaba el mismo aviso 2 veces, perdía avisos si la base estaba lenta y dejaba fotos sin borrar.
+   - GitHub → repo **Estacionamiento** → `supabase/functions/enviar/corto.ts` → botón **Copiar**.
+   - Supabase de Estaciona → **Edge Functions** → **enviar** → **Code** → borra todo, pega → **Deploy**.
+   - Mientras no la pegues, todo sigue funcionando como hoy.
 
 ## G225 🎯 Ajuste fino: sin errores (núcleo 4.30 · CM 6.60 bd 5.08 · Despega 7.94 bd 6.35 · Reservaki 4.51 bd 3.65 · Billetera 1.21.205 bd 115 · BiciTaller 3.131 bd 3.12 · Estaciona 2.119 bd 110; funciones sin cambio)
 Incluye G220 a G224: si no alcanzaste a hacer esos pasos, con estos basta para actualizar y liberar.

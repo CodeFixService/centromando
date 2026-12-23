@@ -74,7 +74,14 @@ Origen: Josué (23/12/2026) pidió textual: "Hace también una revisión complet
 - 💸 Editar un producto o repuesto no pisa el stock; el balance no esconde cobros si falla la consulta; meses con más de 500 movimientos y más de 1000 clientes se ven completos (**buscar en la parte 5: el servidor entrega de a 1000**); cuotas que parten el 31.
 - ✍️ No se borra lo escrito al cambiar el estado de la orden, al volver a la app o si el servidor rechaza. El sí/no del cliente al presupuesto no se pisa.
 - Prueba: `g226p4.js` (7 grupos, 4 a la vez, ~2 min; `node g226p4.js <grupo>`). Pasan U1 a U4, g226p1-p3 y ~160 viejas. Fallan igual con el código de antes: g112, g164b, g173, g185b, g196f, g198b, g34_panel, g44b, g61_ui, g93b · g33_dominio (solo CM, 2 ✗: mirar en la parte 5). Las viejas de a una por base: varias comparten `p_g66_*` y chocan si corren juntas.
-### 5/6 Código de Estaciona, Centro de Mando, núcleo JS, `sw.js` y funciones Edge
+### ✅ 5/6 Código de Estaciona, Centro de Mando, núcleo JS, `sw.js` y funciones Edge
+**Resultado (rama `claude/g226-parte5`):** 48 verificaciones, 47 fallan con el código viejo y todas pasan con el nuevo. Sin cambios de SQL. **Cambió el núcleo (`ayuda-mas`, `cupones`, `ia`), los 6 repos y la función `enviar` de Estaciona.**
+- 📴 Estaciona y CM: sin señal y con la sesión de más de 1 hora ya no sacan de la cuenta ni quedan en blanco; "Cerrar sesión" sin internet ahora cierra.
+- 🅿️ Estaciona: respuestas atrasadas que tapaban otra pantalla, toques dobles (aprobar, calificar, chat, identidad), meses que parten el 31, foto de perfil que se perdía. `sw.js` conserva la versión guardada hasta tocar "Actualizar".
+- 🎯 CM: con más de 1000 anotaciones lo último no se veía ni iba en el respaldo; lo anotado durante una carga desaparecía; aterrizar y pedidos perdían datos si fallaba el guardado; F29 con el mes en hora de Chile y aviso si una app no contesta.
+- 🌙 Núcleo y paneles: después de las 21:00 usaban la fecha de mañana (cupones, promos, "vence hoy"). Asistente: "el 31" en febrero daba 3 de marzo. BiciTaller decía "Se subió lo anotado sin internet" con internet.
+- ⚙️ `enviar` de Estaciona: avisos repetidos o perdidos, y fotos que no se borraban. **Parte 6: subir `VERSION` a 1.7 (index.ts y `version.json` → `funcion`) y generar `corto.ts`**; el paso para pegarla está en LANZAMIENTO "G226 🔎".
+- Prueba: `node g226p5.js` (10 grupos, ~1,5 min; `node g226p5.js <grupo>`; `edge` solo necesita `node --experimental-strip-types`). Pasan U1 a U4, g226p1-p4 y ~50 viejas (las cm_*, est_* y g84* necesitan antes su base con `base.sh`). Fallan igual con lo de antes: cm_p5, cm_pagos y final_cm (este además se corta a los 170 s). g33_dominio pasa entera con una base recién hecha. No se leyeron línea por línea: `admin/control.js`, `modulos.js`, `apps.js` y los paneles (se buscaron los errores ya conocidos).
 - Lo mismo, más: paso de una versión vieja a la nueva sin quedar pegado, caché, Asistente, pagos. Funciones Edge: se corrigen en el repo y se deja el paso para que Josué las pegue; decir cuál, dónde y por qué.
 ### 6/6 Cierre: unir, probar y publicar en main de los 6
 - Regla 8 y todas las pruebas: U1 a U4 · g226p1-p5 · g225p1-p5 · y la lista de "Lo que se pedía en esta parte" de CADENA-G225, parte 6. Si algo falla, corregir antes de publicar; si no se puede, dejar ESO fuera de main y decirlo.
@@ -91,6 +98,7 @@ Origen: Josué (23/12/2026) pidió textual: "Hace también una revisión complet
 
 - `billetera/supabase/pruebas/pruebas.sql` línea 38 ("prueba gratis") falla igual con el código de antes: prueba desactualizada, no es de la app.
 - Sospecha 2/6 (sin corregir): membresías de Reservaki y planes de BiciTaller mensuales que parten un 31 se quedan en el 28 después de febrero · Billetera: anular en la caja el gasto de una cuenta por pagar la deja "pagada" · Billetera: se puede cerrar una conexión con saldo distinto de 0 · BiciTaller: pasar de completada a cancelada no devuelve el stock · núcleo: a un encargo se le puede bajar el precio por debajo de lo ya pagado.
+- Sospecha 5/6 (sin corregir): `cfx_pagos_lista` entrega 200 pagos como máximo: el F29 quedaría corto con más de 200 aprobados por app · `enviar` de Estaciona: si faltan las claves push, los avisos se dan por enviados · CM: guardar sin señal con la sesión vencida puede tardar ~30 s en avisar.
 
 ## Fuera de esta cadena
 - Velocidad y rendimiento (otro chat, falta que Josué confirme) · borrar tablas viejas · oferta PRIMERACOMPRA · funciones nuevas o mover módulos entre apps · Contenido, Portafolio, Reservehub y Capstone.
