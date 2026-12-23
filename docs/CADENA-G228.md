@@ -74,8 +74,17 @@ Punto de partida: main con G225 (núcleo 4.30). La parte 1 parte de `claude/g228
 - BiciTaller ahora: "Reserva" vs fecha en Agenda (40/52), ✕ de `.bt-pr` (40/50), "Suspender" 3,4 en oscuro.
 - Billetera, además de lo anotado: "Letra más grande: no hace nada al tocar" (ya pasaba antes), "conectadas" y "Clientes" partidas, `.bloq-pro` 3,2. Estaciona: enlaces azules 3,4, filas 40/44/46.
 - Encontrado en el camino (Reservaki, no se arregló): muestras de color de "Perfil de la barbería" de 38 px; Ofertas dice "Hasta el 2027-01-01" (fecha sin formato). `pulido.js` marca "Siguiente tapado por el +": falsa alarma.
-### 4/6 BiciTaller
-- Portada, `/taller/`, `/cliente/`, `/admin/` y las públicas `/t/ /p/ /n/ /g/ /u/ /r/ /d/`.
+### ✅ 4/6 BiciTaller (23/12, `claude/g228-parte4`)
+- Portada, `/taller/`, `/cliente/`, `/admin/` y las públicas `/t/ /p/ /n/ /g/ /u/ /r/ /d/`. Queda solo el blanco sobre verde (Josué decide). Todo en `shared/app.css`, final, "G228 📐".
+**Para la siguiente:**
+- Abrir cada hoja con datos sembrados (nombres largos, millones: `pruebas/g228p4.js`) sigue siendo lo que más encuentra. Capturas de 1700 px de alto juntas en una sola imagen ahorran contexto.
+- `/admin/` no lo cubre el recorrido, y el administrador se va al Centro de Mando EN VIVO: entrar como **socio** (cuenta de taller y luego `rol='socio', taller_id=null`). Ahí salieron botones redondos (`.cfx-redondo`) mezclados con cuadrados.
+- El `<style>` de cada página va después de `app.css`: para ganarle sin `!important`, anteponer `html`.
+- Ojo con reglas anchas: `div.check` y `h2` con `nowrap` rompieron otras pantallas; acotar con `:has(> button)` y excluir títulos con pastilla.
+- Núcleo tocado (`tema.css`, "Parte 4", llega a las 6): letra de marca legible en la tarjeta de Instalar y en las fichas, chips 40, 2 columnas en ≤360. En las otras 5 se pasó solo el detector a 320 oscuro, NO se miraron capturas: mirar esas pantallas en Billetera, y las demás en la parte 6.
+- Billetera ahora: "Atrasados"/"Recuperado" partidos en las 3 cifras, "conectadas" y "Clientes" partidas, rojo sobre oscuro 3,5, `.bloq-pro` 3,2, enlaces 4,4, `.chico` 38, etiqueta 3,4.
+- Estaciona ahora: filas 40/44/46/62, enlaces azules 3,4, chips del mapa 30, pestañas 35, botón de `.cfx-rc` 22.
+- "Tapado por la barra" en `pulido.js`: "Activar Premium" es falsa alarma (carga después de bajar); "Parte de pago", "Guía de tallas", "Política de privacidad" y "Mis datos" ya salían antes.
 ### 5/6 Billetera
 - Portada, `/app/`, `/admin/`, `/admin/socio/`, `/c/`, `/legal/`.
 ### 6/6 Estaciona + cierre y main
@@ -94,6 +103,9 @@ Punto de partida: main con G225 (núcleo 4.30). La parte 1 parte de `claude/g228
 - `pulido.js` dice que en Billetera "Letra más grande" no hace nada al tocar: parece falsa alarma (cambia el tamaño, no el texto). Mirarlo en la parte 5.
 - Despega: el comprobante dice "Síguenos: WhatsApp WhatsApp" (nombre y valor repetidos) y Mejores clientes dice "1 pedidos". Son textos armados en JS: no se tocaron.
 - Despega: un pedido con despacho sin dirección muestra "Despacho a" y nada más (en `/r/`, Pedidos y el comprobante).
+- BiciTaller: `taller/taller.js` ~1382 escribe `style=""display:block…` (comillas dobles repetidas; se compensó con CSS). Una orden terminada muestra "Estado del trabajo" vacío. `/r/` dice "Tu plan: Plan Plan Ciclista". `/t/` muestra "Reservas como … ·" con un punto suelto, y Usuarios de `/admin/` "· ·" si falta el teléfono.
+- `pulido.js` abría la página del taller con `/t/?t=` y la página lee `?s=`: nunca se había revisado. Corregido en la prueba.
+- CM: `alineado.js cm` anota un 404 en `/admin/#resumen`; no se investigó de dónde sale.
 
 ## Bloqueado
 (nada aún)

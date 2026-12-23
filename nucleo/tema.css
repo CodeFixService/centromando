@@ -514,3 +514,11 @@ html :is(.cfxm-chips, .cfxm-tags, .cfxm-inc) .ic-e { padding: 0; margin: 0; back
 .cfx-dm-c > label:first-child { margin-top: 0; }
 @media (max-width: 375px) { .cfx-vt-pago > :last-child:nth-child(3) { grid-column: 1 / -1; } }
 html .fo-err { color: var(--cfx-mal-tx); }
+/* Parte 4 (visto desde BiciTaller): "Recibir bici" se salía a la derecha en el celular; letra de la marca legible en demos e ingreso. */
+html .cfxi { grid-template-columns: minmax(0, 1fr); }
+html :is(.cfxi-b, .cfxd-btns button:not(.si, .cerrar), .cfxd-chips button.on, .cfxd-ej a) { color: var(--cfx-marca-tx); }
+html .cfxi-firma > span { color: #64748b; }
+html .cfxd-chips { gap: 6px; }
+html .cfxd-chips button { min-height: 40px; padding-inline: 12px; }
+@media (max-width: 360px) { html .cfxi-grid { grid-template-columns: repeat(2, minmax(0, 1fr)); } html .cfxi-row > .cfxi-b { padding-inline: 9px; } }
+html .cfx-av-todos { color: var(--cfx-mal-tx); }
