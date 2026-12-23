@@ -92,3 +92,4 @@ Origen: Josué (23/12/2026) pidió textual: "Hace también una revisión complet
 ## Bloqueado
 (nada aún)
 - Sospechas de la parte 3 (sin reproducir, no tocadas). Despega: anular en Caja una venta pagada con gift card no devuelve el saldo · si el servidor rechaza una venta de la Caja, `subirReg(...).catch(()=>{})` no lo dice · "Repetir" del catálogo reemplaza el carrito sin preguntar · se acepta precio negativo en productos. Reservaki: "Caja de hoy $0" si falla `ver_caja` · foto del chat "(imagen vencida)" cuando solo no hay señal. Las dos: con wifi pero sin internet real, una acción puede esperar ~30 s.
+- `celular.js` en Despega y Reservaki (visual, no comparado con el código de antes; le toca a G228): en ☰ Más del barbero, "Clientes y fidelidad" y "Ordenar categorías" salen encimados a 320 px · el botón + tapa "No entrar en este equipo" · el Asistente flotante tapa botones en Inicio y Pedidos de Despega.
