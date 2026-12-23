@@ -83,7 +83,16 @@ Origen: Josué (23/12/2026) pidió textual: "Hace también una revisión complet
 - ⚙️ `enviar` de Estaciona: avisos repetidos o perdidos, y fotos que no se borraban. **Parte 6: subir `VERSION` a 1.7 (index.ts y `version.json` → `funcion`) y generar `corto.ts`**; el paso para pegarla está en LANZAMIENTO "G226 🔎".
 - Prueba: `node g226p5.js` (10 grupos, ~1,5 min; `node g226p5.js <grupo>`; `edge` solo necesita `node --experimental-strip-types`). Pasan U1 a U4, g226p1-p4 y ~50 viejas (las cm_*, est_* y g84* necesitan antes su base con `base.sh`). Fallan igual con lo de antes: cm_p5, cm_pagos y final_cm (este además se corta a los 170 s). g33_dominio pasa entera con una base recién hecha. No se leyeron línea por línea: `admin/control.js`, `modulos.js`, `apps.js` y los paneles (se buscaron los errores ya conocidos).
 - Lo mismo, más: paso de una versión vieja a la nueva sin quedar pegado, caché, Asistente, pagos. Funciones Edge: se corrigen en el repo y se deja el paso para que Josué las pegue; decir cuál, dónde y por qué.
-### 6/6 Cierre: unir, probar y publicar en main de los 6
+### 6/6 ✅ Cierre: unir, probar y publicar en main de los 6 · rama `claude/g226-parte6` (en los 6)
+**Resultado:**
+- Main no había avanzado en ninguno: no hubo nada que unir. Pasaron las 56 pruebas de la lista (U1 a U4, g226p1-p6, g225p1-p5 y las de G225).
+- Versiones: núcleo 4.31 · CM 6.61 bd 5.09 · Despega 7.95 bd 6.36 · Reservaki 4.52 bd 3.66 · Billetera 1.21.206 bd 116 · BiciTaller 3.132 bd 3.13 · Estaciona 2.120 bd 111, `enviar` 1.7 con su `corto.ts`.
+- Error nuevo visto en vivo y corregido: CM `uso_latido` fallaba cada minuto porque "Avisos de descanso" está guardado como número en los planes (60 y 30). Prueba `g226p6.js`.
+- `g226p4` fallaba 1 de cada 4 veces: era la prueba (escribía antes de que la ventana pusiera el cursor), no la app. Corregida.
+- Actualización como en vivo: bases con datos hechas con el código de main y encima lo nuevo, 2 veces, dentro de un `execute`: 0 errores y 0 filas perdidas en las 6.
+- Pasos de Josué: LANZAMIENTO.md "G226 🔎".
+
+Lo que se pedía en esta parte:
 - Regla 8 y todas las pruebas: U1 a U4 · g226p1-p5 · g225p1-p5 · y la lista de "Lo que se pedía en esta parte" de CADENA-G225, parte 6. Si algo falla, corregir antes de publicar; si no se puede, dejar ESO fuera de main y decirlo.
 - Repetir la actualización como en vivo: bases con datos creadas con el código de main y encima lo nuevo, 2 veces: 0 errores y 0 filas perdidas.
 - Versiones con `versiones.py --subir`, bd en las que cambió el SQL, `corto.ts` si cambió una función. PROMPT.md, PLAN.md y APP.md al día · LANZAMIENTO.md "G226 🔎" con los pasos de Josué.

@@ -202,7 +202,7 @@ async function bi_app() {
 async function bi_plata() {
   const { t, su, uno, N, entrar } = await billetera('bi_plata'); let p = await entrar('/app/#productos'); await avisos(p);
   const ir = async (h, ms = 1500) => { await p.evaluate((x) => { location.hash = x; }, h); await p.waitForTimeout(ms); };
-  const editar = async () => { await p.evaluate(() => [...document.querySelectorAll('[data-pr]')].find((x) => /Bebida/.test(x.textContent)).querySelector('[aria-label=Editar]').click()); await p.waitForSelector('.velo'); return p.locator('.velo input'); };
+  const editar = async () => { await p.evaluate(() => [...document.querySelectorAll('[data-pr]')].find((x) => /Bebida/.test(x.textContent)).querySelector('[aria-label=Editar]').click()); await p.waitForSelector('.velo'); await p.waitForTimeout(400); return p.locator('.velo input'); };
   const beb = async () => (await su("select precio, stock from public.productos where nombre like 'Bebida%'"))[0], limpiar = () => p.evaluate(() => document.querySelectorAll('.velo').forEach((x) => x.remove()));
   await caso('📦 cambiar el precio no pisa el stock vendido mientras tanto; cambiar el stock sí', async () => {
     let i = await editar(); await su("update public.productos set stock = 1 where nombre like 'Bebida%'"); await i.nth(1).fill('3100'); await boton(p, 'Guardar'); await p.waitForTimeout(1800); const a = await beb(); i = await editar(); await i.nth(3).fill('30'); await boton(p, 'Guardar'); await p.waitForTimeout(1800); const b = await beb(); return [a.precio === 3100 && a.stock === 1 && b.stock === 30, [a, b]]; });

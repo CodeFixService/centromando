@@ -144,7 +144,7 @@ end $$;
 create or replace function public.admin_email() returns text
 language sql immutable as $$ select 'juanjosuecastilloloyola@gmail.com'::text $$;
 create or replace function public.db_version() returns text
-language sql immutable as $$ select '5.08'::text $$;
+language sql immutable as $$ select '5.09'::text $$;
 create or replace function public.cfg_int(c text) returns int
 language sql stable security definer set search_path = '' as $$
   select (valor #>> '{}')::int from public.config where clave = c
@@ -603,8 +603,9 @@ begin
     trabajo_min = public.uso_dia.trabajo_min + case when trab then p_min else 0 end,
     descanso_min = public.uso_dia.descanso_min + case when trab then 0 else p_min end
   returning * into u;
-  if coalesce((select (limites ->> 'descanso')::boolean from public.planes
-       where codigo = case when public.es_pro(uid) then 'pro' else 'free' end), false) then
+  -- El sí/no puede venir como número (editor de Planes): solo vacío, false y 0 son "no" (antes un número botaba el latido entero).
+  if coalesce((select limites ->> 'descanso' from public.planes
+       where codigo = case when public.es_pro(uid) then 'pro' else 'free' end), '') not in ('', 'false', '0') then
     lim_d := coalesce((pr ->> 'limite_descanso_min')::int, 60);
     lim_a := coalesce((pr ->> 'limite_app_min')::int, 180);
     if not trab and u.descanso_min >= lim_d and not (u.avisos ? 'desc') then
