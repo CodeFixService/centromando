@@ -50,8 +50,11 @@ const falla = async (fn) => { try { await fn(); return ''; } catch (e) { return 
     await su("delete from public.cfx_salud where clave = 'tareas'"); await su('select public.cfx_error_tareas()');
     const E = await su("select mensaje, donde, veces from public.cfx_errores where tipo = 'tarea' order by mensaje");
     ok(E.length === 2 && /sin permiso: tarea hecha-a-mano/.test(E[0].donde) && !/estaciona-push/.test(E[0].donde) && E[1].veces === 2, '🩺 el 401 nombra la tarea y las demoras se juntan', [conf, E]);
+    await su("select cron.schedule('push-viejo', '* * * * *', 'select net.http_post(url := ''https://wphxtspicejywwzlbuux.supabase.co/functions/v1/enviar'')')");
     const foto = async () => JSON.stringify(await su('select * from public.arriendos order by id')), f0 = await foto();
     execSync(`psql -h /var/tmp/pgb -p 54329 -U postgres -v ON_ERROR_STOP=1 -q -d ${DB} -f /tmp/instalar_${DB}.sql`, { stdio: ['ignore', 'ignore', 'pipe'] });
+    const J = Object.fromEntries((await su('select jobname, active from cron.job')).map((x) => [x.jobname, x.active]));
+    ok(J['push-viejo'] === false && J['estaciona-push'] === true && J['hecha-a-mano'] === true, '⏸️ la tarea repetida sin permiso queda en pausa (no se borra) y las demás siguen', J);
     ok(await foto() === f0 && f0.length > 9, '🔁 instalar.sql otra vez no cambia nada');
   } catch (e) { ok(false, 'error: ' + (e.stack || e)); }
   await t.cerrar();

@@ -36,7 +36,7 @@ Origen: Josué (23/12/2026) pidió textual: "Hace también una revisión complet
 ### ✅ 1/6 Lo que falla en vivo + lo conocido sin arreglar
 **Resultado (rama `claude/g226-parte1`):**
 - 🅿️ Conductor que borra su cuenta: el dueño conserva los arriendos con plata, sin datos de la persona (trigger `perfil_arrendatario`, se quitó la llave foránea `arriendos_arrendatario_fkey`; "Cuenta eliminada" en pantalla). Lo activo se cierra sin devolución, el pago automático se apaga y se avisa al dueño. Lo que se borró antes no vuelve.
-- 🔴 401 de Estaciona, **causa sin confirmar**: la base en vivo YA tiene la bd 110 y el SQL de G225 sí cambia la tarea (probado con pg_cron real, 109 → 110 desde una tarea). Sigue llegando 1 por minuto: lo más probable es una tarea o webhook creado a mano en Supabase, que el repo no conoce. Paso para Josué en LANZAMIENTO "G226 🔎".
+- 🔴 401 de Estaciona, **causa sin confirmar**: la base en vivo YA tiene la bd 110 y el SQL de G225 sí cambia la tarea (probado con pg_cron real, 109 → 110 desde una tarea). Sigue llegando 1 por minuto: lo más probable es una tarea o webhook creado a mano en Supabase, que el repo no conoce. Arreglo por SQL que sale con G226: `instalar.sql` pausa (no borra) toda otra tarea que llame a `enviar` sin permiso. No cubre un webhook ni una tarea que llame a otra función: para eso, el paso de Josué en LANZAMIENTO "G226 🔎".
 - 🩺 Núcleo `salud.sql`: ese 401 ahora dice qué tarea llama sin permiso ("sin permiso: tarea X") y las demoras de pg_net se juntan en 1 error (antes, uno distinto por cada milisegundo). Parte 6: mirar `errores` unos 10 min después de publicar.
 - Errores en vivo ya corregidos en versiones nuevas: `reading 'k'` de pagos.js (Reservaki #5, BiciTaller #2, Estaciona #1: faltaba el caso sin precio) · "g214 sin red" (pruebas que se escapaban) · `claim_due_notifications` del CM. Reservaki #1 a #4 son avisos normales de la v3.7x.
 - Pruebas: `g226p1.js` (10 ✓) · g128b con fecha de Chile · `central.js` al día (los links de "Vender en redes" son del módulo) y con `SOLO=<app>`; antes: `./base.sh /home/user/barberia barberia_prueba`.
@@ -73,7 +73,7 @@ Origen: Josué (23/12/2026) pidió textual: "Hace también una revisión complet
 - Cerrar con un resumen corto: qué quedó hecho, qué no y sus pasos. No abrir otro chat.
 
 ## Encontrado en el camino
-- ⚠️ Corren a la vez otras dos cadenas que tocan las 6 apps: G227 (velocidad) y G228 (revisión visual). Main va a avanzar: en la parte 6, regla 8 al pie de la letra (versiones por encima de las suyas, resolver `nucleo/` y volver a sincronizar).
+- ⚠️ **Otras cadenas a la vez:** G227 (velocidad) y G228 (revisión visual) corren en los mismos 6 repos y también publican en main. No tocar sus ramas ni sus chats. Cambios chicos y puntuales, sin reordenar ni reformatear archivos. Al empezar cada parte, `git fetch` de main en los 6 y unir si avanzó. Parte 6: antes de publicar, mirar con `list_sessions` si la parte 6 de otra cadena está trabajando; si lo está, esperar con `send_later` (cada 20 min), unir y probar todo de nuevo. `git fetch` otra vez justo antes del push.
 - Sospecha (sin reproducir): Reservaki tuvo demoras "Timeout of 5000 ms" a las 05:00 y 07:00 UTC del 23/12, y todas sus llamadas ya usan 20 s. Puede que su base no se haya actualizado a la 3.65 o que tenga otra tarea a mano.
 - Sospecha (sin reproducir): CM "se congeló más de 3 segundos" (#89 y #90), 1 persona, 1 solo momento, justo al pasar de 6.58 a 6.59. Es de velocidad: va en el otro chat.
 
