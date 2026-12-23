@@ -117,7 +117,7 @@ button:focus-visible, .btn:focus-visible { outline: 3px solid var(--brand-line);
 .pill { display: inline-flex; align-items: center; gap: 4px; font-size: 12px; font-weight: 700; line-height: 1; padding: 5px 9px;
   border-radius: 99px; background: var(--field); color: var(--muted); border: 1px solid var(--line); white-space: nowrap; }
 .pill.ok { background: color-mix(in srgb, var(--ok) 15%, transparent); color: var(--cfx-ok-tx, var(--ok)); border-color: transparent; }
-.pill.warn { background: color-mix(in srgb, var(--warn) 16%, transparent); color: var(--warn); border-color: transparent; }
+.pill.warn { background: color-mix(in srgb, var(--warn) 16%, transparent); color: color-mix(in srgb, var(--warn) 85%, var(--text)); border-color: transparent; }
 .pill.bad { background: color-mix(in srgb, var(--bad) 13%, transparent); color: var(--cfx-mal-tx, var(--bad)); border-color: transparent; }
 .pill.info { background: color-mix(in srgb, #3b82f6 15%, transparent); color: color-mix(in srgb, #3b82f6 62%, var(--text)); border-color: transparent; }
 .pill.pro { background: linear-gradient(135deg, #fbbf24, #f59e0b); color: #3b2300; border-color: transparent; }

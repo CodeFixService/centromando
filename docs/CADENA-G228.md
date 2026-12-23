@@ -43,10 +43,16 @@ Punto de partida: main con G225 (núcleo 4.30). La parte 1 parte de `claude/g228
 14. Respuestas cortas, en español, pasos fáciles.
 
 ## Partes
-### 1/6 Centro de Mando + base común
+### ✅ 1/6 Centro de Mando + base común (23/12, `claude/g228-parte1`)
 - Crear `pruebas/alineado.js` reutilizando `pulido.js` (cuentas y recorrido), `auditoria.js` y `celular.js`. Agrega lo que ellos no miran: alturas distintas en una misma fila, bordes que no calzan entre hermanos, separaciones desiguales, radio distinto en elementos iguales, ícono descentrado, contraste < 4,5. `ANCHO`, `TEMA` y `MOD` por variable; salida corta y agrupada por causa. Probar que detecta un desorden puesto a propósito y que no llena de falsas alarmas.
 - Pasarlo por las 6 y dejar aquí, por app, los problemas más repetidos. Los que vienen del núcleo se arreglan en esta parte.
 - Después, todo el CM: portada, `/app/` (usuario y mando, cada sección de Control) y `/admin/`.
+**Para la siguiente:**
+- `ANCHO=320 TEMA=dark MOD=1 PROC=8 node alineado.js <app> [rol]` recorre TODO (cada cuenta y opción) y agrupa por causa; incluye el informe de `pulido.js`; capturas en `capturas/pulido/`, detalle en `capturas/alineado/`. `MAX=0` = solo el resumen, `VER=altura,borde`, `node alineado.js auto` = autoprueba. Postgres con `max_connections = 600`. No más de 3 apps a la vez.
+- Núcleo (`tema.css`, final, "G228 📐"): `.small` 40 px, buscador y Filtros en línea, tarjeta sin hueco arriba, campana táctil 40, botones de Mis redes/Promo/key con estilo en Billetera y Estaciona. **Letra de color** → `var(--cfx-marca-tx)`, `--cfx-mal-tx`, `--cfx-ok-tx`, `--cfx-aviso-tx` (nunca en fondos).
+- App de color claro: `:root{--cfx-marca-osc:80%}` en su CSS oscurece su color SOLO como letra en modo claro (falta en Reservaki, BiciTaller y Billetera). En las 5: `a`, `.alt`, `.danger` y pills todavía usan el color puro → pasarlos a las variables de arriba (como en `shared/app.css` del CM).
+- "Blanco sobre el color de la marca" sale en rojo en la lista y NO se toca (Josué decide).
+- Despega: "Quitar" vs select en Mi equipo (40/48), vistas y ♥ de 36-38, subpestañas 38. Reservaki: `.orden` ↑↓ corridos 3 px, `.seg` 33 px, "Miércoles" partido en la tabla. BiciTaller: Reserva vs fecha en Agenda (40/52), ✕ en `.bt-pr`. Billetera: montos partidos ("$3.08/4.990") y "Atrasados" cortado en las 3 cifras a 320, `.chico` 38, rojo sobre oscuro. Estaciona: filas `.row` 40/44/46/62, chips del mapa 30 px, pestañas de Ingresar 35.
 ### 2/6 DespegaPyme
 - Portada, `apps/*`, tienda `/t/`, `/r/`, `/n/`.
 ### 3/6 Reservaki
@@ -65,10 +71,10 @@ Punto de partida: main con G225 (núcleo 4.30). La parte 1 parte de `claude/g228
 - g) Respuesta a Josué: qué se arregló por app, algunas capturas antes → después, qué quedó pendiente y sus pasos. No abrir otro chat.
 
 ## Josué decide
-(nada aún)
+- Letra blanca sobre el color de marca queda bajo 4,5 en BiciTaller (verde, 3,3), Reservaki (dorado, 3,6) y Billetera (3,8). Se lee, pero para llegar a 4,5 habría que oscurecer el color de los botones. No se tocó: es color de marca.
 
 ## Encontrado en el camino
-(nada aún)
+- `pulido.js` dice que en Billetera "Letra más grande" no hace nada al tocar: parece falsa alarma (cambia el tamaño, no el texto). Mirarlo en la parte 5.
 
 ## Bloqueado
 (nada aún)

@@ -151,3 +151,5 @@ dialog .fila .barra{flex:1;margin:0}
 .cfx-hm-zona button[data-act=vincular]{align-self:stretch}
 h3 .dot{margin:0 4px 0 6px}
 .x{position:relative}.fila>.x::after{content:"";position:absolute;inset:-4px}
+:root{--cfx-marca-osc:90%}.aviso-ver .sub{color:color-mix(in srgb,var(--muted) 75%,var(--text))}
+@media (min-width:900px){:is(.kpis,.stats):has(>:nth-child(8):last-child){grid-template-columns:repeat(4,minmax(0,1fr))!important}}

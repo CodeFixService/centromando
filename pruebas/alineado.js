@@ -111,6 +111,6 @@ if (require.main === module) (async () => {
   const t0 = Date.now(), cola = tareas.slice(); await Promise.all(Array.from({ length: PROC }, async () => { while (cola.length) await una(cola.shift()); }));
   const L = Object.values(hall).sort((a, b) => TIPOS.indexOf(a.t) - TIPOS.indexOf(b.t) || b.p.size - a.p.size), d = __dirname + '/capturas/alineado', cab = '📐 ' + app + ' ' + ANCHO + ' ' + TEMA + ': ' + pant + ' pantallas · ' + L.length + ' causas · ' + Math.round((Date.now() - t0) / 1000) + ' s';
   require('fs').mkdirSync(d, { recursive: true }); require('fs').writeFileSync(d + '/' + app + '-' + ANCHO + '-' + TEMA + (rol ? '-' + rol : '') + '.txt', cab + '\n' + L.map((x) => [x.t, x.p.size, x.sel, x.m, [...x.p].slice(0, 6).join(' ; ')].join(' | ')).join('\n') + '\n\n' + [...otros].join('\n') + '\n');
-  console.log(cab); for (const x of L.slice(0, Number(process.env.MAX) || 60)) console.log('  ' + x.t + ' ×' + x.p.size + ' · ' + x.sel + ' · ' + x.m + ' · ' + [...x.p][0]);
+  console.log(cab); for (const x of L.slice(0, +(process.env.MAX ?? 60))) console.log('  ' + x.t + ' ×' + x.p.size + ' · ' + x.sel + ' · ' + x.m + ' · ' + [...x.p][0]);
   if (otros.size) console.log('De pulido.js:\n  ' + [...otros].join('\n  ')); process.exit(0);
 })();
