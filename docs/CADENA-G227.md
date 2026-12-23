@@ -143,13 +143,68 @@ Pistas ya vistas, por confirmar midiendo: íconos de 512 px de 164 a 340 KB · E
 - **NO mejoró:** 2.ª visita de Despega, Reservaki (ver 156 → 180) y Estaciona · 1.ª visita de Estaciona (fin 2622 → 2652) · "ver" en la 1.ª visita (Despega 1076 → 1116).
 - ❌ No hecho: `_headers` queda igual (con lo guardado no aporta y arriesga versiones mezcladas) · ícono liviano de Billetera: ya no atrasa, pero tampoco gana tiempo y se nota el grano.
 - 🧪 `pruebas/g227p5.js` (falla con lo viejo; usa el main de antes de G227 como "hoy", necesita la historia completa de los repos). Pasan U1-U4, g213p1-p6, g214p1-p6, g226p1-p6, g227p1-p4 y 9 viejas. No correr g227p1 y p2 a la vez (misma base). g61_ui: lo de sw.js pasa; se corta porque pide una base que no crea. Capturas iguales de las 6 portadas en 320/1280, claro/oscuro. Falta para la parte 6: `pulido.js`, `intruso.js` y el paso de versión en un teléfono de verdad.
-### 6/6 Prueba final y publicar
-- Todas las g227, g213, g214 y U1-U4, `pulido.js` e `intruso.js` en las 6, y comparar capturas. Tabla antes → después completa, honesta.
-- Subir versiones (`nucleo/versiones.py`; bd solo donde cambió SQL), LANZAMIENTO.md "G227 🚀", PROMPT.md, PLAN.md y APP.md al día.
-- **Publicar en main de los 6 (push normal) solo si todo pasa.** Si algo falla y no se arregla: no publicar y avisar a Josué. Después comprobar en GitHub y en los sitios en vivo que quedó la versión nueva y abre sin errores.
-- Respuesta final a Josué: tabla simple antes → después y sus pasos uno por uno.
+### ✅ 6/6 Prueba final y publicar · rama `claude/g227-parte6` → main de los 6
+- Main no avanzó desde G226 (ya unida en la parte 4). G228 espera a que esta cadena publique.
+- 🧪 Pasan U1-U4, g213p1-p6, g214p1-p6, g225p1-p5, g226p1-p6 y g227p1-p5. `intruso.js` corrido en las 6 (ninguna función SQL cambió: solo 2 índices).
+- `pulido.js` en las 6 (320 px, oscuro, módulos encendidos; todas las cuentas): ningún aviso nuevo de los que se compararon con el main anterior. Los "tapado por la barra / por el +" ya estaban. Corregidas sus 2 direcciones malas (BiciTaller /t/ y Billetera /c/): ahora sí se revisan con datos y salen bien.
+- Capturas main → nuevo, portada, Inicio y página pública en 320/1280, claro/oscuro: iguales, salvo el QR, la versión escrita al pie y el puerto de la prueba.
+- Bases de CM y Reservaki con datos creadas con el main anterior y actualizadas 2 veces: 0 errores y 0 filas perdidas.
+- Falta: el paso de versión en un teléfono de verdad (lo hace Josué).
+- ✅ CIERRE: núcleo 4.32 · CM 6.62 bd 5.10 · Despega 7.96 · Reservaki 4.53 bd 3.67 · Billetera 1.21.207 · BiciTaller 3.133 · Estaciona 2.121. Las otras bases y las funciones Edge, sin cambio. Pasos: LANZAMIENTO "G227 🚀".
+
+**ANTES → DESPUÉS** (antes = main con G226; PERFIL=1, 5 Mbps; ms. No comparar con las tablas de arriba)
+
+2.ª visita con sesión, 320 px, mediana de 5 (el uso de todos los días)
+
+| | ver | datos | fin | KB | Supabase | fila | salto |
+|---|---|---|---|---|---|---|---|
+| CM con sesión | 1380 → 388 | 2804 → 2220 | 3781 → 3891 | 0 → 0 | 22 → 19 | 6 → 6 | 8 → 8 |
+| Despega con sesión | 440 → 428 | 4684 → 2900 | 5140 → 3678 | 0 → 0 | 45 → 19 | 11 → 2 | 854 → 31 |
+| Reservaki con sesión | 1560 → 492 | 3468 → 2412 | 3742 → 3569 | 0 → 0 | 24 → 21 | 6 → 3 | 86 → 14 |
+| Billetera con sesión | 516 → 428 | 3508 → 2448 | 3699 → 2256 | 0 → 0 | 19 → 15 | 8 → 3 | 76 → 10 |
+| BiciTaller con sesión | 592 → 460 | 3148 → 460 | 3969 → 4002 | 0 → 0 | 29 → 25 | 7 → 4 | 26 → 26 |
+| Estaciona con sesión | 492 → 592 | 492 → 592 | 2737 → 2334 | 0 → 0 | 13 → 9 | 2 → 2 | 54 → 54 |
+
+1.ª visita, 320 px, mediana de 5
+
+| | ver | datos | fin | KB | Supabase | fila | salto |
+|---|---|---|---|---|---|---|---|
+| CM portada | 1284 → 1220 | 1284 → 1220 | 2711 → 2374 | 389 → 319 | 1 → 1 | 1 → 1 | 22 → 22 |
+| CM con sesión | 2876 → 1248 | 4352 → 3592 | 5163 → 4822 | 425 → 358 | 21 → 19 | 7 → 6 | 8 → 8 |
+| Despega portada | 1332 → 1264 | 2600 → 2440 | 3073 → 2904 | 479 → 393 | 2 → 2 | 1 → 1 | 111 → 18 |
+| Despega con sesión | 1344 → 1276 | 6024 → 4020 | 6376 → 7213 | 483 → 456 | 46 → 21 | 11 → 4 | 854 → 31 |
+| Reservaki portada | 1376 → 1260 | 2708 → 2540 | 3556 → 3104 | 419 → 332 | 1 → 1 | 1 → 1 | 137 → 137 |
+| Reservaki con sesión | 2496 → 1352 | 4864 → 3624 | 5112 → 4653 | 535 → 453 | 25 → 21 | 7 → 3 | 86 → 14 |
+| Billetera portada | 1648 → 1588 | 2180 → 2124 | 3730 → 3479 | 395 → 349 | 2 → 2 | 2 → 2 | 1 → 1 |
+| Billetera con sesión | 1464 → 1500 | 4764 → 3692 | 5019 → 3530 | 477 → 476 | 19 → 15 | 8 → 3 | 76 → 10 |
+| BiciTaller portada | 1392 → 1300 | 2216 → 2128 | 2927 → 2619 | 395 → 326 | 1 → 1 | 1 → 1 | 42 → 42 |
+| BiciTaller con sesión | 1440 → 1268 | 4140 → 1268 | 4857 → 4860 | 519 → 434 | 28 → 25 | 7 → 4 | 26 → 26 |
+| Estaciona portada | 1460 → 1424 | 1460 → 1424 | 3821 → 3659 | 750 → 648 | 3 → 2 | 1 → 1 | 1 → 1 |
+| Estaciona con sesión | 1580 → 1476 | 1580 → 1476 | 4080 → 3981 | 750 → 648 | 14 → 9 | 2 → 2 | 54 → 54 |
+
+Páginas públicas, 320 px, mediana de 3
+
+| | ver | datos | fin | KB | Supabase | fila | salto |
+|---|---|---|---|---|---|---|---|
+| Despega tienda | 1120 → 1176 | 1512 → 2704 | 4320 → 4379 | 422 → 396 | 13 → 13 | 5 → 5 | 220 → 0 |
+| Reservaki reserva | 1100 → 1100 | 2752 → 2524 | 3223 → 2914 | 399 → 355 | 7 → 7 | 4 → 3 | 104 → 46 |
+| Billetera cuenta del cliente | 1952 → 1976 | 1952 → 1976 | 2189 → 2278 | 340 → 337 | 3 → 3 | 2 → 2 | 0 → 0 |
+| BiciTaller reserva | 1056 → 1048 | 2520 → 2400 | 2959 → 2837 | 381 → 355 | 11 → 11 | 4 → 3 | 134 → 13 |
+
+Computador, 1280 px, 1.ª visita, mediana de 3
+
+| | ver | datos | fin | KB | Supabase | fila | salto |
+|---|---|---|---|---|---|---|---|
+| CM con sesión | 1228 → 1172 | 3200 → 2304 | 4624 → 2061 | 425 → 358 | 21 → 15 | 7 → 3 | 147 → 14 |
+| Despega con sesión | 1292 → 1220 | 3760 → 2424 | 4267 → 2427 | 483 → 414 | 45 → 16 | 7 → 1 | 303 → 21 |
+| Reservaki con sesión | 1436 → 1372 | 3576 → 2300 | 4201 → 2434 | 535 → 453 | 24 → 18 | 8 → 2 | 183 → 15 |
+| Billetera con sesión | 1428 → 1404 | 3584 → 2496 | 4156 → 2378 | 477 → 476 | 18 → 15 | 8 → 3 | 85 → 5 |
+| BiciTaller con sesión | 1424 → 1324 | 3264 → 2288 | 4573 → 2367 | 519 → 434 | 28 → 22 | 8 → 3 | 281 → 2 |
+| Estaciona con sesión | 1492 → 1388 | 1492 → 1388 | 2972 → 2838 | 750 → 648 | 13 → 9 | 2 → 2 | 161 → 11 |
+
+**NO mejoró:** Estaciona 2.ª visita "ver" 492 → 592 · Despega 1.ª visita "fin" 6376 → 7213 ("fin" puede incluir los archivos que ahora llegan 4 s después; sus datos salen 2 s antes) · CM y BiciTaller en 320 px: "fin" casi igual · Billetera "ver" 1.ª visita y cuenta del cliente /c/: casi igual o 0,1 s más · tienda de Despega: "datos" 1512 → 2704 (antes medía el pie y ahora la tienda, ver parte 2; "fin" igual) · BiciTaller: "datos" pasa a ser otro bloque, comparar por "fin" · Reservaki portada: salto 137, igual que antes.
 
 ## Josué decide
 ## Encontrado en el camino
-- `pruebas/pulido.js` abre páginas públicas con la dirección mala y por eso no las revisa con datos: BiciTaller `/t/?t=$SLUG` (es `?s=`) y Billetera `/c/#$CODIGO` (la columna es `link_codigo`, no `codigo`). Corregir en la parte 6 si G226 no lo hizo.
+- ✅ `pruebas/pulido.js` abría 2 páginas públicas con la dirección mala: corregido en la parte 6.
 ## Bloqueado
