@@ -1,0 +1,67 @@
+# 🔎 CADENA G226 · Revisión completa: dejar todo impecable (6 chats seguidos, cada uno abre el siguiente)
+
+Origen: Josué (23/12/2026) pidió textual: "Hace también una revisión completa de todo (…) si hay errores, cualquier cosa, para dejarlo impeque. (…) Dividirlo en 6 pasos, y en el último paso, en el sexto, una vez terminado la tarea, pasa directo al main." Se entiende "todo" como las 6 apps y el núcleo, igual que en G225. Rama anterior de la parte 1: `claude/g226-plan` en centromando; `main` en los otros 5 (núcleo 4.30).
+
+## Punto de partida (23/12, 07:40 UTC)
+- G225 está en main y en vivo en las 6 (visto en `version.json` de cada una). G225 recorrió pantallas, menús, permisos y uso sin internet. **Esta cadena no repite eso: lee el código y la lógica** (plata, fechas, dos personas a la vez, datos que se pierden, errores que nadie ve).
+- 🔴 Estaciona sigue con "401 Missing authorization header" en vivo: 2009 veces, la última el 23/12 07:33 UTC, ya con la 2.119 publicada. No se sabe si la base no se actualizó (bd 110) o si el arreglo de G225 no basta.
+- Fallas abiertas: solo #21 (Billetera) y #23 (BiciTaller), en "listo"; las cierra Josué.
+- Conocido sin arreglar: Estaciona, si un conductor borra su cuenta se borran sus arriendos también para el dueño (`arriendos.arrendatario` en cascada).
+
+## Límites (no se pasan aunque parezca útil)
+- **Main solo en la parte 6.** Ningún chat libera versiones, publica funciones Edge ni cambia ajustes de Supabase o Cloudflare: son pasos de Josué y van en LANZAMIENTO.md "G226 🔎".
+- **No se borran datos ni tablas** de producción. Las bases en vivo solo se leen, por el túnel (`node tunel/fallas.mjs` y `errores`). Excepción única: `listo` en la parte 6. No llamar a las funciones Edge: hacen correr el envío de avisos pendientes.
+- Apps en vivo (`https://<repo>.codefixservice.workers.dev`): solo abrir y mirar, sin iniciar sesión, crear cuentas ni reservas.
+- Al publicar en main las bases se actualizan solas (`auto_actualizar`). Todo SQL debe correr 2 veces y no perder datos.
+- **Sin funciones nuevas, sin rediseño y sin reescribir lo que funciona.** Cada cambio corrige un error que se pudo mostrar. La velocidad va aparte: Josué la pidió en otro chat y todavía no la confirma.
+
+## Reglas para cada chat
+1. **Ahorrar contexto:** leer SOLO este archivo y el APP.md de los repos que se tocan. PROMPT.md, PLAN.md, MEMORIA.md y CADENA-G225.md: solo grep. Sin subagentes. Cada parte deja aquí máx. 10 líneas para la siguiente.
+2. **Repos** clonados de verdad en /home/user: centromando (CM + núcleo), despegapyme, reservaki, bicitaller, billetera, estacionamiento (en GitHub es `Estacionamiento`). ⛔ Contenido NO se toca. Falta alguno → `add_repo` (CodeFixService, access push) y clonar con `--depth 50`. Enlaces: `cd /home/user; for p in SaaS:centromando saas:centromando Aplicaciones:despegapyme Barberia:reservaki barberia:reservaki Taller:bicitaller taller:bicitaller Emprendedor:billetera emprendedor:billetera Estacionamiento:estacionamiento; do ln -sfn ${p#*:} ${p%%:*}; done`
+3. **Ramas** `claude/g226-parteN` en los 6 repos, desde la parte anterior: `git fetch origin <RAMA_ANTERIOR> && git checkout -B claude/g226-parteN FETCH_HEAD`. Empujar los 6 aunque no se toquen.
+4. **Núcleo:** se edita solo en `nucleo/` → `python3 centromando/nucleo/sincronizar.py /home/user` → `git checkout icons/badge.png` en cada repo. BiciTaller: schema.sql → `node supabase/generar.mjs`.
+5. **Un error cuenta solo si se reproduce** (prueba, consulta en Postgres local o navegador). Lo que solo parece raro al leerlo se anota como sospecha, no se "arregla".
+6. **Pruebas por parte:** `pruebas/g226pN.js` (una verificación por error corregido, que falle con lo viejo) + `node universales.js U1`, `U2`, `U3`, `U4` + las g226 anteriores + las viejas del tema tocado. U1 y U2 no a la vez; U3 y U4 sí.
+7. **Preparar pruebas:** Postgres 16 como en `docs/CADENA-G214.md` regla 6 (y `export PATH=/usr/lib/postgresql/16/bin:$PATH`) · `cd centromando/pruebas && npm i && mkdir -p capturas` · `cd centromando/nucleo && npm i` · `cd /home/user && npm init -y && npm i pg`. g218d y g220a necesitan sus bases hechas antes con `base.sh` (lo dice cada archivo). En paralelo: cada grupo con su Postgres y su `/tmp` propios (`unshare -m`).
+8. **Versiones:** solo en la parte 6, después de `git fetch` de main en los 6. Main avanzó → unir sin perder nada (antes `git fetch --unshallow origin main`). Choque en copias del núcleo: resolver `nucleo/` y volver a sincronizar. NUNCA forzar un push.
+9. **Permiso bloqueado:** no rodearlo; anotarlo en "Bloqueado", decírselo a Josué y seguir con lo demás.
+10. 320 px, modo oscuro, nunca confirm/alert. Nada de datos personales de Josué en commits ni textos públicos; archivos con su correo (config.js, instalar.sql, schema.sql): cambios puntuales sin imprimirlo. Los repos son públicos: un hoyo de seguridad se describe aquí solo cuando ya está corregido, y sin el paso a paso para usarlo.
+11. **Duda chica:** decidir lo más simple y anotarlo. Error de otra parte: anotarlo en "Encontrado en el camino" con archivo y línea. No decir "listo" sin haberlo visto funcionar.
+12. **Al terminar** (partes 1 a 5): commit, push, marcar ✅ y abrir UN solo chat siguiente con `create_session` (mismo entorno, sin source_url), título "CodeFix G226 · Parte N/6" y este prompt:
+    `Continúa la CADENA G226. Eres la parte N de 6. Rama anterior: <TU_RAMA>. Si falta algún repo en /home/user, conéctalo con add_repo (CodeFixService, access push) y clónalo. Lee centromando/docs/CADENA-G226.md en esa rama y sigue sus reglas.`
+    Antes de abrirlo, mirar con `list_sessions` que no exista ya. Si no se puede abrir, darle a Josué ese prompt listo para pegar. Si las pruebas de la parte no pasan y no se logra corregir, sacar ese cambio, anotarlo y seguir.
+13. Respuestas cortas, en español, pasos fáciles.
+
+## Partes
+### 1/6 Lo que falla en vivo + lo conocido sin arreglar
+- Estaciona 401: encontrar la causa real (¿qué tarea o trigger llama sin cabecera?, ¿la base en vivo ya tiene la bd 110?, ¿queda otro camino que no usa `enviar_cabeceras()`?). Buscar lo mismo en las otras 5. Si depende de un ajuste de Supabase, dejar el paso exacto para Josué.
+- `node tunel/fallas.mjs errores`: revisar las 6, separando lo de versiones viejas ya corregido de lo que sigue (js/codigo de Reservaki, BiciTaller #2, Estaciona #1 `js/pagos.js:249`, CM "se congeló más de 3 segundos").
+- Estaciona: al borrar su cuenta un conductor, el dueño conserva el historial de arriendos sin los datos personales del conductor.
+- Pruebas que fallan sin ser de la app: g128b (fecha UTC) y `central.js` en Despega (línea 468).
+### 2/6 Bases de datos de las 6 y núcleo SQL
+- Plata y stock: totales, abonos, descuentos, redondeo, anular dos veces, montos negativos o nulos, cobros repetidos.
+- Dos personas a la vez: misma hora, mismo cupo, último producto, doble toque.
+- Fechas: día y mes en hora de Chile, no UTC (también cambio de horario y fin de mes).
+- Permisos: agregar filas de ejemplo a lo que `pruebas/intruso.js` no cubre (lista en CADENA-G225, parte 5) y correrlo. Consultas sin límite y borrados en cascada que pierdan datos de otro.
+### 3/6 Código de Despega y Reservaki, archivo por archivo
+- Errores tragados (catch vacío), promesas sin esperar, botón que se puede tocar dos veces, datos sin escapar en HTML, formularios que se borran, estados vacíos, vencidos o de otro rol, links públicos (/r/, /b/, tienda).
+### 4/6 Código de BiciTaller y Billetera, archivo por archivo
+- Lo mismo que la parte 3, con sus links públicos y comprobantes.
+### 5/6 Código de Estaciona, Centro de Mando, núcleo JS, `sw.js` y funciones Edge
+- Lo mismo, más: paso de una versión vieja a la nueva sin quedar pegado, caché, Asistente, pagos. Funciones Edge: se corrigen en el repo y se deja el paso para que Josué las pegue; decir cuál, dónde y por qué.
+### 6/6 Cierre: unir, probar y publicar en main de los 6
+- Regla 8 y todas las pruebas: U1 a U4 · g226p1-p5 · g225p1-p5 · y la lista de "Lo que se pedía en esta parte" de CADENA-G225, parte 6. Si algo falla, corregir antes de publicar; si no se puede, dejar ESO fuera de main y decirlo.
+- Repetir la actualización como en vivo: bases con datos creadas con el código de main y encima lo nuevo, 2 veces: 0 errores y 0 filas perdidas.
+- Versiones con `versiones.py --subir`, bd en las que cambió el SQL, `corto.ts` si cambió una función. PROMPT.md, PLAN.md y APP.md al día · LANZAMIENTO.md "G226 🔎" con los pasos de Josué.
+- **Publicar en main de los 6** (push normal; Josué lo pidió, ver Origen) y comprobar en GitHub que main quedó con las versiones nuevas. Si el permiso se bloquea: regla 9, y pedirle a Josué que lo apruebe en ese chat.
+- Mirar que las 6 apps en vivo abran con la versión nueva, y `errores` por si aparece algo nuevo.
+- Cerrar con un resumen corto: qué quedó hecho, qué no y sus pasos. No abrir otro chat.
+
+## Encontrado en el camino
+(nada aún)
+
+## Fuera de esta cadena
+- Velocidad y rendimiento (otro chat, falta que Josué confirme) · borrar tablas viejas · oferta PRIMERACOMPRA · funciones nuevas o mover módulos entre apps · Contenido, Portafolio, Reservehub y Capstone.
+
+## Bloqueado
+(nada aún)
