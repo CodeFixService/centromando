@@ -67,7 +67,7 @@ const Q = (db) => (s) => { try { return execSync(PSQL + db, { input: s, stdio: [
     z.cerrar(); return res;
   });
   const errs = t.errores.filter((e) => !/Failed to load resource|net::ERR_/.test(e));
-  ok(!antes && despues && /Inteligencia/.test(tab) && r.menu >= 8 && r.barra >= 2 && /Caja/.test(r.op) && !errs.length,
+  ok(!antes && despues && /Mi negocio/.test(tab) && r.menu >= 8 && r.barra >= 2 && /Caja/.test(r.op) && !errs.length,
     '3) ☰ Billetera: apagado ' + (antes ? 'SALE ✗' : 'no sale') + ' · prendido ' + (despues ? 'sale' : 'NO sale ✗') + ' (' + tab + ') · acciones ' + r.n + ' (Más ' + r.menu + ', barra ' + r.barra + ') · "cerrar la caja" → ' + r.op.trim().slice(0, 40) + (errs.length ? ' · errores: ' + errs.slice(0, 2).join(' | ') : ''));
   await t.cerrar();
 

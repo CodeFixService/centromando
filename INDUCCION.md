@@ -36,6 +36,7 @@ Sin red a Supabase. Sin deno: `.ts` con `node --experimental-strip-types --check
 - Vender igual con o sin RUT (G31). Free/Pro/Módulo lo decide Claude (G39).
 
 ## 4. Probar como Josué
+- 🧪 PRUEBAS (Josué, 25/12, manda sobre lo demás): solo UNA pasada GLOBAL rápida al cerrar (`node universales.js` + el gNNN.js de lo nuevo, máx. ~3 min) y se publica directo a main. NO correr las pruebas antiguas una por una ni repetir: el resto lo prueba Josué en su teléfono. Si algo de la global falla: arreglar eso y repetir solo eso.
 - ⚠️ Josué (10/12): POCAS pruebas. 1 script por cambio con MÁX. 3 verificaciones; central.js solo si Josué lo pide.
 - `./base.sh /home/user/<repo> <bd>` → script `pruebas/g4x_*.js` que FALLE con el código viejo.
 - Celular: `node celular.js saas Aplicaciones` (320/360, claro/oscuro) → `capturas/celular-<app>.txt`.

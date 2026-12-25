@@ -6,7 +6,7 @@
         CFX_MODULOS_TIENDA.prueba(el, clave, { rpc, alCambiar }) → G142 a: solo el 🎁 (o el aviso ⌛) dentro de otra hoja de la app (candado ⭐ Premium).
    G95: 🎁 Probar N días gratis (cfx_modulo_probar) en cada módulo/pack sin activar: tarjeta, hoja de demo y candado. Una vez por correo; al
         usarla el botón desaparece para siempre. Al vencer se apaga solo (los datos quedan) y queda Comprar.
-   G164 b: arriba, la tarjeta 📱 Más equipos conectados (CFX_EQUIPOS.tienda, núcleo equipos.js).
+   G164 b: abajo (G229: primero los combos), la tarjeta 📱 Más equipos conectados (CFX_EQUIPOS.tienda, núcleo equipos.js).
    G74 b: 🎁 Campaña del Centro de Mando → los módulos en campaña dicen "🎁 GRATIS N meses" y 🎁 Activar (cfx_modulo_campana) los deja activos al tiro.
    G195: tienda en 3 partes: ✅ Incluidos (Premium o gratis para todos) · 🧩 Tuyos (hasta cuándo y por qué: pago, prueba, regalo, oferta, cupón,
         bienvenida, referido; "para siempre") · 🛒 Disponibles (precio de ESTE negocio con lanzamiento/oferta/cantidad, ⭐ Más vendido,
@@ -238,10 +238,10 @@
       const x = D.packs.find((p) => p.clave === b.dataset.comprar) || D.modulos.find((m) => m.clave === b.dataset.comprar);
       if (x && window.CFX_PAGOS) window.CFX_PAGOS.abrir({ rpc: o.rpc, producto: producto(x), alPagar: () => cargar() });  // queda en revisión: se activa cuando el administrador lo aprueba
     };
-    // G164 b: 📱 Más equipos conectados (núcleo equipos.js) arriba de los módulos, en su propia zona (se vende aunque "Vender módulos" esté apagado).
+    // G164 b: 📱 Más equipos conectados (núcleo equipos.js) debajo de los módulos (G229: los combos van arriba), en su propia zona (se vende aunque "Vender módulos" esté apagado).
     const eqZ = document.createElement('div'), zona = document.createElement('div');
-    eqZ.className = 'cfxm-eqz'; eqZ.hidden = true; eqZ.style.marginBottom = '12px';
-    el.innerHTML = ''; el.append(eqZ, zona);
+    eqZ.className = 'cfxm-eqz'; eqZ.hidden = true; eqZ.style.marginTop = '14px';
+    el.innerHTML = ''; el.append(zona, eqZ);
     const eq = window.CFX_EQUIPOS && window.CFX_EQUIPOS.tienda ? window.CFX_EQUIPOS.tienda(eqZ, { rpc: o.rpc, alCambiar: o.alCambiar }) : null;
     zona.innerHTML = '<p class="cfxm-sub">Cargando…</p>';
     return { cargar, datos: () => D };

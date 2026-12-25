@@ -1,5 +1,5 @@
 {
-  "version": "6.64",
+  "version": "6.65",
   "bd": "5.11",
   "funcion": "3.13",
   "notas": "🎨 Todo cuadradito: todo más parejo y las ventanas muestran el título completo. · 🚀 Más velocidad: abre más rápido y la barra se ve al tiro. · 🔎 Revisión completa: abre sin internet con lo guardado, nada de lo anotado se pierde aunque pases las 1000 anotaciones, y el F29 usa el mes en hora de Chile. · 🎯 Ajuste fino: ✅ Confirmar y ↩️ Deshacer pruebas vuelven a funcionar, y los avisos se leen mejor en modo claro."

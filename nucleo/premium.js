@@ -87,7 +87,7 @@
         (sin ? '' : '<div class="cfxp-barra' + (pct >= 100 ? ' cfxp-b-lleno' : pct >= 80 ? ' cfxp-b-alto' : '') + '"><i style="width:' + pct + '%"></i></div>') + '</div>';
     };
     let CB = null;  // G229: combo que trae Premium
-    if (o.combos && plan === 'free' && dueno && o.rpc) Promise.resolve().then(() => o.rpc('cfx_modulos_tienda')).then((D) => {
+    if (o.combos && (plan === 'free' || plan === 'prueba') && dueno && o.rpc) Promise.resolve().then(() => o.rpc('cfx_modulos_tienda')).then((D) => {
       CB = (D && D.activo && (D.packs || []).find((p) => p.premium && !p.nota)) || null; if (CB && caja.isConnected) montar(null); }).catch(() => { /* sin tienda: Premium se vende como antes */ });
     let T = null, cxU = null;  // G198 #6: T = cfx_modulos_tienda (qué módulos usa y paga) · cxU = último cfx_pago_estado
     const conMods = !!(o.modulos && dueno && window.CFX_MODULOS_TIENDA && o.rpc);

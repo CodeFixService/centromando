@@ -95,12 +95,13 @@ Logo y nombre → WhatsApp → productos con foto → link de pago o ⚡ Mercado
 2. CM → Apps → 🚀 Liberar en las 6.
 3. En el teléfono: cierra la app, ábrela y mira que el botón ✨ aparezca sin tocar ☰ Más.
 
-## G229 🗂️ Módulos simples · piloto en Despega (núcleo 4.34 · CM 6.64 bd 5.11 · Despega 7.98 bd 6.37; funciones Edge sin cambio)
-1. Pasar la rama `claude/modulos-3-categorias` a main en centromando y despegapyme → Cloudflare → **Listo** en las 2.
-2. CM → **Apps** → ⬆️ **Actualizar base** en CM y Despega (quedan en 5.11 y 6.37).
-3. CM → Control → 🧩 **Módulos** → Despega → Fichas: apaga lo que no quieras mostrar · ✏️ **Nombres de las 3 categorías** si quieres cambiarlos · revisa el precio del combo 💎 Pro.
-4. Teléfono, con una tienda de prueba: ☰ Más muestra Ventas · Clientes · Mi negocio · Ajustes, y 🛒 Adquirir módulos los 3 combos.
-5. CM → **Apps** → 🚀 **Liberar** CM y Despega.
+## G229 🗂️ Módulos simples en las 6 (núcleo 4.35 · CM 6.65 bd 5.11 · Despega 7.99 bd 6.37 · Reservaki 4.55 bd 3.68 · Billetera 1.21.210 bd 117 · BiciTaller 3.135 bd 3.14 · Estaciona 2.124 bd 112; funciones Edge sin cambio)
+Incluye G220 a G228: con estos pasos basta.
+1. Cloudflare → espera **Listo** en las 6.
+2. CM → **Apps** → ⬆️ **Actualizar base** en las 6.
+3. CM → Control → 🧩 **Módulos** → cada app: apaga lo que no quieras mostrar · Fichas → ✏️ **Nombres de las 3 categorías** si quieres cambiarlos · revisa el precio del combo 💎 Pro.
+4. Teléfono: ☰ Más muestra Ventas · Clientes · Mi negocio · Ajustes, y 🛒 Adquirir módulos los 3 combos.
+5. CM → **Apps** → 🚀 **Liberar** en las 6.
 
 ## G228 🎨 Todo cuadradito (núcleo 4.33 · CM 6.63 bd 5.10 · Despega 7.97 bd 6.36 · Reservaki 4.54 bd 3.67 · Billetera 1.21.208 bd 116 · BiciTaller 3.134 bd 3.13 · Estaciona 2.123 bd 111; bases y funciones Edge sin cambio)
 Incluye G220 a G227: con estos pasos basta para actualizar y liberar. Solo cambia el aspecto: mismo estilo, todo parejo.
