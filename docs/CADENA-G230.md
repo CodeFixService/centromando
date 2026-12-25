@@ -63,9 +63,18 @@ Punto de partida: main con G229 (núcleo 4.35). Estado del código revisado al e
 - Prender uno apagado desde el interruptor NO avisa a los clientes ni pone 🆕; para eso, 🚀 Lanzar.
 - La ficha ya no reenvía el precio de lanzamiento ni el programado si no se tocaron (se perdía `antes` al guardar).
 - Parte 6: `LANZAMIENTO.md` y `APP.md` nombran 🧩 Fichas y 🚀 Lanzamientos (ahora Módulos y Lanzar). Pruebas viejas g195, g74b y g81 usan las pestañas antiguas (no correrlas).
-### ⬜ 4/6 CM: 🚀 Lanzar en 3 pasos
+### ✅ 4/6 CM: 🚀 Lanzar en 3 pasos
 - 1) elegir (solo apagados, con buscador) → 2) precio y fecha, viendo el normal tachado y la categoría → 3) resumen y Lanzar ahora / Programar. Opción de lanzarlo en varias apps a la vez, con el resultado de cada una.
 - Debajo: En lanzamiento (días que quedan, precio, cancelar programación, terminar el precio antes) y métricas simples: vieron · tocaron · compraron.
+**Notas de la 4 (prueba `g230p4.js`, 3/3 ok; pantalla mirada a 320 px en oscuro con datos simulados, varias apps también simuladas):**
+- Solo cambió la pantalla (`admin/modulos.js`, `admin/control.js`, `mm-*` en `app/cm.css`): sin SQL nuevo ni cambios en `nucleo/`.
+- `lanzar(c)` → `paso1` / `paso2` / `paso3` / `resultado`; `W` = lo que se está lanzando; `empezar(f)` abre el paso 2 desde cualquier parte (el interruptor de un ⏳ en espera ya lo usa).
+- Varias apps: `o.otras()` (control.js) = las conectadas, sin CM ni Cerebro. Las que no se pueden salen con el motivo; 🔁 reintenta solo las que fallaron. Cancelar o terminar se hace app por app.
+- ⏹️ Terminar el precio = `cfx_modulo_ficha_guardar {lanzamiento: null}`: sigue prendido y quien compró conserva su precio.
+- Base vieja (sin `lanzamientos.con`): lanza o programa solo lo que está en espera, sin precio, y dice que falta actualizar. Lo 🎁 gratis para todos se lanza sin precio.
+- Orden ↑↓ y 🧹 quedaron en Lanzar → ⚙️ Más opciones; ↩️ A espera, en ✅ Ya lanzados.
+- "Vieron · tocaron · compraron" sale de `metricas.lista` (compras a 30 días). Parte 5: si cambia el conteo del pop-up (2 al día), `vistas` = suma de `veces` y hoy tiene tope 3.
+- Parte 6: `sincronizar.py` también cambia `supabase/instalar.sql` del CM (aquí no se subió).
 ### ⬜ 5/6 Lo que ve el cliente
 - Pop-up: 7 días, hasta 2 al día con unas 4 horas entre uno y otro, precio de lanzamiento con el normal tachado y "hasta el …". 🆕 en Adquirir módulos y en el ☰ Más. Ficha y ventana de pago: "Conservas este precio mientras pagues a tiempo. Con pago automático se mantiene solo."
 ### ⬜ 6/6 Cierre: directo a main

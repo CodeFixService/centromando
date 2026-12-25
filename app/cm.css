@@ -166,4 +166,10 @@ button.mm-sw{flex:none;position:relative;width:48px;height:28px;min-height:28px;
 button.mm-sw::before{content:"";position:absolute;left:3px;top:3px;width:22px;height:22px;border-radius:50%;background:#fff;box-shadow:0 1px 3px #0005;transition:transform .15s}
 button.mm-sw::after{content:"";position:absolute;inset:-9px -6px}
 button.mm-sw[aria-checked=true]{background:var(--ok)}button.mm-sw[aria-checked=true]::before{transform:translateX(20px)}
+.mm-pasos{display:flex;gap:6px;margin:0 0 14px}.mm-pasos span{flex:1;display:flex;align-items:center;justify-content:center;gap:6px;padding:6px 0;border-bottom:3px solid var(--line);color:var(--muted);font-size:13px;font-weight:600}
+.mm-pasos i{font-style:normal;font-size:12px}.mm-pasos .on{border-color:var(--brand);color:var(--text)}.mm-pasos .ya{border-color:var(--ok)}
+.mm-cab,.mm-dato{display:flex;gap:12px;align-items:center;padding:6px 0;overflow-wrap:anywhere}.mm-cab{padding:0 0 10px}.mm-dato{align-items:flex-start}
+.mm-elige>.mm-op+.mm-op{border-top:1px solid var(--line);border-radius:0}.mm-precio{margin:8px 0 12px;font-size:18px}.mm-precio b{font-size:24px;margin:0 2px 0 6px}
+.mm-lz{border-top:1px solid var(--line);padding:12px 0}.mm-bots{display:flex;flex-wrap:wrap;gap:8px;margin:10px 0 0 40px}.mm-met{margin:6px 0 0 40px}.mm-met>summary{cursor:pointer;padding:6px 0}
+.mm-app{display:flex;gap:12px;align-items:center;min-height:44px;margin:0;border-top:1px solid var(--line)}.mm-app input{width:20px;height:20px;margin:0;flex:none}
 .mm-av{border:1px solid var(--line);border-radius:12px;padding:0 12px;margin:10px 0}.mm-av>summary{padding:12px 0;cursor:pointer}

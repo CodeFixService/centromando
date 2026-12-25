@@ -1,5 +1,5 @@
 /* Centro de Mando · G195 🧩 MÓDULOS COMERCIALES de cada app (vive en Control → 🧩 Módulos; REGLA G193: un solo lugar).
-   ModulosCM.render(caja, { rpc, nombre, solo, ir }) · ir(sección) = saltar a otra sección de Control · solo = 'cupones' pinta solo esa pestaña (G212: vive en Control → 🏷️ Cupones) · núcleo modulos.sql / modulos_venta.sql / modulos_extras.sql (cfx_modulos_cm y compañía).
+   ModulosCM.render(caja, { rpc, nombre, solo, ir, otras }) · ir(sección) = saltar a otra sección de Control · otras() = [{ id, nombre, rpc }] las otras apps conectadas (G230: lanzar en varias) · solo = 'cupones' pinta solo esa pestaña (G212: vive en Control → 🏷️ Cupones) · núcleo modulos.sql / modulos_venta.sql / modulos_extras.sql (cfx_modulos_cm y compañía).
    G230: 3 pestañas: 🧩 Módulos (buscador, 4 filtros con número y filas por categoría con interruptor; tocar = ficha) · 🚀 Lanzar · 💲 Precios. Lo demás en ⋯ Más: 📢 Ofertas · 🏷️ Cupones (lleva a
    Control → 🏷️ Cupones: REGLA G145, un solo lugar; los días de referido, en 🎁 Referidos) · 🎁 Regalar en lote · 🏪 Por negocio (derechos, historial) · 📊 Métricas · 🔀 Venta (prender / apagar). */
 (function (global) {
@@ -48,7 +48,7 @@
       c.onclick = (ev) => { const b = ev.target.closest('[data-ir]'); if (!b) return; if (b.dataset.ir === 'cupones') return o.ir('cupones'); tab = b.dataset.ir; pintar(); };
     }
     el.onclick = async (ev) => {
-      const t = ev.target.closest('[data-t]'); if (t && el.contains(t) && !t.closest('#mCuerpo')) { tab = t.dataset.t; pintar(); return; }
+      const t = ev.target.closest('[data-t]'); if (t && el.contains(t) && !t.closest('#mCuerpo')) { tab = t.dataset.t; W = null; pintar(); return; }
       if (ev.target.id === 'mVOff') {
         if (!(await confirmar('¿Apagar la venta de módulos? Todos vuelven a usar lo prendido gratis (los derechos quedan guardados).', 'Apagar'))) return;
         try { await rpc('cfx_venta_guardar', { p: { activo: false } }); toast('Venta apagada'); cargar(); } catch (x) { toast(nf(x)); }
@@ -113,6 +113,7 @@
     // Interruptor de un toque (G198 #12). Lo que está ⏳ en espera se prende lanzándolo (prender la ficha no lo saca de espera).
     async function cambiar(x) {
       const app = o.nombre || 'la app', esp = x.estado === 'espera';
+      if (esp && conPrecio()) { empezar(x); return true; }  // con precio y fecha: los 3 pasos de 🚀 Lanzar
       if (esp && !(await confirmar('¿Lanzar ' + x.nombre + ' ahora en ' + app + '? Está en espera: al prenderlo lo ven todos los negocios y les sale el aviso.', '🚀 Lanzar'))) return false;
       if (!esp && x.prendido && !(await confirmar('¿Apagar ' + x.nombre + '? Deja de verse y venderse en ' + app + '. ' + (D.apagado_respeta ? 'Quien ya lo pagó lo sigue usando hasta que venza. ' : '') + 'Los datos y los derechos quedan guardados.', 'Apagar'))) return false;
       try {
@@ -186,73 +187,214 @@
       };
     }
 
-    // ---------- 🚀 Lanzamientos (G210): 🧹 dejar solo free y premios · en espera (↑↓ 🚀 📅) · lanzados ----------
+    // ---------- 🚀 Lanzar (G230: 3 pasos) ----------
+    // 1) elegir (solo apagados o en espera) → 2) precio, hasta cuándo y categoría → 3) resumen: Lanzar ahora / Programar, también en otras apps (o.otras).
+    // Debajo: En lanzamiento (días que quedan, ✕ cancelar lo programado, terminar el precio antes) · Ya lanzados · ⚙️ Más opciones (orden y 🧹 dejar solo free y premios).
     const CLAS = { free: '🎁 Free', premio: '⭐ Premio', espera: '⏳ En espera', igual: 'Dejar como está' };
     const hoyEs = (a) => a.gratis_todos && a.prendido && a.estado === 'activo' ? 'free' : a.estado === 'espera' ? 'espera' : a.premium && a.prendido ? 'premio' : a.prendido ? 'prendido' : 'apagado';
     const HOY = { free: '🎁 free', premio: '⭐ premio', espera: '⏳ en espera', prendido: '🟢 prendido (de pago)', apagado: '⚪ apagado' };
     const fh = (f) => f ? new Date(f).toLocaleString('es-CL', { day: '2-digit', month: '2-digit', year: 'numeric', hour: '2-digit', minute: '2-digit' }) : '';
     // El nombre de la ficha casi siempre ya trae su ícono: no se repite.
     const conIco = (f) => { const i = String(f.icono || '').trim(), n = String(f.nombre || '').trim(), s = (x) => x.replace(/\uFE0F/g, ''); return i && s(n).indexOf(s(i)) !== 0 ? i + ' ' + n : n; };
-    const RED = 'class="small ghost cfx-redondo" style="--cfx-r:44px"';  // ↑ ↓ 📅 ✕: todos el mismo círculo
+    const RED = 'class="small ghost cfx-redondo" style="--cfx-r:44px"';  // ↑ ↓: el mismo círculo
+    const conPrecio = () => !!(D.lanzamientos || {}).con;                 // base con cfx_modulo_lanzar_con (sin ella: se lanza o programa sin precio, como antes)
+    const programado = (f) => f.estado === 'espera' && !!f.lanzar_el && !f.oculto;
+    const lanzable = (f) => !f.oculto && (conPrecio() && 'lanzable' in f ? f.lanzable : f.estado === 'espera');
+    const diaCl = (x) => new Date(x).toLocaleDateString('en-CA', { timeZone: 'America/Santiago' });
+    const masDias = (dia, n) => new Date(Date.parse(dia + 'T12:00:00Z') + n * 864e5).toISOString().slice(0, 10);
+    const normalDe = (f, dia) => f.precio_prox && f.precio_desde && f.precio_desde <= dia ? f.precio_prox : f.lista;  // el normal de ESE día, igual que la base
+    const orden = (a, b) => (a.estado === 'espera' ? 0 : 1) - (b.estado === 'espera' ? 0 : 1) || (a.orden_lanzamiento ?? 999) - (b.orden_lanzamiento ?? 999) || (a.orden ?? 999) - (b.orden ?? 999);
+    let W = null, buscaL = '', todosL = false, OT = null;  // W = lo que se está lanzando · OT = las otras apps ya leídas
+
+    function empezar(f) {
+      const la = programado(f) && f.lanzamiento || {}, d = f.lanzar_el ? new Date(f.lanzar_el) : null;
+      W = { clave: f.clave, paso: 2, precio: la.precio || '', hasta: la.hasta && la.hasta >= hoyCl() ? la.hasta : masDias(hoyCl(), 7), cat: f.cat, prog: !!d, cuando: d, en: [], ver: false }; buscaL = ''; todosL = false;
+      tab = 'lanzar'; pintar(); arriba();
+    }
+    const arriba = () => { const t = el.querySelector('.mm-tabs'); if (t && t.getBoundingClientRect().top < 0) t.scrollIntoView({ block: 'start' }); };
+
     function lanzar(c) {
-      const L = D.lanzamientos || {}, socio = !!global.CM_SOCIO, F = D.fichas || [];
-      const esp = F.filter((f) => f.estado === 'espera' && !f.oculto).sort((a, b) => (a.orden_lanzamiento ?? 999) - (b.orden_lanzamiento ?? 999) || a.clave.localeCompare(b.clave));
-      const lan = F.filter((f) => f.lanzado_at && f.estado !== 'espera' && !f.oculto).sort((a, b) => String(b.lanzado_at).localeCompare(String(a.lanzado_at)));
-      const nom = (f) => esc(conIco(f)), r = L.respaldo;
-      // 📊 G210 parte 5: métricas por lanzamiento + aviso a los 7 días ("¿lanzas el siguiente?") hasta ✓ Visto.
-      const M5 = L.metricas || {}, met = M5.lista || [], sig = M5.siguiente;
-      const metLz = (m) => !m ? '' : '<br><span class="sub">📊 ' + m.dias + ' día(s) · 👀 ' + m.vieron + ' vieron (' + m.vistas + ' vistas) · 👉 ' + m.clics + ' Ver · 🚫 ' + m.no_mas + ' no más' +
-        ' · 🎁 pruebas ' + m.pruebas_7 + ' (7 d) / ' + m.pruebas_30 + ' (30 d) · 💳 compras ' + m.compras_7 + ' (7 d) / ' + m.compras_30 + ' (30 d)' + (m.compras_popup ? ' · ' + m.compras_popup + ' desde el pop-up' : '') + '</span>';
-      const avisosLz = () => (M5.avisos || []).map((m) => '<div class="card" style="border-left:4px solid var(--brand)"><b>📊 ' + esc(conIco(m)) + ' en ' + esc(o.nombre || 'la app') + ': resultados · ¿lanzas el siguiente?</b>' +
-        metLz(m) + '<p class="sub" style="margin:6px 0 0">' + (sig ? 'Siguiente en la lista: <b>' + esc(conIco(sig)) + '</b>' + (sig.lanzar_el ? ' (📅 ' + esc(fh(sig.lanzar_el)) + ')' : '') : 'No queda nada en espera.') + '</p>' +
-        (socio ? '' : '<div class="btns">' + (sig ? '<button type="button" class="small" data-lz="' + esc(sig.clave) + '">🚀 Lanzar ' + esc(sig.nombre) + '</button>' : '') +
-          '<button type="button" class="small ghost" data-rv="' + esc(String(m.id)) + '">✓ Visto</button></div>') + '</div>').join('');
+      c.onclick = null;
+      const f = W && (D.fichas || []).find((x) => x.clave === W.clave);
+      if (W && W.res) return resultado(c);
+      if (f && lanzable(f)) return (W.paso === 3 ? paso3 : paso2)(c, f);
+      W = null; paso1(c);
+    }
+    const pasos = (n) => '<div class="mm-pasos" role="img" aria-label="Paso ' + n + ' de 3">' + ['Elegir', 'Precio', 'Lanzar'].map((t, i) => '<span class="' + (i + 1 === n ? 'on' : i + 1 < n ? 'ya' : '') + '"><i>' + (i + 1 < n ? '✓' : i + 1) + '</i>' + t + '</span>').join('') + '</div>';
+    const cabeza = (f) => { const [i, n] = partes(f); return '<div class="mm-cab"><span class="mm-ico">' + esc(i) + '</span><span class="grow" style="min-width:0"><b>' + esc(n) + '</b>' + (f.detalle ? '<br><span class="sub">' + esc(f.detalle) + '</span>' : '') + '</span></div>'; };
+    const catNom = (k) => { const x = (D.categorias || []).find((y) => y.k === k); return x ? (x.emoji || '') + ' ' + x.nombre : ''; };
+
+    // Paso 1 · elegir, y debajo lo que ya está en marcha.
+    function paso1(c) {
+      const L = D.lanzamientos || {}, socio = !!global.CM_SOCIO, F = D.fichas || [], M5 = L.metricas || {}, sig = M5.siguiente, r = L.respaldo;
+      const elegir = F.filter((f) => lanzable(f) && !programado(f)).sort(orden), esp = F.filter((f) => f.estado === 'espera' && !f.oculto).sort(orden);
+      const prog = F.filter(programado).sort((a, b) => String(a.lanzar_el).localeCompare(String(b.lanzar_el))), marcha = F.filter((f) => vivo(f) && lanz(f));
+      const ya = F.filter((f) => f.lanzado_at && vivo(f) && !lanz(f)).sort((a, b) => String(b.lanzado_at).localeCompare(String(a.lanzado_at)));
+      const met = (f) => (M5.lista || []).find((m) => m.modulo === f.clave && m.vigente);
+      const num = (m) => '👀 ' + m.vieron + ' vieron · 👉 ' + m.clics + ' tocaron · 💳 ' + m.compras_30 + ' compraron';
+      const metLz = (m) => !m ? '' : '<details class="mm-met"><summary class="sub">' + num(m) + '</summary><p class="sub">En ' + m.dias + ' día(s): ' + m.vistas + ' vistas · 🚫 ' + m.no_mas + ' «no mostrar más» · 🎁 ' + m.pruebas_30 + ' probaron · compras: ' +
+        m.compras_7 + ' en 7 días, ' + m.compras_30 + ' en 30' + (m.compras_popup ? ' (' + m.compras_popup + ' desde el aviso)' : '') + '</p></details>';
+      const fila = (f, sub, bot, m) => { const [i, n] = partes(f); return '<div class="mm-lz" data-lz-fila="' + esc(f.clave) + '"><div style="display:flex;gap:12px;align-items:flex-start"><span class="mm-ico">' + esc(i) + '</span><span class="grow" style="min-width:0"><b>' + esc(n) + '</b><br><span class="sub">' + sub + '</span></span></div>' +
+        metLz(m) + (socio || !bot ? '' : '<div class="mm-bots">' + bot + '</div>') + '</div>'; };
+      const queda = (h) => { const n = Math.round((Date.parse(h) - Date.parse(hoyCl())) / 864e5); return n <= 0 ? '⏰ último día' : n === 1 ? 'queda 1 día' : 'quedan ' + n + ' días'; };
+      const bt = (k, f, t) => '<button type="button" class="small ghost" data-' + k + '="' + esc(f.clave) + '">' + t + '</button>';
       c.innerHTML = (socio ? '<p class="sub">👀 Solo para mirar: los cambios los hace el administrador.</p>' : '') +
-        avisosLz() +
+        (M5.avisos || []).map((m) => '<div class="card" style="border-left:4px solid var(--brand)"><b>📊 ' + esc(conIco(m)) + ': así le fue</b><p class="sub" style="margin:6px 0 0">' + num(m) + '</p>' + (socio ? '' :
+          '<div class="btns">' + (sig ? '<button type="button" class="small" data-el="' + esc(sig.clave) + '">🚀 Lanzar ' + esc(partes(sig)[1]) + '</button>' : '') + '<button type="button" class="small ghost" data-rv="' + esc(String(m.id)) + '">✓ Visto</button></div>') + '</div>').join('') +
         // Con la venta apagada lo lanzado no se vende por separado: se dice aquí, donde se lanza.
-        (D.on ? '' : '<div class="card" style="border-left:4px solid var(--brand)"><b>🔓 La venta de módulos está apagada</b><p class="sub" style="margin:6px 0 0">Lo que lanzas no se compra por separado: en Despega pide Pro y en otras apps puede quedar abierto. Para que salga con candado y precio, prende la venta en ⋯ Más → 🔀 Venta.</p></div>') +
-        '<div class="card"><h3 style="margin-top:0">🧹 Dejar solo free y premios</h3><p class="sub">Free y ⭐ premios quedan prendidos; lo demás pasa a ⏳ espera y lo lanzas uno a uno. ' +
-        '🛡️ Quien ya lo tiene o ya lo usó lo sigue viendo. Nada cambia hasta que confirmas, y se puede deshacer.</p>' +
-        (L.gancho === false ? '<p class="sub warn">Esta base aún no trae su clasificación de fábrica: ⬆️ actualiza la base.</p>' : '') +
-        '<div class="btns">' + (socio ? '' : '<button type="button" id="lzVer">👀 Vista previa</button>') +
-        (r && !socio ? '<button type="button" class="ghost" id="lzUndo">↩️ Deshacer el último (' + esc(fh(r.creado)) + ' · ' + r.cambios + ')</button>' : '') + '</div><div id="lzPrev"></div></div>' +
-        '<div class="card"><h3 style="margin-top:0">⏳ En espera · ' + esp.length + '</h3>' + (L.aviso ? '' : '<p class="sub">🔔 El pop-up de lanzamiento en la app llega al actualizar la base.</p>') +
-        (esp.length ? esp.map((f, i) => '<div class="lz-esp" style="border-top:1px solid var(--line);padding:12px 0"><div style="display:flex;gap:10px;align-items:center"><span class="cfx-num" style="flex:none">' + (i + 1) + '</span>' +
-          '<span class="grow" style="min-width:0;overflow-wrap:break-word;word-break:normal"><b>' + nom(f) + '</b>' + (f.prendido ? '' : ' <span class="pill">apagado</span>') +
-          (f.lanzar_el ? '<br><span class="sub">📅 ' + esc(fh(f.lanzar_el)) + '</span>' : '') + (nfab(f) ? '<br><span class="sub">📝 ' + esc(nfab(f)) + '</span>' : '') + '</span></div>' + (socio ? '' :
-          '<div style="display:flex;gap:8px;align-items:center;margin-top:10px"><button type="button" ' + RED + ' data-up="' + i + '"' + (i ? '' : ' disabled') + ' aria-label="Subir">↑</button>' +
-          '<button type="button" ' + RED + ' data-dn="' + i + '"' + (i < esp.length - 1 ? '' : ' disabled') + ' aria-label="Bajar">↓</button>' +
-          '<button type="button" class="small" style="flex:1;min-width:0;min-height:44px" data-lz="' + esc(f.clave) + '">🚀 Lanzar</button><button type="button" ' + RED + ' data-pg="' + esc(f.clave) + '" aria-label="Programar">📅</button>' +
-          (f.lanzar_el ? '<button type="button" ' + RED + ' data-px="' + esc(f.clave) + '" aria-label="Cancelar programación">✕</button>' : '') + '</div>') + '</div>').join('')
-          : '<p class="empty">Nada en espera.</p>') + (L.ocultos ? '<p class="sub">🙈 ' + L.ocultos + ' oculto(s) en esta app: están en 🧩 Módulos → 🙈 Ocultos, al final.</p>' : '') + '</div>' +
-        '<div class="card"><h3 style="margin-top:0">🚀 Lanzados · ' + lan.length + '</h3>' + (lan.length ? lan.map((f) => '<div class="fila" style="gap:6px;align-items:center;border-top:1px solid var(--line);padding:6px 0">' +
-          '<span class="grow" style="min-width:0"><b>' + nom(f) + '</b>' + (f.gratis ? ' <span class="pill ok">🎁 gratis para todos</span>' : '') + '<br><span class="sub">' + esc(fh(f.lanzado_at)) + '</span>' + metLz(met.find((m) => m.modulo === f.clave && m.vigente)) + '</span>' +
-          (socio ? '' : '<button type="button" class="small ghost" data-ve="' + esc(f.clave) + '" style="flex:none">↩️ A espera</button>') + '</div>').join('') : '<p class="empty">Todavía nada lanzado.</p>') + '</div>';
-      const hacer = async (fn, args, msg) => { try { D = await rpc(fn, args); toast(msg); lanzar(c); } catch (x) { toast(nf(x)); } };
+        (D.on ? '' : '<div class="card" style="border-left:4px solid var(--brand)"><b>🔓 La venta de módulos está apagada</b><p class="sub" style="margin:6px 0 0">Lo que lanzas no se compra por separado. Para que salga con candado y precio, préndela en ⋯ Más → 🔀 Venta.</p></div>') +
+        (socio ? '' : '<div class="card">' + pasos(1) + '<h3 style="margin:0 0 8px">¿Qué módulo lanzas?</h3>' + (conPrecio() ? '' : '<p class="sub warn">Para ponerle precio de lanzamiento, ⬆️ actualiza la base de esta app.</p>') +
+          (elegir.length > 8 ? '<input id="lzBus" type="search" placeholder="Buscar módulo apagado…" aria-label="Buscar módulo apagado" value="' + esc(buscaL) + '">' : '') + '<div id="lzL" class="mm-elige"></div></div>') +
+        '<div class="card"><h3 style="margin-top:0">📣 En lanzamiento · ' + (prog.length + marcha.length) + '</h3>' +
+        (prog.map((f) => { const la = f.lanzamiento; return fila(f, '📅 Se lanza el <b>' + corta(f.lanzar_el, true) + '</b>' + (la && la.precio ? '<br><s>' + $(normalDe(f, diaCl(f.lanzar_el))) + '</s> <b>' + $(la.precio) + '</b>/mes' + (la.hasta ? ' hasta el ' + corta(la.hasta + 'T12:00') : '') : '<br>A su precio normal'), bt('el', f, '✏️ Cambiar') + bt('px', f, '✕ Cancelar')); }).join('') +
+          marcha.map((f) => { const l = lanz(f); return fila(f, '<s>' + $(f.lista) + '</s> <b>' + $(l.precio) + '</b>/mes' + (l.hasta ? ' hasta el ' + corta(l.hasta + 'T12:00') + ' · <b>' + queda(l.hasta) + '</b>' : '') + (l.primeros ? ' · ' + esc(String(l.primeros)) + ' primeros' : ''), bt('fin', f, '⏹️ Terminar el precio'), met(f)); }).join('') ||
+          '<p class="empty">Nada en lanzamiento ahora.</p>') + '</div>' +
+        (ya.length ? '<details class="card mm-lista"><summary><b>✅ Ya lanzados</b> <span class="sub">· ' + ya.length + '</span></summary>' + ya.map((f) => fila(f, precioDe(f) + ' · lanzado el ' + corta(f.lanzado_at), bt('ve', f, '↩️ A espera'), met(f))).join('') + '</details>' : '') +
+        (socio ? '' : '<details class="card mm-lista" id="lzMas"><summary><b>⚙️ Más opciones</b></summary>' +
+          (esp.length > 1 ? '<h3>↕️ Orden de los que están en espera</h3><p class="sub">El primero es el que te sugiero lanzar después.</p>' + esp.map((f, i) => '<div class="mm-fila"><span class="cfx-num" style="flex:none">' + (i + 1) + '</span><span class="grow" style="min-width:0;padding:10px 0"><b>' + esc(partes(f)[1]) + '</b>' + (nfab(f) ? '<br><span class="sub">📝 ' + esc(nfab(f)) + '</span>' : '') + '</span>' +
+            '<button type="button" ' + RED + ' data-up="' + i + '"' + (i ? '' : ' disabled') + ' aria-label="Subir">↑</button><button type="button" ' + RED + ' data-dn="' + i + '"' + (i < esp.length - 1 ? '' : ' disabled') + ' aria-label="Bajar">↓</button></div>').join('') : '') +
+          '<h3>🧹 Dejar solo free y premios</h3><p class="sub">Free y ⭐ premios quedan prendidos; lo demás pasa a ⏳ espera y lo lanzas uno a uno. 🛡️ Quien ya lo tiene o ya lo usó lo sigue viendo. Nada cambia hasta que confirmas, y se puede deshacer.</p>' +
+          (L.gancho === false ? '<p class="sub warn">Esta base aún no trae su clasificación de fábrica: ⬆️ actualiza la base.</p>' : '') +
+          '<div class="btns"><button type="button" class="ghost" id="lzVer">👀 Vista previa</button>' + (r ? '<button type="button" class="ghost" id="lzUndo">↩️ Deshacer el último (' + esc(fh(r.creado)) + ' · ' + r.cambios + ')</button>' : '') + '</div><div id="lzPrev"></div></details>');
+      const caja = c.querySelector('#lzL'), bus = c.querySelector('#lzBus');
+      const lista = () => {
+        const q = llano(buscaL).trim(), LL = elegir.filter((f) => !q || llano(f.nombre + ' ' + f.clave).includes(q)), ve = q || todosL ? LL : LL.slice(0, 8);
+        caja.innerHTML = ve.map((f) => { const [i, n] = partes(f), s = [f.estado === 'espera' ? '⏳ en espera' : '', f.gratis ? '🎁 gratis para todos' : $(f.lista) + '/mes', catNom(f.cat)].filter(Boolean).join(' · ');
+          return '<button type="button" class="mm-op" data-el="' + esc(f.clave) + '"><span class="mm-ico">' + esc(i) + '</span><span class="grow" style="min-width:0"><b>' + esc(n) + '</b><br><span class="sub">' + esc(s) + (nfab(f) ? '<br>📝 ' + esc(nfab(f)) : '') + '</span></span><span class="sub">›</span></button>'; }).join('') +
+          (LL.length ? '' : '<p class="empty">' + (q ? 'Nada apagado con «' + esc(buscaL.trim()) + '».' : '🎉 No queda nada apagado: ya está todo lanzado.') + '</p>') +
+          (ve.length < LL.length ? '<button type="button" class="small ghost block" id="lzTodos">Ver los ' + LL.length + '</button>' : '');
+      };
+      if (caja) lista();
+      if (bus) bus.oninput = () => { buscaL = bus.value; lista(); };
+      const hacer = async (b, fn, args, msg) => { b.disabled = true; try { D = await rpc(fn, args); toast(msg); pintar(); } catch (x) { b.disabled = false; toast(nf(x)); } };
       c.onclick = async (ev) => {
         const b = ev.target.closest('button'); if (!b || b.disabled || socio) return;
+        if (b.id === 'lzTodos') { todosL = true; return lista(); }
         if (b.id === 'lzVer') return vista(c.querySelector('#lzPrev'));
-        if (b.id === 'lzUndo') { if (await confirmar('¿Deshacer el último 🧹? Las ' + r.cambios + ' fichas vuelven a como estaban.', '↩️ Deshacer')) hacer('cfx_modulos_plan_deshacer', {}, '↩️ Deshecho'); return; }
-        if (b.dataset.rv) return hacer('cfx_lanzamiento_revisado', { p_id: +b.dataset.rv }, '✓ Visto');
+        if (b.id === 'lzUndo') { if (await confirmar('¿Deshacer el último 🧹? Las ' + r.cambios + ' fichas vuelven a como estaban.', '↩️ Deshacer')) hacer(b, 'cfx_modulos_plan_deshacer', {}, '↩️ Deshecho'); return; }
+        if (b.dataset.rv) return hacer(b, 'cfx_lanzamiento_revisado', { p_id: +b.dataset.rv }, '✓ Visto');
         if (b.dataset.up || b.dataset.dn) {
           const i = +(b.dataset.up || b.dataset.dn), j = b.dataset.up ? i - 1 : i + 1, ks = esp.map((f) => f.clave);
-          [ks[i], ks[j]] = [ks[j], ks[i]]; return hacer('cfx_modulos_orden', { p_claves: ks }, '↕️ Orden guardado');
+          [ks[i], ks[j]] = [ks[j], ks[i]]; await hacer(b, 'cfx_modulos_orden', { p_claves: ks }, '↕️ Orden guardado');
+          const m = el.querySelector('#lzMas'); if (m) m.open = true; return;
         }
-        const f = F.find((x) => x.clave === (b.dataset.lz || b.dataset.pg || b.dataset.px || b.dataset.ve)); if (!f) return;
-        if (b.dataset.lz) { if (await confirmar('¿Lanzar ' + f.nombre + ' ahora en ' + (o.nombre || 'la app') + '? Lo ven todos los negocios y les sale el aviso.', '🚀 Lanzar')) hacer('cfx_modulo_lanzar', { p_clave: f.clave }, '🚀 Lanzado: ' + f.nombre); return; }
-        if (b.dataset.px) return hacer('cfx_modulo_programar', { p_clave: f.clave, p_cuando: null }, '✕ Programación cancelada');
-        if (b.dataset.ve) { if (await confirmar('¿Volver ' + f.nombre + ' a espera? Quien ya lo tiene o lo usó lo sigue viendo.', '↩️ A espera')) hacer('cfx_modulo_a_espera', { p_clave: f.clave }, '↩️ ' + f.nombre + ' en espera'); return; }
-        if (b.dataset.pg) {
-          const loc = (d) => new Date(d - d.getTimezoneOffset() * 60000).toISOString().slice(0, 16), ini = f.lanzar_el ? new Date(f.lanzar_el) : new Date(Date.now() + 864e5);
-          const d = modal('<h2>📅 Programar ' + nom(f) + '</h2><p class="sub">Se lanza solo a esa hora (máx. 10 min después). Lo puedes cambiar o cancelar.</p>' +
-            '<label>Fecha y hora<input id="pgF" type="datetime-local" min="' + loc(new Date()) + '" value="' + loc(ini) + '"></label><p class="err" id="pgE"></p>' +
-            '<div class="btns"><button class="ghost" data-cerrar type="button">Cancelar</button><button type="button" id="pgOk">📅 Programar</button></div>');
-          d.querySelector('#pgOk').onclick = async () => {
-            const v = d.querySelector('#pgF').value; if (!v) { d.querySelector('#pgE').textContent = 'Elige fecha y hora'; return; }
-            try { D = await rpc('cfx_modulo_programar', { p_clave: f.clave, p_cuando: new Date(v).toISOString() }); d.close(); toast('📅 ' + f.nombre + ': ' + fh(new Date(v))); lanzar(c); }
-            catch (x) { d.querySelector('#pgE').textContent = nf(x); }
-          };
+        const f = F.find((x) => x.clave === (b.dataset.el || b.dataset.px || b.dataset.fin || b.dataset.ve)); if (!f) return;
+        if (b.dataset.el) return empezar(f);
+        if (b.dataset.px) { if (await confirmar('¿Cancelar el lanzamiento de ' + f.nombre + '? Queda como estaba antes, sin lanzarse.', '✕ Cancelar lanzamiento')) hacer(b, 'cfx_modulo_programar', { p_clave: f.clave, p_cuando: null }, '✕ Lanzamiento cancelado'); return; }
+        if (b.dataset.fin) { if (await confirmar('¿Terminar ahora el precio de lanzamiento de ' + f.nombre + '? Vuelve a ' + $(f.lista) + '/mes y sigue prendido. Quien ya lo compró a ' + $(lanz(f).precio) + ' lo conserva mientras pague a tiempo.', '⏹️ Terminar')) hacer(b, 'cfx_modulo_ficha_guardar', { p_clave: f.clave, p: { lanzamiento: null } }, '⏹️ ' + f.nombre + ' volvió a ' + $(f.lista)); return; }
+        if (b.dataset.ve && await confirmar('¿Volver ' + f.nombre + ' a espera? Quien ya lo tiene o lo usó lo sigue viendo.', '↩️ A espera')) hacer(b, 'cfx_modulo_a_espera', { p_clave: f.clave }, '↩️ ' + f.nombre + ' en espera');
+      };
+    }
+
+    // Paso 2 · precio de lanzamiento, hasta cuándo y en qué categoría entra.
+    const sinPrecio = (f) => !conPrecio() || !!f.gratis;
+    function paso2(c, f) {
+      const n = normalDe(f, hoyCl()), sp = sinPrecio(f), CH = [[7, '7 días'], [15, '15 días'], [30, '30 días']];
+      c.innerHTML = '<div class="card">' + pasos(2) + cabeza(f) +
+        (sp ? '<p class="sub">' + (f.gratis ? '🎁 Está gratis para todos: se lanza sin precio. Para cobrarlo, quítale «Gratis para todos» en su ficha.' : 'Se lanza a su precio normal, ' + $(n) + '/mes. Para ponerle precio de lanzamiento, ⬆️ actualiza la base.') + '</p>' :
+          '<label>Precio de lanzamiento al mes<input id="lzP" inputmode="numeric" autocomplete="off" placeholder="Menos de ' + $(n) + '" value="' + esc(String(W.precio)) + '"></label><p class="mm-precio" id="lzV" aria-live="polite"></p>' +
+          '<label>Hasta qué día<input id="lzH" type="date" min="' + hoyCl() + '" value="' + esc(W.hasta) + '"></label><div class="chips mm-fil" style="margin-top:6px">' + CH.map(([d, t]) => '<button type="button" class="chip" data-d="' + d + '">' + t + '</button>').join('') + '</div>' +
+          '<p class="sub">Después vuelve solo a ' + $(n) + ' y sigue prendido.</p>' +
+          ((D.categorias || []).length ? '<label>🗂️ Entra solo en<select id="lzC">' + D.categorias.map((x) => '<option value="' + esc(x.k) + '"' + (x.k === W.cat ? ' selected' : '') + '>' + esc(catNom(x.k)) + '</option>').join('') + '</select></label>' : '')) +
+        '<p class="err" id="lzE" role="alert"></p><div class="btns"><button type="button" class="ghost" id="lzB">‹ Volver</button><button type="button" id="lzS">Siguiente ›</button></div></div>';
+      const g = (id) => c.querySelector('#' + id), P = g('lzP'), H = g('lzH'), num = () => Number(P.value.replace(/\D/g, '')) || 0;
+      const mira = () => {
+        if (!P) return; const p = num(); W.precio = p || ''; W.hasta = H.value;
+        g('lzV').innerHTML = '<s>' + $(n) + '</s> ' + (p >= 1 && p < n ? '<b>' + $(p) + '</b><span class="sub">/mes · −' + Math.round((1 - p / n) * 100) + ' %</span>' : '<span class="sub">normal al mes</span>');
+        c.querySelectorAll('[data-d]').forEach((b) => b.classList.toggle('on', masDias(hoyCl(), +b.dataset.d) === H.value));
+      };
+      if (P) { P.oninput = H.oninput = () => { g('lzE').textContent = ''; mira(); }; mira(); }
+      if (g('lzC')) g('lzC').onchange = () => { W.cat = g('lzC').value; };
+      c.onclick = (ev) => {
+        const b = ev.target.closest('button'); if (!b) return;
+        if (b.dataset.d) { H.value = masDias(hoyCl(), +b.dataset.d); g('lzE').textContent = ''; return mira(); }
+        if (b.id === 'lzB') { W = null; lanzar(c); return arriba(); }
+        if (b.id !== 'lzS') return;
+        if (P) {
+          const p = num(), er = n < 2 ? 'Primero ponle su precio normal en 💲 Precios' : !p ? 'Escribe el precio de lanzamiento' : p >= n ? 'Tiene que ser menos que el normal (' + $(n) + ')' : !H.value ? 'Elige hasta qué día dura' : H.value < hoyCl() ? 'Ese día ya pasó' : '';
+          if (er) { g('lzE').textContent = er; return; }
         }
+        W.paso = 3; lanzar(c); arriba();
+      };
+    }
+
+    // Las otras apps conectadas: qué tan listo está este módulo en cada una (se leen una vez, al pedirlo).
+    async function leerOtras() {
+      OT = await Promise.all(o.otras().map(async (a) => { try { return { a, D: await a.rpc('cfx_modulos_cm') }; } catch (x) { return { a, error: nf(x) }; } }));
+    }
+    function puede(x) {  // '' = se puede lanzar ahí; si no, por qué no
+      if (x.error) return 'no responde';
+      const f = (x.D.fichas || []).find((y) => y.clave === W.clave);
+      if (!f) return 'no tiene este módulo';
+      if (!(x.D.lanzamientos || {}).con) return 'falta actualizar su base';
+      if (f.oculto) return 'está oculto ahí';
+      if (!f.lanzable) return 'ya está prendido';
+      if (f.gratis) return 'ahí es gratis para todos';
+      const n = normalDe(f, W.prog && W.cuando ? diaCl(W.cuando) : hoyCl());
+      return W.precio < n ? '' : 'ahí cuesta ' + $(n);
+    }
+
+    // Paso 3 · resumen y lanzar (ahora o programado; en esta app o en varias).
+    function paso3(c, f) {
+      const sp = sinPrecio(f), app = o.nombre || 'esta app', puedeProg = !sp || f.estado === 'espera', otras = !sp && o.otras ? o.otras() : [], dato = (i, t) => '<div class="mm-dato"><span class="mm-ico">' + i + '</span><span class="grow" style="min-width:0">' + t + '</span></div>';
+      const loc = (d) => new Date(d - d.getTimezoneOffset() * 60000).toISOString().slice(0, 16);
+      if (!puedeProg) W.prog = false;
+      if (!W.cuando || W.cuando < new Date()) { const d = new Date(Date.now() + 864e5); d.setHours(10, 0, 0, 0); W.cuando = d; }
+      const pinta = () => {
+        const n = normalDe(f, W.prog ? diaCl(W.cuando) : hoyCl());
+        c.innerHTML = '<div class="card">' + pasos(3) + cabeza(f) +
+          (sp ? dato('💲', f.gratis ? '🎁 Gratis para todos' : $(n) + '/mes (precio normal)') : dato('💲', '<s>' + $(n) + '</s> <b>' + $(W.precio) + '</b>/mes hasta el <b>' + corta(W.hasta + 'T12:00') + '</b>') + dato('↩️', 'Después, ' + $(n) + '/mes. Quien lo compró a ' + $(W.precio) + ' lo conserva mientras pague a tiempo.')) +
+          (catNom(W.cat) ? dato('🗂️', 'Entra en <b>' + esc(catNom(W.cat)) + '</b>') : '') + dato('🔔', 'Se prende solo y sale el aviso a los negocios que no lo tienen.') +
+          (puedeProg ? '<div class="chips mm-fil"><button type="button" class="chip' + (W.prog ? '' : ' on') + '" data-pr="0">🚀 Ahora</button><button type="button" class="chip' + (W.prog ? ' on' : '') + '" data-pr="1">📅 Programar</button></div>' : '') +
+          (W.prog ? '<label>Día y hora<input id="lzF" type="datetime-local" min="' + loc(new Date()) + '"' + (sp ? '' : ' max="' + esc(W.hasta) + 'T23:59"') + ' value="' + loc(W.cuando) + '"></label><p class="sub">Se lanza solo a esa hora (máx. 10 min después).</p>' : '') +
+          (otras.length ? (W.ver ? '<h3>¿Dónde se lanza?</h3><div id="lzA"><label class="mm-app"><input type="checkbox" checked disabled><span class="grow">' + esc(app) + '</span></label>' + (OT ? OT.map((x) => { const no = puede(x); return '<label class="mm-app"><input type="checkbox" data-app="' + esc(x.a.id) + '"' + (no ? ' disabled' : W.en.includes(x.a.id) ? ' checked' : '') + '><span class="grow">' + esc(x.a.nombre) + (no ? '<br><span class="sub">' + esc(no) + '</span>' : '') + '</span></label>'; }).join('') : '<p class="sub">Mirando las otras apps…</p>') + '</div>'
+            : '<button type="button" class="small ghost block" id="lzO">➕ Lanzarlo también en otras apps</button>') : '') +
+          '<p class="err" id="lzE" role="alert"></p><div class="btns"><button type="button" class="ghost" id="lzB">‹ Volver</button><button type="button" id="lzOk"></button></div></div>';
+        const F = c.querySelector('#lzF'); if (F) F.onchange = () => { if (!F.value) return; const a = normalDe(f, diaCl(W.cuando)); W.cuando = new Date(F.value); if (normalDe(f, diaCl(W.cuando)) !== a) pinta(); };  // el normal puede cambiar ese día
+        c.querySelectorAll('[data-app]').forEach((x) => { x.onchange = () => { W.en = W.en.filter((k) => k !== x.dataset.app).concat(x.checked ? [x.dataset.app] : []); boton(); }; });
+        boton();
+      };
+      const destinos = () => (W.ver && OT || []).filter((x) => W.en.includes(x.a.id) && !puede(x)).map((x) => x.a);
+      const boton = () => { const k = destinos().length + 1; c.querySelector('#lzOk').textContent = (W.prog ? '📅 Programar' : '🚀 Lanzar ahora') + (k > 1 ? ' en ' + k + ' apps' : ''); };
+      pinta();
+      c.onclick = async (ev) => {
+        const b = ev.target.closest('button'); if (!b || b.disabled) return;
+        const w = W;
+        if (b.dataset.pr) { W.prog = b.dataset.pr === '1'; return pinta(); }
+        if (b.id === 'lzB') { W.paso = 2; lanzar(c); return arriba(); }
+        if (b.id === 'lzO') { W.ver = true; pinta(); if (!OT) { await leerOtras(); if (W === w && W.paso === 3 && c.isConnected) pinta(); } return; }
+        if (b.id !== 'lzOk') return;
+        const E = c.querySelector('#lzE'), F = c.querySelector('#lzF');
+        if (W.prog) {
+          if (!F.value) { E.textContent = 'Elige día y hora'; return; }
+          W.cuando = new Date(F.value);
+          if (W.cuando < new Date()) { E.textContent = 'Esa hora ya pasó'; return; }
+          if (!sp && diaCl(W.cuando) > W.hasta) { E.textContent = 'Ese día ya terminó el precio (' + corta(W.hasta + 'T12:00') + '): vuelve y alárgalo'; return; }
+        }
+        const en = destinos(); c.querySelectorAll('button,input').forEach((x) => { x.disabled = true; }); b.textContent = W.prog ? 'Programando…' : 'Lanzando…';
+        let mal = null; try { D = await mandar(w, f, rpc); } catch (x) { mal = nf(x); }
+        if (mal && !en.length) { if (W === w && c.isConnected) { pinta(); c.querySelector('#lzE').textContent = mal; } else toast(mal); return; }
+        if (!en.length) { const m = (w.prog ? '📅 Programado: ' : '🚀 Lanzado: ') + f.nombre; if (W === w) W = null; OT = null; toast(m); if (el.isConnected && tab === 'lanzar') { pintar(); arriba(); } return; }
+        const res = [mal ? { nombre: app, error: mal, rpc, aqui: true } : { nombre: app }];
+        for (const a of en) { try { await mandar(w, f, a.rpc); res.push({ nombre: a.nombre }); } catch (x) { res.push({ nombre: a.nombre, error: nf(x), rpc: a.rpc }); } }
+        w.res = res; w.f = f; OT = null; if (W === w && el.isConnected && tab === 'lanzar') { pintar(); arriba(); }
+      };
+    }
+    const mandar = (w, f, r) => sinPrecio(f) ? (w.prog ? r('cfx_modulo_programar', { p_clave: f.clave, p_cuando: w.cuando.toISOString() }) : r('cfx_modulo_lanzar', { p_clave: f.clave }))
+      : r('cfx_modulo_lanzar_con', { p_clave: f.clave, p: { precio: w.precio, hasta: w.hasta, cuando: w.prog ? w.cuando.toISOString() : '', categoria: w.cat === f.cat ? '' : w.cat } });
+    // Resultado en varias apps: una línea por app, y 🔁 solo para las que fallaron.
+    function resultado(c) {
+      const w = W, bien = w.res.filter((x) => !x.error).length, mal = w.res.length - bien;
+      c.innerHTML = '<div class="card">' + cabeza(w.f) + '<h3 style="margin:0 0 6px">' + (w.prog ? '📅 Programado' : '🚀 Lanzado') + ' en ' + bien + ' de ' + w.res.length + ' apps</h3><div id="lzR">' +
+        w.res.map((x) => '<div class="mm-dato"><span class="mm-ico">' + (x.error ? '❌' : '✅') + '</span><span class="grow" style="min-width:0"><b>' + esc(x.nombre) + '</b>' + (x.error ? '<br><span class="sub">' + esc(x.error) + '</span>' : '') + '</span></div>').join('') +
+        '</div><div class="btns">' + (mal ? '<button type="button" class="ghost" id="lzRe">🔁 Reintentar ' + (mal > 1 ? 'las ' + mal : 'la que falló') + '</button>' : '') + '<button type="button" id="lzFin">Listo</button></div></div>';
+      c.onclick = async (ev) => {
+        const b = ev.target.closest('button'); if (!b || b.disabled) return;
+        if (b.id === 'lzFin') { W = null; pintar(); return arriba(); }
+        if (b.id !== 'lzRe') return;
+        c.querySelectorAll('button').forEach((x) => { x.disabled = true; });
+        for (const x of w.res.filter((y) => y.error)) { try { const d = await mandar(w, w.f, x.rpc); if (x.aqui) D = d; x.error = ''; } catch (e) { x.error = nf(e); } }
+        if (W === w && c.isConnected) resultado(c);
       };
     }
     // 🧹 Vista previa: free · premios · pasan a espera (cuántos lo conservan) · fichas que editaste: eliges tú.
