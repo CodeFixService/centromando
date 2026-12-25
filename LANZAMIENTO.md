@@ -95,11 +95,20 @@ Logo y nombre → WhatsApp → productos con foto → link de pago o ⚡ Mercado
 2. CM → Apps → 🚀 Liberar en las 6.
 3. En el teléfono: cierra la app, ábrela y mira que el botón ✨ aparezca sin tocar ☰ Más.
 
+## G230 🚀 Módulos y lanzamientos fáciles (núcleo 4.36 · CM 6.66 bd 5.12 · Despega 7.100 bd 6.38 · Reservaki 4.56 bd 3.69 · Billetera 1.21.211 bd 118 · BiciTaller 3.136 bd 3.15 · Estaciona 2.125 bd 113; funciones Edge sin cambio)
+Incluye G220 a G229: con estos pasos basta.
+1. Cloudflare → espera **Listo** en las 6.
+2. CM → **Apps** → ⬆️ **Actualizar base** en las 6 (sin esto, Lanzar no deja poner precio).
+3. CM → Control → elige la app → 🧩 **Módulos** → 🚀 **Lanzar** → elige un módulo apagado → precio de lanzamiento y hasta qué fecha → **Lanzar ahora** (o Programar). Ojo: eso ya le avisa a tus clientes.
+4. En el teléfono, con un negocio que NO lo tenga: sale el pop-up con el precio y, en 🛒 Adquirir módulos, dice 🆕 Nuevo.
+5. Cómpralo con ese negocio: en ☰ Más esa opción dice 🆕 Nuevo por 7 días, y su ficha dice "Conservas tu precio de lanzamiento".
+6. CM → **Apps** → 🚀 **Liberar** en las 6.
+
 ## G229 🗂️ Módulos simples en las 6 (núcleo 4.35 · CM 6.65 bd 5.11 · Despega 7.99 bd 6.37 · Reservaki 4.55 bd 3.68 · Billetera 1.21.210 bd 117 · BiciTaller 3.135 bd 3.14 · Estaciona 2.124 bd 112; funciones Edge sin cambio)
 Incluye G220 a G228: con estos pasos basta.
 1. Cloudflare → espera **Listo** en las 6.
 2. CM → **Apps** → ⬆️ **Actualizar base** en las 6.
-3. CM → Control → 🧩 **Módulos** → cada app: apaga lo que no quieras mostrar · Fichas → ✏️ **Nombres de las 3 categorías** si quieres cambiarlos · revisa el precio del combo 💎 Pro.
+3. CM → Control → 🧩 **Módulos** → cada app: apaga lo que no quieras mostrar · ✏️ **Nombres de las 3 categorías** si quieres cambiarlos · revisa el precio del combo 💎 Pro.
 4. Teléfono: ☰ Más muestra Ventas · Clientes · Mi negocio · Ajustes, y 🛒 Adquirir módulos los 3 combos.
 5. CM → **Apps** → 🚀 **Liberar** en las 6.
 
@@ -258,10 +267,10 @@ Detalle en docs/CADENA-G211.md. Todo desde el teléfono, en este orden (si te sa
 Detalle en CADENA.md. 🛡️ Nadie pierde nada: quien ya tiene o ya usó un módulo lo sigue viendo. Nada cambia hasta el paso 3, y se puede deshacer. Todo desde el teléfono:
 1. Cloudflare → las 6 en **Listo**.
 2. En las 6 apps: Ajustes → **⬆️ Actualizar base** (SQL nuevo del núcleo: en espera, pop-up de lanzamiento y 📊 métricas).
-3. CM → Control → elige la app → 🧩 Módulos → pestaña **🚀 Lanzamientos** → tarjeta **🧹 Dejar solo free y premios** → **👀 Vista previa** (mira free, ⭐ premios y lo que pasa a ⏳ espera con "🛡️ N lo conservan"; en "✏️ Fichas que editaste" elige o deja "Dejar como está") → **🧹 Aplicar** → confirmar. Repite en las 5 apps (Despega, Reservaki, BiciTaller, Billetera, Estaciona). Si algo no te gusta: **↩️ Deshacer el último**.
+3. CM → Control → elige la app → 🧩 Módulos → **🚀 Lanzar** → ⚙️ **Más opciones** → **🧹 Dejar solo free y premios** → **👀 Vista previa** (mira free, ⭐ premios y lo que pasa a ⏳ espera con "🛡️ N lo conservan"; en "✏️ Fichas que editaste" elige o deja "Dejar como está") → **🧹 Aplicar** → confirmar. Repite en las 5 apps (Despega, Reservaki, BiciTaller, Billetera, Estaciona). Si algo no te gusta: **↩️ Deshacer el último**.
 4. Lanzar el 1.º de cada app: en **⏳ En espera** el número 1 → **🚀 Lanzar** → confirmar (o **📅** para elegir fecha y hora; se lanza solo). El orden lo cambias con ↑ ↓.
 5. Los dueños y su equipo de esa app ven el pop-up "🚀 Nuevo en …" al abrirla (máx. 3 días distintos; deja de salir con **Ver módulo** o **No mostrar más**). Los clientes nunca.
-6. 📊 A los 7 días sale arriba en 🚀 Lanzamientos (y un 📊 en la pestaña): "📊 <módulo> en <app>: resultados · ¿lanzas el siguiente?" con vieron, Ver, No mostrar más, pruebas y compras a 7 y 30 días → **🚀 Lanzar <siguiente>** o **✓ Visto**. Las métricas quedan en **🚀 Lanzados**.
+6. 📊 A los 7 días sale arriba en 🚀 Lanzar (y un 📊 en la pestaña): "📊 <módulo> en <app>: resultados · ¿lanzas el siguiente?" con vieron, Ver, No mostrar más, pruebas y compras a 7 y 30 días → **🚀 Lanzar <siguiente>** o **✓ Visto**. Las métricas quedan en **🚀 Lanzados**.
 
 ## G209 ⛓️ Dominio automático + módulos universales (núcleo 4.11 · CM 6.41 bd 4.98 función 3.11 · Despega 7.73 bd 6.24 · Barbería 4.33 bd 3.54 · Billetera 1.21.187 bd 105 · BiciTaller 3.113 bd 3.00 · Estaciona 2.101 bd 100)
 Detalle en CADENA.md. Los módulos nuevos llegan APAGADOS: nadie los ve hasta que tú los prendas.

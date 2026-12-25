@@ -86,8 +86,12 @@ Punto de partida: main con G229 (núcleo 4.35). Estado del código revisado al e
 - "Conservas este precio…" lo arma `trato()` en `modulos.js` (tienda, ficha y ventana de pago); al marcar 🎁 para otra cuenta se esconde.
 - Parte 6: revisar que en las 5 apps la opción del ☰ Más calce con la clave del módulo (si no, agregarla a `MOD_ITEM`). Las pruebas viejas g210p3 y g210p5 esperan 1 vez al día y máx. 3 (no correrlas).
 - Parte 6: el emoji 🆕 se dibuja como ícono. Tras sincronizar cambian `shared/` y `supabase/instalar.sql` del CM (aquí no se subieron).
-### ⬜ 6/6 Cierre: directo a main
+### ✅ 6/6 Cierre: directo a main
 - Unir main, sincronizar las 6, subir versiones (`versiones.py --subir` y `bd`), revisar que las 5 apps muestren 🆕 y el pop-up, PROMPT/PLAN/LANZAMIENTO/APP al día, una pasada `universales.js` + `g230p*.js`. Commit y **push directo a main en las 6**. A Josué: los pasos cortos (Cloudflare → Actualizar base → probar → Liberar).
+**Notas de la 6 (universales y `g230p1…p6.js` ok; núcleo 4.36 · CM 6.66 bd 5.12 · Despega 7.100 bd 6.38 · Reservaki 4.56 bd 3.69 · Billetera 1.21.211 bd 118 · BiciTaller 3.136 bd 3.15 · Estaciona 2.125 bd 113):**
+- Corregido: en BiciTaller el 🆕 de 📣 Promo destacada salía también en 🏷️ Promociones (misma clave `promos`); 🔔 Recordatorios ahora calza con `mantencion`. En Despega, "Vender en redes" también dice 🆕 si lo nuevo es `webhooks` o `medicion`.
+- Con `modulo` en la opción manda ese módulo, no su clave (`esNuevo`, ayuda.js).
+- Falta probar con datos reales: pago real de Mercado Pago a precio de lanzamiento y su renovación (aquí fue simulado).
 
 ## Bloqueado / encontrado en el camino
 (nada todavía)

@@ -748,7 +748,7 @@
   }
   // G230 🆕 7 días desde que ESTE negocio lo obtuvo (cfx_modulos()._nuevos = {clave: hasta}): así reconoce en el ☰ Más el que acaba de comprar.
   const esNuevo = (s) => { const N = MOD_V && MOD_V._nuevos; if (!N || !s) return false; const k = String(s.k || '').replace(/^cfx-barra-/, '');
-    return new Date(N[s.modulo] || N[k] || N[MOD_ITEM[k]] || 0) > new Date(); };
+    return (s.mods || (s.modulo ? [s.modulo] : [k, MOD_ITEM[k]])).some((m) => new Date(N[m] || 0) > new Date()); };  // con módulo propio manda ese (no su clave) · mods = una opción de varios módulos
   const fila = (s) => '<button type="button" class="cfx-fila' + (s.rojo ? ' cfx-fila-rojo' : '') + '" data-k="' + esc(s.k) + '" data-tipo="' + (s.ir ? 'ir' : s.accion ? 'accion' : 'hoja') + '"><span class="cfx-fila-ic no-ico">' + icono(s) + '</span>' +
     '<span class="cfx-fila-t"><b>' + esc(s.t) + '</b>' + (esNuevo(s) ? '<span class="cfx-fila-nv">🆕 Nuevo</span>' : '') + (s.d ? '<small>' + esc(s.d) + '</small>' : '') + '</span>' +
     (s.dato !== undefined && s.dato !== null && s.dato !== '' ? '<span class="cfx-fila-dato">' + esc(s.dato) + '</span>' : '') + (s.rojo ? '' : CHEV_D) + '</button>';
