@@ -102,6 +102,7 @@ alter table public.cfx_pagos add constraint cfx_pagos_medio_check check (medio i
 -- G85 ⚡ Mercado Pago automático: cuándo se abrió y el n° de pago que lo confirmó (un pago de MP sirve una sola vez).
 alter table public.cfx_pagos add column if not exists mp_desde timestamptz;
 alter table public.cfx_pagos add column if not exists mp_pago text;
+alter table public.cfx_pagos add column if not exists lanz int;  -- G230 🔒 precio de lanzamiento (al mes, sin descuentos) con que se pidió este pago; 0 = precio normal. Lo pone cfx_modulos_lanz_t
 -- G87 K: hasta cuándo quedó activo · 🎁 regalo (en vez de activarse, crea una key de 1 uso) · key_regalo = la key (solo la ve quien pagó y el admin).
 alter table public.cfx_pagos add column if not exists hasta timestamptz;
 alter table public.cfx_pagos add column if not exists regalo boolean not null default false;
@@ -1030,6 +1031,7 @@ create table if not exists public.cfx_mp_subs (
   created_at  timestamptz not null default now(),
   updated_at  timestamptz not null default now()
 );
+alter table public.cfx_mp_subs add column if not exists lanz int;  -- G230 🔒 igual que cfx_pagos.lanz: cada cobro automático lo lleva
 create index if not exists cfx_mp_subs_cuenta on public.cfx_mp_subs (cuenta, created_at desc);
 alter table public.cfx_mp_subs drop constraint if exists cfx_mp_subs_producto_check;  -- G164 b: 'equipos_N' lleva números
 alter table public.cfx_mp_subs add constraint cfx_mp_subs_producto_check check (producto is null or producto ~ '^[a-z0-9_]{2,30}$');
@@ -1108,8 +1110,8 @@ begin
   insert into public.cfx_mp_sub_cobros (id, sub) values (left(p_cobro, 40), s.id) on conflict do nothing;
   if not found then return false; end if;
   mot := '🔁 Renovación automática · Mercado Pago n° ' || left(coalesce(p_pago, p_cobro), 40);
-  insert into public.cfx_pagos (cuenta, email, nombre, rol, periodo, monto, medio, nota, producto, mp_desde, mp_pago)
-  values (s.cuenta, s.email, s.nombre, s.rol, s.periodo, s.monto, 'mp', '🔁 Renovación automática', s.producto, now(),
+  insert into public.cfx_pagos (cuenta, email, nombre, rol, periodo, monto, medio, nota, producto, lanz, mp_desde, mp_pago)
+  values (s.cuenta, s.email, s.nombre, s.rol, s.periodo, s.monto, 'mp', '🔁 Renovación automática', s.producto, coalesce(s.lanz, 0), now(),
           case when p_pago is not null and not exists (select 1 from public.cfx_pagos where mp_pago = left(p_pago, 40)) then left(p_pago, 40) end)
   returning id into i;
   update public.cfx_mp_sub_cobros set pago = i where id = left(p_cobro, 40);

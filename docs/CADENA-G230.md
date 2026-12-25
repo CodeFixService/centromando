@@ -42,9 +42,16 @@ Punto de partida: main con G229 (núcleo 4.35). Estado del código revisado al e
 - Un módulo 🎁 gratis para todos no se lanza con precio (error claro). Ojo parte 3: `prendido: true` en la ficha no saca de `espera`; para eso, lanzar.
 - 🆕 `cfx_modulos_tienda().modulos[].nuevo_hasta` (el `nuevo` viejo de 30 días sigue: la 5 decide quitarlo) y `cfx_modulos()._nuevos` = `{clave: hasta}` para el ☰ Más.
 - `cfx_modulos_negocio.obtenido` (trigger): renovar no lo reinicia; comprar tras la prueba, o volver pasada la gracia, sí.
-### ⬜ 2/6 Base: precio de lanzamiento conservado
+### ✅ 2/6 Base: precio de lanzamiento conservado
 - Al aprobarse un pago hecho a precio de lanzamiento, guardar ese precio en el derecho del negocio. `cfx_modulo_precio_neg` lo usa al renovar si está vigente (hasta el vencimiento más los días de gracia que ya existen). Vencido → se borra y paga el normal. Pago automático: `precio_congelado` ya lo hace; unir las dos cosas sin contar doble los descuentos.
 - La tienda recibe los datos para decirlo (precio de lanzamiento, hasta cuándo, normal, y si lo está conservando). Revisar mensual y anual, y el aviso de vencimiento: "Renueva antes del … para no perder tu precio".
+**Notas de la 2 (prueba `g230p2.js`, 3/3 ok; pagos simulados en base local, sin Mercado Pago real):**
+- `cfx_modulos_negocio.precio_lanz` = precio de lanzamiento al mes SIN descuentos (Premium, oferta y cupón van encima, una vez). `precio_congelado` sigue siendo el monto final que cobra 🔁.
+- Se anota al PEDIR el pago (`cfx_pagos.lanz`, `cfx_mp_subs.lanz`; 0 = normal) y pasa al derecho al aprobarse: pedido el último día y aprobado después, vale. Regalos, keys y combos no lo dan.
+- Vencido + días de gracia → se borra solo y paga el normal. Si hay un lanzamiento más barato que el que conserva, paga el menor.
+- Tienda: `modulos[].conserva` = `{precio, normal, hasta, limite}` o null (base sin descuentos; lo que paga es `precio`). Antes de comprar: `lanzamiento {precio, hasta}` y `lista` (normal). Parte 5: "Renueva antes del `hasta`".
+- CM: `cfx_modulo_negocio_admin` trae `conserva` en cada derecho (parte 3 puede mostrarlo). El aviso de vencimiento ya lo dice; el de cambio de precio no le llega a quien conserva uno menor.
+- Sin tocar: 🎁 regalar un módulo a otro cobra el precio de quien regala (ya era así con Premium), también el conservado.
 ### ⬜ 3/6 CM: pantalla Módulos simple
 - Pestañas principales: 🧩 Módulos · 🚀 Lanzar · 💲 Precios. Lo demás (ofertas, cupones, regalos, negocios, métricas, venta) en "⋯ Más", sin perder nada.
 - Módulos: buscador, filtros Todos / Prendidos / Apagados / En lanzamiento con su número, y filas agrupadas por categoría: ícono, nombre, precio e interruptor. Tocar = ficha; lo avanzado, plegado. Que aguante 200 módulos.

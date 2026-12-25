@@ -119,15 +119,25 @@ begin
   return c;
 end $$;
 
--- 💲 Precio al mes de un módulo o pack PARA ESTE NEGOCIO (lo que ve y lo que paga, igual): lista → 🚀 lanzamiento → ⭐ Premium −% →
+-- G230 🔒 Precio de lanzamiento que este negocio conserva por pagar a tiempo (o null): {precio, normal, hasta = vence, limite = hasta + días de gracia}.
+create or replace function public.cfx_modulo_conserva(p_modulo text, p_negocio uuid) returns jsonb
+language sql stable security definer set search_path = '' as $$
+  select jsonb_build_object('precio', m.precio_lanz, 'normal', public.cfx_modulo_lista(p_modulo), 'hasta', m.hasta, 'limite', m.hasta + make_interval(days => g.d))
+  from public.cfx_modulos_negocio m, (select greatest(0, least(10, coalesce((public.cfx_venta() ->> 'gracia_dias')::int, 3))) d) g
+  where m.negocio = p_negocio and m.modulo = p_modulo and m.precio_lanz between 1 and public.cfx_modulo_lista(p_modulo) - 1
+    and m.hasta >= now() - make_interval(days => g.d)
+$$;
+
+-- 💲 Precio al mes de un módulo o pack PARA ESTE NEGOCIO (lo que ve y lo que paga, igual): lista → 🚀 lanzamiento, o 🔒 el que conserva si es menor → ⭐ Premium −% →
 -- la mejor entre 📢 oferta y 🧺 cantidad → 🏷️ cupón (%). Nunca baja de $1 (gratis = derecho, no precio 0).
 create or replace function public.cfx_modulo_precio_neg(p_item text, p_negocio uuid, p_cupon text default null) returns jsonb
 language plpgsql stable security definer set search_path = '' as $$
-declare v jsonb := public.cfx_venta(); lista int := public.cfx_venta_precio(p_item); base numeric; la jsonb; pre int := 0; o jsonb; ca int; ex int; cu int := 0; por text; f numeric;
+declare v jsonb := public.cfx_venta(); lista int := public.cfx_venta_precio(p_item); base numeric; la jsonb; co jsonb; pre int := 0; o jsonb; ca int; ex int; cu int := 0; por text; f numeric;
 begin
   base := lista;
-  if (v #> array['packs', p_item]) is null then la := public.cfx_modulo_lanzamiento(p_item); end if;
+  if (v #> array['packs', p_item]) is null then la := public.cfx_modulo_lanzamiento(p_item); co := public.cfx_modulo_conserva(p_item, p_negocio); end if;
   if la is not null then base := (la ->> 'precio')::int; end if;
+  if co is not null and (co ->> 'precio')::int < base then base := (co ->> 'precio')::int; la := null; end if;  -- G230 🔒 los descuentos van sobre este precio, una sola vez
   if public.cfx_negocio_premium(p_negocio) then pre := greatest(0, least(90, coalesce((v ->> 'descuento_premium')::int, 0))); end if;
   o := public.cfx_modulo_oferta_pct(p_item, p_negocio);
   ca := public.cfx_modulo_cantidad_pct(p_item, p_negocio);
@@ -139,7 +149,7 @@ begin
   end if;
   f := base * (100 - pre) / 100.0 * (100 - ex) / 100.0 * (100 - cu) / 100.0;
   return jsonb_build_object('lista', lista, 'base', base::int, 'precio', greatest(case when lista > 0 then 1 else 0 end, round(f))::int, 'premium', pre, 'extra', ex, 'por', por,
-    'oferta', case when por = 'oferta' then o end, 'cantidad', case when por = 'cantidad' then ca end, 'lanzamiento', la, 'cupon', nullif(cu, 0));
+    'oferta', case when por = 'oferta' then o end, 'cantidad', case when por = 'cantidad' then ca end, 'lanzamiento', la, 'conserva', co, 'cupon', nullif(cu, 0));
 end $$;
 
 -- Lo que el negocio ve al escribir un cupón: { codigo, tipo, valor } (pct = −%; meses = se activa en 🧩 Módulos).
@@ -209,6 +219,35 @@ exception when others then perform public.cfx_error_sql('cfx_modulos_al_pagar', 
 end $$;
 drop trigger if exists cfx_modulos_al_pagar on public.cfx_pagos;
 create trigger cfx_modulos_al_pagar after update of estado on public.cfx_pagos for each row execute function public.cfx_modulos_al_pagar();
+
+-- G230 🔒 Precio de lanzamiento conservado. 1) Al PEDIR el pago o la 🔁 renovación queda anotado el precio de ese momento (si se aprueba después, vale igual).
+-- 2) Al aprobarse pasa al derecho del negocio. Un regalo o una key no lo dan. Nunca frenan un pago.
+create or replace function public.cfx_modulos_lanz_t() returns trigger
+language plpgsql security definer set search_path = '' as $$
+declare p jsonb;
+begin
+  if new.lanz is not null or new.producto is null or public.cfx_equipos_n(new.producto) is not null then return new; end if;
+  p := public.cfx_modulo_precio_neg(new.producto, public.cfx_negocio_cuenta(new.cuenta));
+  new.lanz := case when jsonb_typeof(p -> 'lanzamiento') = 'object' or (p #>> '{conserva,precio}')::int = (p ->> 'base')::int then (p ->> 'base')::int else 0 end;
+  return new;
+exception when others then perform public.cfx_error_sql('cfx_modulos_lanz_t', sqlerrm, sqlstate); return new;
+end $$;
+drop trigger if exists cfx_modulos_lanz_t on public.cfx_pagos;
+create trigger cfx_modulos_lanz_t before insert on public.cfx_pagos for each row execute function public.cfx_modulos_lanz_t();
+drop trigger if exists cfx_modulos_lanz_t on public.cfx_mp_subs;
+create trigger cfx_modulos_lanz_t before insert on public.cfx_mp_subs for each row execute function public.cfx_modulos_lanz_t();
+create or replace function public.cfx_modulos_lanz_pago_t() returns trigger
+language plpgsql security definer set search_path = '' as $$
+begin
+  if new.estado <> 'aprobado' or old.estado = 'aprobado' or coalesce(new.lanz, 0) <= 0 or coalesce(new.dias, 0) <= 0 or new.producto is null or coalesce(new.regalo, false) then return new; end if;
+  update public.cfx_modulos_negocio set precio_lanz = least(precio_lanz, new.lanz)  -- si ya conserva uno menor, sigue con ese
+  where negocio = public.cfx_negocio_cuenta(new.cuenta) and modulo = new.producto and hasta > now();
+  return new;
+exception when others then perform public.cfx_error_sql('cfx_modulos_lanz_pago_t', sqlerrm, sqlstate); return new;
+end $$;
+drop trigger if exists cfx_modulos_lanz_pago_t on public.cfx_pagos;
+create trigger cfx_modulos_lanz_pago_t after update of estado on public.cfx_pagos for each row execute function public.cfx_modulos_lanz_pago_t();
+revoke all on function public.cfx_modulo_conserva(text, uuid), public.cfx_modulos_lanz_t(), public.cfx_modulos_lanz_pago_t() from public, anon, authenticated;
 
 -- 🔁 Renovación automática (G108) viva → precio congelado y gracia en sus derechos; al quitarla vuelve a precio vigente (regla 4).
 create or replace function public.cfx_modulos_sub_t() returns trigger
@@ -403,7 +442,7 @@ begin
   if length(b) < 3 then raise exception 'Escribe al menos 3 letras del correo'; end if;
   return coalesce((select jsonb_agg(jsonb_build_object('negocio', x.n, 'email', x.email, 'premium', public.cfx_negocio_premium(x.n),
       'derechos', (select coalesce(jsonb_agg(jsonb_build_object('modulo', m.modulo, 'nombre', coalesce(g.nombre, m.modulo), 'origen', m.origen, 'hasta', m.hasta,
-          'vigente', m.hasta > now(), 'renovacion', m.renovacion_auto, 'congelado', m.precio_congelado, 'nota', m.nota) order by m.hasta desc), '[]')
+          'vigente', m.hasta > now(), 'renovacion', m.renovacion_auto, 'congelado', m.precio_congelado, 'conserva', public.cfx_modulo_conserva(m.modulo, m.negocio), 'nota', m.nota) order by m.hasta desc), '[]')
         from public.cfx_modulos_negocio m left join public.cfx_modulos_registro g on g.clave = m.modulo where m.negocio = x.n),
       'historial', (select coalesce(jsonb_agg(jsonb_build_object('modulo', h.modulo, 'accion', h.accion, 'origen', h.origen, 'hasta', h.hasta, 'antes', h.antes,
           'quien', h.quien, 'motivo', h.motivo, 'creado', h.creado) order by h.creado desc), '[]')

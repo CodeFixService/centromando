@@ -68,12 +68,18 @@ revoke all on function public.cfx_modulos_historial_t() from public, anon, authe
 -- G230 🆕 Desde cuándo lo tiene ESTE negocio (el ☰ Más dice 🆕 Nuevo 7 días). Renovar o alargar no lo reinicia; sí lo reinician comprarlo después de
 -- una prueba y volver a obtenerlo cuando ya había vencido (pasada la gracia). null = de antes de G230: vale "creado".
 alter table public.cfx_modulos_negocio add column if not exists obtenido timestamptz;
+-- G230 🔒 Precio de lanzamiento (al mes, SIN descuentos) que este negocio conserva mientras pague a tiempo. Lo guarda el pago aprobado y se borra
+-- al vencer con sus días de gracia. No es precio_congelado: ese es el monto final que cobra Mercado Pago con 🔁.
+alter table public.cfx_modulos_negocio add column if not exists precio_lanz int;
 create or replace function public.cfx_modulos_obtenido_t() returns trigger
 language plpgsql security definer set search_path = '' as $$
 begin
   if tg_op = 'INSERT' then new.obtenido := coalesce(new.obtenido, now());
   elsif new.hasta > now() and ((old.origen = 'prueba' and new.origen = 'pago')
       or old.hasta < now() - make_interval(days => greatest(0, least(10, coalesce((public.cfx_venta() ->> 'gracia_dias')::int, 3))))) then new.obtenido := now();
+  end if;
+  if tg_op = 'UPDATE' and old.hasta < now() - make_interval(days => greatest(0, least(10, coalesce((public.cfx_venta() ->> 'gracia_dias')::int, 3)))) then
+    new.precio_lanz := null;  -- G230 🔒 venció sin pagar a tiempo: vuelve al precio normal
   end if;
   return new;
 end $$;
@@ -529,7 +535,8 @@ begin
       from public.cfx_modulos_ofertas o where o.activo and public.cfx_modulos_hoy() between o.desde and o.hasta and public.cfx_modulo_segmento_ok(o.segmento, o.nuevos_dias, o.negocios, n)), '[]'),
     'modulos', coalesce((select jsonb_agg(jsonb_build_object('clave', k, 'nombre', coalesce(r.nombre, c.nombre, k), 'detalle', coalesce(r.detalle, c.detalle, ''), 'icono', r.icono,
         'precio', (q.pn ->> 'precio')::int, 'lista', (q.pn ->> 'lista')::int, 'base', (q.pn ->> 'base')::int, 'oferta', q.pn -> 'oferta', 'cantidad_pct', q.pn -> 'cantidad',
-        'lanzamiento', q.pn -> 'lanzamiento', 'vende', q.vende, 'apagado', not public.cfx_modulo(k), 'activo', q.activo, 'plan', q.plan, 'con_premium', coalesce(r.premium, false),
+        'lanzamiento', q.pn -> 'lanzamiento', 'conserva', q.pn -> 'conserva',  -- G230 🔒 {precio, normal, hasta, limite}: su precio de lanzamiento (null = no conserva)
+        'vende', q.vende, 'apagado', not public.cfx_modulo(k), 'activo', q.activo, 'plan', q.plan, 'con_premium', coalesce(r.premium, false),
         'hasta', m.hasta, 'siempre', m.hasta = 'infinity'::timestamptz, 'origen', m.origen, 'renovacion', coalesce(m.renovacion_auto, false), 'congelado', m.precio_congelado,
         'por_que', m.nota, 'gracia', m.hasta <= now() and q.derecho,
         'grupo', case when not q.vende or q.plan then 'incluido' when q.derecho then 'tuyo' else 'disponible' end,
@@ -632,8 +639,10 @@ declare r record; q record; c int := 0; g int := greatest(0, least(10, coalesce(
         ad int := greatest(1, least(60, coalesce((public.cfx_venta() ->> 'aviso_precio_dias')::int, 7)));
 begin
   for r in select m.negocio, min(m.hasta) hasta, bool_and(m.origen in ('pago', 'prueba')) pagados,
-                  string_agg(coalesce(k.nombre, m.modulo), ', ' order by m.modulo) nombres
+                  string_agg(coalesce(k.nombre, m.modulo), ', ' order by m.modulo) nombres,
+                  min(m.hasta) filter (where l.c is not null) lanz_hasta  -- G230 🔒 conserva un precio de lanzamiento
            from public.cfx_modulos_negocio m left join public.cfx_modulos_registro k on k.clave = m.modulo
+           cross join lateral (select case when m.precio_lanz is not null then public.cfx_modulo_conserva(m.modulo, m.negocio) end c) l
            where m.avisado is null and not m.renovacion_auto and m.hasta <> 'infinity'::timestamptz and m.modulo <> 'equipos'
              and (public.cfx_modulo(m.modulo) or public.cfx_modulo_pagado(m.modulo, m.negocio) or not m.modulo = any(public.cfx_modulos_de_app()))  -- G229: lo apagado que no pagó ya no lo ve
              and m.hasta between now() and now() + case when m.origen in ('pago', 'prueba') then interval '3 days' else interval '7 days' end
@@ -641,7 +650,8 @@ begin
     begin
       perform public.cfx_avisar(r.negocio, case when r.pagados then '🧩 Tus módulos vencen pronto' else '🎁 Tu regalo de módulos termina pronto' end, left(r.nombres, 120) || ' · ' ||
         case when r.pagados then 'vence el ' else 'termina el ' end || to_char(r.hasta at time zone 'America/Santiago', 'DD/MM') ||
-        '. Después se apaga (tus datos quedan). Renuévalo en 🧩 Módulos y no pierdes nada.');
+        '. Después se apaga (tus datos quedan). ' || case when r.lanz_hasta is null then 'Renuévalo en 🧩 Módulos y no pierdes nada.'
+          else 'Renueva antes del ' || to_char(r.lanz_hasta at time zone 'America/Santiago', 'DD/MM') || ' en 🧩 Módulos para no perder tu precio de lanzamiento.' end);
     exception when foreign_key_violation then null;  -- G197: cuenta borrada → sin aviso (antes caía la tarea entera y nadie recibía el suyo)
     end;
     update public.cfx_modulos_negocio set avisado = now() where negocio = r.negocio and avisado is null and not renovacion_auto and hasta <> 'infinity'::timestamptz
@@ -662,7 +672,8 @@ begin
   end loop;
   for r in select g2.clave, g2.nombre, g2.precio_prox, g2.precio_desde from public.cfx_modulos_registro g2
            where g2.precio_prox is not null and g2.precio_avisado is null and g2.precio_desde - ad <= public.cfx_modulos_hoy() loop
-    for q in select m.negocio from public.cfx_modulos_negocio m where m.modulo = r.clave and m.origen = 'pago' and m.hasta > now() and not m.renovacion_auto loop
+    for q in select m.negocio from public.cfx_modulos_negocio m where m.modulo = r.clave and m.origen = 'pago' and m.hasta > now() and not m.renovacion_auto
+               and coalesce(m.precio_lanz, r.precio_prox) >= r.precio_prox loop  -- G230 🔒 a quien conserva un precio menor no le cambia
       begin
         perform public.cfx_avisar(q.negocio, '📅 Cambia el precio de ' || r.nombre, 'Desde el ' || to_char(r.precio_desde, 'DD/MM') || ' cuesta $' || r.precio_prox ||
           ' al mes. Con 🔁 renovación automática conservas tu precio actual.');
@@ -672,6 +683,7 @@ begin
     update public.cfx_modulos_registro set precio_avisado = now() where clave = r.clave;
     c := c + 1;
   end loop;
+  update public.cfx_modulos_negocio set precio_lanz = null where precio_lanz is not null and hasta < now() - make_interval(days => g);  -- G230 🔒 vencido
   update public.cfx_modulos_registro set precio = precio_prox, precio_prox = null, precio_desde = null, precio_avisado = null, editado = now()
   where precio_prox is not null and precio_desde <= public.cfx_modulos_hoy();
   return c;
