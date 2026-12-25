@@ -75,8 +75,17 @@ Punto de partida: main con G229 (núcleo 4.35). Estado del código revisado al e
 - Orden ↑↓ y 🧹 quedaron en Lanzar → ⚙️ Más opciones; ↩️ A espera, en ✅ Ya lanzados.
 - "Vieron · tocaron · compraron" sale de `metricas.lista` (compras a 30 días). Parte 5: si cambia el conteo del pop-up (2 al día), `vistas` = suma de `veces` y hoy tiene tope 3.
 - Parte 6: `sincronizar.py` también cambia `supabase/instalar.sql` del CM (aquí no se subió).
-### ⬜ 5/6 Lo que ve el cliente
+### ✅ 5/6 Lo que ve el cliente
 - Pop-up: 7 días, hasta 2 al día con unas 4 horas entre uno y otro, precio de lanzamiento con el normal tachado y "hasta el …". 🆕 en Adquirir módulos y en el ☰ Más. Ficha y ventana de pago: "Conservas este precio mientras pagues a tiempo. Con pago automático se mantiene solo."
+**Notas de la 5 (prueba `g230p5.js [base | pantalla]`, 3/3 ok; pantallas miradas a 320 px en oscuro con datos simulados):**
+- Pop-up (`lanzamientos.sql`): 7 días, 2 al día y 4 horas contando TODOS los lanzamientos de la cuenta; si hay varios se turnan. Columnas nuevas `veces_dia` y `ultima`; `veces` ahora cuenta cada vista, sin tope.
+- "Ver módulo" sigue apagando el pop-up de ese módulo, igual que "No mostrar más" (así era en G210; Josué no pidió cambiarlo).
+- Precio en el pop-up: `cfx_lanzamientos_para_mi().precio` = `{precio, lista, lanzamiento, hasta}`; no viene si ya lo usa, es gratis o la venta está apagada.
+- App abierta por días en el teléfono: al volver a ella tras 4 horas también revisa.
+- 🆕 en ☰ Más: `esNuevo` en `ayuda.js` (por `modulo`, clave o `MOD_ITEM`). Tienda: `nuevo_hasta`; el "nuevo" de 30 días queda solo para bases viejas.
+- "Conservas este precio…" lo arma `trato()` en `modulos.js` (tienda, ficha y ventana de pago); al marcar 🎁 para otra cuenta se esconde.
+- Parte 6: revisar que en las 5 apps la opción del ☰ Más calce con la clave del módulo (si no, agregarla a `MOD_ITEM`). Las pruebas viejas g210p3 y g210p5 esperan 1 vez al día y máx. 3 (no correrlas).
+- Parte 6: el emoji 🆕 se dibuja como ícono. Tras sincronizar cambian `shared/` y `supabase/instalar.sql` del CM (aquí no se subieron).
 ### ⬜ 6/6 Cierre: directo a main
 - Unir main, sincronizar las 6, subir versiones (`versiones.py --subir` y `bd`), revisar que las 5 apps muestren 🆕 y el pop-up, PROMPT/PLAN/LANZAMIENTO/APP al día, una pasada `universales.js` + `g230p*.js`. Commit y **push directo a main en las 6**. A Josué: los pasos cortos (Cloudflare → Actualizar base → probar → Liberar).
 

@@ -197,6 +197,7 @@
       '.cfx-aj.cfx-lista:not(.cfx-hoja-m .cfx-lista)>.cfx-fila:hover{border-color:var(--pf)!important}}' +
     '.cfx-fila-ic{flex:none;width:40px;height:40px;border-radius:13px;display:grid;place-items:center;font-size:20px;line-height:1;background:color-mix(in srgb,var(--pf) 14%,transparent);color:var(--pf)}.cfx-fila-ic svg{width:21px;height:21px}' +
     '.cfx-fila-t{flex:1;min-width:0;display:flex;flex-direction:column;align-items:flex-start;gap:2px;text-align:left!important}.cfx-fila-t b{font:700 15.5px/1.25 var(--cfx-letra,system-ui,sans-serif)}.cfx-fila-t small{font:500 12.5px/1.3 var(--cfx-letra,system-ui,sans-serif);color:var(--cfx-texto-2,#5b6472)}' +
+    '.cfx-fila-nv{flex:none;padding:1px 8px;border-radius:999px;font:800 11.5px/1.5 var(--cfx-letra,system-ui,sans-serif);background:var(--pf);color:var(--brand-ink,#fff);white-space:nowrap}' +
     '.cfx-fila-dato{flex:none;max-width:40%;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;padding:3px 9px;border-radius:999px;font:800 12px/1.4 var(--cfx-letra,system-ui,sans-serif);background:color-mix(in srgb,var(--pf) 14%,transparent);color:color-mix(in srgb,var(--pf) 62%,var(--cfx-texto,#111827))}' +
     '.cfx-fila-chev{flex:none;color:var(--cfx-texto-2,#5b6472);opacity:.7}.cfx-fila-rojo .cfx-fila-t b{color:var(--cfx-mal,#dc2626)}.cfx-fila-rojo .cfx-fila-ic{background:color-mix(in srgb,var(--cfx-mal,#dc2626) 12%,transparent);color:var(--cfx-mal,#dc2626)}' +
     // Perfil compacto arriba del menú (toca y abre Foto y nombre).
@@ -745,8 +746,11 @@
     const nombre = clave ? ICO_CLAVE[clave] : I.deEmoji(ico) || (I.iconos.includes(ico) ? ico : 'apps');
     return I.svg(nombre) || ico || '•';
   }
+  // G230 🆕 7 días desde que ESTE negocio lo obtuvo (cfx_modulos()._nuevos = {clave: hasta}): así reconoce en el ☰ Más el que acaba de comprar.
+  const esNuevo = (s) => { const N = MOD_V && MOD_V._nuevos; if (!N || !s) return false; const k = String(s.k || '').replace(/^cfx-barra-/, '');
+    return new Date(N[s.modulo] || N[k] || N[MOD_ITEM[k]] || 0) > new Date(); };
   const fila = (s) => '<button type="button" class="cfx-fila' + (s.rojo ? ' cfx-fila-rojo' : '') + '" data-k="' + esc(s.k) + '" data-tipo="' + (s.ir ? 'ir' : s.accion ? 'accion' : 'hoja') + '"><span class="cfx-fila-ic no-ico">' + icono(s) + '</span>' +
-    '<span class="cfx-fila-t"><b>' + esc(s.t) + '</b>' + (s.d ? '<small>' + esc(s.d) + '</small>' : '') + '</span>' +
+    '<span class="cfx-fila-t"><b>' + esc(s.t) + '</b>' + (esNuevo(s) ? '<span class="cfx-fila-nv">🆕 Nuevo</span>' : '') + (s.d ? '<small>' + esc(s.d) + '</small>' : '') + '</span>' +
     (s.dato !== undefined && s.dato !== null && s.dato !== '' ? '<span class="cfx-fila-dato">' + esc(s.dato) + '</span>' : '') + (s.rojo ? '' : CHEV_D) + '</button>';
   // Hoja desde abajo: se apilan (una encima de otra), cada una se cierra con ✕, deslizando hacia abajo, tocando afuera o con "atrás" del celular.
   // Es una capa normal (z-index 45: sobre la página y la barra de abajo, bajo las ventanas y avisos de cada app), no una ventana del sistema:
@@ -1388,7 +1392,7 @@
     legal().then(revisar);  // primero los términos (si hay versión nueva) y después la guía
     if (primera && window.CFX_NUBE && window.CFX_NUBE_SB) setTimeout(() => window.CFX_NUBE.pasarViejas(R).catch(() => 0).then(() => window.CFX_NUBE.limpiar && window.CFX_NUBE.limpiar(R)), 9000);  // G122 🖼️ fotos viejas → Storage · G122 b 🧹 huérfanas
     if (primera) setTimeout(anuncios, 4000);  // G93 📣 promos propias de CodeFix (con ✕)
-    if (primera) setTimeout(lanzamiento, 2500);  // G210 🚀 pop-up del módulo recién lanzado (solo dueños/equipo; máx. 3 días)
+    if (primera) setTimeout(lanzamiento, 2500);  // G210 🚀 pop-up del módulo recién lanzado (solo dueños/equipo; G230: 7 días, hasta 2 al día)
     if (primera) {
       setInterval(revisar, 5 * 60 * 1000);
       document.addEventListener('visibilitychange', () => { if (!document.hidden) revisar(); });
@@ -1432,9 +1436,11 @@
     };
   }
   // ---------- G210 🚀 Pop-up de lanzamiento: lo que Josué lanza en CM → Control → 🧩 Módulos → 🚀 Lanzamientos ----------
-  // cfx_lanzamientos_para_mi() decide (solo dueños/equipo de ESTA app, máx. 3 veces en días distintos, 1 por apertura, el más nuevo).
+  // cfx_lanzamientos_para_mi() decide (solo dueños/equipo de ESTA app; G230: los 7 primeros días, hasta 2 al día con 4 horas entre uno y otro, el más nuevo).
+  // En el teléfono la app queda abierta días: al volver a ella tras 4 horas también se revisa.
   // Botones: Ver módulo (abre su ficha de 🧩 Módulos con 🎁 prueba si aplica) · Ahora no · No mostrar más. Nunca encima de otra ventana.
-  let tiendaCarga = null;
+  let tiendaCarga = null, lzMiro = 0; const LZ_H = 4 * 36e5;
+  document.addEventListener('visibilitychange', () => { if (document.visibilityState === 'visible' && lzMiro && Date.now() - lzMiro > LZ_H) lanzamiento(); });
   function tienda() {
     if (window.CFX_MODULOS_TIENDA && !window.CFX_MODULOS_TIENDA.tarde) return Promise.resolve(window.CFX_MODULOS_TIENDA);
     if (window.CFX_MODULOS_TIENDA) return window.CFX_TARDE.traer('modulos').then(() => window.CFX_MODULOS_TIENDA, () => null);
@@ -1447,7 +1453,8 @@
   }
   async function lanzamiento(intento) {
     if (!R || CFG.admin || document.querySelector('.cfx-lz')) return;
-    try { if (sessionStorage.getItem('cfx-lz')) return; } catch (e) { /* sin almacenamiento */ }  // 1 por apertura
+    lzMiro = Date.now();
+    try { if (Date.now() - (+sessionStorage.getItem('cfx-lz') || 0) < LZ_H) return; } catch (e) { /* sin almacenamiento */ }
     if (document.querySelector('dialog[open], .cfx-hoja, .cfx-hoja-m')) { if ((intento || 0) < 24) setTimeout(() => lanzamiento((intento || 0) + 1), 5000); return; }
     let m; try { m = await R('cfx_lanzamientos_para_mi'); } catch (e) { return; }  // base sin lanzamientos: nada
     if (!m || !m.clave || document.querySelector('.cfx-lz, dialog[open]')) return;
@@ -2722,7 +2729,7 @@
   //   Ahora: si ya se sabe que 'ia' está prendido entra al tiro (sin parpadeo); si el núcleo aún no inicia, espera a iniciar(); y solo se salta un menú que fue reemplazado.
   let iaFuente = false, MOD_V = null; const IA_PEND = [];
   const conIA = (el, h, o) => { if (!el || !h || !h.sumar) return; el.cfxMenuH = h;
-    const poner = (m) => { if (!m || el.cfxMenuH !== h) return; h.quitar((x) => esOculto(x, m)); if (o.ia === false || (m.ia !== true && !o.ia)) return;  // G225: ia: false = menú de un cliente (el Asistente es solo del negocio)
+    const poner = (m) => { if (!m || el.cfxMenuH !== h) return; h.quitar((x) => esOculto(x, m)); if (m._nuevos && h.grilla) h.grilla(); if (o.ia === false || (m.ia !== true && !o.ia)) return;  // G225: ia: false = menú de un cliente (el Asistente es solo del negocio)
       h.sumar([IA_ITEM(o), IAF_ITEM(o)]); iafMontar();
       if (!iaFuente && window.CFX_BUSCAR && window.CFX_BUSCAR.fuente) { iaFuente = true;
         window.CFX_BUSCAR.fuente({ k: 'ia', t: 'Asistente IA', ico: 'chispa', min: 4, buscar: async (q) => [{ t: '🧠 Preguntarle al asistente: “' + q + '”', d: 'Te llevo a la opción con los datos listos', accion: () => window.CFX_IA.abrir({ texto: q }) }] }); } };

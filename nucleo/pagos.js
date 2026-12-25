@@ -3,7 +3,7 @@
    CFX_PAGOS.abrir({ rpc })            → elegir plan (1 mes, 3 meses o 1 año), pagar y subir el comprobante, paso a paso:
                                           1) paga el total  2) saca pantallazo  3) súbelo  4) espera 5–10 min (te avisamos).
                                           Transferencia = precio exacto. Mercado Pago o link = precio + "cargo por pago online (X %)" en una línea aparte.
-   CFX_PAGOS.abrir({ rpc, producto })  → G19: comprar un módulo o pack. producto = { clave, nombre, mensual, anual, links: { m, a } } (1 mes o 1 año;
+   CFX_PAGOS.abrir({ rpc, producto })  → G19: comprar un módulo o pack. producto = { clave, nombre, mensual, anual, links: { m, a }, trato?, normal?, hasta? } (1 mes o 1 año;
                                           links = link de pago con el monto fijo, si el administrador lo puso). Al aprobarlo se activa solo ese módulo.
                                           G28 (M2): el link general es ABIERTO (sin monto) y sirve para todo: se muestra el total con 📋 Copiar monto.
                                           Un link de monto fijo, si existe para ese plan, se usa en su lugar.
@@ -223,7 +223,10 @@
         const cajaCupon = pr && /^equipos_/.test(pr.clave || '') ? '' : cupon
           ? '<div class="cp-cupon on"><span>' + IC('🏷️', 'etiqueta', 'solo') + '</span><b>Cupón ' + esc(cupon.codigo) + ' · −' + cupon.pct + '%<small>Ya está descontado del total</small></b><button type="button" data-sincupon>Quitar</button></div>'
           : '<div class="cp-cupon"><span>' + IC('🏷️', 'etiqueta', 'solo') + '</span><input id="cpCupon" placeholder="¿Tienes cupón?" autocapitalize="characters" autocomplete="off" aria-label="Cupón de descuento"><button type="button" data-cupon>Aplicar</button></div>';
-        caja.innerHTML = '<h2>' + (obligatorio ? IC('🚀 ', 'cohete') + 'Activa tu cuenta' : pr ? esc(pr.nombre) : IC('⭐ ', 'estrella', 'oro') + 'Hazte Premium') + '</h2>' + lib + subHtml() + prueba() +
+        // G230 🔒 precio de lanzamiento: el normal, hasta cuándo y qué pasa si no paga a tiempo (lo arma modulos.js). Un regalo no lo conserva: se esconde.
+        const lanz = pr && pr.trato ? '<div class="cp-ok" data-trato' + (o._regalo ? ' hidden' : '') + '>' + (pr.normal ? '<b>' + IC('🚀 ', 'cohete') + 'Precio de lanzamiento' + (pr.hasta ? ' hasta el ' + esc(pr.hasta) : '') + '</b> <s>' + pesos(pr.normal) + '/mes</s><br>' : '') +
+          '<small>' + IC('🔒 ', 'candado') + esc(pr.trato) + '</small></div>' : '';
+        caja.innerHTML = '<h2>' + (obligatorio ? IC('🚀 ', 'cohete') + 'Activa tu cuenta' : pr ? esc(pr.nombre) : IC('⭐ ', 'estrella', 'oro') + 'Hazte Premium') + '</h2>' + lib + lanz + subHtml() + prueba() +
           (obligatorio ? '<p>Para empezar a usar la app haz tu primer pago. Te da ' + esc(plan.d) + '; después puedes seguir en Premium o quedar en la versión gratis.</p>' : '') +
           (mp ? '<div class="cp-pasos tres"><div>Toca Pagar</div><div>Paga en ' + AUTO[medio] + '</div><div>Se activa solo</div></div>'
             : '<div class="cp-pasos"><div>Paga el total</div><div>Saca un pantallazo</div><div>Súbelo aquí</div><div>Espera 5–10 min</div></div>') +
@@ -256,6 +259,7 @@
         if (plan.k === 'otro') { const i = caja.querySelector('#cpOtro'); i.value = o._otro || ''; i.oninput = () => { o._otro = i.value; refrescar(); }; }
         const pg = caja.querySelector('#cpPagado');
         if (pg) { if (o._pagado) pg.value = o._pagado; pg.oninput = (ev) => { o._pagado = ev.target.value; }; }
+        const rgT = caja.querySelector('#cpRegalo'), trT = caja.querySelector('[data-trato]'); if (rgT && trT) rgT.onchange = () => { o._regalo = rgT.checked; trT.hidden = rgT.checked; };
         const mc = caja.querySelector('#cpMpCorreo'); if (mc) mc.oninput = () => { o._mpCorreo = mc.value; };
         const ci = caja.querySelector('#cpCupon'); if (ci) ci.onkeydown = (ev) => { if (ev.key === 'Enter') { ev.preventDefault(); caja.querySelector('[data-cupon]').click(); } };
       };

@@ -381,10 +381,19 @@
     } catch (e) { window.CFX_ERRORES && CFX_ERRORES.falla(e, 'ayuda'); caja.querySelector('#caRef').innerHTML = '<p>' + esc(e.message) + '</p>'; }
   }
 
+  // G230 💲 Precio en el pop-up: lo que paga ESTE negocio, el normal tachado y hasta cuándo (base vieja: no viene y no sale nada).
+  function precioLz(p) {
+    if (!p || !(p.precio > 0)) return '';
+    const $ = (n) => '$' + Math.round(+n || 0).toLocaleString('es-CL');
+    const f = p.hasta ? new Date(p.hasta + 'T12:00').toLocaleDateString('es-CL', { day: 'numeric', month: 'long' }) : '';
+    return '<div class="cfx-lz-pre">' + (p.lanzamiento ? '<p>🚀 Precio de lanzamiento' + (f ? ' hasta el ' + esc(f) : '') + '</p>' : '') + '<b>' + $(p.precio) + '</b>/mes' +
+      (p.lista > p.precio ? '<s aria-label="Precio normal ' + $(p.lista) + '">' + $(p.lista) + '</s>' : '') +
+      (p.lanzamiento ? '<p>Conservas este precio mientras pagues a tiempo. Con pago automático se mantiene solo.</p>' : '') + '</div>';
+  }
   // G210 🚀 El pop-up en sí. m = lo que dijo cfx_lanzamientos_para_mi().
   function lanzar(m) {
     if (document.querySelector('.cfx-lz, dialog[open]')) return;  // algo se abrió mientras cargaba
-    try { sessionStorage.setItem('cfx-lz', m.clave); } catch (e) { /* nada */ }
+    try { sessionStorage.setItem('cfx-lz', Date.now()); } catch (e) { /* nada */ }
     const marcar = (que) => Promise.resolve().then(() => N.R('cfx_lanzamiento_marcar', { p_clave: m.clave, p_que: que })).catch(() => {});
     marcar('vista');
     if (!document.getElementById('cfx-lz-css')) {
@@ -393,15 +402,16 @@
         '@media(min-width:600px){dialog.cfx-lz{margin:auto}}.cfx-lz *{box-sizing:border-box}' +
         '.cfx-lz>div{position:relative;background:var(--cfx-tarjeta,#fff);color:var(--cfx-texto,#111827);border-radius:20px 20px 0 0;padding:18px 16px calc(14px + env(safe-area-inset-bottom));font-family:var(--cfx-letra,system-ui,sans-serif);max-height:94vh;overflow:auto;text-align:center}' +
         '@media(min-width:600px){.cfx-lz>div{border-radius:20px}}.cfx-lz .cfx-lz-tag{display:inline-block;font-size:12px;font-weight:800;padding:3px 10px;border-radius:99px;background:var(--brand,#2563eb);color:#fff}' +
+        '.cfx-lz .cfx-lz-pre{margin:12px 0 0;padding:10px 12px;border-radius:14px;background:color-mix(in srgb,var(--brand,#2563eb) 9%,transparent)}.cfx-lz .cfx-lz-pre b{font-size:24px;color:var(--cfx-texto,#111827)}.cfx-lz .cfx-lz-pre s{margin-left:8px;font-size:15px}' +
         '.cfx-lz .cfx-lz-ico{font-size:40px;line-height:1;margin:12px 0 6px}.cfx-lz h2{margin:0 0 4px;font-size:20px;overflow-wrap:anywhere}.cfx-lz p{margin:4px 0;color:var(--cfx-texto-2,#5b6472);font-size:14px;line-height:1.4;overflow-wrap:anywhere}' +
-        '.cfx-lz .cfx-lz-demo{text-align:left;margin:12px 0 4px}.cfx-lz .cfx-lz-demo:empty{display:none}.cfx-lz .cfx-lz-btns{display:grid;gap:8px;margin-top:14px}' +
+        '.cfx-lz .cfx-lz-demo{text-align:left;margin:12px 0 4px}.cfx-lz .cfx-lz-demo:empty{display:none}.cfx-lz .cfx-lz-btns{display:grid;grid-template-columns:1fr 1fr;gap:8px;margin-top:14px}.cfx-lz .cfx-lz-btns .si{grid-column:1/-1}' +
         '.cfx-lz .cfx-lz-btns button{min-height:44px;border-radius:12px;font:inherit;font-weight:700;cursor:pointer;border:1px solid var(--cfx-borde,rgba(100,116,139,.35));background:transparent;color:inherit;width:100%}' +
         '.cfx-lz .cfx-lz-btns .si{background:var(--brand,#2563eb);border-color:var(--brand,#2563eb);color:var(--brand-ink,#fff)}.cfx-lz .cfx-lz-btns .cfx-lz-no{border:0;font-weight:600;color:var(--cfx-texto-2,#5b6472);min-height:36px}';
       document.head.appendChild(st);
     }
     const d = document.createElement('dialog'); d.className = 'cfx-lz'; d.dataset.clave = m.clave;
     d.innerHTML = '<div><span class="cfx-lz-tag">🚀 Nuevo' + (NOMBRE[N.APP] ? ' en ' + esc(NOMBRE[N.APP]) : '') + '</span><div class="cfx-lz-ico" aria-hidden="true">' + esc(m.icono || '🧩') + '</div>' +
-      '<h2>' + esc(m.icono && String(m.nombre).indexOf(m.icono + ' ') === 0 ? m.nombre.slice(m.icono.length + 1) : m.nombre) + '</h2>' + (m.detalle ? '<p>' + esc(m.detalle) + '</p>' : '') + '<div class="cfx-lz-demo cfxd-esc" aria-live="polite"></div>' +
+      '<h2>' + esc(m.icono && String(m.nombre).indexOf(m.icono + ' ') === 0 ? m.nombre.slice(m.icono.length + 1) : m.nombre) + '</h2>' + (m.detalle ? '<p>' + esc(m.detalle) + '</p>' : '') + '<div class="cfx-lz-demo cfxd-esc" aria-live="polite"></div>' + precioLz(m.precio) +
       '<div class="cfx-lz-btns"><button type="button" class="si" data-lz="clic">' + (m.tiene ? '✅ Ver módulo' : '🧩 Ver módulo') + '</button>' +
       '<button type="button" data-lz="ahora_no">Ahora no</button><button type="button" class="cfx-lz-no" data-lz="no_mas">No mostrar más</button></div></div>';
     document.body.appendChild(d);

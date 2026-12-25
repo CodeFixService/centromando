@@ -1,7 +1,7 @@
 
 -- ═══════════ G210 🚀 POP-UP DE LANZAMIENTO (parte 3) ═══════════
 -- Cuando Josué lanza un módulo (CM → Control → 🧩 Módulos → 🚀 Lanzamientos, o programado), los dueños y su equipo de ESTA app lo ven
--- en un pop-up al abrir la app (núcleo ayuda.js): máx. 3 veces en días distintos, 1 por apertura (el más nuevo), y deja de salir con
+-- en un pop-up al abrir la app (núcleo ayuda.js): G230 los 7 primeros días, hasta 2 al día con 4 horas entre uno y otro (el más nuevo), y deja de salir con
 -- "Ver módulo" o "No mostrar más". Se cuenta por lanzamiento (si vuelve a espera y se relanza, parte de cero). Clientes: nunca.
 create table if not exists public.cfx_lanzamientos (  -- historial: cada vez que se lanzó algo (para las métricas de la parte 5)
   id         bigserial primary key,
@@ -14,13 +14,15 @@ create table if not exists public.cfx_lanzamiento_vistos (
   lanzado_at timestamptz not null,        -- a qué lanzamiento corresponde (cfx_modulos_registro.lanzado_at)
   cuenta     uuid not null,
   negocio    uuid,
-  veces      int not null default 0,      -- cuántos días distintos lo vio (máx. 3)
+  veces      int not null default 0,      -- cuántas veces lo vio (hasta G230: días distintos, máx. 3)
   ultimo_dia date,
   clic       timestamptz,                 -- tocó "Ver módulo"
   no_mas     timestamptz,                 -- tocó "No mostrar más"
   primera    timestamptz not null default now(),
   primary key (modulo, lanzado_at, cuenta)
 );
+alter table public.cfx_lanzamiento_vistos add column if not exists veces_dia int not null default 0;  -- G230: cuántas de ellas en ultimo_dia (máx. 2)
+alter table public.cfx_lanzamiento_vistos add column if not exists ultima timestamptz;                -- G230: la última vez que salió (4 horas entre una y otra)
 alter table public.cfx_lanzamientos enable row level security;
 alter table public.cfx_lanzamiento_vistos enable row level security;
 revoke all on public.cfx_lanzamientos, public.cfx_lanzamiento_vistos from anon, authenticated;
@@ -38,34 +40,46 @@ end $$;
 revoke all on function public.cfx_lanzamiento_aviso(text) from public, anon, authenticated;
 
 -- El pop-up que le toca a esta cuenta ahora (o null): solo dueños/equipo de un negocio de ESTA app (cfx_negocio_cuenta), solo lo lanzado
--- hace ≤ 30 días que sigue activo y prendido, < 3 veces, nunca 2 veces el mismo día, sin "Ver"/"No mostrar más". El más nuevo primero.
+-- hace ≤ 7 días que sigue activo y prendido, sin "Ver"/"No mostrar más". Primero el menos visto y, si empatan, el más nuevo.
+-- G230 'precio' {precio, lista, lanzamiento, hasta} = lo que paga ESTE negocio (hasta = fin del precio de lanzamiento, o null). Null si ya lo usa, es gratis o no se vende.
 create or replace function public.cfx_lanzamientos_para_mi() returns jsonb
 language plpgsql stable security definer set search_path = '' as $$
-declare u uuid := auth.uid(); n uuid; hoy date := public.cfx_modulos_hoy(); r jsonb;
+declare u uuid := auth.uid(); n uuid; hoy date := public.cfx_modulos_hoy(); r jsonb; k text; p jsonb;
 begin
   if u is null then return null; end if;
   n := public.cfx_negocio_cuenta(u);
   if n is null then return null; end if;
+  -- Entre TODOS los lanzamientos: máx. 2 al día y 4 horas desde el último (dos módulos lanzados juntos no salen uno tras otro: se turnan).
+  if exists (select 1 from public.cfx_lanzamiento_vistos w where w.cuenta = u
+             having max(w.ultima) > now() - interval '4 hours' or sum(w.veces_dia) filter (where w.ultimo_dia = hoy) >= 2) then return null; end if;
   select jsonb_build_object('clave', g.clave, 'nombre', coalesce(g.nombre, c.nombre, g.clave), 'detalle', coalesce(g.detalle, c.detalle, ''),
       'icono', g.icono, 'lanzado_at', g.lanzado_at, 'veces', coalesce(v.veces, 0), 'tiene', public.cfx_modulo_de(g.clave, n))
     into r
   from public.cfx_modulos_registro g
   left join public.cfx_modulos_catalogo() c on c.clave = g.clave
   left join public.cfx_lanzamiento_vistos v on v.modulo = g.clave and v.lanzado_at = g.lanzado_at and v.cuenta = u
-  where g.estado = 'activo' and g.prendido and g.lanzado_at is not null and g.lanzado_at > now() - interval '30 days'
+  where g.estado = 'activo' and g.prendido and g.lanzado_at is not null and g.lanzado_at > now() - interval '7 days'
     and g.clave = any (public.cfx_modulos_de_app()) and public.cfx_modulo(g.clave)
     and (g.oculto is not true or public.cfx_modulo_ve(g.clave, n))  -- G216 🙈
     and not public.cfx_modulo_derecho(g.clave, n) and not public.cfx_modulo_plan(g.clave, n)  -- G229: a quien ya lo tiene no se le promociona
-    and coalesce(v.veces, 0) < 3 and v.clic is null and v.no_mas is null and (v.ultimo_dia is null or v.ultimo_dia < hoy)
-  order by g.lanzado_at desc
+    and v.clic is null and v.no_mas is null
+  order by coalesce(v.veces, 0), g.lanzado_at desc
   limit 1;
+  k := r ->> 'clave';
+  if k is not null and not (r ->> 'tiene')::boolean and public.cfx_venta_activa(k) and public.cfx_modulo_nota(k) is null
+     and not public.cfx_campana_puede(k, n) and public.cfx_modulo_oferta_meses(k, n) is null then
+    p := public.cfx_modulo_precio_neg(k, n, null);
+    if (p ->> 'precio')::int > 0 then
+      r := r || jsonb_build_object('precio', jsonb_build_object('precio', p -> 'precio', 'lista', p -> 'lista', 'lanzamiento', jsonb_typeof(p -> 'lanzamiento') = 'object', 'hasta', nullif(p #>> '{lanzamiento,hasta}', '')));
+    end if;
+  end if;
   return r;
 end $$;
 
--- Lo que hizo con el pop-up: 'vista' (cuenta 1 vez por día) · 'clic' (Ver módulo) · 'no_mas' (No mostrar más) · 'ahora_no' (solo la vista).
+-- Lo que hizo con el pop-up: 'vista' (cuenta 1 vez cada 4 horas) · 'clic' (Ver módulo) · 'no_mas' (No mostrar más) · 'ahora_no' (solo la vista).
 create or replace function public.cfx_lanzamiento_marcar(p_clave text, p_que text) returns boolean
 language plpgsql security definer set search_path = '' as $$
-declare u uuid := auth.uid(); n uuid; t timestamptz; hoy date := public.cfx_modulos_hoy();
+declare u uuid := auth.uid(); n uuid; t timestamptz; hoy date := public.cfx_modulos_hoy(); x int;
 begin
   if u is null then raise exception 'Inicia sesión'; end if;
   if p_que not in ('vista', 'clic', 'no_mas', 'ahora_no') then raise exception 'Acción no válida'; end if;
@@ -73,11 +87,12 @@ begin
   if n is null then return false; end if;
   select lanzado_at into t from public.cfx_modulos_registro where clave = p_clave and estado = 'activo' and lanzado_at is not null;
   if t is null then return false; end if;
-  insert into public.cfx_lanzamiento_vistos as v (modulo, lanzado_at, cuenta, negocio, veces, ultimo_dia, clic, no_mas)
-  values (p_clave, t, u, n, 1, hoy, case when p_que = 'clic' then now() end, case when p_que = 'no_mas' then now() end)
+  x := (p_que = 'vista' and not exists (select 1 from public.cfx_lanzamiento_vistos w where w.modulo = p_clave and w.lanzado_at = t and w.cuenta = u and w.ultima > now() - interval '4 hours'))::int;
+  insert into public.cfx_lanzamiento_vistos as v (modulo, lanzado_at, cuenta, negocio, veces, veces_dia, ultimo_dia, ultima, clic, no_mas)
+  values (p_clave, t, u, n, 1, 1, hoy, now(), case when p_que = 'clic' then now() end, case when p_que = 'no_mas' then now() end)
   on conflict (modulo, lanzado_at, cuenta) do update set
-    veces = case when v.ultimo_dia is distinct from hoy then least(v.veces + 1, 3) else v.veces end,
-    ultimo_dia = hoy,
+    veces = v.veces + x, ultima = case when x = 1 then now() else v.ultima end, ultimo_dia = case when x = 1 then hoy else v.ultimo_dia end,
+    veces_dia = case when x = 0 then v.veces_dia when v.ultimo_dia is distinct from hoy then 1 else v.veces_dia + 1 end,
     clic = coalesce(v.clic, excluded.clic),
     no_mas = coalesce(v.no_mas, excluded.no_mas);
   return true;
