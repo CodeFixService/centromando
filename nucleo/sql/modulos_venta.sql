@@ -65,6 +65,21 @@ end $$;
 drop trigger if exists cfx_modulos_historial_t on public.cfx_modulos_negocio;
 create trigger cfx_modulos_historial_t after insert or update or delete on public.cfx_modulos_negocio for each row execute function public.cfx_modulos_historial_t();
 revoke all on function public.cfx_modulos_historial_t() from public, anon, authenticated;
+-- G230 🆕 Desde cuándo lo tiene ESTE negocio (el ☰ Más dice 🆕 Nuevo 7 días). Renovar o alargar no lo reinicia; sí lo reinician comprarlo después de
+-- una prueba y volver a obtenerlo cuando ya había vencido (pasada la gracia). null = de antes de G230: vale "creado".
+alter table public.cfx_modulos_negocio add column if not exists obtenido timestamptz;
+create or replace function public.cfx_modulos_obtenido_t() returns trigger
+language plpgsql security definer set search_path = '' as $$
+begin
+  if tg_op = 'INSERT' then new.obtenido := coalesce(new.obtenido, now());
+  elsif new.hasta > now() and ((old.origen = 'prueba' and new.origen = 'pago')
+      or old.hasta < now() - make_interval(days => greatest(0, least(10, coalesce((public.cfx_venta() ->> 'gracia_dias')::int, 3))))) then new.obtenido := now();
+  end if;
+  return new;
+end $$;
+drop trigger if exists cfx_modulos_obtenido_t on public.cfx_modulos_negocio;
+create trigger cfx_modulos_obtenido_t before insert or update of hasta, origen on public.cfx_modulos_negocio for each row execute function public.cfx_modulos_obtenido_t();
+revoke all on function public.cfx_modulos_obtenido_t() from public, anon, authenticated;
 -- G229 · Lo que un combo ya pagado trae pero hoy está apagado o en espera: al prenderse o lanzarse, entra solo por lo que queda del combo.
 create table if not exists public.cfx_modulos_pendientes (
   negocio uuid not null,
@@ -527,6 +542,7 @@ begin
           or (coalesce(r.recomendado, false) and (rub is null or coalesce(cardinality(r.rubros), 0) = 0))  -- G211 🧭 ⭐ solo si calza con el rubro
           or (m.hasta is not null and m.hasta <= now())),
         'nuevo', r.creado > now() - interval '30 days' and r.creado > coalesce((select (g.valor ->> 'desde')::timestamptz from public.cfx_config g where g.clave = 'modulos_registro'), now()) + interval '1 minute',
+        'nuevo_hasta', case when r.estado = 'activo' and r.lanzado_at > now() - interval '7 days' then r.lanzado_at + interval '7 days' end,  -- G230 🆕 7 días desde el lanzamiento
         'links', v #> array['links', k], 'nota', public.cfx_modulo_nota(k),
         'categoria', public.cfx_modulo_categoria_de(k, r.categoria)) order by u.o)  -- G207 🗂️
       from unnest(public.cfx_modulos_de_app()) with ordinality u(k, o)

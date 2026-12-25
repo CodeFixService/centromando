@@ -207,6 +207,15 @@ begin
   if n is not null then oc := oc || jsonb_build_object('_cats', jsonb_build_object(
     'nombres', (select jsonb_object_agg(c ->> 'k', c ->> 'nombre') from jsonb_array_elements(public.cfx_modulos_categorias()) c),
     'de', (select coalesce(jsonb_object_agg(r.clave, r.categoria), '{}') from public.cfx_modulos_registro r where r.categoria in ('ventas', 'clientes', 'negocio')))); end if;
+  -- G230 🆕 "_nuevos": {"clave": hasta cuándo dice Nuevo} = 7 días desde que ESTE negocio lo obtuvo; lo incluido (Premium o gratis, sin derecho propio), desde
+  -- que se lanzó. El 🎁 regalo de bienvenida ('transicion') no cuenta: eran módulos que ya usaba. Solo viene si hay alguno.
+  if n is not null then
+    oc := oc || coalesce((select jsonb_build_object('_nuevos', jsonb_object_agg(x.clave, x.desde + interval '7 days')) from (
+      select r.clave, case when m.negocio is not null and public.cfx_modulo_derecho(r.clave, n) then case when m.origen <> 'transicion' then coalesce(m.obtenido, m.creado) end
+                           when r.estado = 'activo' then r.lanzado_at end desde
+      from public.cfx_modulos_registro r left join public.cfx_modulos_negocio m on m.negocio = n and m.modulo = r.clave) x
+      where x.desde > now() - interval '7 days' and public.cfx_modulo_de(x.clave, n) having count(*) > 0), '{}');
+  end if;
   if n is not null and (coalesce((public.cfx_venta() ->> 'activo')::boolean, false)
       or exists (select 1 from public.cfx_modulos_registro where estado = 'espera' or oculto)) then return public.cfx_modulos_de(n) || oc; end if;  -- G210 🚀
   return coalesce((select jsonb_object_agg(k, public.cfx_modulo(k)) from unnest(public.cfx_modulos_de_app()) k), '{}') || oc;

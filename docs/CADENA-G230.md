@@ -32,9 +32,16 @@ Punto de partida: main con G229 (núcleo 4.35). Estado del código revisado al e
 10. Con Josué: respuestas cortas, en español, pasos fáciles.
 
 ## Partes
-### ⬜ 1/6 Base: lanzar en un paso
+### ✅ 1/6 Base: lanzar en un paso
 - `cfx_modulo_lanzar_con(p_clave, p jsonb)` con `{precio, hasta, cuando, categoria}`: solo apagados o en espera; precio entre 1 y el normal − 1; `hasta` ≥ hoy (o ≥ `cuando`); guarda la ficha y lanza ya, o deja programado. Que el cron respete lo mismo y que un relanzamiento parta de cero.
 - 🆕 calculado, sin tarea aparte: `nuevo_hasta` = lanzado + 7 días (tienda) y por negocio = desde que lo obtuvo + 7 días (en `cfx_modulos()`, para el ☰ Más; una renovación no lo reinicia).
+**Notas de la 1 (prueba `g230p1.js`, 3/3 ok):**
+- `cfx_modulo_lanzar_con(p_clave, p)`: `precio`, `hasta` AAAA-MM-DD, `cuando` ISO (vacío = ahora), `categoria` (vacía = no cambia). Devuelve `cfx_modulos_cm()`.
+- `cfx_modulos_cm()`: `lanzamientos.con` = true si la base la tiene; `fichas[].lanzable` = lo que sale en 🚀 Lanzar (sin ocultos).
+- Programado: queda en `espera` con `lanzamiento.antes`, y ese precio NO rige hasta lanzarse. ✕ cancelar = `cfx_modulo_programar(clave, null)`: vuelve a como estaba, sin precio.
+- Un módulo 🎁 gratis para todos no se lanza con precio (error claro). Ojo parte 3: `prendido: true` en la ficha no saca de `espera`; para eso, lanzar.
+- 🆕 `cfx_modulos_tienda().modulos[].nuevo_hasta` (el `nuevo` viejo de 30 días sigue: la 5 decide quitarlo) y `cfx_modulos()._nuevos` = `{clave: hasta}` para el ☰ Más.
+- `cfx_modulos_negocio.obtenido` (trigger): renovar no lo reinicia; comprar tras la prueba, o volver pasada la gracia, sí.
 ### ⬜ 2/6 Base: precio de lanzamiento conservado
 - Al aprobarse un pago hecho a precio de lanzamiento, guardar ese precio en el derecho del negocio. `cfx_modulo_precio_neg` lo usa al renovar si está vigente (hasta el vencimiento más los días de gracia que ya existen). Vencido → se borra y paga el normal. Pago automático: `precio_congelado` ya lo hace; unir las dos cosas sin contar doble los descuentos.
 - La tienda recibe los datos para decirlo (precio de lanzamiento, hasta cuándo, normal, y si lo está conservando). Revisar mensual y anual, y el aviso de vencimiento: "Renueva antes del … para no perder tu precio".
