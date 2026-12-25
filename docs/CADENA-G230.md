@@ -1,0 +1,53 @@
+# 🚀 CADENA G230 · Módulos y lanzamientos fáciles (6 chats seguidos, cada uno abre el siguiente)
+
+Origen: Josué (25/12/2026): la pantalla CM → Control → 🧩 Módulos "tiene muchas opciones, la encuentro muy poco intuitiva"; la quiere simple, real y escalable. Aprobó la idea y pidió: 6 partes, y **la parte 6 sube directo a main**.
+Punto de partida: main con G229 (núcleo 4.35). Estado del código revisado al escribir esto; ninguna parte está hecha.
+
+## Lo que decidió Josué (no se vuelve a preguntar)
+1. La pantalla queda en 3: **Módulos** (lista) · **🚀 Lanzar** · **💲 Precios** ("está súper bien": no se rediseña).
+2. En Lanzar salen **solo los apagados** (o en espera). Se elige uno → **precio de lanzamiento (lo pone él)** → **hasta qué fecha** → Lanzar, ahora o programado.
+3. Al lanzarse se **prende solo** y entra **solo en su categoría** (Ventas · Clientes · Mi negocio); se muestra cuál, y ahí mismo se puede cambiar.
+4. Pasada la fecha vuelve solo al **precio normal** (el de Precios) y **sigue prendido**.
+5. **🆕 Nuevo 7 días:** a) en 🛒 Adquirir módulos y en el pop-up, desde el lanzamiento; b) en el ☰ Más del cliente, desde que ESE negocio lo obtuvo, "para que entienda que ese fue el que se compró y no se maree".
+6. **Pop-up:** los 7 primeros días, **hasta 2 veces al día**, no seguidas; no sale a quien ya lo tiene. "No mostrar más" se mantiene.
+7. **Precio conservado:** quien compra a precio de lanzamiento lo mantiene mientras pague a tiempo; con 🔁 pago automático se conserva solo. Si no paga a tiempo o corta el automático y se le vence, paga el normal. Se le **dice claro antes de comprar** y en su módulo.
+
+## Lo que YA existe (reutilizar, no duplicar)
+- `nucleo/sql/modulos_extras.sql`: ficha `lanzamiento {precio, hasta, primeros}` y `cfx_modulo_lanzamiento` (pasada la fecha ya vuelve al normal) · `cfx_modulo_precio_neg` = único precio que se ve y se cobra · `cfx_modulo_lanzar_ya`, `cfx_modulo_lanzar`, `cfx_modulo_programar`, cron `cfx_modulos_lanzar_programados` cada 10 min · `cfx_modulos_sub_t` congela `precio_congelado` con el pago automático.
+- `nucleo/sql/lanzamientos.sql`: pop-up `cfx_lanzamientos_para_mi` / `cfx_lanzamiento_marcar` (hoy 1 vez al día, máx. 3 días) y métricas. `nucleo/ayuda.js` `lanzamiento()` lo muestra (1 por apertura).
+- `cfx_modulo_categoria_de` = categoría automática. `admin/modulos.js` = pantalla del CM. `nucleo/modulos.js` = tienda. G229 en PROMPT.md = reglas de un solo estado por módulo.
+
+## Reglas para cada chat
+1. **Ahorrar contexto:** leer solo este archivo, `CLAUDE.md` y lo que toca. PROMPT.md, INDUCCION.md y PLAN.md: con grep. Sin subagentes. Dejar aquí máx. 10 líneas para la siguiente.
+2. **Repos** en /home/user: centromando, despegapyme, reservaki, bicitaller, billetera, estacionamiento. Falta alguno → `add_repo` (CodeFixService, access push) y clonar. Enlaces: `cd /home/user; for p in SaaS:centromando saas:centromando Aplicaciones:despegapyme Barberia:reservaki barberia:reservaki Taller:bicitaller taller:bicitaller Emprendedor:billetera emprendedor:billetera Estacionamiento:estacionamiento; do ln -sfn ${p#*:} ${p%%:*}; done`. Partes 1 a 5 trabajan en `centromando`; las apps solo se necesitan para probar (Despega) y en la 6.
+3. **Ramas** en centromando: `claude/g230-parteN` desde la anterior (la 1 desde main). Partes 1 a 5: no se toca main, ni las copias del núcleo ya publicadas en las apps (sincronizar para probar está bien, sin commit). **Solo la 6 publica.** Nunca forzar un push.
+4. **Núcleo** solo en `nucleo/` → `python3 nucleo/sincronizar.py /home/user` → `git checkout icons/badge.png`. BiciTaller: después, `node supabase/generar.mjs`. SQL re-ejecutable (corre 2 veces); RPC de admin = `perform <CHK>` + revoke/grant. Archivos con el correo de Josué: a mano.
+5. Compatibilidad: el CM nuevo puede hablar con una app de base vieja → si falta una función, la opción no sale (nunca error). No borrar datos ni quitar derechos de nadie.
+6. Nunca confirm/alert de Chrome. Mirar a 320 px y en oscuro.
+7. **🧪 Pruebas (orden de Josué, manda):** partes 1 a 5, solo la prueba propia `pruebas/g230pN.js`, máx. 3 verificaciones. Parte 6, UNA pasada global. Nada de correr las antiguas; el resto lo prueba Josué.
+8. Entorno: Postgres 16 local y `pruebas/base.sh` (INDUCCION.md, primeras 45 líneas). No commitear node_modules ni capturas.
+9. **Al terminar** (1 a 5): commit, push, marcar ✅ aquí y abrir UN chat con `create_session` (mismo entorno, sin source_url; mirar antes con `list_sessions` que no exista), título "CodeFix G230 · Parte N/6" y este prompt:
+   `Continúa la CADENA G230. Eres la parte N de 6. Rama anterior: <TU_RAMA>. Si falta algún repo en /home/user, conéctalo con add_repo (CodeFixService, access push) y clónalo. Lee centromando/docs/CADENA-G230.md en esa rama y sigue sus reglas.`
+   Si no se puede abrir, darle a Josué ese prompt. Si algo quedó roto: no abrir el siguiente y avisarle.
+10. Con Josué: respuestas cortas, en español, pasos fáciles.
+
+## Partes
+### ⬜ 1/6 Base: lanzar en un paso
+- `cfx_modulo_lanzar_con(p_clave, p jsonb)` con `{precio, hasta, cuando, categoria}`: solo apagados o en espera; precio entre 1 y el normal − 1; `hasta` ≥ hoy (o ≥ `cuando`); guarda la ficha y lanza ya, o deja programado. Que el cron respete lo mismo y que un relanzamiento parta de cero.
+- 🆕 calculado, sin tarea aparte: `nuevo_hasta` = lanzado + 7 días (tienda) y por negocio = desde que lo obtuvo + 7 días (en `cfx_modulos()`, para el ☰ Más; una renovación no lo reinicia).
+### ⬜ 2/6 Base: precio de lanzamiento conservado
+- Al aprobarse un pago hecho a precio de lanzamiento, guardar ese precio en el derecho del negocio. `cfx_modulo_precio_neg` lo usa al renovar si está vigente (hasta el vencimiento más los días de gracia que ya existen). Vencido → se borra y paga el normal. Pago automático: `precio_congelado` ya lo hace; unir las dos cosas sin contar doble los descuentos.
+- La tienda recibe los datos para decirlo (precio de lanzamiento, hasta cuándo, normal, y si lo está conservando). Revisar mensual y anual, y el aviso de vencimiento: "Renueva antes del … para no perder tu precio".
+### ⬜ 3/6 CM: pantalla Módulos simple
+- Pestañas principales: 🧩 Módulos · 🚀 Lanzar · 💲 Precios. Lo demás (ofertas, cupones, regalos, negocios, métricas, venta) en "⋯ Más", sin perder nada.
+- Módulos: buscador, filtros Todos / Prendidos / Apagados / En lanzamiento con su número, y filas agrupadas por categoría: ícono, nombre, precio e interruptor. Tocar = ficha; lo avanzado, plegado. Que aguante 200 módulos.
+### ⬜ 4/6 CM: 🚀 Lanzar en 3 pasos
+- 1) elegir (solo apagados, con buscador) → 2) precio y fecha, viendo el normal tachado y la categoría → 3) resumen y Lanzar ahora / Programar. Opción de lanzarlo en varias apps a la vez, con el resultado de cada una.
+- Debajo: En lanzamiento (días que quedan, precio, cancelar programación, terminar el precio antes) y métricas simples: vieron · tocaron · compraron.
+### ⬜ 5/6 Lo que ve el cliente
+- Pop-up: 7 días, hasta 2 al día con unas 4 horas entre uno y otro, precio de lanzamiento con el normal tachado y "hasta el …". 🆕 en Adquirir módulos y en el ☰ Más. Ficha y ventana de pago: "Conservas este precio mientras pagues a tiempo. Con pago automático se mantiene solo."
+### ⬜ 6/6 Cierre: directo a main
+- Unir main, sincronizar las 6, subir versiones (`versiones.py --subir` y `bd`), revisar que las 5 apps muestren 🆕 y el pop-up, PROMPT/PLAN/LANZAMIENTO/APP al día, una pasada `universales.js` + `g230p*.js`. Commit y **push directo a main en las 6**. A Josué: los pasos cortos (Cloudflare → Actualizar base → probar → Liberar).
+
+## Bloqueado / encontrado en el camino
+(nada todavía)
