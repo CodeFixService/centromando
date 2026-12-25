@@ -783,7 +783,7 @@
   }
   // G195 🧩 Módulos comerciales de la app (admin/modulos.js): fichas, precios, ofertas, cupones, derechos por negocio, lote, métricas y prender venta.
   function modulos() {
-    return pantalla(caja(), (z) => global.ModulosCM.render(z, { rpc, nf, nombre: app().nombre.split(' ·')[0] }), 'modulos');
+    return pantalla(caja(), (z) => global.ModulosCM.render(z, { rpc, nf, nombre: app().nombre.split(' ·')[0], ir: (x) => { seccion = x; render(raiz); } }), 'modulos');
   }
   const F = { panel, modulos, negocios, avisar, anuncios, planes, textos, keys, pruebas, cupones, verif, humano, equipos, dominio, push, correo, ml, referidos, socios, datos, seguridad, salud, optimizar, registro };
   // G200 ⚡ Optimizar: pantalla propia (admin/optimizar.js); usa la app elegida arriba para lo de "Solo esta app".

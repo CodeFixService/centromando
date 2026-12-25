@@ -653,10 +653,10 @@ const ok = (c, m) => { if (!c) throw new Error('FALLA: ' + m); console.log('ok',
         await t.foto('cm_modulos');
         // G19 → G195: 🔀 prender la venta (sin regalo de transición) y 🎁 regalar el chat 30 días a una cuenta.
         await t.sim.su("update cfx_modulos_registro set prendido = true where clave = 'chat'");
-        await p.click('#ctlCuerpo [data-t=venta]'); await p.waitForTimeout(800);
+        await p.click('#ctlCuerpo [data-t=mas]'); await p.click('#ctlCuerpo [data-ir=venta]'); await p.waitForTimeout(800);
         await p.fill('#vM', '0'); await p.click('#vVer'); await p.waitForTimeout(1200); await p.click('#vOk'); await p.waitForTimeout(800);
         await p.evaluate(() => { const b = [...document.querySelectorAll('dialog[open] button')].pop(); b && b.click(); }); await p.waitForTimeout(1800);
-        await p.click('#ctlCuerpo [data-t=negocio]'); await p.waitForTimeout(500);
+        await p.click('#ctlCuerpo [data-t=mas]'); await p.click('#ctlCuerpo [data-ir=negocio]'); await p.waitForTimeout(500);
         await p.fill('#nB', 'juanjosuecastilloloyola@'); await p.click('#nOk'); await p.waitForTimeout(1500);
         await p.click('#nR [data-dr]'); await p.waitForTimeout(400);
         await p.evaluate(() => { const d = [...document.querySelectorAll('dialog')].pop(); d.querySelector('.cj-btn').click(); }); await p.waitForTimeout(300);

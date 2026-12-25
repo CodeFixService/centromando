@@ -52,9 +52,17 @@ Punto de partida: main con G229 (núcleo 4.35). Estado del código revisado al e
 - Tienda: `modulos[].conserva` = `{precio, normal, hasta, limite}` o null (base sin descuentos; lo que paga es `precio`). Antes de comprar: `lanzamiento {precio, hasta}` y `lista` (normal). Parte 5: "Renueva antes del `hasta`".
 - CM: `cfx_modulo_negocio_admin` trae `conserva` en cada derecho (parte 3 puede mostrarlo). El aviso de vencimiento ya lo dice; el de cambio de precio no le llega a quien conserva uno menor.
 - Sin tocar: 🎁 regalar un módulo a otro cobra el precio de quien regala (ya era así con Premium), también el conservado.
-### ⬜ 3/6 CM: pantalla Módulos simple
+### ✅ 3/6 CM: pantalla Módulos simple
 - Pestañas principales: 🧩 Módulos · 🚀 Lanzar · 💲 Precios. Lo demás (ofertas, cupones, regalos, negocios, métricas, venta) en "⋯ Más", sin perder nada.
 - Módulos: buscador, filtros Todos / Prendidos / Apagados / En lanzamiento con su número, y filas agrupadas por categoría: ícono, nombre, precio e interruptor. Tocar = ficha; lo avanzado, plegado. Que aguante 200 módulos.
+**Notas de la 3 (prueba `g230p3.js`, 3/3 ok; pantalla mirada a 320 px en oscuro con datos simulados):**
+- `admin/modulos.js`: `TABS` = fichas · lanzar · precios · mas; `MAS` = lo de ⋯ Más (botones `data-ir`). Estilos `mm-*` en `app/cm.css`. 🏷️ Cupones salta a Control → Cupones (`o.ir`, REGLA G145).
+- Reutilizar en la 4: `vivo(f)`, `lanz(f)` (precio que rige), `partes(f)` = [ícono, nombre], `llano(txt)` para buscar, `corta(fecha, hora)`, `precioDe(f)`.
+- Base: `cfx_modulos_cm().fichas[].lanz` = precio de lanzamiento que rige hoy o null (base vieja: se calcula en pantalla).
+- `lanzar(c)` sigue como en G210, solo cambió el nombre: la 4 la rehace. El interruptor de un módulo ⏳ en espera pregunta y llama `cfx_modulo_lanzar` (sin precio): la 4 puede llevarlo a los 3 pasos con ese módulo elegido.
+- Prender uno apagado desde el interruptor NO avisa a los clientes ni pone 🆕; para eso, 🚀 Lanzar.
+- La ficha ya no reenvía el precio de lanzamiento ni el programado si no se tocaron (se perdía `antes` al guardar).
+- Parte 6: `LANZAMIENTO.md` y `APP.md` nombran 🧩 Fichas y 🚀 Lanzamientos (ahora Módulos y Lanzar). Pruebas viejas g195, g74b y g81 usan las pestañas antiguas (no correrlas).
 ### ⬜ 4/6 CM: 🚀 Lanzar en 3 pasos
 - 1) elegir (solo apagados, con buscador) → 2) precio y fecha, viendo el normal tachado y la categoría → 3) resumen y Lanzar ahora / Programar. Opción de lanzarlo en varias apps a la vez, con el resultado de cada una.
 - Debajo: En lanzamiento (días que quedan, precio, cancelar programación, terminar el precio antes) y métricas simples: vieron · tocaron · compraron.
