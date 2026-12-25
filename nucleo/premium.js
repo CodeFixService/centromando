@@ -7,6 +7,7 @@
         o = { rpc, plan: 'free'|'premium'|'prueba', hasta, nota (reemplaza el 'Hasta el…'), nombre ('Premium'|'Pro'), uso: [{ t, n, de }] (de vacío = sin límite), usoNota,
               free: { nombre, descripcion, beneficios[] }, premium: { nombre, descripcion, beneficios[], mensual, anual }, comparar: [[t, free, pro]],
               dueno, noDueno, pagar() (por defecto CFX_PAGOS.abrir), alPagar, extra: nodo|html (debajo de los planes), pie,
+              combos() (G229: si hay un combo que trae Premium a la venta, en vez de vender Premium aparte se abre 🛒 Adquirir módulos),
               modulos: { alCambiar } | false }.  Precios y comprobante en revisión salen solos de cfx_pago_estado si no vienen.
         Ningún texto se corta letra a letra (corta por palabras) de 320 px a PC. */
 (function () {
@@ -85,6 +86,9 @@
       return '<div class="cfxp-uso"><div class="cfxp-f"><span>' + esc(u.t) + '</span><b>' + esc(sin ? (u.n == null ? '' : u.n + ' · ') + 'sin límite' : (Number(u.n) || 0) + ' de ' + u.de) + '</b></div>' +
         (sin ? '' : '<div class="cfxp-barra' + (pct >= 100 ? ' cfxp-b-lleno' : pct >= 80 ? ' cfxp-b-alto' : '') + '"><i style="width:' + pct + '%"></i></div>') + '</div>';
     };
+    let CB = null;  // G229: combo que trae Premium
+    if (o.combos && plan === 'free' && dueno && o.rpc) Promise.resolve().then(() => o.rpc('cfx_modulos_tienda')).then((D) => {
+      CB = (D && D.activo && (D.packs || []).find((p) => p.premium && !p.nota)) || null; if (CB && caja.isConnected) montar(null); }).catch(() => { /* sin tienda: Premium se vende como antes */ });
     let T = null, cxU = null;  // G198 #6: T = cfx_modulos_tienda (qué módulos usa y paga) · cxU = último cfx_pago_estado
     const conMods = !!(o.modulos && dueno && window.CFX_MODULOS_TIENDA && o.rpc);
     function resMods() {  // 🧩 lo que usa y lo que paga (debajo de "Tu plan")
@@ -106,13 +110,14 @@
     }
     function html(cx) {
       const n = (cx && cx.config && cx.config.negocio) || {}, u = cx && cx.ultimo;
-      const mensual = pr.mensual != null ? pr.mensual : n.mensual, anual = pr.anual != null ? pr.anual : n.anual;
+      const mensual = CB ? CB.precio : pr.mensual != null ? pr.mensual : n.mensual, anual = CB ? null : pr.anual != null ? pr.anual : n.anual;
       const pend = !!(o.pendiente || (u && u.estado === 'pendiente' && !u.producto));
       const titulo = plan === 'premium' ? IC('⭐ ', 'estrella', 'oro') + esc(nom) + ' activo' : plan === 'prueba' ? IC('🎁 ', 'regalo') + 'Prueba ' + esc(nom) : 'Plan ' + esc(fr.nombre || 'Gratis');
       const hasta = o.nota ? o.nota : o.hasta && !/infinity/i.test(String(o.hasta)) ? (plan === 'prueba' ? 'Gratis hasta el ' : 'Hasta el ') + fechaL(o.hasta) + '.' : plan === 'free' ? 'Funciona gratis para siempre. No se borra nada.' : '';
       const uso = (o.uso || []).filter((x) => x && x.t);
       const pagar = o.pagar || (window.CFX_PAGOS && o.rpc ? () => window.CFX_PAGOS.abrir({ rpc: o.rpc, alPagar: o.alPagar }) : null);
       const btn = !dueno ? '<p class="cfxp-sub">' + esc(o.noDueno || 'Pídele al dueño del negocio que active ' + nom + '.') + '</p>'
+        : CB ? '<p class="cfxp-sub">Viene en el combo <b>' + esc(CB.nombre) + '</b>, con todos los módulos.</p><div class="cfxp-btn"><button type="button" data-cfxp-combos>' + IC('🛒 ', 'carro') + 'Ver los combos</button></div>'
         : pagar ? '<div class="cfxp-btn"><button type="button" data-cfxp-pagar' + (pend ? ' disabled' : '') + '>' + (pend ? IC('⏳ ', 'arena') + 'Pago en revisión' : plan === 'premium' ? IC('🔁 ', 'repetir') + 'Renovar ' + esc(nom) : IC('⭐ ', 'estrella', 'oro') + 'Pasar a ' + esc(nom)) + '</button></div>' : '';
       const comp = (o.comparar || []).length ? '<details class="cfxp-caja cfxp-comp"><summary>' + esc(fr.nombre || 'Gratis') + ' y ' + esc(pr.nombre || nom) + ': todo lado a lado</summary><table class="cfxp-comp"><tr><th></th><th>' + esc(fr.nombre || 'Gratis') + '</th><th>' + esc(pr.nombre || nom) + '</th></tr>' +
         o.comparar.map((r) => '<tr><td>' + esc(r[0]) + '</td><td>' + esc(String(r[1] == null ? '' : r[1])) + '</td><td>' + esc(String(r[2] == null ? '' : r[2])) + '</td></tr>').join('') + '</table></details>' : '';
@@ -138,6 +143,7 @@
       arriba.innerHTML = html(cx);
       const b = arriba.querySelector('[data-cfxp-pagar]'), pagar = o.pagar || (window.CFX_PAGOS && o.rpc ? () => window.CFX_PAGOS.abrir({ rpc: o.rpc, alPagar: o.alPagar }) : null);
       if (b && pagar) b.onclick = () => pagar();
+      const bc = arriba.querySelector('[data-cfxp-combos]'); if (bc) bc.onclick = () => o.combos();
       const ex = arriba.querySelector('[data-cfxp-extra]');
       if (o.extra) { if (typeof o.extra === 'string') ex.innerHTML = o.extra; else ex.appendChild(o.extra); } else ex.remove();
     }

@@ -50,7 +50,7 @@ create or replace function public.cfx_carritos_recordar() returns int
 language plpgsql security definer set search_path = '' as $$
 declare r record; n int := 0; ok boolean; h int := extract(hour from now() at time zone 'America/Santiago');
 begin
-  if h < 10 or h > 20 or not public.cfx_modulo('carrito') or to_regprocedure('public.cfx_carrito_aviso(uuid,uuid,integer)') is null then return 0; end if;
+  if h < 10 or h > 20 or not public.cfx_modulo_vivo('carrito') or to_regprocedure('public.cfx_carrito_aviso(uuid,uuid,integer)') is null then return 0; end if;
   for r in select * from public.cfx_carritos where avisado is null and actualizado < now() - interval '20 hours' and actualizado > now() - interval '4 days' limit 500 loop
     if not public.cfx_modulo_de('carrito', r.negocio) then  -- G19: la tienda no tiene el módulo (no se vuelve a revisar)
       update public.cfx_carritos set avisado = now() where cliente = r.cliente and negocio = r.negocio; continue;

@@ -64,7 +64,7 @@ create or replace function public.cfx_analisis_mio() returns jsonb
 language plpgsql stable security definer set search_path = '' as $$
 declare n uuid;
 begin
-  if auth.uid() is null or not public.cfx_modulo('analisis') or to_regprocedure('public.cfx_analisis_negocio(uuid)') is null then return null; end if;
+  if auth.uid() is null or not public.cfx_modulo_vivo('analisis') or to_regprocedure('public.cfx_analisis_negocio(uuid)') is null then return null; end if;
   execute 'select public.cfx_analisis_negocio($1)' into n using auth.uid();
   if n is null or not public.cfx_modulo_de('analisis', n) then return null; end if;
   return (select (datos - 'mov') || jsonb_build_object('calculado', calculado) from public.cfx_analisis where clave = n::text);

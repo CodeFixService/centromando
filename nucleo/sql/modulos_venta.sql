@@ -65,6 +65,29 @@ end $$;
 drop trigger if exists cfx_modulos_historial_t on public.cfx_modulos_negocio;
 create trigger cfx_modulos_historial_t after insert or update or delete on public.cfx_modulos_negocio for each row execute function public.cfx_modulos_historial_t();
 revoke all on function public.cfx_modulos_historial_t() from public, anon, authenticated;
+-- G229 · Lo que un combo ya pagado trae pero hoy está apagado o en espera: al prenderse o lanzarse, entra solo por lo que queda del combo.
+create table if not exists public.cfx_modulos_pendientes (
+  negocio uuid not null,
+  modulo  text not null,
+  hasta   timestamptz not null,
+  origen  text not null default 'pago',
+  primary key (negocio, modulo)
+);
+alter table public.cfx_modulos_pendientes enable row level security;
+revoke all on public.cfx_modulos_pendientes from anon, authenticated;
+create or replace function public.cfx_modulos_pendientes_t() returns trigger
+language plpgsql security definer set search_path = '' as $$
+begin
+  if not (new.prendido and new.estado = 'activo' and new.oculto is not true) then return null; end if;
+  insert into public.cfx_modulos_negocio as m (negocio, modulo, hasta, origen)
+  select p.negocio, p.modulo, p.hasta, p.origen from public.cfx_modulos_pendientes p where p.modulo = new.clave and p.hasta > now()
+  on conflict (negocio, modulo) do update set hasta = greatest(m.hasta, excluded.hasta), origen = case when excluded.hasta > m.hasta then excluded.origen else m.origen end, avisado = null;
+  delete from public.cfx_modulos_pendientes where modulo = new.clave;
+  return null;
+end $$;
+drop trigger if exists cfx_modulos_pendientes_t on public.cfx_modulos_registro;
+create trigger cfx_modulos_pendientes_t after update of prendido, estado, oculto on public.cfx_modulos_registro for each row execute function public.cfx_modulos_pendientes_t();
+revoke all on function public.cfx_modulos_pendientes_t() from public, anon, authenticated;
 alter table public.cfx_modulos_negocio enable row level security;
 alter table public.cfx_modulos_pruebas enable row level security;
 revoke all on public.cfx_modulos_negocio, public.cfx_modulos_pruebas from anon, authenticated;
@@ -253,8 +276,8 @@ begin
   if public.cfx_modulo_oculto(p_item) and not public.cfx_modulo_ve(p_item, public.cfx_negocio_cuenta(auth.uid())) then return 'no es para esta app'; end if;  -- G216 🙈
   return (select case when public.cfx_modulo_espera(p_item) and not public.cfx_modulo_ve(p_item, public.cfx_negocio_cuenta(auth.uid()))
     then '🚀 se lanza pronto'  -- G210: en espera (quien ya lo tiene o lo usó sí puede renovarlo)
-    when not exists (select 1 from unnest(public.cfx_venta_modulos(p_item)) k where public.cfx_modulo_nota(k) is null)
-    then (select public.cfx_modulo_nota(k) from unnest(public.cfx_venta_modulos(p_item)) k limit 1) end);
+    when not exists (select 1 from unnest(public.cfx_venta_modulos(p_item)) k where public.cfx_modulo_nota(k) is null and (k = 'equipos' or public.cfx_modulo(k)))  -- G229: lo apagado no se vende
+    then coalesce((select public.cfx_modulo_nota(k) from unnest(public.cfx_venta_modulos(p_item)) k where public.cfx_modulo_nota(k) is not null limit 1), 'no está disponible') end);
 end $$;
 create or replace function public.cfx_campana() returns jsonb
 language sql stable security definer set search_path = '' as $$
@@ -380,10 +403,18 @@ language sql stable security definer set search_path = '' as $$
     p_negocio is not null and (public.cfx_modulo_derecho(p_modulo, p_negocio)
     or public.cfx_modulo_plan(p_modulo, p_negocio) or public.cfx_modulo_usado(p_modulo, p_negocio)))
 $$;
+-- G229 · Módulo APAGADO en el CM: desaparece para todos, menos para quien lo PAGÓ, que lo sigue usando hasta que venza (con sus días de gracia).
+create or replace function public.cfx_modulo_pagado(p_modulo text, p_negocio uuid) returns boolean
+language sql stable security definer set search_path = '' as $$
+  select p_negocio is not null and p_modulo = any(public.cfx_modulos_de_app()) and public.cfx_modulo_derecho(p_modulo, p_negocio) and (
+    exists (select 1 from public.cfx_modulos_negocio m where m.negocio = p_negocio and m.modulo = p_modulo and m.origen = 'pago')
+    or exists (select 1 from public.cfx_modulos_historial h where h.negocio = p_negocio and h.modulo = p_modulo and h.origen = 'pago' and h.hasta > now()))
+$$;
+revoke all on function public.cfx_modulo_pagado(text, uuid) from public, anon, authenticated;
 create or replace function public.cfx_modulo_de(p_modulo text, p_negocio uuid) returns boolean
 language sql stable security definer set search_path = '' as $$
-  select public.cfx_modulo(p_modulo) and public.cfx_modulo_ve(p_modulo, p_negocio) and (not public.cfx_venta_activa(p_modulo)  -- G210 🚀 en espera
-    or public.cfx_modulo_derecho(p_modulo, p_negocio) or public.cfx_modulo_plan(p_modulo, p_negocio))
+  select case when not public.cfx_modulo(p_modulo) then public.cfx_modulo_pagado(p_modulo, p_negocio) else public.cfx_modulo_ve(p_modulo, p_negocio) and (not public.cfx_venta_activa(p_modulo)  -- G210 🚀 en espera
+    or public.cfx_modulo_derecho(p_modulo, p_negocio) or public.cfx_modulo_plan(p_modulo, p_negocio)) end
 $$;
 revoke all on function public.cfx_modulo_usado(text, uuid), public.cfx_modulo_ve(text, uuid) from public, anon, authenticated;
 revoke all on function public._cfx_usado_tabla(text, text, uuid), public.cfx_modulo_usado_nucleo(text, uuid) from public, anon, authenticated;
@@ -412,8 +443,14 @@ begin
   end if;
   if p_negocio is null or cardinality(public.cfx_venta_modulos(p_item)) = 0 then raise exception 'Módulo no válido'; end if;
   foreach k in array public.cfx_venta_modulos(p_item) loop
-    if coalesce(p_dias, 0) <= 0 then delete from public.cfx_modulos_negocio where negocio = p_negocio and modulo = k; continue; end if;
-    if k <> p_item and not public.cfx_modulo_ve(k, p_negocio) then continue; end if;  -- G210 🚀 pack: lo en espera entra al lanzarse
+    if coalesce(p_dias, 0) <= 0 then delete from public.cfx_modulos_negocio where negocio = p_negocio and modulo = k; delete from public.cfx_modulos_pendientes where negocio = p_negocio and modulo = k; continue; end if;
+    if k <> p_item and not (public.cfx_modulo(k) and public.cfx_modulo_ve(k, p_negocio)) then  -- G229 combo: lo apagado o en espera queda anotado y entra solo al prenderse (sin gastarle días)
+      insert into public.cfx_modulos_pendientes as x (negocio, modulo, hasta, origen)
+      values (p_negocio, k, case when p_dias >= 36500 then 'infinity'::timestamptz else now() + make_interval(days => p_dias) end, p_origen)
+      on conflict (negocio, modulo) do update set origen = excluded.origen,
+        hasta = case when p_dias >= 36500 then 'infinity'::timestamptz else greatest(x.hasta, now()) + make_interval(days => p_dias) end;
+      continue;
+    end if;
     -- G195: 🔁 si tiene renovación automática viva de este producto, queda marcada (precio congelado + 3 días de gracia).
     insert into public.cfx_modulos_negocio as m (negocio, modulo, hasta, origen, renovacion_auto, precio_congelado)
     select p_negocio, k, case when p_dias >= 36500 then 'infinity'::timestamptz else now() + make_interval(days => p_dias) end, p_origen,
@@ -477,7 +514,7 @@ begin
       from public.cfx_modulos_ofertas o where o.activo and public.cfx_modulos_hoy() between o.desde and o.hasta and public.cfx_modulo_segmento_ok(o.segmento, o.nuevos_dias, o.negocios, n)), '[]'),
     'modulos', coalesce((select jsonb_agg(jsonb_build_object('clave', k, 'nombre', coalesce(r.nombre, c.nombre, k), 'detalle', coalesce(r.detalle, c.detalle, ''), 'icono', r.icono,
         'precio', (q.pn ->> 'precio')::int, 'lista', (q.pn ->> 'lista')::int, 'base', (q.pn ->> 'base')::int, 'oferta', q.pn -> 'oferta', 'cantidad_pct', q.pn -> 'cantidad',
-        'lanzamiento', q.pn -> 'lanzamiento', 'vende', q.vende, 'activo', q.activo, 'plan', q.plan, 'con_premium', coalesce(r.premium, false),
+        'lanzamiento', q.pn -> 'lanzamiento', 'vende', q.vende, 'apagado', not public.cfx_modulo(k), 'activo', q.activo, 'plan', q.plan, 'con_premium', coalesce(r.premium, false),
         'hasta', m.hasta, 'siempre', m.hasta = 'infinity'::timestamptz, 'origen', m.origen, 'renovacion', coalesce(m.renovacion_auto, false), 'congelado', m.precio_congelado,
         'por_que', m.nota, 'gracia', m.hasta <= now() and q.derecho,
         'grupo', case when not q.vende or q.plan then 'incluido' when q.derecho then 'tuyo' else 'disponible' end,
@@ -498,7 +535,7 @@ begin
       left join public.cfx_modulos_negocio m on m.negocio = n and m.modulo = k
       cross join lateral (select public.cfx_modulo_precio_neg(k, n, null) pn, public.cfx_venta_activa(k) vende, public.cfx_modulo_de(k, n) activo,
                                  public.cfx_modulo_plan(k, n) plan, public.cfx_modulo_derecho(k, n) derecho, public.cfx_modulo_oferta_meses(k, n) om) q
-      where public.cfx_modulo(k) and (q.activo or public.cfx_modulo_ve(k, n))), '[]'),  -- G210 🚀 en espera: solo quien lo tiene o lo usó
+      where q.activo or (public.cfx_modulo(k) and public.cfx_modulo_ve(k, n))), '[]'),  -- G229: apagado → solo quien lo pagó · G210 🚀 en espera: solo quien lo tiene o lo usó
     'packs', coalesce((select jsonb_agg(jsonb_build_object('clave', p.key, 'nombre', p.value ->> 'nombre', 'detalle', coalesce(p.value ->> 'detalle', ''),
         'destacado', coalesce((p.value ->> 'destacado')::boolean, false), 'modulos', to_jsonb(q.ms),
         'precio', (public.cfx_modulo_precio_neg(p.key, n, null) ->> 'precio')::int, 'lista', coalesce((p.value ->> 'precio')::int, 0), 'oferta', public.cfx_modulo_precio_neg(p.key, n, null) -> 'oferta',
@@ -507,7 +544,7 @@ begin
         'pronto', (select coalesce(jsonb_agg(x), '[]') from unnest(q.ms) x where public.cfx_modulo_nota(x) is not null)) order by coalesce((p.value ->> 'precio')::int, 0))
       from jsonb_each(coalesce(v -> 'packs', '{}')) p
       cross join lateral (select array(select x from unnest(public.cfx_venta_modulos(p.key)) with ordinality z(x, i)
-        where not public.cfx_modulo_oculto(x) or public.cfx_modulo_ve(x, n) order by i) ms) q  -- G216 🙈 el pack no nombra lo oculto
+        where public.cfx_modulo(x) and public.cfx_modulo_ve(x, n) order by i) ms) q  -- G229: el combo solo nombra lo prendido (ni apagado, ni en espera, ni oculto)
       where cardinality(q.ms) > 0), '[]'));
 end $$;
 
@@ -535,7 +572,7 @@ begin
   perform public.cfx_prueba_marcar(auth.uid(), case when pack then 'pack' else p_item end);
   -- La prueba no alarga lo que ya está pagado: solo prende lo que no tiene.
   insert into public.cfx_modulos_negocio as m (negocio, modulo, hasta, origen)
-  select n, k, now() + make_interval(days => dias), 'prueba' from unnest(public.cfx_venta_modulos(p_item)) k where public.cfx_modulo_nota(k) is null and public.cfx_modulo_ve(k, n)  -- G210
+  select n, k, now() + make_interval(days => dias), 'prueba' from unnest(public.cfx_venta_modulos(p_item)) k where public.cfx_modulo_nota(k) is null and public.cfx_modulo(k) and public.cfx_modulo_ve(k, n)  -- G210
   on conflict (negocio, modulo) do update set hasta = greatest(m.hasta, excluded.hasta), origen = case when m.hasta > now() then m.origen else 'prueba' end, avisado = null;
   select max(hasta) into h from public.cfx_modulos_negocio where negocio = n and modulo = any(public.cfx_venta_modulos(p_item));
   perform public.cfx_anotar('módulo', 'prueba ' || p_item || ' · ' || n);
@@ -582,6 +619,7 @@ begin
                   string_agg(coalesce(k.nombre, m.modulo), ', ' order by m.modulo) nombres
            from public.cfx_modulos_negocio m left join public.cfx_modulos_registro k on k.clave = m.modulo
            where m.avisado is null and not m.renovacion_auto and m.hasta <> 'infinity'::timestamptz and m.modulo <> 'equipos'
+             and (public.cfx_modulo(m.modulo) or public.cfx_modulo_pagado(m.modulo, m.negocio) or not m.modulo = any(public.cfx_modulos_de_app()))  -- G229: lo apagado que no pagó ya no lo ve
              and m.hasta between now() and now() + case when m.origen in ('pago', 'prueba') then interval '3 days' else interval '7 days' end
            group by m.negocio limit 500 loop
     begin
@@ -628,6 +666,7 @@ create or replace function public.cfx_modulos_borrar(p_negocio uuid) returns voi
 language sql security definer set search_path = '' as $$
   delete from public.cfx_modulos_negocio where negocio = p_negocio;
   delete from public.cfx_modulos_pruebas where negocio = p_negocio;
+  delete from public.cfx_modulos_pendientes where negocio = p_negocio;
 $$;
 
 -- ---------- Centro de Mando ----------

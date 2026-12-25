@@ -1,7 +1,6 @@
 // G215 · Módulos: candados claros en Despega y la lista "En espera" del CM en el teléfono. Uso: node g215.js
 // 3 verificaciones, todas FALLAN con el código viejo:
-//   1) Despega Free con la venta prendida: los módulos sin comprar van juntos en la pestaña "Apagados" (con candado) y NO en su categoría; "Vender en redes"
-//      muestra el candado; al tener el derecho pasa solo a "Atraer clientes" y se abre;
+//   1) Despega Free con la venta prendida: los módulos sin comprar no salen en el menú (G229); al tener el derecho, "Vender en redes" sale en Clientes y se abre;
 //   2) la demo del módulo: ✕ redondo (40×40), sin anillo al abrir, sin tapar el texto, y dice por qué ya lo tiene;
 //   3) CM → Lanzamientos a 360 px: nombres sin cortar letra a letra, ícono sin repetir, botones redondos iguales y aviso si la venta está apagada.
 const { execSync } = require('child_process');
@@ -25,9 +24,9 @@ const menu = (p) => p.evaluate(() => { const r = {}; document.querySelectorAll('
   await t.sim.su(`insert into public.cfx_modulos_negocio (negocio, modulo, hasta, origen) select id, 'redes', now() + interval '30 days', 'transicion' from public.profiles where email = '${email}'`);
   await ver('#ajustes'); const m2 = await menu(p);
   await ver('#redes'); const r2 = await p.evaluate(() => document.querySelector('#redesBody').textContent);
-  const ap = m1.Apagados || [], otros = Object.entries(m1).filter(([g]) => g !== 'Apagados').flatMap(([, l]) => l);
-  ok(['giftcards', 'carritos', 'equipo', 'redes', 'encargos', 'n-ticket', 'n-grafico'].every((k) => ap.includes(k) && !otros.includes(k)) && /módulo/.test(r1) && !/Mensaje de bienvenida/.test(r1)
-    && !(m2.Apagados || []).includes('redes') && (m2['Atraer clientes'] || []).includes('redes') && /Mensaje de bienvenida/.test(r2), '1) Apagados: ' + ap.join(',') + ' · con derecho: ' + Object.entries(m2).find(([, l]) => l.includes('redes'))?.[0]);
+  const todas = (m) => Object.values(m).flat();  // G229: sin pestaña Apagados: lo que no tiene no sale en el menú (se compra en Adquirir módulos)
+  ok(!m1.Apagados && ['giftcards', 'carritos', 'equipo', 'redes', 'encargos', 'n-ticket', 'n-grafico'].every((k) => !todas(m1).includes(k)) && !/Mensaje de bienvenida/.test(r1)
+    && (m2.Clientes || []).includes('redes') && /Mensaje de bienvenida/.test(r2), '1) sin comprar no salen; con derecho: redes en ' + Object.entries(m2).find(([, l]) => l.includes('redes'))?.[0]);
 
   await ver(''); // demo de un módulo que ya tiene, con el color lima de la captura
   await p.evaluate(() => { const s = document.documentElement.style; s.setProperty('--brand', '#c8ec6c'); s.setProperty('--brand-ink', '#0f172a');

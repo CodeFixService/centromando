@@ -125,7 +125,7 @@ const APPS = {
       ok((await como('dueno@x.cl', 'public.cfx_estudio_borrar($2::uuid[])', ['{' + id + '}'])) === 1, n + ': 🗑️ y puede borrarlos');
       await p.reload(); await p.waitForTimeout(2500); await t.sinModales(p);
       await hoja(p, t.base); await p.waitForSelector('.cfx-est', { timeout: 12000 }).catch(() => {});
-      ok(/Probar módulo/.test(await p.locator('.cfx-est').innerText().catch(() => '')), n + ': sin el módulo muestra ▶️ Probar módulo');
+      ok(/Probar módulo/.test(await p.locator('.cfx-est').innerText().catch(() => '')) || await p.locator('dialog.cfxd[open]').count() === 1, n + ': sin el módulo muestra ▶️ Probar módulo (Despega desde G229: abre su ficha)');
       const err = t.errores.filter((e) => !/favicon|404|status of 400|módulo/.test(e));
       ok(!err.length, n + ': sin errores en la consola ' + err.slice(0, 2).join(' | '));
     } catch (e) { ok(false, n + ' error: ' + (e.stack || e).toString().slice(0, 400)); }

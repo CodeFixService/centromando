@@ -44,7 +44,7 @@ create or replace function public.cfx_msg_listo() returns uuid
 language plpgsql stable security definer set search_path = '' as $$
 begin
   if auth.uid() is null then raise exception 'Inicia sesión primero'; end if;
-  if not public.cfx_modulo('chat') then raise exception 'El chat no está disponible en esta app'; end if;
+  if not public.cfx_modulo_vivo('chat') then raise exception 'El chat no está disponible en esta app'; end if;
   return auth.uid();
 end $$;
 
@@ -121,7 +121,7 @@ end $$;
 create or replace function public.cfx_msg_sin_leer() returns int
 language plpgsql stable security definer set search_path = '' as $$
 begin
-  if auth.uid() is null or not public.cfx_modulo('chat') then return 0; end if;
+  if auth.uid() is null or not public.cfx_modulo_vivo('chat') then return 0; end if;
   return (select count(*)::int from public.cfx_mensajes where para = auth.uid() and leido is null);
 end $$;
 

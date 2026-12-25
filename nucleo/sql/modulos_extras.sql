@@ -295,6 +295,7 @@ begin
     'registro', exists (select 1 from public.cfx_modulos_registro),
     'negocios', (select count(*) from public.cfx_modulos_negocios()),
     'categorias', public.cfx_modulos_categorias(),  -- G207 🗂️
+    'apagado_respeta', true,  -- G229: apagar respeta a quien ya pagó (el CM lo dice al apagar)
     'fichas', coalesce((select jsonb_agg(to_jsonb(r) || jsonb_build_object('lista', public.cfx_modulo_lista(r.clave), 'gratis', public.cfx_modulo_gratis(r.clave), 'cat', public.cfx_modulo_categoria_de(r.clave, r.categoria),
         'nota', public.cfx_modulo_nota(r.clave), 'nuevo', r.creado > now() - interval '30 days' and r.creado > coalesce((select (g.valor ->> 'desde')::timestamptz from public.cfx_config g where g.clave = 'modulos_registro'), now()) + interval '1 minute',
         'origenes', (select coalesce(jsonb_object_agg(origen, c), '{}') from (select m.origen, count(*) c from public.cfx_modulos_negocio m
@@ -372,6 +373,24 @@ begin
   return public.cfx_modulos_cm();
 end $$;
 
+-- G229 ✏️ Nombre de las 3 categorías: {"ventas": "Vender", …}. Vacío = el de fábrica. Nunca crea ni borra categorías.
+create or replace function public.cfx_modulos_categorias_guardar(p jsonb) returns jsonb
+language plpgsql security definer set search_path = '' as $$
+declare v jsonb;
+begin
+  perform <CHK>;
+  if jsonb_typeof(p) is distinct from 'object' then raise exception 'Datos no válidos'; end if;
+  select coalesce(jsonb_object_agg(k, t), '{}') into v from (select c ->> 'k' k, c ->> 'fabrica' f, left(trim(coalesce(p ->> (c ->> 'k'), '')), 24) t
+    from jsonb_array_elements(public.cfx_modulos_categorias()) c) x where t <> '' and t <> f;
+  if exists (select 1 from (select lower(coalesce(v ->> (c ->> 'k'), c ->> 'fabrica')) t from jsonb_array_elements(public.cfx_modulos_categorias()) c) x group by t having count(*) > 1 or t = 'ajustes') then
+    raise exception 'Cada categoría necesita un nombre distinto (y Ajustes ya existe)'; end if;
+  insert into public.cfx_config (clave, valor) values ('modulos_categorias', v) on conflict (clave) do update set valor = excluded.valor;
+  perform public.cfx_anotar('módulo', '🗂️ nombres de las categorías');
+  return public.cfx_modulos_cm();
+end $$;
+revoke all on function public.cfx_modulos_categorias_guardar(jsonb) from public, anon;
+grant execute on function public.cfx_modulos_categorias_guardar(jsonb) to authenticated;
+
 -- Negocios por correo (o parte): sus derechos con origen y fecha + historial.
 create or replace function public.cfx_modulo_negocio_admin(p_buscar text) returns jsonb
 language plpgsql stable security definer set search_path = '' as $$
@@ -401,8 +420,8 @@ begin
   perform set_config('cfx.motivo', left(coalesce(nullif(trim(p_nota), ''), case when p_dias = 0 then 'quitado en el CM' else '🎁 regalo del CM' end), 200), true);
   perform set_config('cfx.quien', 'CM', true);
   foreach k in array public.cfx_venta_modulos(p_item) loop
-    if p_dias = 0 then delete from public.cfx_modulos_negocio where negocio = p_negocio and modulo = k;
-    elsif k <> p_item and public.cfx_modulo_oculto(k) and not public.cfx_modulo_ve(k, p_negocio) then continue;  -- G216 🙈 un pack no regala lo oculto (suelto sí)
+    if p_dias = 0 then delete from public.cfx_modulos_negocio where negocio = p_negocio and modulo = k; delete from public.cfx_modulos_pendientes where negocio = p_negocio and modulo = k;
+    elsif k <> p_item and k <> 'equipos' and (not public.cfx_modulo(k) or (public.cfx_modulo_oculto(k) and not public.cfx_modulo_ve(k, p_negocio))) then continue;  -- G216 🙈 · G229: un combo no regala lo oculto ni lo apagado (suelto sí)
     else h := greatest(h, public.cfx_modulo_dar_derecho(p_negocio, k, p_dias, 'regalo', p_nota)); end if;
   end loop;
   nom := coalesce((select g.nombre from public.cfx_modulos_registro g where g.clave = p_item), public.cfx_venta() #>> array['packs', p_item, 'nombre'], p_item);

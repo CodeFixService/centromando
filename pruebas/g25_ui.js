@@ -28,10 +28,10 @@ const { abrir } = require('./h');
     // 1) Menú de Ajustes agrupado.
     await q.goto(t.base + '/#ajustes'); await q.reload(); await q.waitForTimeout(3000); await t.sinModales(q);
     const txt0 = await q.evaluate(() => document.getElementById('miPerfil').innerText.toLowerCase()); const txt = txt0.slice(txt0.indexOf('tu tienda\n'));
-    // G207: categorías universales (Tu tienda · Ventas y caja · Clientes · Tu plan · Apagados · Ajustes).
+    // G229: 3 categorías (Ventas · Clientes · Mi negocio) y Ajustes; lo que no tiene (Equipo, Vender en redes) no sale.
     const filas = await q.evaluate(() => [...document.querySelectorAll('#miPerfil .cfx-fila')].map((x) => x.dataset.k));
-    const orden = ['tienda', 'despacho', 'dominio', 'links', 'boleta', 'premium', 'equipo', 'redes', 'perfil', 'salir'].map((x) => filas.indexOf(x));
-    ok(orden.every((n, i) => n >= 0 && (i === 0 || n > orden[i - 1])), 'Ajustes: Tu tienda (Despacho, Mi dominio) · Ventas y caja (Pagos, Boletas) · Tu plan · Apagados (Equipo, Redes) · Ajustes ' + JSON.stringify(orden));
+    const orden = ['links', 'despacho', 'boleta', 'misredes', 'tienda', 'dominio', 'premium', 'modulos', 'perfil', 'salir'].map((x) => filas.indexOf(x));
+    ok(orden.every((n, i) => n >= 0 && (i === 0 || n > orden[i - 1])) && !filas.includes('equipo') && !filas.includes('redes'), 'Ajustes: Ventas · Clientes · Mi negocio · Ajustes ' + JSON.stringify(orden));
     ok(!/^módulos$/m.test(txt) && !txt.includes('boleta sii\n'), 'sin fila suelta de Módulos ni "Boleta SII"');
     await t.foto('g25-ajustes', q);
 
@@ -47,10 +47,10 @@ const { abrir } = require('./h');
     await q.reload(); await q.waitForTimeout(3000);
     ok(await q.evaluate(() => /mitienda\.cl/.test(document.getElementById('dominioBody').innerText)), 'dominio pedido → recarga → sigue');
 
-    // 3) Mi plan y módulos: una sola hoja, Free arriba y módulos aparte; ▶️ Ver demo (la prueba gratis de días llegó después).
+    // 3) 🛒 Adquirir módulos en su hoja (G229); ▶️ Ver demo (la prueba gratis de días llegó después).
     await q.goto(t.base + '/#modulos'); await q.reload(); await q.waitForTimeout(3500);
-    const pl = await q.evaluate(() => { const p = document.getElementById('cPlan'), m = document.getElementById('modTienda'); return [!!p.offsetParent, p.contains(m), !!m.querySelector('[data-probar]'), /Gratis|Free/.test(p.innerText)]; });
-    ok(pl.every(Boolean), '#modulos → Mi plan con Free y 🧩 Módulos dentro ' + JSON.stringify(pl));
+    const pl = await q.evaluate(() => { const p = document.getElementById('cPlan'), m = document.getElementById('modTienda'); return [!!m.offsetParent, !p.contains(m), !!m.querySelector('[data-probar]')]; });
+    ok(pl.every(Boolean), '#modulos → 🛒 Adquirir módulos en su propia hoja (G229) ' + JSON.stringify(pl));
     await q.evaluate(() => document.querySelector('#modTienda [data-probar]').click()); await q.waitForTimeout(600);
     ok(await q.evaluate(() => !!document.querySelector('dialog.cfxd') && !!document.querySelector('dialog.cfxd [data-comprar]')), '▶️ Ver demo: ejemplo + Comprar');
     await t.foto('g25-plan-modulos', q);

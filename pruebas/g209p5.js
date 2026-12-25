@@ -28,13 +28,13 @@ const DB = {};
     const q = Q(DB[app] = base(app));
     let r = q(`select to_regclass('public.cfx_arriendos') is not null and to_regclass('public.cfx_arr_items') is not null
       and to_regprocedure('public.cfx_arriendo_guardar(jsonb)') is not null and to_regprocedure('public.cfx_arriendo_pedir(text,jsonb,text)') is not null
-      and to_regprocedure('public.cfx_arriendo_revisar()') is not null and public.cfx_modulo_categoria('arriendos') = 'operacion'`);
+      and to_regprocedure('public.cfx_arriendo_revisar()') is not null and public.cfx_modulo_categoria('arriendos') in ('operacion', 'negocio')`);
     if (r === 't' && APPS[app].length) r = q(`select count(*) = 1 and bool_and(not prendido) from public.cfx_modulos_registro where clave = 'arriendos'`);
     if (r !== 't') malos.push(app + ' (' + r + ')');
     if (SW[app] && !fs.readFileSync('/home/user/' + app + '/sw.js', 'utf8').includes("'" + SW[app] + "/arriendos.js'")) malos.push(app + ' sw.js');
   }
   const ay = fs.readFileSync(__dirname + '/../nucleo/ayuda.js', 'utf8'), md = fs.readFileSync(__dirname + '/../nucleo/modulos.js', 'utf8'), hu = fs.readFileSync(__dirname + '/../nucleo/humano.js', 'utf8');
-  if (!/operacion: '[^']*arriendos[^']*'/.test(ay) || !/\['CFX_ARRIENDOS', 'arriendos\.js'/.test(ay)) malos.push('ayuda.js sin CAT_DE/cargador');
+  if (!/negocio: '[^']*arriendos[^']*'/.test(ay) || !/\['CFX_ARRIENDOS', 'arriendos\.js'/.test(ay)) malos.push('ayuda.js sin CAT_DE/cargador');
   if (!/\n    arriendos: \{ tit:/.test(md) || !fs.existsSync(__dirname + '/../nucleo/arriendos.js')) malos.push('falta demo o arriendos.js');
   if (!/cfx_arriendo_pedir/.test(hu)) malos.push('humano.js no cubre el pedido sin cuenta');
   ok(!malos.length, '1) motor en las 6 · ficha 📅 APAGADA en las 5 apps · categoría operacion · cargador, demo, humano y sw.js' + (malos.length ? ' · mal: ' + malos.join(', ') : ''));

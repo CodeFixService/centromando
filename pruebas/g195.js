@@ -179,9 +179,9 @@ async function migracionBarberia() {
     await p.goto(t.base + '/#modulos'); await p.reload(); await p.waitForTimeout(4000); await t.sinModales(p);
     const v = await p.evaluate(() => {
       const z = document.querySelector('#modTienda'), txt = z ? z.textContent : '';
-      return { tuyos: /Tuyos/.test(txt), dispo: /Disponibles/.test(txt), inc: /Incluidos/.test(txt), siempre: /para siempre/.test(txt), oferta: /Navidad/.test(txt), cup: !!z.querySelector('#cfxmCup') || /Tengo un cupón/.test(txt) };
+      return { tuyos: /Los que ya tienes/.test(txt), dispo: /Módulos sueltos/.test(txt), inc: /Incluidos/.test(txt), siempre: /para siempre/.test(txt), oferta: /Navidad/.test(txt), cup: !!z.querySelector('#cfxmCup') || /Tengo un cupón/.test(txt) };
     });
-    ok(v.tuyos && v.dispo && v.inc, '📱 tienda: ✅ Incluidos · 🧩 Tuyos · 🛒 Disponibles');
+    ok(v.tuyos && v.dispo && !v.inc, '📱 tienda (G229, sin "con Premium vienen": eso es el combo Pro): 🛒 Módulos sueltos · 🧩 Los que ya tienes');
     ok(v.siempre && v.oferta && v.cup, '📱 "para siempre", oferta Navidad y 🏷️ Tengo un cupón a la vista');
     ok(await t.anchoOk(p), '📱 320 px sin scroll de lado');
     await p.screenshot({ path: __dirname + '/capturas/aplicaciones/g195_tienda.png', fullPage: true }).catch(() => {});

@@ -24,7 +24,7 @@ const falla = async (pr) => { try { await pr; return ''; } catch (e) { return e.
     ok(m('mercadolibre').nota && /Mercado Libre/.test(m('mercadolibre').nota), '🔜 🛒 Mercado Libre: nota');
     ok(!m('chat').nota && !m('courier').nota && !m('cupones').nota, '✅ chat, courier y cupones funcionan (sin nota)');
     const pc = D.packs.find((p) => p.clave === 'completo');
-    ok(pc && !pc.nota && pc.pronto.includes('dominio') && pc.pronto.includes('mercadolibre') && !pc.pronto.includes('chat'), '📦 pack Completo se vende, marcando 🔜 dominio y Mercado Libre');
+    ok(pc && !pc.nota && !pc.pronto.includes('dominio') && !pc.modulos.includes('dominio') && pc.pronto.includes('mercadolibre') && !pc.pronto.includes('chat'), '📦 combo Pro se vende: 🔜 Mercado Libre, y Dominio (apagado) ni se nombra (G229)');
     // 2) El servidor no deja probar / regalar / pagar lo que no funciona
     ok(/no disponible/.test(await falla(como('tienda@x.cl', 'public.cfx_modulo_probar($2)', ['dominio']))), '⛔ 🎁 probar 🌐 Dominio: no');
     const comp = 'x'.repeat(300);

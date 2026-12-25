@@ -988,12 +988,12 @@
     if (o.menu) document.dispatchEvent(new CustomEvent('cfx-buscar-menu'));
     // G116: si la barra de abajo se arma después, sus botones que no caben se suman al menú.
     if (o.menu) document.addEventListener('cfx-barra-lista', () => { if (w.isConnected) grilla(); });
-    // G208: sumar opciones después de armado (ej. 🧠 Asistente cuando el módulo 'ia' está prendido). Va antes de Tu plan / Más herramientas / Configuración.
+    // G208: sumar opciones después de armado (ej. 🧠 Asistente cuando el módulo 'ia' está prendido). Va al final de su categoría (antes de Configuración).
     const sumar = (xs) => { [].concat(xs || []).filter((x) => x && !L.some((y) => y.k === x.k)).forEach((x) => {
-      const i = L.findIndex((y) => y.cfxCat === 'plan' || y.cfxCat === 'otros' || /^(Configuración|Cuenta y ayuda)$/.test(y.grupo || ''));
+      const i = L.findIndex((y) => /^(Configuración|Cuenta y ayuda)$/.test(y.grupo || ''));
       L.splice(i < 0 ? L.length : i, 0, x); }); grilla(); };
     const quitar = (f) => { const n = L.length; for (let i = n - 1; i >= 0; i--) if (f(L[i])) L.splice(i, 1); if (L.length !== n) { grilla(); if (o.menu) document.dispatchEvent(new CustomEvent('cfx-buscar-menu')); } };  // G216 🙈 (y el 🔎 buscador olvida lo que se sacó)
-    return { abrir, grilla, sumar, quitar, cerrar: cerrarHojas };
+    return { abrir, grilla, sumar, quitar, tiene: (k) => L.some((x) => x.k === k), cerrar: cerrarHojas };
   }
   // G116 · ⋯ Más va directo a este menú: los botones de la barra que no caben (barra.js → nav.cfxExtras) se agregan
   //   como filas (al primer grupo), salvo que la app ya tenga esa opción. Al tocarlas hacen lo mismo que en la barra.
@@ -2570,24 +2570,23 @@
   //   CFX_MENU.montar(el, items, { categorias: true, nombres: { negocio: 'Tu taller' } }) → cada opción va a su categoría por su clave (k) o por x.cat;
   //   lo que no está en la lista se queda en el grupo que le puso la app (Configuración y Cuenta y ayuda nunca se mueven). Orden: el de CATS.
   //   Sin categorias: true todo queda como antes (CM, clientes). Nada se esconde: solo cambia el título del grupo y el orden.
-  const CATS = [
-    { k: 'negocio', nombre: 'Tu negocio', ico: 'tienda' }, { k: 'ventas', nombre: 'Ventas y caja', ico: 'caja' }, { k: 'clientes', nombre: 'Clientes y fidelidad', ico: 'corazon' },
-    { k: 'atraer', nombre: 'Atraer clientes', ico: 'megafono' }, { k: 'operacion', nombre: 'Agenda y operación', ico: 'calendario' }, { k: 'analisis', nombre: 'Números y reportes', ico: 'grafico' },
-    { k: 'inteligencia', nombre: 'Inteligencia', ico: 'chispa' }, { k: 'plan', nombre: 'Tu plan', ico: 'estrella' }, { k: 'otros', nombre: 'Más herramientas', ico: 'apps' }];
+  // G229 🗂️ Solo 3 (+ ⚙️ Ajustes): Ventas · Clientes · Mi negocio. Josué les cambia el nombre y mueve módulos en el CM (llega en cfx_modulos()._cats y queda
+  //   guardado en el teléfono para la próxima apertura). Lo que no se reconoce cae en Mi negocio: nunca aparece una cuarta.
+  const CATS = [{ k: 'ventas', nombre: 'Ventas', ico: 'caja' }, { k: 'clientes', nombre: 'Clientes', ico: 'corazon' }, { k: 'negocio', nombre: 'Mi negocio', ico: 'tienda' }];
+  const CAT_VIEJA = { atraer: 'clientes', operacion: 'negocio', analisis: 'negocio', inteligencia: 'negocio', plan: 'negocio', otros: 'negocio' };  // x.cat de antes de G229
+  const catOk = (c) => (CATS.some((y) => y.k === c) ? c : CAT_VIEJA[c] || null);
+  let CATS_CM = {}; try { CATS_CM = JSON.parse(localStorage.getItem('cfx-cats') || '{}') || {}; } catch (e) { CATS_CM = {}; }
   // Clave de la opción del Más (o del módulo) → categoría. Las claves de módulos calzan con cfx_modulo_categoria (prueba g207).
   const CAT_DE = {};
   Object.entries({
-    negocio: 'perfil negocio negocios tienda misredes horario tiempos servicios equipo dominio estacionamientos sucursales despacho otro_negocio n-ojo webhooks',  // G210: + webhooks
-    ventas: 'caja encargos tallas ofertas cierre cierre_caja boleta links abono pagos productos n-bolsa stock proveedores ordenes presupuesto comprobantes cobranza conexiones fijos gastos_fijos pagar cuentas_pagar acuerdo escalonado avisovence aviso_vence tarifas descuentos mercadolibre courier usadas certificadas tradein calculadora',
-    clientes: 'clientes n-usuarios chat n-chat mensajes calificaciones carrito carritos sellos puntos cupones n-ticket giftcards membresia membresias suscripciones recurrentes plan_mant planes frecuentes recordatorios recordar volver garantias pasaporte aviso_lista mantencion',
-    atraer: 'enlace milink compartir promos promoapp campanas redes agenda_redes estudio resenas portafolio destacar medicion',
-    operacion: 'espera avisame antifalta calendario acceso domicilio reservas arriendos ficha',
-    analisis: 'analisis estadisticas stats n-grafico resumen reportes ganancias contador',  // G210: contador → Números · carrito → Clientes · webhooks → Tu negocio
-    inteligencia: 'ia asistente',
-    plan: 'plan premium modulos invitar verificar'
+    ventas: 'caja encargos tallas ofertas cierre cierre_caja boleta links abono pagos productos n-bolsa stock proveedores ordenes presupuesto comprobantes cobranza conexiones fijos gastos_fijos pagar cuentas_pagar acuerdo escalonado avisovence aviso_vence tarifas descuentos mercadolibre courier despacho usadas certificadas tradein calculadora',
+    clientes: 'clientes n-usuarios chat n-chat mensajes calificaciones carrito carritos sellos puntos cupones n-ticket giftcards membresia membresias suscripciones recurrentes plan_mant planes frecuentes recordatorios recordar volver garantias pasaporte aviso_lista mantencion ' +
+      'enlace milink compartir promos promoapp campanas redes misredes agenda_redes estudio resenas portafolio destacar medicion',
+    negocio: 'perfil negocio negocios tienda horario tiempos servicios equipo dominio estacionamientos sucursales otro_negocio n-ojo webhooks espera avisame antifalta calendario acceso domicilio reservas arriendos ficha ' +
+      'analisis estadisticas stats n-grafico resumen reportes ganancias contador ia asistente plan premium modulos invitar verificar'
   }).forEach(([c, ks]) => ks.split(' ').forEach((k) => { CAT_DE[k] = c; }));
-  //   x.apagado: true (módulo que el negocio no tiene encendido) → va a la pestaña 'Apagados', todos juntos; al encenderse vuelve a su categoría.
-  const FIJOS = /^(Configuración|Cuenta y ayuda)$/, APAGADOS = 'Apagados';
+  //   x.apagado: true (módulo que el negocio no tiene encendido) → no sale en el menú: si está a la venta vive en 🛒 Adquirir módulos; si no, en ninguna parte (G229).
+  const FIJOS = /^(Configuración|Cuenta y ayuda)$/;
   // G216 🙈 Módulos OCULTOS en esta app (cfx_modulos()._ocultos: no calzan aquí y esta cuenta nunca los tuvo): sus opciones con candado no salen ni en Apagados.
   //   Se reconocen por x.modulo, por su clave o por estos otros nombres. Lo que la cuenta ya usa llega SIN x.apagado y nunca se saca.
   const MOD_ITEM = { redes: 'agenda_redes', membresias: 'membresia', recurrentes: 'suscripciones', promoapp: 'promos', usadas: 'certificadas', planes: 'plan_mant', caja: 'cierre_caja', cierre: 'cierre_caja',
@@ -2595,17 +2594,19 @@
   const esOculto = (x, m) => { const O = (m && m._ocultos) || []; return !!(O.length && x && x.apagado && (x.modulo ? O.includes(x.modulo) : O.includes(x.k) || O.includes(MOD_ITEM[x.k]))); };
   const CFX_CATEGORIAS = {
     lista: CATS,
-    de: (k) => CAT_DE[k] || null,  // null = sin categoría de fábrica
-    oculto: (x) => esOculto(x, MOD_V),  // G216 🙈 lo usa buscar.js con lo que el teléfono recordaba (false si aún no se sabe)
-    nombre: (c, N) => (N && N[c]) || (CATS.find((x) => x.k === c) || CATS[CATS.length - 1]).nombre,
-    // Pone grupo = nombre de su categoría y ordena (estable) por categoría; lo de la app que no calza va después, Configuración al final (ajustes lo deja último).
+    de: (k, modulo) => { const M = CATS_CM.de || {}; return catOk(M[modulo] || M[k] || M[MOD_ITEM[k]]) || CAT_DE[k] || null; },  // null = sin categoría de fábrica
+    oculto: (x) => !!(x && x.apagado) || esOculto(x, MOD_V),  // G216 🙈 · G229: lo apagado tampoco (buscar.js, con lo que el teléfono recordaba)
+    nombre: (c, N) => { c = catOk(c) || 'negocio'; return (CATS_CM.nombres || {})[c] || (N && N[c]) || CATS.find((x) => x.k === c).nombre; },
+    // m = respuesta de cfx_modulos(). true = cambió algo respecto de lo que se sabía.
+    aplicar(m) { const c = m && m._cats; if (!c) return false; const t = JSON.stringify(c); if (t === JSON.stringify(CATS_CM)) return false;
+      CATS_CM = c; try { localStorage.setItem('cfx-cats', t); } catch (e) { /* sin almacenamiento */ } return true; },
+    // Pone grupo = nombre de su categoría y ordena (estable) por categoría; Configuración al final (ajustes lo deja último). Lo apagado se saca.
     agrupar(items, o) {
       o = o || {}; const N = o.nombres || {};
-      const L = (items || []).filter(Boolean).map((x, i) => {
+      (items || []).forEach((x) => { if (x && x.apagado && x.nodo && !x.nodo.closest('.cfx-hm-zona')) x.nodo.classList.add('cfx-oc'); });  // su tarjeta tampoco queda suelta en la página
+      const L = (items || []).filter((x) => x && !x.apagado).map((x, i) => {
         if (FIJOS.test(x.grupo || '')) return { x, i, p: 99 };
-        if (x.apagado) return { x: Object.assign({}, x, { grupo: APAGADOS }), i, p: 98 };
-        const c = (x.cat && CATS.some((y) => y.k === x.cat)) ? x.cat : CAT_DE[x.k];
-        if (!c) { const j = CATS.findIndex((y) => CFX_CATEGORIAS.nombre(y.k, N) === x.grupo); return { x, i, p: j < 0 ? 50 : j }; }
+        const c = CFX_CATEGORIAS.de(x.k, x.modulo) || catOk(x.cat) || 'negocio';
         return { x: Object.assign({}, x, { grupo: CFX_CATEGORIAS.nombre(c, N), cfxCat: c }), i, p: CATS.findIndex((y) => y.k === c) };
       });
       return L.sort((a, b) => a.p - b.p || a.i - b.i).map((y) => y.x);
@@ -2614,7 +2615,7 @@
   window.CFX_CATEGORIAS = CFX_CATEGORIAS;
   // G208 🧠 Asistente IA (módulo 'ia', llega APAGADO): si el CM lo prende, aparece solo en el ☰ Más de cada app (categoría Inteligencia) y en el 🔎 buscador.
   const IA_ITEM = (o) => ({ k: 'ia', ico: '🧠', t: 'Asistente IA', d: 'Escribe, dicta o saca una foto y te llevo a la opción con los datos listos',
-    accion: () => window.CFX_IA.abrir(), grupo: o.categorias ? CFX_CATEGORIAS.nombre('inteligencia', o.nombres) : '', cfxCat: o.categorias ? 'inteligencia' : undefined, cfxNucleo: true });
+    accion: () => window.CFX_IA.abrir(), grupo: o.categorias ? CFX_CATEGORIAS.nombre(CFX_CATEGORIAS.de('ia'), o.nombres) : '', cfxCat: o.categorias ? CFX_CATEGORIAS.de('ia') : undefined, cfxNucleo: true });
   // G211 b 🧠 Botón FLOTANTE del Asistente (módulo 'ia'): redondo, se arrastra y queda donde lo sueltes; un toque abre el Asistente.
   //   Mantener apretado (o ☰ Más → Botón flotante) = editar: ➕ Agrandar · ➖ Achicar · Quitar · Volver a su lugar.
   //   Quitado → se vuelve a poner en ☰ Más → Botón flotante. Se guarda en el teléfono (localStorage 'cfx-ia-flot': { off, n, x, y }).
@@ -2716,7 +2717,7 @@
   }
   function iafEditar() { const h = hoja(iafIco() + ' Botón flotante'); iafPanel(h.zona); }
   const IAF_ITEM = (o) => ({ k: 'ia-flot', ico: '✨', t: 'Botón flotante', d: 'Pon, quita, agranda o achica el botón del Asistente',
-    abrir: (z) => iafPanel(z), grupo: o.categorias ? CFX_CATEGORIAS.nombre('inteligencia', o.nombres) : '', cfxCat: o.categorias ? 'inteligencia' : undefined, cfxNucleo: true });
+    abrir: (z) => iafPanel(z), grupo: o.categorias ? CFX_CATEGORIAS.nombre(CFX_CATEGORIAS.de('ia'), o.nombres) : '', cfxCat: o.categorias ? CFX_CATEGORIAS.de('ia') : undefined, cfxNucleo: true });
   // G211 p3: antes se sumaba solo si la promesa llegaba con el menú ya pegado en la página y el núcleo iniciado (R); si no, 🧠 aparecía y desaparecía.
   //   Ahora: si ya se sabe que 'ia' está prendido entra al tiro (sin parpadeo); si el núcleo aún no inicia, espera a iniciar(); y solo se salta un menú que fue reemplazado.
   let iaFuente = false, MOD_V = null; const IA_PEND = [];
@@ -2744,7 +2745,7 @@
   //    CFX_MODULOS.cargar(rpc) → { chat: true, … } · await CFX_MODULOS.activo('chat', rpc) → true/false
   let MOD = null;
   window.CFX_MODULOS = {
-    cargar(rpc) { if (!MOD) MOD = Promise.resolve().then(() => (rpc || R)('cfx_modulos')).then((m) => { MOD_V = m || {}; return MOD_V; }).catch(() => { MOD = null; return {}; }); return MOD; },
+    cargar(rpc) { if (!MOD) MOD = Promise.resolve().then(() => (rpc || R)('cfx_modulos')).then((m) => { MOD_V = m || {}; CFX_CATEGORIAS.aplicar(MOD_V); return MOD_V; }).catch(() => { MOD = null; return {}; }); return MOD; },
     async activo(k, rpc) { return (await window.CFX_MODULOS.cargar(rpc))[k] !== false; }
   };
   // Lo que ayuda-mas.js usa de aquí. R, APP y estado cambian: se leen siempre por aquí.

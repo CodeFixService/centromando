@@ -43,9 +43,9 @@ const AD = 'a2100000-0000-4000-8000-0000000000ad', A = 'a2100000-0000-4000-8000-
     if (app === 'Emprendedor' && !(H.notas || {}).tallas) malos.push('Billetera sin nota en tallas');
   }
   const q = Q('g210p1_saas');
-  if (q(`select public.cfx_modulo_categoria('contador') || public.cfx_modulo_categoria('carrito') || public.cfx_modulo_categoria('webhooks')`) !== 'analisisclientesnegocio') malos.push('categorías SQL');
-  const ay = fs.readFileSync(__dirname + '/../nucleo/ayuda.js', 'utf8'), cat = (k) => { const m = ay.match(new RegExp("(\\w+): '[^']*\\b" + k + "\\b")); return m && m[1]; };
-  if (cat('contador') !== 'analisis' || cat('carrito') !== 'clientes' || cat('webhooks') !== 'negocio') malos.push('CAT_DE de ayuda.js');
+  if (q(`select public.cfx_modulo_categoria('contador') || public.cfx_modulo_categoria('carrito') || public.cfx_modulo_categoria('webhooks')`) !== 'negocioclientesnegocio') malos.push('categorías SQL');
+  const ay = fs.readFileSync(__dirname + '/../nucleo/ayuda.js', 'utf8'), cat = (k) => { const m = ay.match(new RegExp("(\\w+): (?:'[^']*' \\+\\s*)?'[^']*\\b" + k + "\\b")); return m && m[1]; };
+  if (cat('contador') !== 'negocio' || cat('carrito') !== 'clientes' || cat('webhooks') !== 'negocio') malos.push('CAT_DE de ayuda.js');
   ok(!malos.length, '1) 🚀 columnas en las 6 (todo activo) · propuesta free/premio/espera completa en las 5 sin aplicar · categorías corregidas' + (malos.length ? ' · mal: ' + malos.join(' | ') : ''));
 }
 

@@ -55,6 +55,7 @@ begin
   where g.estado = 'activo' and g.prendido and g.lanzado_at is not null and g.lanzado_at > now() - interval '30 days'
     and g.clave = any (public.cfx_modulos_de_app()) and public.cfx_modulo(g.clave)
     and (g.oculto is not true or public.cfx_modulo_ve(g.clave, n))  -- G216 🙈
+    and not public.cfx_modulo_derecho(g.clave, n) and not public.cfx_modulo_plan(g.clave, n)  -- G229: a quien ya lo tiene no se le promociona
     and coalesce(v.veces, 0) < 3 and v.clic is null and v.no_mas is null and (v.ultimo_dia is null or v.ultimo_dia < hoy)
   order by g.lanzado_at desc
   limit 1;

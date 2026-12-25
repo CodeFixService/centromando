@@ -53,6 +53,7 @@
       const ok = (f) => filtro === 'todas' || (filtro === 'on' && f.prendido) || (filtro === 'off' && !f.prendido) || (filtro === 'premium' && f.premium) || (filtro === 'gratis' && f.gratis) || (filtro === 'nuevo' && f.nuevo) || (filtro === 'oculto' && f.oculto);
       const L = (D.fichas || []).filter(ok);
       c.innerHTML = '<div class="chips">' + F.map(([k, t]) => '<button type="button" class="chip' + (k === filtro ? ' on' : '') + '" data-f="' + k + '">' + t + '</button>').join('') + '</div>' +
+        ((D.categorias || []).some((x) => 'fabrica' in x) ? '<button type="button" class="small ghost" id="mCats">✏️ Nombres de las 3 categorías</button>' : '') +  // G229 (base nueva)
         '<input id="mBus" placeholder="Buscar módulo…" style="margin:6px 0">' +
         // G207 🗂️ fichas agrupadas por categoría (la misma del ☰ Más de las apps); se cambia dentro de cada ficha.
         (L.length ? catDe(L).map(([cat, LL]) => (cat ? '<h3 class="sub" data-cat-t style="margin:12px 0 4px">' + esc((cat.emoji || '') + ' ' + cat.nombre) + ' · ' + LL.length + '</h3>' : '') + LL.map((f) => { const or = f.origenes || {}, tot = Object.values(or).reduce((a, b) => a + b, 0);
@@ -64,13 +65,14 @@
             // G198 #12: prender/apagar de UN toque (antes: abrir la ficha → casilla → Guardar; quedaba escondido)
             (f.oculto ? '<button type="button" class="small" data-oc="' + esc(f.clave) + '" style="flex:none;align-self:center">👁️ Mostrar</button><span>›</span></div></div>' :  // G216 🙈
             '<button type="button" class="small' + (f.prendido ? ' ghost' : '') + '" data-on="' + esc(f.clave) + '" style="flex:none;align-self:center">' + (f.prendido ? 'Apagar' : '🟢 Prender') + '</button><span>›</span></div></div>'); }).join('')).join('') : '<p class="empty">Sin módulos con ese filtro.</p>');
+      if (c.querySelector('#mCats')) c.querySelector('#mCats').onclick = categorias;
       c.querySelector('#mBus').oninput = (e) => { const q = e.target.value.trim().toLowerCase(); c.querySelectorAll('[data-ficha]').forEach((x) => { x.hidden = q && !x.dataset.txt.includes(q); });
         c.querySelectorAll('[data-cat-t]').forEach((h) => { let n = h.nextElementSibling, v = false; while (n && n.matches('[data-ficha]')) { if (!n.hidden) v = true; n = n.nextElementSibling; } h.hidden = !v; }); };
       c.onclick = async (ev) => {
         const on = ev.target.closest('[data-on]');
         if (on) {
           const x = D.fichas.find((y) => y.clave === on.dataset.on); if (!x) return;
-          if (x.prendido && !(await confirmar('¿Apagar ' + x.nombre + '? Deja de verse y venderse en ' + (o.nombre || 'la app') + '. Los datos y los derechos quedan guardados.', 'Apagar'))) return;
+          if (x.prendido && !(await confirmar('¿Apagar ' + x.nombre + '? Deja de verse y venderse en ' + (o.nombre || 'la app') + '. ' + (D.apagado_respeta ? 'Quien ya lo pagó lo sigue usando hasta que venza. ' : '') + 'Los datos y los derechos quedan guardados.', 'Apagar'))) return;
           on.disabled = true;
           try { D = await rpc('cfx_modulo_ficha_guardar', { p_clave: x.clave, p: { prendido: !x.prendido } }); toast((x.prendido ? '⚪ Apagado: ' : '🟢 Prendido: ') + x.nombre); fichas(c); }
           catch (er) { on.disabled = false; toast(nf(er)); }
@@ -80,6 +82,16 @@
         if (oc) { oc.disabled = true; if (!(await ocultar(D.fichas.find((y) => y.clave === oc.dataset.oc), false))) oc.disabled = false; return; }
         const f = ev.target.closest('[data-f]'); if (f) { filtro = f.dataset.f; fichas(c); return; }
         const k = ev.target.closest('[data-ficha]'); if (k) ficha(D.fichas.find((x) => x.clave === k.dataset.ficha));
+      };
+    }
+    // G229 ✏️ Las 3 categorías: se les cambia el nombre (☰ Más de la app y Adquirir módulos). Mover un módulo = su ficha → 🗂️ Categoría.
+    function categorias() {
+      const d = modal('<h2>🗂️ Categorías</h2><p class="sub">Así se llaman en el menú de ' + esc(o.nombre || 'la app') + '. Vacío = el nombre de fábrica. Ajustes no cambia.</p>' +
+        D.categorias.map((x) => '<label>' + esc((x.emoji || '') + ' ' + x.fabrica) + '<input data-cat-n="' + esc(x.k) + '" maxlength="24" placeholder="' + esc(x.fabrica) + '" value="' + esc(x.nombre === x.fabrica ? '' : x.nombre) + '"></label><p class="sub">' + esc(x.detalle) + '</p>').join('') +
+        '<p class="err" id="cErr"></p><div class="btns"><button class="ghost" data-cerrar type="button">Cerrar</button><button type="button" id="cOk">💾 Guardar</button></div>');
+      d.querySelector('#cOk').onclick = async () => {
+        const p = {}; d.querySelectorAll('[data-cat-n]').forEach((x) => { p[x.dataset.catN] = x.value.trim(); });
+        try { D = await rpc('cfx_modulos_categorias_guardar', { p }); d.close(); toast('💾 Categorías guardadas'); pintar(); } catch (x) { d.querySelector('#cErr').textContent = nf(x); }
       };
     }
     // G207: [[categoría, fichas]] en el orden de D.categorias (base sin categorías: un solo grupo sin título, como antes).
@@ -100,11 +112,11 @@
       const la = f.lanzamiento || {}, chk = (id, v, t) => '<label class="fila" style="gap:8px;align-items:center;margin:6px 0"><input type="checkbox" id="' + id + '"' + (v ? ' checked' : '') + ' style="width:auto"><span class="grow">' + t + '</span></label>';
       const d = modal('<h2>' + esc(f.nombre) + '</h2><p class="sub">' + esc(f.detalle) + '</p>' +
         chk('fOn', f.prendido, '<b>Prendido</b> (apagado: no se ve ni se vende; los datos quedan)') +
-        ((D.categorias || []).length ? '<label>🗂️ Categoría (agrupa la tienda de módulos)<select id="fCat">' + D.categorias.map((c) => '<option value="' + esc(c.k) + '"' + (c.k === f.cat ? ' selected' : '') + '>' +
+        ((D.categorias || []).length ? '<label>🗂️ Categoría (en el menú de la app y en Adquirir módulos)<select id="fCat">' + D.categorias.map((c) => '<option value="' + esc(c.k) + '"' + (c.k === f.cat ? ' selected' : '') + '>' +
           esc((c.emoji || '') + ' ' + c.nombre) + '</option>').join('') + '</select></label>' : '') +
         '<div class="stats" style="grid-template-columns:repeat(2,minmax(0,1fr))"><label>Precio al mes<input id="fPr" inputmode="numeric" placeholder="' + $(D.config.precio || 990) + ' (general)" value="' + (f.precio || '') + '"></label>' +
         '<label>Días de prueba<input id="fPd" inputmode="numeric" placeholder="' + (D.config.prueba_dias ?? 7) + ' (general)" value="' + (f.prueba_dias ?? '') + '"></label></div>' +
-        chk('fPrem', f.premium, '⭐ Incluido en Premium') + chk('fPack', f.en_packs, '📦 Entra en el pack "Completo"') + chk('fRec', f.recomendado, '💡 Recomendado para todos (con rubros: solo a esos)') +
+        chk('fPrem', f.premium, '⭐ Incluido en Premium') + chk('fPack', f.en_packs, '📦 Entra en el combo que trae todo (Pro)') + chk('fRec', f.recomendado, '💡 Recomendado para todos (con rubros: solo a esos)') +
         chk('fGr', f.gratis_todos, '🎁 Gratis para todos') + '<label>…hasta el (vacío = sin fecha)<input id="fGrH" type="date" value="' + (f.gratis_hasta ? new Date(new Date(f.gratis_hasta) - 864e5).toISOString().slice(0, 10) : '') + '"></label>' +
         '<label>🧭 Rubros donde calza (coma; vacío = todos)<input id="fRub" placeholder="ej.: taller, ropa, barberia, estacionamiento" value="' + esc((f.rubros || []).join(', ')) + '"></label>' +
         '<h3>🚀 Precio de lanzamiento</h3><div class="stats" style="grid-template-columns:repeat(3,minmax(0,1fr))"><label>Precio<input id="fLp" inputmode="numeric" value="' + (la.precio || '') + '"></label>' +

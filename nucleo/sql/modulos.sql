@@ -77,38 +77,29 @@ begin
 end $$;
 revoke all on function public.cfx_modulo_oculto(text), public.cfx_modulos_ocultos_fabrica(text[]) from public, anon, authenticated;
 
--- Lista ordenada (mismo orden y nombres que CFX_CATEGORIAS de ayuda.js).
+-- G229 🗂️ Solo 3 categorías (+ ⚙️ Ajustes, que la pone la app): Ventas · Clientes · Mi negocio. Mismo orden que CFX_CATEGORIAS de ayuda.js.
+-- El nombre se cambia en CM → Control → 🧩 Módulos → Fichas → ✏️ Categorías (cfx_config 'modulos_categorias' = {"ventas": "Vender", …}); no se crean más.
 create or replace function public.cfx_modulos_categorias() returns jsonb
-language sql immutable as $$
-  select '[{"k":"negocio","nombre":"Tu negocio","ico":"tienda","emoji":"🏪","detalle":"Tu perfil, equipo, sucursales y dominio"},
-           {"k":"ventas","nombre":"Ventas y caja","ico":"caja","emoji":"💵","detalle":"Cobrar, caja, stock, productos y cuentas"},
-           {"k":"clientes","nombre":"Clientes y fidelidad","ico":"corazon","emoji":"❤️","detalle":"Que tus clientes vuelvan: premios, membresías y avisos"},
-           {"k":"atraer","nombre":"Atraer clientes","ico":"megafono","emoji":"📣","detalle":"Promos, redes, reseñas y contenido"},
-           {"k":"operacion","nombre":"Agenda y operación","ico":"calendario","emoji":"📅","detalle":"Reservas, esperas, accesos y visitas"},
-           {"k":"analisis","nombre":"Números y reportes","ico":"grafico","emoji":"📊","detalle":"Estadísticas, ganancias y análisis"},
-           {"k":"inteligencia","nombre":"Inteligencia","ico":"chispa","emoji":"🧠","detalle":"Asistente que entiende lo que escribes, dictas o fotografías"},
-           {"k":"plan","nombre":"Tu plan","ico":"estrella","emoji":"⭐","detalle":"Plan, módulos e invitaciones"},
-           {"k":"otros","nombre":"Más herramientas","ico":"apps","emoji":"🧩","detalle":"Lo demás"}]'::jsonb
+language sql stable security definer set search_path = '' as $$
+  select jsonb_agg(c || jsonb_build_object('nombre', coalesce(nullif(trim(n.v ->> (c ->> 'k')), ''), c ->> 'nombre'), 'fabrica', c ->> 'nombre') order by o)
+  from jsonb_array_elements('[{"k":"ventas","nombre":"Ventas","ico":"caja","emoji":"💵","detalle":"Caja, cobros, productos, stock y cuentas"},
+           {"k":"clientes","nombre":"Clientes","ico":"corazon","emoji":"❤️","detalle":"Chat, premios, cupones, promos, redes y reseñas"},
+           {"k":"negocio","nombre":"Mi negocio","ico":"tienda","emoji":"🏪","detalle":"Perfil, equipo, agenda, reportes, asistente y tu plan"}]'::jsonb) with ordinality x(c, o)
+  left join lateral (select valor v from public.cfx_config where clave = 'modulos_categorias') n on true
 $$;
--- Categoría de fábrica de cada módulo (clave del registro). Lo que no está aquí → 'otros'.
+-- Categoría de fábrica de cada módulo (clave del registro). Lo que no está aquí → 'negocio'.
 create or replace function public.cfx_modulo_categoria(p_clave text) returns text
 language sql immutable as $$
   select case
-    when p_clave in ('equipo', 'sucursales', 'dominio', 'otro_negocio') then 'negocio'
-    when p_clave in ('webhooks') then 'negocio'  -- G210 (antes ventas)
     when p_clave in ('cierre_caja', 'acuerdo', 'escalonado', 'gastos_fijos', 'cuentas_pagar', 'aviso_vence', 'tarifas', 'descuentos', 'productos', 'stock',
                      'proveedores', 'presupuesto', 'mercadolibre', 'courier', 'certificadas', 'tradein', 'encargos', 'tallas', 'ofertas') then 'ventas'
     when p_clave in ('chat', 'calificaciones', 'carrito', 'sellos', 'puntos', 'cupones', 'giftcards', 'membresia', 'suscripciones', 'plan_mant', 'frecuentes', 'recordatorios',
-                     'garantias', 'pasaporte', 'aviso_lista', 'mantencion') then 'clientes'
-    when p_clave in ('promos', 'campanas', 'redes', 'agenda_redes', 'estudio', 'resenas', 'portafolio', 'destacar', 'medicion') then 'atraer'
-    when p_clave in ('espera', 'antifalta', 'calendario', 'acceso', 'domicilio', 'avisame', 'reservas', 'ficha', 'arriendos') then 'operacion'
-    when p_clave in ('analisis', 'estadisticas', 'ganancias', 'contador') then 'analisis'  -- G210: + contador (antes ventas)
-    when p_clave in ('ia') then 'inteligencia'  -- G208 🧠
-    else 'otros' end
+                     'garantias', 'pasaporte', 'aviso_lista', 'mantencion', 'promos', 'campanas', 'redes', 'agenda_redes', 'estudio', 'resenas', 'portafolio', 'destacar', 'medicion') then 'clientes'
+    else 'negocio' end
 $$;
 -- La que manda: la que puso Josué en la ficha (si existe esa categoría) o la de fábrica.
 create or replace function public.cfx_modulo_categoria_de(p_clave text, p_cat text) returns text
-language sql immutable as $$
+language sql stable as $$
   select case when p_cat is not null and exists (select 1 from jsonb_array_elements(public.cfx_modulos_categorias()) c where c ->> 'k' = p_cat) then p_cat
               else public.cfx_modulo_categoria(p_clave) end
 $$;
@@ -194,6 +185,16 @@ begin
     and coalesce(((select valor from public.cfx_config where clave = 'modulos') ->> p_clave)::boolean, true);
 end $$;
 
+-- G229 · ¿Alguien lo puede estar usando? Prendido, o apagado pero con algún negocio que lo pagó y no ha vencido. Quién exactamente: cfx_modulo_de.
+create or replace function public.cfx_modulo_vivo(p_clave text) returns boolean
+language plpgsql stable security definer set search_path = '' as $$
+begin
+  if public.cfx_modulo(p_clave) then return true; end if;
+  if to_regclass('public.cfx_modulos_negocio') is null or to_regprocedure('public.cfx_modulo_pagado(text,uuid)') is null then return false; end if;
+  return exists (select 1 from public.cfx_modulos_negocio m where m.modulo = p_clave and public.cfx_modulo_pagado(p_clave, m.negocio));
+end $$;
+revoke all on function public.cfx_modulo_vivo(text) from public, anon, authenticated;
+
 -- Para la app (esconde lo apagado): {"chat": true, ...}. Un negocio (o su equipo) ve lo que tiene activo (G19: módulos de pago).
 create or replace function public.cfx_modulos() returns jsonb
 language plpgsql stable security definer set search_path = '' as $$
@@ -202,6 +203,10 @@ begin
   -- G216 🙈 "_ocultos": los que esta cuenta no debe ver ni en Apagados (ayuda.js los saca del ☰ Más). Solo viene si hay alguno.
   select case when count(*) > 0 then jsonb_build_object('_ocultos', jsonb_agg(r.clave order by r.clave)) else '{}' end into oc
     from public.cfx_modulos_registro r where r.oculto and not public.cfx_modulo_ve(r.clave, n);
+  -- G229 🗂️ "_cats": nombres de las 3 categorías y los módulos que Josué movió (la app arma el ☰ Más igual que el CM). Solo a un negocio.
+  if n is not null then oc := oc || jsonb_build_object('_cats', jsonb_build_object(
+    'nombres', (select jsonb_object_agg(c ->> 'k', c ->> 'nombre') from jsonb_array_elements(public.cfx_modulos_categorias()) c),
+    'de', (select coalesce(jsonb_object_agg(r.clave, r.categoria), '{}') from public.cfx_modulos_registro r where r.categoria in ('ventas', 'clientes', 'negocio')))); end if;
   if n is not null and (coalesce((public.cfx_venta() ->> 'activo')::boolean, false)
       or exists (select 1 from public.cfx_modulos_registro where estado = 'espera' or oculto)) then return public.cfx_modulos_de(n) || oc; end if;  -- G210 🚀
   return coalesce((select jsonb_object_agg(k, public.cfx_modulo(k)) from unnest(public.cfx_modulos_de_app()) k), '{}') || oc;

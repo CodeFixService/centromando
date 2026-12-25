@@ -28,6 +28,8 @@ process.env.ANCHO = '320';
     await entrar(p, t.base, url, correo, 'clave123');
     const N = NEG[app], como = `select set_config('request.jwt.claim.sub', (select id::text from public.profiles where email = '${correo}'), false);`;
     const tienda = () => { try { return JSON.parse(q(db, como + 'select public.cfx_modulos_tienda()')).modulos.map((x) => x.clave).filter((k) => /^(ficha|arriendos|garantias)$/.test(k)).sort().join(); } catch (e) { return String(e.message); } };
+    const dar = (k) => { if (app === 'despega') q(db, `insert into public.cfx_modulos_negocio (negocio, modulo, hasta, origen) values (${N}, '${k}', now() + interval '30 days', 'pago') on conflict do nothing`); };  // G229: en el Más sale lo que tiene
+    dar('garantias');
     const mirar = async () => {
       await p.goto(t.base + (app === 'despega' ? '/' : '/equipo/') + '#mas'); await p.reload(); await p.waitForTimeout(4500);
       const mas = await p.evaluate(() => { const r = {}; document.querySelectorAll('.cfx-mm-pag').forEach((x) => x.querySelectorAll('.cfx-fila').forEach((b) => { if (/^(ficha|arriendos|garantias)$/.test(b.dataset.k)) r[b.dataset.k] = x.dataset.cfxOi; })); return r; });
@@ -42,7 +44,7 @@ process.env.ANCHO = '320';
     await p.evaluate(() => Object.keys(localStorage).filter((k) => /:menu$/.test(k)).forEach((k) => localStorage.setItem(k, JSON.stringify([{ k: 'arriendos', t: 'Arriendos', d: '', e: '', g: 'Vender más', ic: '' }, { k: 'ficha', t: 'Ficha técnica', d: '', e: '', g: 'Vender más', ic: '' }]))));
     const t1 = tienda(), m1 = await mirar();
     // Un negocio con datos guardados: vuelve a verlo (con candado, como antes)
-    const ins = q(db, `insert into public.cfx_fichas_cfg (negocio) values (${N})`); const t2 = tienda(), m2 = await mirar();
+    const ins = q(db, `insert into public.cfx_fichas_cfg (negocio) values (${N})`); dar('ficha'); const t2 = tienda(), m2 = await mirar();
     base[app] = { antes, pisa, t1, t2, ins };
     const errs = t.errores.filter((e) => !/Failed to load resource|net::ERR_/.test(e));
     ok(m1.mas.garantias && !m1.mas.ficha && !m1.mas.arriendos && m1.ancho <= 320 && !m1.busca && m1.garantias > 0 && m1.ia.some((x) => /garant/i.test(x)) && !m1.ia.some((x) => /ficha|arriendo/i.test(x))

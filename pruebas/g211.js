@@ -1,7 +1,7 @@
 // G211 · 🧠 Inteligencia no salía en el ☰ Más de Despega: la app monta el menú (CFX_MENU.montar) ANTES de CFX_AYUDA.iniciar,
 // y conIA se iba sin conexión (R = null) y nunca volvía. Ahora espera a iniciar. Navegador con el ayuda.js real de Despega.
 // 3 verificaciones (la 1 FALLA con el código viejo):
-//   1) orden Despega (menú → iniciar) con 'ia' prendido: aparece la pestaña 🧠 Inteligencia con Asistente IA (núcleo viejo: no sale);
+//   1) orden Despega (menú → iniciar) con 'ia' prendido: aparece Asistente IA (G229: en Mi negocio) (núcleo viejo: no sale);
 //   2) mismo orden con 'ia' apagado: no sale (nada nuevo se muestra);
 //   3) orden de las otras apps (iniciar → menú): sale una sola vez, sin errores.
 // Uso: node g211.js
@@ -23,7 +23,7 @@ async function probar(b, codigo, ia, menuPrimero) {
   const r = await p.evaluate(async ([ia, menuPrimero]) => {
     const rpc = async (f) => (f === 'cfx_modulos' ? { ia } : f === 'my_inbox' ? [] : null);
     const items = [{ k: 'tienda', ico: '🏪', t: 'Mi tienda', grupo: 'Tu tienda', abrir: () => {} }, { k: 'premium', ico: '⭐', t: 'Mi plan', grupo: 'Tu plan', abrir: () => {} }];
-    const montar = () => window.CFX_MENU.montar(document.getElementById('menu'), items, { categorias: true, nombres: { negocio: 'Tu tienda' } });
+    const montar = () => window.CFX_MENU.montar(document.getElementById('menu'), items, { categorias: true });
     const ini = () => window.CFX_AYUDA.iniciar({ rpc, app: 'orbita', nombre: 'Prueba' });
     if (menuPrimero) { montar(); ini(); } else { ini(); montar(); }
     await new Promise((ok) => setTimeout(ok, 1200));
@@ -38,10 +38,10 @@ async function probar(b, codigo, ia, menuPrimero) {
   const b = await chromium.launch();
   const v = viejo ? await probar(b, viejo, true, true) : null;
   const a = await probar(b, nuevo, true, true);
-  ok(a.n === 1 && a.cat === 'inteligencia' && a.tabs.some((t) => /Inteligencia/.test(t)) && !a.errs.length,
+  ok(a.n === 1 && a.cat === 'negocio' && a.tabs.some((t) => /Mi negocio/.test(t)) && !a.errs.length,
     '1) orden Despega, ia prendido: ' + (a.n === 1 ? 'sale 🧠 (' + a.tabs.join(' · ') + ')' : 'NO sale ✗') + (v ? ' · núcleo viejo: ' + (v.n ? 'sale' : 'no sale') : '') + (a.errs.length ? ' · ' + a.errs[0] : ''));
   const c = await probar(b, nuevo, false, true);
-  ok(c.n === 0 && !c.tabs.some((t) => /Inteligencia/.test(t)) && !c.errs.length, '2) orden Despega, ia apagado: ' + (c.n ? 'SALE ✗' : 'no sale'));
+  ok(c.n === 0 && !c.errs.length, '2) orden Despega, ia apagado: ' + (c.n ? 'SALE ✗' : 'no sale'));
   const d = await probar(b, nuevo, true, false);
   ok(d.n === 1 && !d.errs.length, '3) orden de las otras apps: Asistente IA ' + d.n + ' vez' + (d.errs.length ? ' · ' + d.errs[0] : ''));
   await b.close();

@@ -15,6 +15,7 @@ const deslizar = async (p, x1, x2, y) => { const cdp = await p.context().newCDPS
     const p = t.page; await p.goto(t.base + '/'); await p.waitForTimeout(1500);
     await p.fill('input[type=email]:visible', 'tienda@x.cl'); await p.fill('input[type=password]:visible', 'clave123'); await p.press('input[type=password]:visible', 'Enter'); await p.waitForTimeout(4000);
     await t.sinModales(p); await p.click('text=Saltar').catch(() => {});
+    await t.sim.su("update public.profiles set plan = 'pro', pro_until = now() + interval '30 days' where email = 'tienda@x.cl'"); await p.reload(); await p.waitForTimeout(3500); await t.sinModales(p);  // G229: en el menú sale lo que tiene
     await p.evaluate(() => { const L = [...document.querySelectorAll('nav.cfx-barra > *')].filter((b) => b.offsetParent); L[L.length - 1].click(); }); await p.waitForTimeout(1200);
     ok(/#ajustes/.test(p.url()) && !(await p.$('.cfx-mh.on')), 'Despega: ⋯ Más abre Ajustes directo');
     const P = await p.evaluate(() => { const P = [...document.querySelectorAll('.cfx-mm-pags')].find((x) => x.offsetParent); return P ? { h: P.offsetHeight, h0: P.children[0].offsetHeight } : null; });

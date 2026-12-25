@@ -272,8 +272,7 @@
       if (sel >= 0) { bs[sel].classList.add('on'); bs[sel].scrollIntoView({ block: 'nearest' }); }
     }
     const preparar = () => { if (preparado) return; preparado = true; try { if (cfg.preparar) cfg.preparar(); } catch (e) { window.CFX_ERRORES && CFX_ERRORES.falla(e, 'buscar · preparar'); /* la app sigue igual */ } setTimeout(recordarMenu, 300);
-      // G216 🙈 para saber qué está oculto (1 consulta por carga, solo si el teléfono recuerda módulos apagados)
-      if (window.CFX_MODULOS && leer(LLAVE + ':menu', []).some((s) => s.g === 'Apagados')) CFX_MODULOS.cargar().then(() => { if (I.value && !R.hidden) pintar(); }); };
+      };
 
     I.addEventListener('focus', () => { preparar(); pintar(); });
     I.addEventListener('input', () => { clearTimeout(tm); X.hidden = !I.value; Object.keys(abiertos).forEach((k) => delete abiertos[k]); tm = setTimeout(pintar, 160); });

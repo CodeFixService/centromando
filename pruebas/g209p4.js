@@ -28,13 +28,13 @@ const DB = {};
     let r = q(`select to_regclass('public.cfx_garantias') is not null and to_regclass('public.cfx_fichas') is not null and to_regclass('public.cfx_tallas_cfg') is not null
       and to_regprocedure('public.cfx_garantia_guardar(jsonb)') is not null and to_regprocedure('public.cfx_garantia_reclamar(text,text)') is not null
       and to_regprocedure('public.cfx_ficha_guardar(text,text,text,jsonb)') is not null and to_regprocedure('public.cfx_tallas_ver(text)') is not null
-      and public.cfx_modulo_categoria('garantias') = 'clientes' and public.cfx_modulo_categoria('ficha') = 'operacion' and public.cfx_modulo_categoria('tallas') = 'ventas'`);
+      and public.cfx_modulo_categoria('garantias') = 'clientes' and public.cfx_modulo_categoria('ficha') in ('operacion', 'negocio') and public.cfx_modulo_categoria('tallas') = 'ventas'`);
     if (r === 't' && APPS[app].length) r = q(`select count(*) = ${APPS[app].length} and bool_and(not prendido) from public.cfx_modulos_registro where clave = any(array[${APPS[app].map((k) => `'${k}'`).join(',')}])`);
     if (r === 't' && app === 'Estacionamiento') r = q(`select not exists (select 1 from public.cfx_modulos_registro where clave in ('garantias', 'tallas'))`);
     if (r !== 't') malos.push(app + ' (' + r + ')');
   }
   const ay = fs.readFileSync(__dirname + '/../nucleo/ayuda.js', 'utf8'), md = fs.readFileSync(__dirname + '/../nucleo/modulos.js', 'utf8');
-  if (!/ventas: 'caja encargos tallas /.test(ay) || !/operacion: '[^']* ficha'/.test(ay) || !/\['CFX_GARANTIAS', 'garantias\.js'/.test(ay)) malos.push('ayuda.js sin CAT_DE/cargador');
+  if (!/ventas: 'caja encargos tallas /.test(ay) || !/negocio: '[^']* ficha /.test(ay) || !/\['CFX_GARANTIAS', 'garantias\.js'/.test(ay)) malos.push('ayuda.js sin CAT_DE/cargador');
   if (!['garantias', 'ficha', 'tallas'].every((k) => fs.existsSync(__dirname + '/../nucleo/' + k + '.js') && new RegExp('\\n    ' + k + ': \\{ tit:').test(md))) malos.push('faltan .js o demos');
   ok(!malos.length, '1) motor en las 6 · fichas APAGADAS (Estaciona solo 📋) · categorías clientes/operacion/ventas · cargadores y demos' + (malos.length ? ' · mal: ' + malos.join(', ') : ''));
 }

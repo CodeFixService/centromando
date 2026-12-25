@@ -46,7 +46,7 @@ create or replace function public.cfx_fid_mio(p_modulo text) returns uuid
 language plpgsql stable security definer set search_path = '' as $$
 declare n uuid;
 begin
-  if not public.cfx_modulo(p_modulo) then
+  if not public.cfx_modulo_vivo(p_modulo) then
     raise exception '% no está disponible en esta app', case p_modulo when 'cupones' then 'Los cupones' else 'La tarjeta de sellos' end;
   end if;
   n := public.cfx_fid_dueno(auth.uid());
@@ -65,7 +65,7 @@ end $$;
 create or replace function public.cfx_fid_ok(p_negocio uuid, p_modulo text) returns boolean
 language plpgsql stable security definer set search_path = '' as $$
 begin
-  if p_negocio is null or not public.cfx_modulo(p_modulo) then return false; end if;
+  if p_negocio is null or not public.cfx_modulo_vivo(p_modulo) then return false; end if;
   if public.cfx_venta_on() then return public.cfx_modulo_de(p_modulo, p_negocio); end if;
   return coalesce(public.cfx_fid_activo(p_negocio, p_modulo), false);
 end $$;
@@ -119,7 +119,7 @@ create or replace function public.cfx_desc_validar(p_negocio uuid, p_codigo text
 language plpgsql stable security definer set search_path = '' as $$
 declare pct int;
 begin
-  if not public.cfx_modulo('cupones') or not public.cfx_modulo_ve('cupones', p_negocio) then raise exception 'Cupón no válido o vencido'; end if;  -- G210 🚀 en espera
+  if not (public.cfx_modulo('cupones') and public.cfx_modulo_ve('cupones', p_negocio)) and not public.cfx_modulo_pagado('cupones', p_negocio) then raise exception 'Cupón no válido o vencido'; end if;  -- G210 🚀 en espera
   if not coalesce(public.cfx_fid_cliente(auth.uid(), p_negocio), false) then raise exception 'Sin permiso'; end if;
   pct := public.cfx_desc_pct(p_negocio, p_codigo);
   if pct is null then raise exception 'Cupón no válido o vencido'; end if;

@@ -28,7 +28,7 @@ create or replace function public.cfx_calificar(p_ref text, p_estrellas int, p_c
 language plpgsql security definer set search_path = '' as $$
 declare r jsonb;
 begin
-  if not public.cfx_modulo('calificaciones') then return jsonb_build_object('ok', false, 'error', 'Las calificaciones no están disponibles'); end if;
+  if not public.cfx_modulo_vivo('calificaciones') then return jsonb_build_object('ok', false, 'error', 'Las calificaciones no están disponibles'); end if;
   if p_estrellas is null or p_estrellas < 1 or p_estrellas > 5 then return jsonb_build_object('ok', false, 'error', 'Elige de 1 a 5 estrellas'); end if;
   if coalesce(trim(p_ref), '') = '' then return jsonb_build_object('ok', false, 'error', 'No encontrado'); end if;
   r := public.cfx_calif_ref(p_ref, auth.uid());
@@ -48,8 +48,8 @@ end $$;
 create or replace function public.cfx_calif_hecha(p_ref text, p_de_negocio boolean) returns boolean
 language plpgsql stable security definer set search_path = '' as $$
 begin
-  if not public.cfx_modulo('calificaciones') then return true; end if;
-  if public.cfx_venta_activa('calificaciones') and not coalesce(public.cfx_modulo_de('calificaciones', (public.cfx_calif_ref(p_ref, auth.uid()) ->> 'negocio')::uuid), false) then return true; end if;
+  if not public.cfx_modulo_vivo('calificaciones') then return true; end if;
+  if (public.cfx_venta_activa('calificaciones') or not public.cfx_modulo('calificaciones')) and not coalesce(public.cfx_modulo_de('calificaciones', (public.cfx_calif_ref(p_ref, auth.uid()) ->> 'negocio')::uuid), false) then return true; end if;
   return exists (select 1 from public.cfx_calificaciones where ref = p_ref and de_negocio = p_de_negocio);
 end $$;
 

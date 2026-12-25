@@ -23,7 +23,8 @@ const Q = (db) => (s) => { try { return execSync(PSQL + db, { input: s, stdio: [
     const r = Q(db)(`begin; delete from public.cfx_modulos_registro where clave = 'ia'; select public.cfx_modulos_fichas(array['ia']);
       select concat_ws('|', (select prendido::text from public.cfx_modulos_registro where clave = 'ia'), public.cfx_modulo_categoria('ia'),
       (select count(*) from jsonb_array_elements(public.cfx_modulos_categorias()) c where c ->> 'k' = 'inteligencia')); rollback;`);
-    if (r !== 'false|inteligencia|1') malas.push(app + ': ' + r);
+    if (r !== 'false|inteligencia|1' && r !== 'false|negocio|0')  // G229: Mi negocio (la app sin núcleo 4.34 sigue en Inteligencia)
+      malas.push(app + ': ' + r);
   }
   ok(!malas.length, '1) 🧠 ficha ia en las 5 apps: llega apagada y en Inteligencia' + (malas.length ? ' · ' + malas.join(' | ') : ''));
 
