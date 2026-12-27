@@ -12,6 +12,7 @@ Hace en cada repositorio:
      G213 🪶: las páginas públicas (PUBLICAS) enlazan solo los archivos cortos y publica.js trae el resto. Todos los <script src> quedan con defer, y los escritos dentro de la página en su mismo lugar de la fila (ver diferir).
   3. Agrega los archivos a la lista del service worker (para que funcionen sin internet).
   3b. Pone nucleo/sw-errores.js (G214 🛟 fallas del service worker) al final del sw.js, entre las marcas SW_INI y SW_FIN.
+  3c. Escribe la 🚪 portada universal (portada.py: textos por negocio; portada.css; portada-entrada.js) en el index.html de las apps que la llevan.
   4. Crea icons/badge.png (ícono chico de las notificaciones de Android, insignia.py) si falta o cambió el ícono.
   5. Escribe nucleo.json con la versión del núcleo (el Centro de Mando la muestra en cada tarjeta).
   6. SQL común (nucleo/sql/*.sql: pagos, administración e inventario): lo pone entre las marcas "-- >>> CFX núcleo" y "-- <<< CFX núcleo"
@@ -25,6 +26,7 @@ No toca nada más: ni la base de datos, ni la lógica de cada app. Se puede corr
 import json, os, re, shutil, subprocess, sys, tempfile
 sys.dont_write_bytecode = True  # sin __pycache__ en el repo
 from insignia import insignia
+import portada
 from versiones import carpeta, revisar
 
 AQUI = os.path.dirname(os.path.abspath(__file__))
@@ -289,6 +291,8 @@ def copiar(listos):
             os.makedirs(os.path.dirname(os.path.join(r, css, v)), exist_ok=True)
             shutil.copy(os.path.join(AQUI, v), os.path.join(r, css, v))
         shutil.copy(os.path.join(AQUI, '_headers'), os.path.join(r, '_headers'))  # encabezados de seguridad (Cloudflare)
+        cf = CONF.search(open(os.path.join(r, js, 'config.js'), encoding='utf-8').read())
+        portada.escribir(r, repo, *((cf.group(1).rstrip('/'), cf.group(2)) if cf else ()))
         enlazar(r, js, css, PUBLICAS.get(repo, {}), TARDE.get(repo, ()), ADELANTO.get(repo, ()))
         cachear(r, js, css, sw)
         fallas_sw(r, sw)

@@ -11,7 +11,7 @@ import { fileURLToPath } from 'node:url';
 
 const AQUI = dirname(fileURLToPath(import.meta.url));
 const { transformSync } = createRequire(import.meta.url)('esbuild');  // versión fija en package.json: misma entrada = misma copia
-const FUERA = new Set(['sw-errores.js']);  // va pegado dentro de cada sw.js, legible
+const FUERA = new Set(['sw-errores.js', 'portada-entrada.js']);  // va pegado dentro de cada sw.js, legible
 
 export const lista = () => readdirSync(AQUI).filter((f) => /\.js$/.test(f) && !FUERA.has(f)).concat('tema.css').sort();
 export function reducir(nombre) {

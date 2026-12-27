@@ -23,7 +23,7 @@ const H = process.env.RAIZ || '/home/user', A = H + '/billetera', DB = 'g228p5' 
   const control = async (nom, f) => { try { await f(); } catch (e) { ok(false, nom + ': ' + e.message.split('\n')[0]); } };
   const una = (l) => l.length && l.every((x) => x === 1);
 
-  await control('Portada', async () => { await ir('/', '.lp-tel'); const l = await med('contraste'), v = await lineas('.lp-tel .kpi .v'); ok(!l.length && una(v), 'Portada: letra legible y montos enteros ' + l.slice(0, 1) + ' (' + v + ')'); });
+  await control('Portada', async () => { await ir('/', '.cfxp .tel'); const l = await med('contraste'), v = await lineas('.cfxp .dos b'); ok(!l.length && una(v), 'Portada: letra legible y montos enteros ' + l.slice(0, 1) + ' (' + v + ')'); });
   await ir('/#ingresar', 'input[type=password]'); await p.fill('input[type=email]:visible', 'dueno@x.cl'); await p.fill('input[type=password]:visible', 'clave123'); await p.press('input[type=password]:visible', 'Enter'); await p.waitForTimeout(3000);
   await control('Inicio', async () => {
     await ir('/app/', '.kpi .v.rojo'); const v = await lineas('.kpi .v, .tarjeta > .grid3 strong'); ok(una(v), 'Inicio: cada monto en una línea (' + v + ')');

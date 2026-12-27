@@ -1,0 +1,113 @@
+/* CodeFix · Núcleo · 🚪 Portada universal. Va dentro de la primera página de cada app (portada.py). Todo parte con .cfxp: no toca el resto de la app. */
+.cfxp{display:none}
+.cfxp-on .cfxp{display:block}
+.cfxp-on body{padding:0!important}
+.cfxp-on body>main,.cfxp-on body>header,.cfxp-on body>.ayuda{display:none!important}
+.cfxp{--p:var(--cp);--t:var(--cp);--suave:color-mix(in srgb,var(--cp) 11%,var(--cfx-tarjeta));max-width:1080px;margin:0 auto;padding:0 18px 32px;color:var(--cfx-texto);font-family:var(--cfx-letra);font-size:16px;line-height:1.5;text-align:left}
+.cfxp *{box-sizing:border-box}
+.cfxp :is(h1,h2,h3,p,ul,ol){margin:0;padding:0;color:inherit}
+.cfxp svg{width:1.25em;height:1.25em;flex:none;fill:none;stroke:currentColor;stroke-width:2;stroke-linecap:round;stroke-linejoin:round}
+.cfxp .oculto,.cfxp [hidden]{display:none!important}
+/* Botones */
+.cfxp .cb{display:inline-flex;align-items:center;justify-content:center;gap:8px;width:auto;min-height:52px;margin:0;padding:0 22px;border:1px solid var(--cfx-borde);border-radius:14px;background:var(--cfx-tarjeta);color:var(--cfx-texto);font:600 16px/1.2 var(--cfx-letra);text-decoration:none;white-space:nowrap;cursor:pointer;box-shadow:none;transition:transform .15s,box-shadow .15s}
+.cfxp .cb:active{transform:scale(.97)}
+.cfxp .cb:focus-visible,.cfxp summary:focus-visible{outline:3px solid color-mix(in srgb,var(--cp) 50%,transparent);outline-offset:2px}
+.cfxp .cb.p{border-color:transparent;background:var(--cp);color:#fff;box-shadow:0 12px 24px -12px var(--cp)}
+.cfxp .cb.ch{min-height:42px;padding:0 14px;font-size:14.5px;border-radius:12px}
+.cfxp .cb.ic{width:42px;padding:0}
+/* Cabecera */
+.cfxp .ct{position:sticky;top:0;z-index:20;display:flex;align-items:center;gap:8px;margin:0 -18px;padding:10px 18px;background:color-mix(in srgb,var(--cfx-fondo) 86%,transparent);box-shadow:0 0 0 100vmax color-mix(in srgb,var(--cfx-fondo) 86%,transparent);clip-path:inset(0 -100vmax)}
+.cfxp .ct img{width:36px;height:36px;border-radius:11px;flex:none}
+.cfxp .ct>b{flex:1;min-width:0;font-size:17px;font-weight:700;white-space:nowrap}
+.cfxp .cs{display:flex;gap:8px}
+.cfxp .ref{display:flex;gap:10px;align-items:center;margin-top:10px;padding:12px 14px;border-radius:14px;background:var(--suave);font-size:14.5px;font-weight:600}
+/* Gancho */
+.cfxp .ch1{display:grid;gap:30px;padding:26px 0 0}
+.cfxp .ch1>div{min-width:0}
+.cfxp .para{display:block;font-size:14px;font-weight:600;color:var(--t)}
+.cfxp h1{margin:8px 0 12px;font-size:clamp(33px,9.6vw,58px);font-weight:750;line-height:1.05;letter-spacing:-.035em;text-align:left;text-wrap:balance}
+.cfxp h1 em{font-style:normal;color:var(--t)}
+.cfxp .baj{max-width:33em;font-size:17px;color:var(--cfx-texto-2);text-wrap:pretty}
+.cfxp .cc{display:flex;flex-wrap:wrap;gap:10px;margin-top:20px}
+.cfxp .cc .cb{flex:1 1 auto}
+.cfxp .sel{display:flex;flex-wrap:wrap;gap:6px 16px;margin-top:14px;font-size:14px;font-weight:500;color:var(--cfx-texto-2)}
+.cfxp .sel span{display:inline-flex;align-items:center;gap:6px}
+.cfxp .sel svg{color:var(--t)}
+/* Teléfono de ejemplo: los globos tienen su propio espacio arriba y abajo, así nunca tapan un monto ni se cortan */
+.cfxp .tel{position:relative;width:100%;max-width:330px;margin:0 auto;padding:22px 0 26px}
+.cfxp .tel .pan{display:grid;gap:10px;padding:34px 12px 62px;border:9px solid var(--marco,#111a22);border-radius:42px;background:var(--cfx-fondo);box-shadow:0 40px 70px -34px color-mix(in srgb,var(--cp) 60%,#000)}
+.cfxp .tel .gr{padding:16px;border-radius:18px;background:linear-gradient(140deg,var(--cp),color-mix(in srgb,var(--cp) 72%,#000));color:#fff;font-size:14px;font-weight:500}
+.cfxp .tel .gr b{display:block;font-size:31px;font-weight:750;line-height:1.15;letter-spacing:-.02em;font-variant-numeric:tabular-nums}
+.cfxp .tel .dos{display:grid;grid-template-columns:1fr 1fr;gap:10px}
+.cfxp .tel .dos div,.cfxp .tel .fil{border:1px solid var(--cfx-borde);border-radius:15px;background:var(--cfx-tarjeta)}
+.cfxp .tel .dos div{padding:10px 12px;font-size:13px;color:var(--cfx-texto-2)}
+.cfxp .tel .dos b{display:block;font-size:18px;font-weight:700;color:var(--cfx-texto);white-space:nowrap}
+.cfxp .tel .fil>div{display:flex;align-items:center;gap:10px;padding:11px 12px}
+.cfxp .tel .fil>div+div{border-top:1px solid var(--cfx-borde)}
+.cfxp .tel .fil i{display:grid;place-items:center;flex:none;width:36px;height:36px;border-radius:50%;background:var(--suave);color:var(--t);font:700 13px/1 var(--cfx-letra)}
+.cfxp .tel .fil span{flex:1;min-width:0;font-size:12.5px;line-height:1.3;color:var(--cfx-texto-2)}
+.cfxp .tel .fil span b{display:block;font-size:14.5px;font-weight:600;color:var(--cfx-texto);white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.cfxp .tel .fil u{text-decoration:none;font-size:13.5px;font-weight:700;color:var(--cfx-texto);white-space:nowrap}
+.cfxp .tel .fil u.v{color:var(--t)}
+.cfxp .tel .bt{display:flex;align-items:center;justify-content:center;gap:8px;min-height:46px;border-radius:14px;background:var(--cp);color:#fff;font-size:14.5px;font-weight:600}
+.cfxp .glo{position:absolute;display:flex;align-items:center;gap:7px;padding:9px 13px;border:1px solid var(--cfx-borde);border-radius:14px;background:var(--cfx-tarjeta);font-size:13px;font-weight:600;white-space:nowrap;box-shadow:0 14px 28px -14px rgba(0,0,0,.45)}
+.cfxp .glo svg{color:var(--t)}
+.cfxp .g1{top:2px;left:0}.cfxp .g2{right:0;bottom:4px}.cfxp .g3{left:0;bottom:50px}
+/* Bloques */
+.cfxp section{margin-top:64px}
+.cfxp h2{display:block;margin:0 0 20px;font-size:clamp(25px,6.6vw,36px);font-weight:720;line-height:1.15;letter-spacing:-.028em;text-align:left;text-wrap:balance}
+.cfxp h2+p{margin:-10px 0 20px;max-width:36em;color:var(--cfx-texto-2)}
+.cfxp .cam{display:flex;flex-wrap:wrap;align-items:center;gap:12px 20px;margin-top:40px;padding:18px 20px;border-radius:20px;background:var(--suave)}
+.cfxp .cam p{flex:1 1 250px;font-size:15px;color:var(--cfx-texto-2)}
+.cfxp .cam p b{display:block;font-size:17px;color:var(--cfx-texto)}
+.cfxp .ben{display:grid;gap:26px}
+.cfxp .ben>div{display:grid;grid-template-columns:auto 1fr;gap:4px 16px}
+.cfxp .ben i{grid-row:span 2;display:grid;place-items:center;width:52px;height:52px;border-radius:16px;background:var(--cp);color:#fff;font-size:20px}
+.cfxp .ben h3{display:block;font-size:19px;font-weight:700;line-height:1.25;letter-spacing:-.01em}
+.cfxp .ben p{font-size:15.5px;color:var(--cfx-texto-2)}
+.cfxp details{margin:0;padding:0;border:0;border-bottom:1px solid var(--cfx-borde);border-radius:0;background:none}
+.cfxp summary{display:flex;align-items:center;justify-content:space-between;gap:14px;min-height:56px;padding:8px 0;font-size:16.5px;font-weight:600;list-style:none;cursor:pointer}
+.cfxp summary::-webkit-details-marker{display:none}
+.cfxp summary::after{content:"";flex:none;width:9px;height:9px;margin-right:4px;border:solid var(--t);border-width:0 2.4px 2.4px 0;transform:rotate(45deg);transition:transform .2s}
+.cfxp details[open]>summary::after{transform:rotate(225deg)}
+.cfxp details>p,.cfxp details>ul{padding:0 0 18px;max-width:42em;font-size:15.5px;color:var(--cfx-texto-2)}
+.cfxp ul{list-style:none;display:grid;gap:9px}
+.cfxp li{position:relative;padding-left:26px}
+.cfxp li::before{content:"";position:absolute;left:4px;top:.36em;width:6px;height:11px;border:solid var(--t);border-width:0 2.4px 2.4px 0;transform:rotate(42deg)}
+.cfxp .mast{margin-top:22px;border-top:1px solid var(--cfx-borde)}
+.cfxp .pla{display:grid;gap:14px}
+.cfxp .pla>div{padding:22px;border:1px solid var(--cfx-borde);border-radius:22px;background:var(--cfx-tarjeta)}
+.cfxp .pla>.pro{border:2px solid var(--cp)}
+.cfxp .pla h3{display:block;font-size:17px;font-weight:700}
+.cfxp .pla .pre{font-size:34px;font-weight:750;line-height:1.2;letter-spacing:-.03em}
+.cfxp .pla small{display:block;font-size:14.5px;color:var(--cfx-texto-2)}
+.cfxp .pla ul{margin-top:16px;font-size:15.5px}
+.cfxp .fin{padding:38px 22px;border-radius:28px;background:linear-gradient(140deg,var(--cp),color-mix(in srgb,var(--cp) 66%,#000));color:#fff;text-align:center}
+.cfxp .fin h2{text-align:center}
+.cfxp .fin .cb{border-color:#fff;background:#fff;color:color-mix(in srgb,var(--cp) 82%,#000)}
+.cfxp .pf{margin-top:28px;font-size:14px;line-height:2.2;text-align:center;color:var(--cfx-texto-2)}
+.cfxp .pf a{display:inline-block;padding:4px 6px;color:inherit;text-decoration:underline}
+/* Botón fijo del teléfono: aparece cuando el de arriba ya no se ve */
+.cfxp .fijo{position:fixed;left:0;right:0;bottom:0;z-index:25;padding:10px 18px calc(10px + env(safe-area-inset-bottom));background:color-mix(in srgb,var(--cfx-fondo) 90%,transparent);backdrop-filter:blur(10px);transform:translateY(110%);visibility:hidden;transition:transform .25s,visibility .25s}
+.cfxp .fijo.ver{transform:none;visibility:visible}
+.cfxp .fijo .cb{width:100%}
+@media (min-width:640px){.cfxp .cc .cb{flex:none}.cfxp .pla{grid-template-columns:1fr 1fr}}
+@media (min-width:860px){
+.cfxp .ch1{grid-template-columns:1.12fr .88fr;align-items:center;gap:56px;padding-top:44px}
+.cfxp .baj{font-size:19px}
+.cfxp .g1{left:-46px}.cfxp .g2{right:-34px}.cfxp .g3{left:-64px}
+.cfxp section{margin-top:96px}
+.cfxp .ben{grid-template-columns:repeat(3,1fr);gap:36px}
+.cfxp .ben>div{display:block}.cfxp .ben h3{margin:16px 0 6px}
+.cfxp .preg{display:grid;grid-template-columns:.7fr 1.3fr;gap:48px}
+.cfxp .fin{padding:60px 22px}
+.cfxp .fijo{display:none}}
+@media (max-width:379px){.cfxp .ct>b{font-size:15.5px}.cfxp .cb.ch{padding:0 11px;font-size:14px}.cfxp .cc .cb{padding:0 16px}}
+/* Teléfono: arriba solo Entrar; Crear cuenta ya está en el gancho y en el botón fijo */
+@media (max-width:519px){.cfxp #topSinSesion .p{display:none}}
+/* Oscuro: la letra de color se aclara para que se lea */
+@media (prefers-color-scheme:dark){:root:not([data-theme="light"]):not(.claro):not(.light) .cfxp{--marco:#34424f;--t:color-mix(in srgb,var(--cp) 52%,#fff);--suave:color-mix(in srgb,var(--cp) 24%,var(--cfx-tarjeta))}}
+:is(:root[data-theme="dark"],html.dark,html.oscuro) .cfxp{--marco:#34424f;--t:color-mix(in srgb,var(--cp) 52%,#fff);--suave:color-mix(in srgb,var(--cp) 24%,var(--cfx-tarjeta))}
+@media (prefers-reduced-motion:no-preference){
+.cfxp .glo{animation:cfxp-flota 5s ease-in-out infinite}.cfxp .g2{animation-delay:-1.7s}.cfxp .g3{animation-delay:-3.3s}
+@keyframes cfxp-flota{50%{transform:translateY(-6px)}}}
