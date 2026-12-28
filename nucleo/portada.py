@@ -107,6 +107,47 @@ APPS = {
 }
 
 
+# 🔎 Lo que leen Google y WhatsApp (título, texto, imagen al compartir, sitemap.xml y robots.txt). Vale para las 5 apps públicas; el CM no lleva.
+# ¿Dominio propio algún día? Cambiar SITIO y volver a sincronizar.
+SITIO = 'https://{}.codefixservice.workers.dev/'
+WEB = {
+    'emprendedor': ('billetera', 'Billetera', 'Billetera · Controla ventas, gastos y fiado en tu celular', 'App gratis para almacenes, ferias y emprendedores de Chile. Anota ventas, gastos y fiado, y cobra con un link por WhatsApp.', []),
+    'barberia': ('reservaki', 'Reservaki', 'Reservaki · Agenda online gratis para barberías y spas', 'Tus clientes reservan solos desde un link y dejan un abono. Agenda, caja y equipo en tu celular. Parte gratis, sin tarjeta.', ['registro/']),
+    'taller': ('bicitaller', 'BiciTaller', 'BiciTaller · App para talleres de bicicletas', 'Órdenes de trabajo, fotos y reservas con abono. Tu cliente ve el estado de su bici desde un link. Parte gratis, sin tarjeta.', ['n/', 'd/']),
+    'Aplicaciones': ('despegapyme', 'Despega Pyme', 'Despega Pyme · Crea tu tienda online gratis y vende por WhatsApp', 'Tienda con link y QR, pedidos, caja y stock en una sola app para pymes de Chile. Parte gratis, sin tarjeta.', ['n/']),
+    'estacionamiento': ('estacionamiento', 'Estaciona', 'Estaciona · Arrienda o publica estacionamientos', 'Arrienda o publica estacionamientos en Santiago. Personas verificadas, mapa interactivo y chat seguro.', []),
+}
+CAB, CABF = '<!-- >>> CFX buscadores (no editar aquí: nucleo/portada.py con sincronizar.py) -->', '<!-- <<< CFX buscadores -->'
+
+
+def buscadores(r, repo):
+    """Título, descripción y etiquetas del <head>, más robots.txt y sitemap.xml."""
+    if repo not in WEB:
+        return
+    sub, nombre, titulo, texto, otras = WEB[repo]
+    u = SITIO.format(sub)
+    p = os.path.join(r, 'index.html')
+    s = v = open(p, encoding='utf-8').read()
+    if CAB in s:
+        s = s[:s.index(CAB)] + s[s.index(CABF) + len(CABF) + 1:]
+    s = re.sub(r'[ \t]*<meta (?:name="robots"|property="og:[^"]*")[^>]*>\n', '', s)
+    s = re.sub(r'<title>[^<]*</title>', '<title>' + titulo + '</title>', s, count=1)
+    s = re.sub(r'<meta name="description" content="[^"]*">', '<meta name="description" content="' + texto + '">', s, count=1)
+    app = {'@type': 'SoftwareApplication', 'name': nombre, 'url': u, 'description': texto, 'applicationCategory': 'BusinessApplication', 'operatingSystem': 'Android, iOS, Web', 'inLanguage': 'es-CL',
+           'offers': {'@type': 'Offer', 'price': '0', 'priceCurrency': 'CLP'}, 'publisher': {'@type': 'Organization', 'name': 'CodeFix'}}
+    datos = [app]
+    if repo in APPS:
+        datos.append({'@type': 'FAQPage', 'mainEntity': [{'@type': 'Question', 'name': a, 'acceptedAnswer': {'@type': 'Answer', 'text': b}} for a, b in APPS[repo]['preg']]})
+    og = [('og:type', 'website'), ('og:locale', 'es_CL'), ('og:site_name', nombre), ('og:url', u), ('og:title', titulo), ('og:description', texto), ('og:image', u + 'icons/compartir.jpg'), ('og:image:width', '1200'), ('og:image:height', '630')]
+    b = '\n'.join([CAB, '<link rel="canonical" href="' + u + '">'] + ['<meta property="' + k + '" content="' + x + '">' for k, x in og]
+                  + ['<meta name="twitter:card" content="summary_large_image">', '<script type="application/ld+json">' + json.dumps({'@context': 'https://schema.org', '@graph': datos}, ensure_ascii=False, separators=(',', ':')) + '</script>', CABF])
+    s = s.replace('</head>', b + '\n</head>', 1)
+    if s != v:
+        open(p, 'w', encoding='utf-8').write(s)
+    open(os.path.join(r, 'robots.txt'), 'w', encoding='utf-8').write('# Google debe poder revisar todo el sitio (también para Safe Browsing). Las pantallas privadas llevan <meta name="robots" content="noindex">.\nUser-agent: *\nAllow: /\nSitemap: ' + u + 'sitemap.xml\n')
+    open(os.path.join(r, 'sitemap.xml'), 'w', encoding='utf-8').write('<?xml version="1.0" encoding="UTF-8"?>\n<urlset xmlns="http://www.sitemaps.org/schemas/sitemap/0.9">\n' + ''.join('  <url><loc>' + u + x + '</loc></url>\n' for x in [''] + otras) + '</urlset>\n')
+
+
 def _iconos():
     s = open(os.path.join(AQUI, 'iconos.js'), encoding='utf-8').read()
     return dict(re.findall(r"^    (\w+): '(<[^']+)'", s, re.M))
@@ -158,7 +199,7 @@ def bloque(repo, url='', anon=''):
         preg += '<details class="solo-ref"><summary>¿Gano algo si recomiendo la app?</summary><p>Sí: <b class="dias-ref">7</b> días de Pro gratis por cada negocio que se una con tu link y empiece a usar su billetera (Más, Invita y gana).</p></details>'
     h += ['<section class="preg"><h2>Preguntas</h2><div>' + preg + '</div></section>',
           '<section class="fin"><h2>' + a['fin'] + '</h2>' + boton('crear', a['fin_b']) + '</section>',
-          '<p class="pf">' + ' '.join('<a href="' + u + '">' + n + '</a>' for n, u in a['legal']) + '<br>© CodeFix, Chile' + (' · v<span id="ver"></span>' if propia else '') + '</p>',
+          '<p class="pf">' + ' '.join('<a href="' + u + '">' + n + '</a>' for n, u in a['legal']) + '<br>Más apps de CodeFix: ' + ' '.join('<a href="' + SITIO.format(w[0]) + '">' + w[1] + '</a>' for k, w in WEB.items() if k != repo) + '<br>© CodeFix, Chile' + (' · v<span id="ver"></span>' if propia else '') + '</p>',
           '<div class="fijo">' + boton('crear', a['boton'], 'p') + '</div>', '</div>',
           '<script data-cfxp>', js, '</script>', FIN]
     return '\n'.join(h)

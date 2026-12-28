@@ -293,6 +293,7 @@ def copiar(listos):
         shutil.copy(os.path.join(AQUI, '_headers'), os.path.join(r, '_headers'))  # encabezados de seguridad (Cloudflare)
         cf = CONF.search(open(os.path.join(r, js, 'config.js'), encoding='utf-8').read())
         portada.escribir(r, repo, *((cf.group(1).rstrip('/'), cf.group(2)) if cf else ()))
+        portada.buscadores(r, repo)
         enlazar(r, js, css, PUBLICAS.get(repo, {}), TARDE.get(repo, ()), ADELANTO.get(repo, ()))
         cachear(r, js, css, sw)
         fallas_sw(r, sw)

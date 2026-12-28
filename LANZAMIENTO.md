@@ -95,6 +95,13 @@ Logo y nombre → WhatsApp → productos con foto → link de pago o ⚡ Mercado
 2. CM → Apps → 🚀 Liberar en las 6.
 3. En el teléfono: cierra la app, ábrela y mira que el botón ✨ aparezca sin tocar ☰ Más.
 
+## G231 🚪 Portada universal + Google (núcleo 4.37 · CM 6.67 · Despega 7.101 · Reservaki 4.57 · Billetera 1.21.212 · BiciTaller 3.137 · Estaciona 2.126; bases y funciones sin cambio)
+1. Cloudflare → espera **Listo** en las 6.
+2. CM → **Apps** → 🚀 **Liberar** en las 6. (Si aún no hiciste G230: antes ⬆️ **Actualizar base**.)
+3. Mira la portada en una ventana de incógnito: quien ya entró en ese teléfono va directo al ingreso.
+4. Comparte el link de una app por WhatsApp: sale la imagen con el gancho.
+5. Google (1 vez, opcional, para que las encuentre antes): search.google.com/search-console → agrega cada dirección → **Sitemaps** → escribe `sitemap.xml` → Enviar.
+
 ## G230 🚀 Módulos y lanzamientos fáciles (núcleo 4.36 · CM 6.66 bd 5.12 · Despega 7.100 bd 6.38 · Reservaki 4.56 bd 3.69 · Billetera 1.21.211 bd 118 · BiciTaller 3.136 bd 3.15 · Estaciona 2.125 bd 113; funciones Edge sin cambio)
 Incluye G220 a G229: con estos pasos basta.
 1. Cloudflare → espera **Listo** en las 6.
