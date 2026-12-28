@@ -52,7 +52,7 @@ const hoja = (p) => p.evaluate(() => { const h = [...document.querySelectorAll('
       await t.sim.su("update public.profiles set terms_at = now(), tour_visto = true").catch(() => t.sim.su('update public.profiles set terms_at = now()'));
       await t.sim.su("select set_config('request.jwt.claim.sub', $1, false), public.catalog_upsert('polera', 'Polera azul', 10000, null, 'Ropa')", [u.id]).catch(async () => {
         await t.sim.su("select public.catalog_upsert('polera', 'Polera azul', 10000, null, 'Ropa') from (select set_config('request.jwt.claim.sub', $1, true)) x", [u.id]); });
-      await entrar(p, t.base, '/', 'tienda@x.cl', 'clave123'); await t.sinModales(p); await p.waitForTimeout(1500);
+      await entrar(p, t.base, '/#entrar', 'tienda@x.cl', 'clave123'); await t.sinModales(p); await p.waitForTimeout(1500);
       ok(await p.locator('#v-home #busUni .cfx-bus-q').isVisible(), 'Despega: Inicio → barra 🔎');
       let L = await buscar(p, 'polera');
       ok(tiene(L, 'Productos', 'Polera azul'), 'Despega: "polera" → Productos › Polera azul (' + L.join(' | ') + ')');
@@ -120,7 +120,7 @@ const hoja = (p) => p.evaluate(() => { const h = [...document.querySelectorAll('
     try {
       await t.sim.crearUsuario('taller@x.cl', 'clave123', { rol: 'taller', taller_nombre: 'Bici Ana', nombre: 'Ana' });
       await t.sim.su('update public.perfiles set terminos_at = now()').catch(() => {});
-      await p.goto(t.base + '/'); await p.waitForTimeout(1500);
+      await p.goto(t.base + '/#entrar'); await p.waitForTimeout(1500);
       await p.fill('input[type=email]:visible', 'taller@x.cl'); await p.fill('input[type=password]:visible', 'clave123'); await p.press('input[type=password]:visible', 'Enter');
       await p.waitForTimeout(3500); await t.sinModales(p);
       ok(await p.locator('#busUni .cfx-bus-q').isVisible(), 'BiciTaller: Hoy → barra 🔎 arriba');

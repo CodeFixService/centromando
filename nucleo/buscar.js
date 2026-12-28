@@ -17,7 +17,7 @@
      })
      CFX_BUSCAR.fuente(f) / CFX_BUSCAR.atajo(a | [a] | () => [a]): suma una fuente o atajo desde cualquier parte (todas las barras montadas los usan).
      CFX_BUSCAR.enfocar(): pone el cursor en la barra visible. Atajos de teclado: "/" o Ctrl/⌘+K.
-   Sin tildes ni mayúsculas; varias palabras = todas deben estar. ↑ ↓ Enter para elegir; Esc limpia.
+   Sin tildes ni mayúsculas; varias palabras = todas deben estar. 📖 Entiende sinónimos, frases y 1 letra mal (DIC). ↑ ↓ Enter para elegir; Esc limpia.
    Clases con prefijo cfx-bus. Colores var(--cfx-*). */
 (function () {
   'use strict';
@@ -151,10 +151,119 @@
     }, 100);
   }
 
+  // ---------- 📖 Diccionario (G232): como habla la gente → como se llama en la app ----------
+  // Cada línea = palabras que valen lo mismo (con o sin tildes; pueden ser frases). Primero sale lo exacto; el diccionario suma debajo.
+  // Sumar palabras: aquí, o desde una app con CFX_BUSCAR.diccionario('palabra, otra, una frase'). Prueba: pruebas/diccionario.js.
+  const DIC = [], TERM = new Map(); let FRASES = [];
+  const diccionario = (txt) => { txt.split('\n').forEach((l) => { const g = l.split(',').map(norm).filter(Boolean); if (g.length < 2) return; const i = DIC.push(g) - 1; g.forEach((w) => { TERM.set(w, (TERM.get(w) || []).concat(i)); }); });
+    FRASES = [...TERM.keys()].filter((w) => w.includes(' ')).sort((a, b) => b.length - a.length); };
+  diccionario(`fiado, fiados, deuda, deudas, deudor, deudores, me deben, quien me debe, debe, debe hoy, morosos, moroso, atrasados, por cobrar, credito, al fiado, libreta, cuaderno
+cobrar, cobro, cobros, cobranza, cobrarle, link de pago, links de pago, recordar pago
+abono, abonos, anticipo, adelanto, seña, reserva pagada, pie, parte de pago
+venta, ventas, vender, vendido, vendi, ingresos, lo que gane, facturacion, movimientos
+gasto, gastos, egresos, egreso, compras, gaste, salidas, boletas de compra, gastos fijos, cuentas por pagar
+cuentas por pagar, proveedores, proveedor, debo, lo que debo, facturas, luz agua, arriendo del local, pagar cuentas
+caja, cierre, cierre de caja, cuadrar, cuadratura, arqueo, abrir caja, cerrar caja, turno, efectivo, plata, fondo, sencillo
+cuotas, cuota, a plazo, parcelado, en partes, mensualidades
+recurrente, recurrentes, suscripcion, suscripciones, mensualidad, cobro automatico, cada mes, membresia, membresias
+transferencia, transferencias, datos bancarios, cuenta bancaria, cuenta rut, banco, deposito, medios de pago, medio de pago, como me pagan, mercado pago, tarjeta, debito
+comprobante, comprobantes, recibo, recibos, voucher, pantallazo, captura, foto del pago
+boleta, boletas, factura, facturas, sii, impuesto, impuestos, iva, boleta electronica, tributario
+contador, contadora, contabilidad, link para el contador, declaracion, f29
+cliente, clientes, clienta, caseros, casero, compradores, contactos, contacto, usuarios, agenda de contactos
+producto, productos, catalogo, articulos, articulo, mercaderia, inventario, cosas que vendo, items
+stock, inventario, existencias, bodega, unidades, me queda, falta mercaderia, reponer, quiebre
+precio, precios, tarifa, tarifas, valor, valores, lista de precios, cuanto cobro, costo
+oferta, ofertas, descuento, descuentos, promocion, promociones, promo, rebaja, liquidacion, cupon, cupones, codigo de descuento
+pedido, pedidos, orden, ordenes, encargo, encargos, compras online, por despachar
+despacho, despachos, envio, envios, delivery, reparto, entrega, entregas, encomienda, starken, chilexpress, blue express
+tienda, vitrina, pagina, pagina web, sitio, web, negocio online, mi tienda, tienda online, catalogo online
+link, enlace, url, direccion web, compartir, qr, codigo qr, link y qr
+dominio, mi dominio, punto cl, nic, pagina propia, dominio propio, direccion propia
+servicio, servicios, corte, cortes, tratamientos, tratamiento, lo que ofrezco
+reserva, reservas, hora, horas, cita, citas, agendar, agenda, turnos, agendamiento, calendario, reservar
+horario, horarios, dias libres, feriado, feriados, cuando abro, cuando cierro, bloquear hora, disponibilidad, vacaciones, colacion
+recordatorio, recordatorios, avisar cliente, no llego, plantones, planton, confirmar hora
+equipo, trabajadores, trabajador, empleados, empleado, personal, barbero, barberos, profesional, profesionales, estilista, mecanico, mecanicos, ayudante, vendedores, vendedor, colaboradores
+comision, comisiones, porcentaje, liquidar, pagar al equipo, sueldo, sueldos, propina, propinas
+reporte, reportes, estadistica, estadisticas, grafico, graficos, informe, informes, resumen, numeros, metricas, cuanto gane, ganancia, ganancias, utilidad
+calificacion, calificaciones, resena, resenas, opinion, opiniones, estrellas, comentarios, reclamos, google maps, reputacion
+sello, sellos, puntos, premios, fidelidad, cliente frecuente, tarjeta de puntos, mis puntos y premios
+gift card, giftcard, gift cards, giftcards, tarjeta de regalo, vale, regalo
+portafolio, galeria, fotos, foto, imagenes, imagen, trabajos, antes y despues
+garantia, garantias, cambio, cambios, devolucion, devoluciones, boleta de cambio
+presupuesto, presupuestos, cotizacion, cotizaciones, cotizar
+taller, bici, bicis, bicicleta, bicicletas, orden de trabajo, ordenes de trabajo, reparacion, reparaciones, mantencion, arreglo, ficha tecnica
+estacionamiento, estacionamientos, parking, aparcamiento, cochera, garaje, garage, parqueo, donde estacionar, publicar, mis estacionamientos
+patente, patentes, auto, autos, vehiculo, vehiculos, camioneta, moto, placa, mis patentes
+arriendo, arriendos, arrendar, alquiler, alquilar, contrato, inquilino, arrendatario
+talla, tallas, guia de tallas, medidas, numero de zapato
+etiqueta, etiquetas, codigo de barras, imprimir precio
+impresora, imprimir, ticket, boletera, termica, impresion
+mensaje, mensajes, chat, conversacion, conversaciones, inbox, responder
+whatsapp, wsp, wasap, guasap, whatsap, wapp, telefono
+redes, redes sociales, instagram, insta, facebook, tiktok, mis redes, vender en redes
+contenido, estudio de contenido, ideas, publicaciones, posts, reels, historias, marketing, publicidad, anuncio, anuncios, campaña
+aviso, avisos, notificacion, notificaciones, alerta, alertas, push, campana, no me avisa, sonido
+plan, mi plan, premium, pro, suscribirme, mejorar, pasar a pro, cuanto cuesta, pagar la app, cancelar plan, vencimiento
+modulo, modulos, adquirir modulos, funciones extra, agregar funciones, complementos, extras, paquete, combo
+invitar, invita y gana, recomendar, referidos, referido, gana gratis, dias gratis, amigos
+perfil, mi perfil, mis datos, foto y nombre, cambiar nombre, logo, mi cuenta, cuenta, cambiar correo
+clave, contraseña, contrasena, password, pin, seguridad, huella, bloqueo, cambiar clave, olvide mi clave, verificar
+verificar, verificacion, verificaciones, identidad, carnet, cedula, rut, verificar identidad
+personalizar, colores, color, tema, modo oscuro, oscuro, noche, apariencia, diseño, fondo, letra grande, letra mas grande, tamaño de letra, no veo bien
+ajuste, ajustes, configuracion, configurar, opciones, preferencias, ajustes generales, ajustes del negocio
+ayuda, soporte, chat con soporte, chat de soporte, ayudame, como se usa, tutorial, guia, guia para partir, recorrido, ver el recorrido, no entiendo, preguntas
+falla, fallas, error, errores, no funciona, se cae, pegado, lento, malo, problema, reparar la app, reportar una falla, no carga, bug, actualizar
+respaldo, respaldos, respaldar, copia de seguridad, backup, exportar, excel, pdf, descargar datos, mis datos y privacidad
+instalar, instalar la app, descargar app, icono, pantalla de inicio, bajar app
+salir, cerrar sesion, desconectar, cambiar de cuenta, entrar en un computador
+eliminar cuenta, borrar cuenta, darme de baja, mis datos y privacidad, privacidad, politica de privacidad
+terminos, condiciones, legal, terminos y condiciones, privacidad, politica de privacidad
+calculadora, calcular, sumar, margen, porcentaje, sacar cuentas
+nota, notas, apuntes, anotar, lista de tareas, tareas, pendientes, idea
+sucursal, sucursales, local, locales, direccion, ubicacion, mapa, donde estoy
+favorito, favoritos, guardados, me gusta
+socio, socios, vendedores de la app, referidores
+empresa, empresas, negocio, negocios, rubro`);
+  const lev1 = (a, b) => { if (Math.abs(a.length - b.length) > 1) return false; let i = 0, j = 0, e = 0; while (i < a.length && j < b.length) { if (a[i] === b[j]) { i++; j++; continue; } if (++e > 1) return false;
+    if (a.length === b.length && a[i] === b[j + 1] && a[i + 1] === b[j]) { i += 2; j += 2; } else if (a.length > b.length) i++; else if (b.length > a.length) j++; else { i++; j++; } } return e + a.length - i + b.length - j <= 1; };
+  const VACIAS = new Set('a al como con cual cuando de del desde donde el en es esta este hacer hago la las le lo los me mi mis para poner por puedo que quiero se si sin su sus tengo un una unos unas y ya ver veo buscar'.split(' '));
+  const SUAVES = new Set('cambio cambiar agregar anadir crear editar modificar borrar eliminar abrir cerrar activar apagar nuevo nueva'.split(' '));  // verbos: solo cuentan si no hay nada más
+  // Lo que se escribió → fichas: { p: palabra o frase, alt: lo que vale lo mismo }. '' = nada útil.
+  const FICHAS = { q: null, L: [] };
+  function fichas(q) {
+    if (FICHAS.q === q) return FICHAS.L;
+    let r = ' ' + q + ' '; const L = [], de = (p, ids, cerca) => L.push({ p, cerca, alt: [...new Set([].concat(...ids.map((i) => DIC[i])))].filter((w) => w !== p) });
+    FRASES.forEach((f) => { if (r.includes(' ' + f + ' ')) { r = r.replace(' ' + f + ' ', '  '); de(f, TERM.get(f)); } });
+    const W = r.split(' ').filter(Boolean), U = W.filter((w) => !VACIAS.has(w)), S = U.filter((w) => !SUAVES.has(w));
+    (S.length || L.length ? S : U.length ? U : W).forEach((w) => {
+      const ex = TERM.get(w) || (w.length > 4 && /s$/.test(w) && (TERM.get(w.slice(0, -1)) || TERM.get(w.replace(/es$/, ''))));
+      if (ex) return de(w, ex);
+      const ini = w.length >= 4 ? [...TERM.keys()].filter((k) => k.startsWith(w)) : [];  // a medio escribir
+      if (ini.length) return de(w, [].concat(...ini.map((k) => TERM.get(k))), ini);
+      const mal = w.length >= 5 ? [...TERM.keys()].filter((k) => k.length >= 5 && !k.includes(' ') && lev1(w, k)) : [];  // 1 letra mal o cambiada de lugar
+      de(w, [].concat(...mal.map((k) => TERM.get(k))), mal);
+    });
+    FICHAS.q = q; FICHAS.L = L; return L;
+  }
+  // 0 = calza la palabra · 1 = por el diccionario · 2 = por parecido · -1 = no calza
+  function calza(n, f) {
+    if (n.includes(f.p)) return 0;
+    const t = ' ' + n.replace(/[^a-z0-9]+/g, ' ') + ' ';
+    if ((f.cerca || []).some((w) => t.includes(' ' + w))) return 1;
+    if (f.alt.some((w) => t.includes(w.length < 5 ? ' ' + w + ' ' : ' ' + w))) return 1;
+    return f.p.length >= 5 && n.split(/[^a-z0-9]+/).some((w) => w.length >= 5 && lev1(f.p, w)) ? 2 : -1;
+  }
+
   // ---------- Coincidencia y orden ----------
   function puntaje(x, q, P) {
-    if (!P.every((p) => x.n.includes(p))) return -1;
     const t = norm(x.t);
+    if (!P.every((p) => x.n.includes(p))) {  // 📖 no está tal cual: se busca lo que quiso decir (primero si calza en el título)
+      const F = fichas(q); if (!F.length) return -1;
+      const C = F.map((f) => calza(x.n, f)); if (C.includes(-1)) return -1;
+      return 10 + Math.max(...C) * 10 + (F.every((f) => calza(t, f) >= 0) ? 0 : 5);
+    }
     return t === q ? 0 : t.startsWith(q) ? 1 : (' ' + t).includes(' ' + q) ? 2 : t.includes(q) ? 3 : P.every((p) => t.includes(p)) ? 4 : 5;
   }
   function resaltar(txt, P) {
@@ -316,7 +425,9 @@
         await prom;
       }
       const n = norm(q), P = n.split(' ').filter(Boolean);
-      return cache.filter((x) => P.every((p) => x._n.includes(p))).sort((a, b) => (norm(a.t).startsWith(n) ? 0 : 1) - (norm(b.t).startsWith(n) ? 0 : 1));
+      let L = cache.filter((x) => P.every((p) => x._n.includes(p)));
+      if (!L.length && n.length >= 4) { const F = fichas(n); if (F.length) L = cache.filter((x) => F.every((f) => calza(x._n, f) >= 0)); }  // 📖 solo si no hay nada exacto
+      return L.sort((a, b) => (norm(a.t).startsWith(n) ? 0 : 1) - (norm(b.t).startsWith(n) ? 0 : 1));
     };
   }
 
@@ -327,6 +438,7 @@
     fuente: (f) => { if (f) extras.fuentes.push(f); },
     atajo: (a) => { if (typeof a === 'function') extras.atajos.push(a); else [].concat(a || []).forEach((x) => extras.atajos.push(x)); },
     norm,
+    diccionario,
     // G209 🔎 Fuentes únicas de las barras montadas + las sumadas con fuente(), sin la del asistente (k 'ia'). Las usa CFX_IA.buscar.
     fuentes: () => { const out = [];
       BARRAS.forEach((b) => { const F = typeof b.cfg.fuentes === 'function' ? b.cfg.fuentes() : b.cfg.fuentes; [].concat(F || []).forEach((f) => out.push(f)); });
@@ -351,6 +463,7 @@
       const h = new URL(url).hash; await new Promise((r) => setTimeout(r, 80)); if (h && location.hash !== h) { location.hash = h; await new Promise((r) => setTimeout(r, 80)); }
       return true;
     },
+    _puntaje: (t, q) => { const n = norm(q); return puntaje({ t, n: norm(t) }, n, n.split(' ').filter(Boolean)); },  // para pruebas
     _indice: (cfg) => indice(cfg || {})  // para pruebas
   };
   // Montaje declarativo: <div data-cfx-buscar></div> (+ window.CFX_BUSCAR_CFG opcional).

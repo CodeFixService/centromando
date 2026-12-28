@@ -95,6 +95,13 @@ Logo y nombre → WhatsApp → productos con foto → link de pago o ⚡ Mercado
 2. CM → Apps → 🚀 Liberar en las 6.
 3. En el teléfono: cierra la app, ábrela y mira que el botón ✨ aparezca sin tocar ☰ Más.
 
+## G232 📖 Diccionario del buscador + Google (núcleo 4.38 · CM 6.68 · Despega 7.102 · Reservaki 4.58 · Billetera 1.21.213 · BiciTaller 3.138 · Estaciona 2.127; bases y funciones sin cambio)
+Incluye G231: con estos pasos basta.
+1. Cloudflare → espera **Listo** en las 6.
+2. CM → **Apps** → 🚀 **Liberar** en las 6. (Si aún no hiciste G230: antes ⬆️ **Actualizar base**.)
+3. En Billetera, en la barra 🔎 escribe **me deben** o **modo oscuro**: sale la opción.
+4. Google (1 vez por app): search.google.com/search-console → **Prefijo de URL** → pega la dirección → **Etiqueta HTML** → manda el código a Claude (va en nucleo/portada.py, GOOGLE). Ya publicado: **Verificar** → **Sitemaps** → `sitemap.xml` → Enviar. Despega ya tiene un código puesto.
+
 ## G231 🚪 Portada universal + Google (núcleo 4.37 · CM 6.67 · Despega 7.101 · Reservaki 4.57 · Billetera 1.21.212 · BiciTaller 3.137 · Estaciona 2.126; bases y funciones sin cambio)
 1. Cloudflare → espera **Listo** en las 6.
 2. CM → **Apps** → 🚀 **Liberar** en las 6. (Si aún no hiciste G230: antes ⬆️ **Actualizar base**.)
