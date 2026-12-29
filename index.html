@@ -74,6 +74,8 @@
   // G32 d/f: si el celular llegó por el QR del computador (?qr=), primero pregunta; si entró con el enlace del correo, ofrece clave nueva.
   async function seguir(c) {
     if (window.CFX_QR) { if (new URLSearchParams(location.search).get('qr')) await CFX_QR.revisar(); await CFX_QR.despues(); }
+    // G234 📤 si se compartió algo hacia la app sin haber entrado, se sigue con eso.
+    if (window.caches && await caches.has('cfx-compartido').catch(() => false)) { location.replace(App.ROOT + 'app/#compartido'); return; }
     if (volver && volver.startsWith('/') && !volver.startsWith('//')) location.replace(volver); else location.replace(App.ROOT + App.destino(c));
   }
   if (window.CFX_QR) CFX_QR.iniciar({ alEntrar: async () => seguir(await App.refrescar()) });

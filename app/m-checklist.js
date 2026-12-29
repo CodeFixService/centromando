@@ -52,9 +52,9 @@
     const n = pasos(i).length, h = hechos(i).size, pc = n ? Math.round(h / n * 100) : 0;
     return '<div class="barra"><i style="width:' + pc + '%"></i></div><span class="sub">' + h + '/' + n + '</span>';
   }
-  // Editor: título + un paso por línea (fácil en el teléfono).
+  // Editor: título (salvo soloPasos) + un paso por línea (fácil en el teléfono).
   function editor(o, alGuardar) {
-    const d = modal('<h2>' + esc(o.h) + '</h2><label>Nombre<input id="clT" maxlength="80" value="' + esc(o.t || '') + '" placeholder="Ej: Apertura del local"></label>' +
+    const d = modal('<h2>' + esc(o.h) + '</h2><label' + (o.soloPasos ? ' hidden' : '') + '>Nombre<input id="clT" maxlength="80" value="' + esc(o.t || '') + '" placeholder="Ej: Apertura del local"></label>' +
       '<label>Pasos (uno por línea, máx. ' + MAXP + ')<textarea id="clP" rows="9" placeholder="Paso 1&#10;Paso 2&#10;Paso 3">' + esc((o.p || []).join('\n')) + '</textarea></label>' +
       '<p class="sub" id="clN"></p><div class="btns"><button class="ghost" data-cerrar type="button">Cancelar</button><button id="clOk" type="button">Guardar</button></div>');
     const ta = d.querySelector('#clP'), nn = d.querySelector('#clN');
@@ -62,7 +62,7 @@
     ta.oninput = cuenta; cuenta();
     d.querySelector('#clOk').onclick = async () => {
       const t = d.querySelector('#clT').value.trim(), p = limpiar(ta.value);
-      if (!t) return toast('Ponle un nombre');
+      if (!t && !o.soloPasos) return toast('Ponle un nombre');
       if (!p.length) return toast('Escribe al menos un paso');
       try { await alGuardar(t.slice(0, 80), p); d.close(); } catch (e) { window.CFX_ERRORES && CFX_ERRORES.falla(e, 'm-checklist'); toast(e.message); }
     };
@@ -112,19 +112,44 @@
     const items = sel.map((s) => { const dt = detDe(x, s) || {}, it = { que: s.slice(0, 60) }; if (dt.color) it.color = dt.color; if (dt.cant) it.cant = dt.cant; if (dt.nota) it.nota = dt.nota; if (+dt.precio) it.precio = +dt.precio; else it.verificar = true; return it; });
     cerrar(); CM.pedido(null, { items, nota: 'Desde la checklist: ' + x.titulo });
   }
-  // Ficha de una checklist: tachar pasos, editar, reiniciar, guardar como plantilla, borrar.
+  /* ---------- G234 parte 5 · Rutinas: una tarea que se repite y lleva su checklist (datos.p). Cada vez nace sin marcar (CM.completar). ---------- */
+  // Para la ficha de la tarea: elegir una checklist o plantilla, o escribir los pasos. alElegir(pasos, detalle, título)
+  function elegir(alElegir) {
+    const L = lista('checklist').map((i) => ({ t: i.titulo, p: pasos(i), det: (i.datos || {}).det })).concat(plantillas(rubro())).filter((x) => x.p.length);
+    const d = modal('<h2>Elige una checklist</h2><button type="button" class="block" data-e="nueva">' + CM.ico('plus', 18) + ' Escribir los pasos</button><div class="cl-elige">' + L.map((x, k) => '<button type="button" class="cl-item" data-e="' + k + '"><b>' + esc(x.t) + '</b><span class="sub">' + x.p.length + ' pasos · ' + esc(x.p.slice(0, 3).join(' · ')) + (x.p.length > 3 ? '…' : '') + '</span></button>').join('') + '</div><div class="btns"><button class="ghost" data-cerrar type="button">Cancelar</button></div>');
+    d.onclick = (e) => {
+      const b = e.target.closest('[data-e]'); if (!b) return; d.close();
+      if (b.dataset.e === 'nueva') editor({ h: 'Pasos de la tarea', soloPasos: true }, (t, p) => alElegir(p, {}, '')); else { const x = L[+b.dataset.e]; alElegir(x.p.slice(0, MAXP), x.det || {}, x.t); }
+    };
+  }
+  // "Repetir cada…": la misma checklist pasa a ser una tarea que se repite (no una copia).
+  function repetir(id, alListo) {
+    const x = CM.get(id); if (!x) return;
+    const d = modal('<h2>Repetir cada…</h2><p><b>' + esc(x.titulo) + '</b></p>' + CM.chipsRep('rpD', {}) + '<label for="rpH">Hora (opcional)</label><input id="rpH" type="time"><p class="sub">Cada vez que toque sale en Hoy con los pasos sin marcar.</p><p class="err" id="rpE" role="alert"></p><div class="btns"><button class="ghost" data-cerrar type="button">Cancelar</button><button type="button" id="rpOk">Repetir</button></div>');
+    const $ = (s) => d.querySelector(s), z = $('#rpD'); z.onclick = CM.tocarRep;
+    $('#rpOk').onclick = async () => {
+      const { on, rep } = CM.leerRep(z), h = $('#rpH').value; if (!on.length) { $('#rpE').textContent = 'Elige los días, o "Cada mes"'; return; }
+      const y = CM.get(id), hy = A.hoy(), r = rep.length ? { rep } : { mes: Number(hy.slice(8)) }, ya = h && h <= new Date().toTimeString().slice(0, 5);
+      const f = CM.proxima(r, ya ? hy : A.sumarDias(hy, -1)), dt = Object.assign({ p: pasos(y) }, r); if (h) dt.hora = h; if ((y.datos || {}).det) dt.det = y.datos.det;
+      if (f === hy && y.estado !== 'hecho') dt.ok = [...hechos(y)];
+      $('#rpOk').disabled = true;
+      try { await CM.upd(id, { tipo: 'tarea', estado: 'abierto', fecha: f, datos: dt }); d.close(); toast('Se repite ' + CM.repTxt(dt) + '. La primera: ' + (f === hy ? 'hoy' : A.fCorta(f))); alListo(); } catch (er) { window.CFX_ERRORES && CFX_ERRORES.falla(er, 'm-checklist'); $('#rpE').textContent = er.message; $('#rpOk').disabled = false; }
+    };
+  }
+  // Ficha de una checklist (o de una tarea que la lleva): tachar pasos, editar, reiniciar, repetir, guardar como plantilla, borrar.
   function abrir(id) {
     const it = CM.get(id); if (!it) return;
     const d = modal('<div id="clF"></div>');
     const pintar = () => {
       const x = CM.get(id); if (!x) { d.close(); return; }
-      const P = pasos(x), H = hechos(x);
-      d.querySelector('#clF').innerHTML = '<h2>✅ ' + esc(x.titulo) + '</h2><div class="fila">' + barra(x) + '</div>' +
+      const P = pasos(x), H = hechos(x), ta = x.tipo === 'tarea', ab = CM.abierto(x);
+      d.querySelector('#clF').innerHTML = '<h2>' + (ta ? '' : '✅ ') + esc(x.titulo) + '</h2>' + (ta ? '<p class="sub">' + esc([x.fecha ? A.fCorta(x.fecha) : '', CM.hora(x), CM.repTxt(x.datos)].filter(Boolean).join(' · ')) + '</p>' + (x.cuerpo ? '<p class="cl-cue">' + esc(x.cuerpo) + '</p>' : '') + CM.links(x) : '') + '<div class="fila">' + barra(x) + '</div>' +
         '<div class="cl-pasos">' + P.map((s, k) => { const dt = detTxt(detDe(x, s)); return '<div class="cl-fila"><label class="chk2 cl-paso' + (H.has(k) ? ' ok' : '') + '"><input type="checkbox" data-k="' + k + '"' + (H.has(k) ? ' checked' : '') + '> <span>' + esc(s) + (dt ? '<small class="cl-dt">' + esc(dt) + '</small>' : '') + '</span></label><button type="button" class="ghost small cl-detb" data-det="' + k + '" aria-label="Detalle de ' + esc(s) + '">' + (dt ? '✏️' : '＋') + '</button></div>'; }).join('') + '</div>' +
-        (CM.pedido && H.size ? '<button type="button" class="block" data-a="pedido">🧾 Crear pedido (' + H.size + ')</button><p class="sub">Va lo marcado con su detalle (＋ detalle es opcional).</p>' : '') +
+        (!ta && CM.pedido && H.size ? '<button type="button" class="block" data-a="pedido">🧾 Crear pedido (' + H.size + ')</button><p class="sub">Va lo marcado con su detalle (＋ detalle es opcional).</p>' : '') +
         (P.length && H.size === P.length ? '<p class="ok-txt">🎉 ¡Completa!</p>' : '') +
-        '<div class="btns cl-btns"><button class="ghost small" type="button" data-a="reini">↺ Reiniciar</button><button class="ghost small" type="button" data-a="edit">✏️ Editar</button>' +
-        '<button class="ghost small" type="button" data-a="plant">📋 Guardar como plantilla</button><button class="ghost small" type="button" data-a="borrar">🗑️ Borrar</button><button type="button" data-cerrar>Listo</button></div>';
+        (ta ? '<div class="btns cl-btns"><button class="ghost small" type="button" data-a="reini">↺ Reiniciar</button><button class="ghost small" type="button" data-a="ficha">' + CM.ico('lapiz', 15) + ' Editar</button>' + (ab ? '<button class="ghost" data-cerrar type="button">Cerrar</button><button type="button" data-a="listo">' + CM.ico('check', 16) + ' Listo</button>' : '<button data-cerrar type="button">Cerrar</button>') + '</div>'
+        : '<div class="btns cl-btns"><button class="ghost small" type="button" data-a="repetir">' + CM.ico('reloj', 15) + ' Repetir cada…</button><button class="ghost small" type="button" data-a="reini">↺ Reiniciar</button><button class="ghost small" type="button" data-a="edit">✏️ Editar</button>' +
+        '<button class="ghost small" type="button" data-a="plant">📋 Guardar como plantilla</button><button class="ghost small" type="button" data-a="borrar">🗑️ Borrar</button><button type="button" data-cerrar>Listo</button></div>');
       d.querySelectorAll('[data-cerrar]').forEach((b) => { b.onclick = () => d.close(); });
     };
     pintar();
@@ -133,7 +158,8 @@
       const x = CM.get(id), H = hechos(x), k = +c.dataset.k;
       if (c.checked) H.add(k); else H.delete(k);
       const ok = [...H].sort((a, b) => a - b), todo = ok.length === pasos(x).length;
-      try { await CM.upd(id, { datos: Object.assign({}, x.datos, { ok }), estado: todo ? 'hecho' : 'abierto' }); if (todo) toast('🎉 Checklist completa'); } catch (er) { window.CFX_ERRORES && CFX_ERRORES.falla(er, 'm-checklist'); toast(er.message); }
+      // En una tarea, tachar pasos no la cierra: se cierra con "Listo" (ahí queda lista la próxima).
+      try { await CM.upd(id, Object.assign({ datos: Object.assign({}, x.datos, { ok }) }, x.tipo === 'tarea' ? {} : { estado: todo ? 'hecho' : 'abierto' })); if (todo) toast('🎉 Checklist completa'); } catch (er) { window.CFX_ERRORES && CFX_ERRORES.falla(er, 'm-checklist'); toast(er.message); }
       pintar();
     };
     d.onclick = async (e) => {
@@ -142,7 +168,10 @@
       try {
         if (b.dataset.det != null) { editarDet(id, pasos(x)[+b.dataset.det], pintar); return; }
         if (b.dataset.a === 'pedido') return crearPedido(id, () => d.close());
-        if (b.dataset.a === 'reini') { await CM.upd(id, { datos: Object.assign({}, x.datos, { ok: [] }), estado: 'abierto' }); pintar(); }
+        if (b.dataset.a === 'ficha') { d.close(); CM.ficha(id, null, { editar: true }); return; }
+        if (b.dataset.a === 'repetir') return repetir(id, () => d.close());
+        if (b.dataset.a === 'listo') { b.disabled = true; try { const otra = CM.seRepite(x); await CM.completar(x); d.close(); if (!otra) toast('Listo ✓'); } finally { b.disabled = false; } return; }
+        if (b.dataset.a === 'reini') { await CM.upd(id, Object.assign({ datos: Object.assign({}, x.datos, { ok: [] }) }, x.tipo === 'tarea' ? {} : { estado: 'abierto' })); pintar(); }
         else if (b.dataset.a === 'edit') editor({ h: '✏️ Editar checklist', t: x.titulo, p: pasos(x) }, async (t, p) => { const H = [...hechos(x)].filter((k) => k < p.length); await CM.upd(id, { titulo: t, datos: Object.assign({}, x.datos, { p, ok: H }), estado: H.length === p.length ? 'hecho' : 'abierto' }); pintar(); });
         else if (b.dataset.a === 'plant') editor({ h: '📋 Guardar como plantilla', t: x.titulo, p: pasos(x) }, (t, p) => guardarPlantilla(null, r, t, p));
         else if (b.dataset.a === 'borrar') { if (await A.confirmar('¿Borrar la checklist "' + x.titulo + '"?', 'Borrar')) { d.close(); await CM.del(id); } }
@@ -154,6 +183,8 @@
     let x = cab + '<div class="card"><label class="cl-rubro"><span>🏷️ Mi rubro</span><select id="clR">' + RUBROS.map((o) => '<option value="' + o[0] + '"' + (o[0] === r ? ' selected' : '') + '>' + o[1] + '</option>').join('') + '</select></label>' +
       '<p class="sub">Elige tu rubro y usa sus plantillas, o crea la tuya desde cero.</p><button type="button" data-a="nueva">+ Crear desde cero</button></div>';
     x += '<div class="card"><h3>✅ En curso <span class="pill">' + abiertas.length + '</span></h3>' + (abiertas.length ? abiertas.map((i) => '<button type="button" class="cl-item" data-ver="' + i.id + '"><b>' + esc(i.titulo) + '</b><span class="fila">' + barra(i) + '</span></button>').join('') : '<p class="empty">Ninguna en curso. Usa una plantilla 👇</p>') + '</div>';
+    const RU = CM.por('tarea').filter((i) => CM.lista(i).length && CM.seRepite(i) && CM.abierto(i)).sort((a, b) => (a.fecha || '').localeCompare(b.fecha || ''));
+    if (RU.length) x += '<div class="card"><h3>🔁 Se repiten <span class="pill">' + RU.length + '</span></h3>' + RU.map((i) => '<button type="button" class="cl-item" data-ver="' + i.id + '"><b>' + esc(i.titulo) + '</b><span class="sub">' + esc(CM.repTxt(i.datos) + (i.fecha ? ' · ' + A.fCorta(i.fecha) : '')) + '</span><span class="fila">' + barra(i) + '</span></button>').join('') + '</div>';
     x += '<div class="card"><h3>📋 Plantillas · ' + esc(nomRubro(r)) + '</h3>' + PL.map((p, k) => '<div class="cl-plant"><div class="grow"><b>' + esc(p.t) + '</b> ' + (p.mia ? '<span class="pill info">tuya</span>' : '<span class="pill">✨ de fábrica</span>') + '<div class="sub">' + p.p.length + ' pasos · ' + esc(p.p.slice(0, 3).join(' · ')) + (p.p.length > 3 ? '…' : '') + '</div></div>' +
       '<div class="cl-acc"><button type="button" class="small" data-usar="' + k + '">Usar</button><button type="button" class="small ghost" data-edp="' + k + '" aria-label="Editar plantilla">✏️</button>' +
       (p.mia ? '<button type="button" class="small ghost" data-bop="' + k + '" aria-label="' + (p.base ? 'Restaurar la de fábrica' : 'Borrar plantilla') + '">' + (p.base ? '↺' : '🗑️') + '</button>' : '') + '</div></div>').join('') + '</div>';
@@ -174,5 +205,5 @@
       } catch (er) { window.CFX_ERRORES && CFX_ERRORES.falla(er, 'm-checklist'); toast(er.message); }
     };
   }
-  CM.mod.checklist = { render, abrir, RUBROS, FAB };
+  CM.mod.checklist = { render, abrir, elegir, pasos: (p, alGuardar) => editor({ h: 'Pasos de la tarea', p, soloPasos: true }, (t, q) => alGuardar(q)), RUBROS, FAB };
 })();

@@ -92,7 +92,15 @@ Barra: **Hoy · Pedidos · ＋ Anotar · Pendientes · Más**
 - **Función 3, aviso a tarea:** en Hoy, solo admin: pagos por aprobar, soporte y fallas, con su número. Tocar = va al Panel; "＋ Tarea" lo deja para hoy, sin duplicar. Solo leer con las RPC que el Panel ya usa; que no frene la carga de Hoy y, si una app no responde, no muestre error.
 - **Función 6, avisos** (`tareas_periodicas`): quedan solo dos generales: 08:00 lo de hoy (con atrasados) y 20:30 lo que quedó, con acción "Pasar a mañana". Si no hay nada, no se manda. Se van: "¿Algo que anotar?", lo de mañana a las 08:00, plan de la semana, inicio y fin de horario, y cierre del día. **Los avisos por hora (1 hora antes, insistir) quedan igual.** Ajustar la hoja Avisos de Más a esto.
 
-### ⬜ 5/6 Compartir hacia la app y rutinas
+### ✅ 5/6 Compartir hacia la app y rutinas
+**Notas de la parte 5** (rama `claude/g234-parte5`; mirado a 320 px oscuro con base local y el service worker real; SQL 2 veces):
+- Compartir: `sw.js` recibe el POST a `app/compartir` y lo deja en la caché `cfx-compartido` → `#compartido` → `CM.traerCompartido` abre Anotar (parte en Nota). Sin sesión espera ahí y se retoma al entrar. Máx. 6 fotos.
+- Fotos en notas y tareas: `datos.fotos` = ids de `CM.fotos`; solo están en ese teléfono (en otro, la ficha lo dice). `CM.soltarFotos` borra las que ya nadie usa.
+- Rutinas: la checklist va en la misma tarea (`datos.p`, `ok`, `det`). Tocarla abre los pasos; "Editar" abre la ficha. Tachar todos los pasos no la cierra: se cierra con "Listo".
+- "Repetir cada…" convierte esa checklist en la rutina (no la copia); sale en Checklists → "Se repiten".
+- La próxima tiene un id fijo que sale de la anterior (`CM.completar` = `rutina_siguiente` en SQL): si cambia una, cambiar la otra.
+- Se arregló algo de antes: "✓ Listo" desde el aviso, o marcado por alguien con quien se compartió, cortaba la repetición. Ahora la base deja la próxima, a nombre del dueño.
+- **Ojo 6:** cambió `manifest.webmanifest`: en Android puede haber que reinstalar para que salga en "Compartir". En iPhone no existe. No se probó desde el menú Compartir de un teléfono real: que Josué lo mire. Si una prueba pide base local: `pruebas/base.sh`, con Postgres en `/var/tmp/pgb`, puerto 54329.
 - **Función 4, compartir:** `share_target` en el manifest (texto, link y foto; la foto por POST la recibe sw.js y queda en el teléfono con `CM.fotos`, como en Pedidos) → abre Anotar con eso puesto, para elegir Nota, Tarea o Pedido. Sin sesión: no se pierde, se retoma al entrar.
 - **Función 5, rutinas con pasos:** una tarea que se repite puede llevar una checklist; cada vez que toca, nace con los pasos sin marcar. Reutilizar `m-checklist.js` y `CM.completar`. Se crea desde la ficha de la tarea y desde Checklists ("Repetir cada…"). No debe crear repetidas.
 

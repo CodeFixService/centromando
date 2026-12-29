@@ -205,6 +205,8 @@
     if (!p && ini.nota) d.nota = String(ini.nota).slice(0, 300);
     let quien = p ? p.titulo : '', primero = '';
     if (!p && ini.titulo) { const w = ini.titulo.trim().split(/\s+/); quien = w.shift() || ''; primero = w.join(' '); }
+    const FT = (!p && ini.fotos) || [];  // G234: fotos compartidas hacia la app. La primera va con lo que se está agregando; el resto, una cosa cada una.
+    if (FT.length) { primero = (primero || 'Lo de la foto').slice(0, 60); FT.slice(1).forEach((f, i) => d.items.push({ que: 'Lo de la foto ' + (i + 2), foto: f, verificar: true })); }
     const previos = Array.from(new Set(CM.por('pedido').flatMap((x) => (x.datos.items || []).map((i) => i.que)).filter(Boolean))).slice(0, 40);
     const dlg = modal('<h2>' + (p ? 'Pedido de ' + esc(p.titulo) : 'Nuevo pedido') + '</h2>' +
       '<div class="row"><div><label for="pQ">Para quién</label><input id="pQ" maxlength="60" value="' + esc(quien) + '" placeholder="Nombre" autocomplete="off"></div><div><label for="pT">Teléfono (opcional)</label><input id="pT" type="tel" maxlength="20" value="' + esc(telVer(d.tel)) + '" placeholder="9 1234 5678" inputmode="tel"></div></div>' +
@@ -225,7 +227,7 @@
     dlg.classList.add('hoja-pedido');
     if (p) CM.activarCompartir(dlg, p);
     const $$ = (x) => dlg.querySelector('#' + x);
-    let foto = null, editando = null; const sobran = [];  // fotos de lo quitado: se borran al GUARDAR (si se cancela, el pedido las sigue usando)
+    let foto = FT[0] || null, editando = null; const sobran = [];  // fotos de lo quitado: se borran al GUARDAR (si se cancela, el pedido las sigue usando)
     function pintarSuma() {
       const t = totalDe(d), v = porVerificar(d), a = num($$('pA') ? $$('pA').value : d.abono);
       $$('pSum').innerHTML = d.items.length ? 'Total: <b>' + plata(t) + '</b>' + (v ? ' <span class="warn">+ ' + v + ' por verificar</span>' : '') + (a ? ' · Abono ' + plata(a) + ' · Saldo <b>' + plata(Math.max(0, t - a)) + '</b>' : '') : '';
@@ -284,6 +286,7 @@
         sobran.splice(0).forEach((f) => CM.fotos.borrar(f)); dlg.close(); toast('Pedido guardado');
       } catch (er) { window.CFX_ERRORES && CFX_ERRORES.falla(er, 'm-pedidos'); $$('pErr').textContent = er.message; }
     };
+    if (FT.length) { $$('iFt').textContent = 'Foto lista ✓'; dlg.addEventListener('close', () => CM.soltarFotos(FT)); }  // cancelado: no quedan guardadas
     pintarItems();
     setTimeout(() => (quien ? $$('iQ') : $$('pQ')).focus(), 50);
     return dlg;

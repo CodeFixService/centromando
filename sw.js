@@ -64,9 +64,24 @@ self.addEventListener('message', (e) => {
     .catch((err) => port && port.postMessage({ ok: false, error: (err && err.message) || String(err) })));
 });
 
+// G234 parte 5 📤 Compartir hacia la app (share_target): lo que llega queda SOLO en este teléfono, en "cfx-compartido" (no parte con "cm-": actualizar no lo borra),
+//   hasta que se guarda o se descarta en Anotar. Sin sesión, espera ahí a que se entre. Cada envío: <hora>/foto<n> y, al final, <hora>/datos.
+async function recibirCompartido(req) {
+  const base = self.registration.scope;
+  try {
+    const f = await req.formData(), t = Date.now(), c = await caches.open('cfx-compartido'), d = (k) => base + 'app/compartido/' + t + '/' + k;
+    const fotos = f.getAll('foto').filter((x) => x && x.size && /^image\//.test(x.type)).slice(0, 6), tx = (k) => String(f.get(k) || '').trim();
+    for (let i = 0; i < fotos.length; i++) await c.put(d('foto' + i), new Response(fotos[i], { headers: { 'Content-Type': fotos[i].type } }));
+    // Chrome manda el link en "text" y a veces también en "url": no se repite.
+    const L = [tx('title'), tx('text'), tx('url')].filter((x, i, a) => x && !a.some((y, k) => k !== i && y.includes(x) && (y !== x || k < i)));
+    if (L.length || fotos.length) await c.put(d('datos'), new Response(JSON.stringify({ texto: L.join('\n').slice(0, 4000), fotos: fotos.length })));
+  } catch (err) { await cfxFalla(err, 'compartir'); }
+  return Response.redirect(base + 'app/#compartido', 303);
+}
 // Primero la versión guardada; si falta un archivo, se pide a internet.
 self.addEventListener('fetch', (e) => {
   const req = e.request, url = new URL(req.url);
+  if (req.method === 'POST' && url.href === self.registration.scope + 'app/compartir') { e.respondWith(recibirCompartido(req)); return; }
   if (req.method !== 'GET' || url.origin !== location.origin) return; // Supabase y otros: siempre a internet
   if (url.pathname.includes('/ia-modelo/')) return; // G223: la IA avanzada se guarda aparte (IndexedDB), no en la caché de cada versión
   if (/\/(version\.json|sw\.js)$/.test(url.pathname) && !url.searchParams.has('v')) return; // siempre desde internet

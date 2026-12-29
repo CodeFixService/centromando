@@ -46,9 +46,9 @@
   };
   document.addEventListener('click', (e) => { const b = e.target.closest('.chk'); if (b && !b.classList.contains('on')) { const r = b.getBoundingClientRect(); CM.confeti(r.left + r.width / 2, r.top + r.height / 2); } }, true);
   CM.tour = () => {
-    const S = [['＋ Anotar', 'Escribe o dicta desde cualquier parte: "mañana a las 10 llamar a Maya, el viernes entregar el pedido de Ana". Te muestra qué entendió y lo corriges con un toque.'],
+    const S = [['＋ Anotar', 'Escribe o dicta desde cualquier parte: "mañana a las 10 llamar a Maya, el viernes entregar el pedido de Ana". Te muestra qué entendió y lo corriges con un toque. En Android también puedes compartir hacia aquí un texto, un link o una foto.'],
       ['Hoy', 'Solo el día: lo atrasado (Listo, Hoy o Mañana), lo de hoy por hora con tus entregas, y una línea con lo de mañana.'],
-      ['Pendientes', 'Tareas sin fecha por área, tus notas y tus checklists. Con un toque le pones fecha, y una nota la pasas a tarea.'],
+      ['Pendientes', 'Tareas sin fecha por área, tus notas y tus checklists. Con un toque le pones fecha, y una nota la pasas a tarea. Una checklist se puede repetir: cada vez sale sin marcar.'],
       ['Pedidos', 'Para quién, qué, cuándo se entrega, abono y total. Con PDF y aviso por WhatsApp.'],
       ['Más', 'Buscar en todo, el Asistente, tus áreas, los avisos y tus datos.']];
     let i = 0;

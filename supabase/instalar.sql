@@ -447,7 +447,8 @@ create or replace function public.items_antes() returns trigger
 language plpgsql security definer set search_path = '' as $$
 begin
   new.updated_at := now();
-  if tg_op = 'UPDATE' then new.owner := old.owner; else new.owner := coalesce(auth.uid(), new.owner); end if;
+  -- cm.dueno lo pone solo rutina_siguiente: la próxima de una tarea compartida es de su dueño, no de quien la marcó.
+  if tg_op = 'UPDATE' then new.owner := old.owner; else new.owner := coalesce(nullif(current_setting('cm.dueno', true), '')::uuid, auth.uid(), new.owner); end if;
   if new.espacio_id is not null and not exists (select 1 from public.espacios e where e.id = new.espacio_id and e.owner = new.owner) then
     new.espacio_id := null;
   end if;
@@ -1003,6 +1004,40 @@ end $$;
 
 -- v3.7: botones de la notificación ("Listo" / "1 hora más"; G234: "Pasar a mañana"). La notificación es la llave: solo quien la recibió
 -- conoce su id, y solo sirve para el registro de esa misma persona y durante 3 días.
+-- G234 parte 5: rutinas. Cuando una tarea que se repite se marca lista fuera de la app del dueño (el botón del aviso o alguien con quien la compartió),
+-- la base deja la próxima, con los pasos de su checklist sin marcar. Mismo cálculo e id que CM.completar (cm.js): nunca queda dos veces.
+create or replace function public.rutina_siguiente(p_id uuid) returns void
+language plpgsql security definer set search_path = '' as $$
+declare it public.items; d jsonb; hoy date; f date; k int; nid uuid; p jsonb;
+begin
+  select * into it from public.items where id = p_id and tipo = 'tarea';
+  if it.id is null then return; end if;
+  d := it.datos;
+  select (now() at time zone coalesce(prefs ->> 'tz', 'America/Santiago'))::date into hoy from public.perfiles where id = it.owner;
+  f := greatest(coalesce(it.fecha, hoy), hoy) + 1;
+  if coalesce(d ->> 'mes', '') ~ '^[0-9]{1,2}$' and (d ->> 'mes')::int between 1 and 31 then
+    -- El día elegido, o el último si el mes es más corto.
+    k := (d ->> 'mes')::int;
+    f := (select min(x.dia) from (select (m + make_interval(days => least(k, extract(day from m + interval '1 month - 1 day')::int) - 1))::date as dia
+          from (select date_trunc('month', f::timestamp) + make_interval(months => g) as m from generate_series(0, 1) g) q) x where x.dia >= f);
+  elsif jsonb_typeof(d -> 'rep') = 'array' and jsonb_array_length(d -> 'rep') > 0 then
+    f := (select min(f + g) from generate_series(0, 6) g where (d -> 'rep') @> to_jsonb(extract(isodow from f + g)::int));
+  else return; end if;
+  if f is null then return; end if;
+  nid := substr(encode(sha256(convert_to('rutina:' || it.id, 'UTF8')), 'hex'), 1, 32)::uuid;
+  if exists (select 1 from public.items x where x.id = nid or (x.owner = it.owner and x.tipo = 'tarea' and x.titulo = it.titulo and x.fecha = f and x.estado <> 'hecho')) then return; end if;
+  select jsonb_agg(z.s order by z.n) into p from (
+    select y.s, min(y.n) n from (
+      select e.s, e.n from jsonb_array_elements_text(case when jsonb_typeof(d -> 'p') = 'array' then d -> 'p' else '[]' end) with ordinality e(s, n)
+      union all select left(h.titulo, 90), 1000 + row_number() over (order by h.created_at) from public.items h where h.padre = it.id and h.tipo = 'tarea') y
+    where y.s <> '' group by y.s order by 2 limit 25) z;
+  d := jsonb_strip_nulls(jsonb_build_object('hora', d -> 'hora', 'cliente', d -> 'cliente', 'tel', d -> 'tel', 'det', d -> 'det', 'fotos', d -> 'fotos', 'p', p, 'mes', d -> 'mes', 'rep', case when d ? 'mes' then null else d -> 'rep' end));
+  perform set_config('cm.dueno', it.owner::text, true);
+  insert into public.items (id, owner, tipo, titulo, cuerpo, fecha, prioridad, espacio_id, datos)
+    values (nid, it.owner, 'tarea', it.titulo, it.cuerpo, f, it.prioridad, it.espacio_id, d) on conflict (id) do nothing;
+  perform set_config('cm.dueno', '', true);
+end $$;
+revoke all on function public.rutina_siguiente(uuid) from public, anon, authenticated;
 create or replace function public.notif_accion(p_notif uuid, p_accion text) returns text
 language plpgsql security definer set search_path = '' as $$
 declare n record; it record; tz text; loc timestamp; d date;
@@ -1025,6 +1060,7 @@ begin
   if it.id is null then return 'no'; end if;
   update public.notificaciones set leida = true where id = n.id;
   if p_accion = 'hecho' then
+    perform public.rutina_siguiente(it.id);
     update public.items set estado = 'hecho' where id = it.id;
     return 'hecho';
   elsif p_accion = 'mas1h' then
@@ -1109,7 +1145,7 @@ begin
   loop
     execute 'revoke execute on function ' || r.f || ' from public, anon, authenticated';
     if r.proname in ('preparar_cuenta', 'cancelar_invitacion', 'preparar_borrado', 'push_pendientes', 'push_borrar_endpoint', 'auto_actualizar',
-                     'tareas_periodicas', 'pendientes_al', 'marcar_aviso', 'avisar', 'avisar_staff', 'auditar', 'items_antes', 'espacios_antes', 'handle_new_user') then
+                     'tareas_periodicas', 'pendientes_al', 'rutina_siguiente', 'marcar_aviso', 'avisar', 'avisar_staff', 'auditar', 'items_antes', 'espacios_antes', 'handle_new_user') then
       if exists (select 1 from pg_roles where rolname = 'service_role') then execute 'grant execute on function ' || r.f || ' to service_role'; end if;
     else
       execute 'grant execute on function ' || r.f || ' to authenticated';
@@ -1368,6 +1404,7 @@ begin
         raise exception 'El producto y la cantidad los pone quien hizo el pedido: marca "No hay" y agrega un reemplazo'; end if;
     end loop;
   end if;
+  if c ->> 'estado' = 'hecho' and it.estado <> 'hecho' then perform public.rutina_siguiente(p_item); end if;
   update public.items set
     estado = coalesce(left(c ->> 'estado', 20), estado),
     titulo = case when it.tipo = 'pedido' then titulo else coalesce(left(c ->> 'titulo', 200), titulo) end,

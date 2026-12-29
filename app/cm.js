@@ -118,13 +118,13 @@
   };
   CM.del = async (id) => {
     if (CM.ajeno(CM.get(id))) { toast('Solo quien lo creó lo puede borrar'); return false; }
-    const quitar = new Set([id]);
+    const quitar = new Set([id]), fotos = ((CM.get(id) || {}).datos || {}).fotos;
     let cambio = true;
     while (cambio) { cambio = false; CM.items.forEach((i) => { if (i.padre && quitar.has(i.padre) && !quitar.has(i.id)) { quitar.add(i.id); cambio = true; } }); }
     CM.items = CM.items.filter((i) => !quitar.has(i.id)); CM.emit();
     const ya = mueve(), { error } = await sb.from('items').delete().eq('id', id); ya();
     if (error) { toast(A.friendly(error)); await CM.cargar().catch(() => {}); CM.emit(); return false; }
-    return true;
+    CM.soltarFotos(fotos); return true;
   };
   const esps = () => CM.espacios.filter((e) => !e.archivado);
 
@@ -144,17 +144,19 @@
   const localISO = (t) => { if (!t) return ''; const d = new Date(t); return d.getFullYear() + '-' + pad(d.getMonth() + 1) + '-' + pad(d.getDate()) + 'T' + pad(d.getHours()) + ':' + pad(d.getMinutes()); };
 
   // Abre la ficha: existente (id) o nueva (tipo + valores iniciales).
+  // Una tarea con checklist abre sus pasos para tacharlos; ini.editar = la ficha con todos sus datos.
   CM.ficha = function (id, tipo, ini) {
     const it = id ? CM.get(id) : null;
     tipo = it ? it.tipo : tipo;
     if (tipo === 'pedido') return CM.pedido(id, ini);
-    if (tipo === 'checklist') return cargarMod('checklist').then(() => CM.mod.checklist.abrir(id)).catch((e) => { window.CFX_ERRORES && CFX_ERRORES.falla(e, 'cm'); toast(e.message); });
+    if (tipo === 'checklist' || (it && tipo === 'tarea' && CM.lista(it).length && !(ini && ini.editar))) return cargarMod('checklist').then(() => CM.mod.checklist.abrir(id)).catch((e) => { window.CFX_ERRORES && CFX_ERRORES.falla(e, 'cm'); toast(e.message); });
     const o = it || Object.assign({ tipo, titulo: '', cuerpo: '', estado: DEF[tipo] || 'abierto', prioridad: 0, fecha: null, repite: '', etiquetas: [], datos: {}, aviso_at: null }, ini || {});
     const dt = o.datos || {};
     const f = CAMPOS[tipo] || ['titulo', 'cuerpo'];
     let h = '<h2>' + (it ? 'Editar' : 'Nuevo') + ' · ' + esc(NOMBRE[tipo] || tipo) + '</h2>' + (CM.ajeno(it) ? '<p class="pill info">📤 Compartido por ' + esc(CM.dueno(it) || 'otra cuenta') + '</p>' : '');
     h += '<label for="fTit">' + (tipo === 'nota' || tipo === 'idea' || tipo === 'problema' ? 'Título' : 'Qué es') + '</label><input id="fTit" maxlength="200" value="' + esc(o.titulo) + '">';
     if (f.includes('cuerpo')) h += '<label for="fCue">Detalle</label><textarea id="fCue" maxlength="4000">' + esc(o.cuerpo) + '</textarea>';
+    h += CM.links(o) + CM.tiraFotos(dt.fotos);
     h += '<div class="row">';
     if (f.includes('estado') && ESTADOS[tipo]) h += '<div><label for="fEst">Estado</label>' + sel('fEst', ESTADOS[tipo], o.estado === 'revision' ? 'en_curso' : o.estado) + '</div>';
     if (f.includes('prioridad')) h += '<div><label for="fPri">Prioridad</label>' + sel('fPri', [[0, 'Normal'], [1, 'Importante'], [2, 'Urgente'], [3, 'Top del día']], o.prioridad) + '</div>';
@@ -165,7 +167,8 @@
     if (f.includes('lista')) h += '<label for="fLis">Lista</label><input id="fLis" maxlength="40" list="dlListas" value="' + esc(dt.lista || '') + '">' + datalistListas() +
       '<div class="row"><div><label for="fCan">Cantidad</label><input id="fCan" maxlength="30" value="' + esc(dt.cant || '') + '"></div><div><label for="fPar">Para quién</label><input id="fPar" maxlength="40" value="' + esc(dt.para || '') + '"></div></div>';
     if (f.includes('donde')) h += '<label for="fDon">Dónde quedé (para retomar sin perderte)</label><input id="fDon" maxlength="200" value="' + esc(dt.donde || '') + '" placeholder="Ej: falta conectar el pago">';
-    if (f.includes('rep')) { const rp = dt.rep || []; h += '<label>Repetir</label><div class="chips" id="fRep2">' + [1, 2, 3, 4, 5, 6, 7].map((n) => '<button type="button" class="chip' + (rp.includes(n) ? ' on' : '') + '" data-d="' + n + '">' + ['L', 'M', 'X', 'J', 'V', 'S', 'D'][n - 1] + '</button>').join('') + '<button type="button" class="chip' + (dt.mes ? ' on' : '') + '" data-d="mes">Cada mes</button></div>'; }
+    if (f.includes('rep')) h += '<label>Repetir</label>' + CM.chipsRep('fRep2', dt);
+    if (tipo === 'tarea' && !CM.ajeno(it)) h += '<div class="f-pas" id="fPasos"></div>';
     if (f.includes('cliente')) h += '<details class="f-cli"' + (dt.cliente || dt.tel ? ' open' : '') + '><summary class="sub">' + CM.ico('usuario', 14) + ' Cliente</summary><div class="row"><div><label for="fCli">Nombre</label><input id="fCli" maxlength="60" autocomplete="off" value="' + esc(dt.cliente || '') + '"></div><div><label for="fTel">WhatsApp</label><input id="fTel" type="tel" inputmode="tel" maxlength="20" placeholder="9 1234 5678" value="' + esc(CM.telVer(dt.tel)) + '"></div></div></details>';
     if (f.includes('etiquetas')) h += '<label for="fEti">Etiquetas (separadas por coma)</label><input id="fEti" maxlength="120" value="' + esc((o.etiquetas || []).join(', ')) + '">';
     if (f.includes('aviso')) h += '<div class="row"><div><label for="fAvi">Avisar el</label><input id="fAvi" type="datetime-local" value="' + localISO(o.aviso_at) + '"></div><div><label for="fRep">Repetir</label>' + sel('fRep', [['', 'No repetir'], ['diario', 'Cada día'], ['semanal', 'Cada semana'], ['mensual', 'Cada mes']], o.repite) + '</div></div>';
@@ -177,7 +180,24 @@
     const d = modal(h, (dlg) => {
       const $$ = (x) => dlg.querySelector('#' + x);
       if (it && HIJOS[tipo]) pintarHijos(dlg, it);
-      const r2 = $$('fRep2'); if (r2) r2.onclick = (e) => { const b = e.target.closest('[data-d]'); if (!b) return; b.classList.toggle('on'); r2.querySelectorAll('[data-d]').forEach((x) => { if ((x.dataset.d === 'mes') !== (b.dataset.d === 'mes')) x.classList.remove('on'); }); };  // o días de la semana, o cada mes
+      const r2 = $$('fRep2'); if (r2) r2.onclick = CM.tocarRep;
+      const fuera = []; CM.verFotos(dlg, (id) => fuera.push(id));
+      // Checklist de la tarea: se guarda junto con lo demás. Con ella, los pasos sueltos no se muestran (salvo que ya tenga).
+      let P = CM.lista(o), D = dt.det || {}; const zp = $$('fPasos');
+      const pintaP = () => {
+        if (!zp) return;
+        const hj = $$('fHijos'); if (hj) hj.hidden = P.length > 0 && !CM.hijos(it.id, 'tarea').length;
+        zp.innerHTML = P.length ? '<h3>Checklist · ' + P.length + (P.length === 1 ? ' paso' : ' pasos') + '</h3><p class="sub">' + esc(P.slice(0, 4).join(' · ')) + (P.length > 4 ? '…' : '') + '</p><div class="f-ac"><button type="button" class="small ghost" data-p="ed">Cambiar pasos</button><button type="button" class="small ghost" data-p="no">Quitar</button></div>'
+          : '<button type="button" class="small ghost" data-p="el">' + CM.ico('listas', 16) + ' Agregar una checklist</button>';
+      };
+      pintaP();
+      if (zp) zp.onclick = async (e) => {
+        const b = e.target.closest('[data-p]'); if (!b) return;
+        if (b.dataset.p === 'no') { P = []; D = {}; pintaP(); return; }
+        try { await cargarMod('checklist'); } catch (er) { window.CFX_ERRORES && CFX_ERRORES.falla(er, 'cm'); toast(er.message); return; }
+        const pone = (p, det, t) => { P = p; if (det) D = det; if (t && !$$('fTit').value.trim()) $$('fTit').value = t; pintaP(); };
+        if (b.dataset.p === 'ed') CM.mod.checklist.pasos(P, pone); else CM.mod.checklist.elegir(pone);
+      };
       if (it) CM.activarCompartir(dlg, it);
       const tl = $$('fTel'); if (tl) tl.onblur = () => { tl.value = CM.telVer(tl.value); };
       if (it && $$('fDel')) $$('fDel').onclick = async () => { if (await A.confirmar('¿Borrar "' + (it.titulo || NOMBRE[tipo]) + '" y lo que depende de él?', 'Sí, borrar')) { dlg.close(); CM.del(it.id); } };
@@ -194,7 +214,12 @@
         if (v('fEsp') !== undefined) campos.espacio_id = v('fEsp') || null;
         if (v('fEti') !== undefined) campos.etiquetas = v('fEti').split(',').map((s) => s.trim()).filter(Boolean).slice(0, 8);
         if (v('fAvi') !== undefined) { campos.aviso_at = v('fAvi') ? new Date(v('fAvi')).toISOString() : null; campos.repite = v('fRep') || ''; }
-        const nd = Object.assign({}, dt);
+        const nd = Object.assign({}, it ? (CM.get(it.id) || it).datos : dt), antesP = nd.p || [], okT = (nd.ok || []).map((k) => antesP[k]);
+        if (zp) {
+          if (P.length) { nd.p = P; nd.ok = P.map((s, k) => (okT.includes(s) ? k : -1)).filter((k) => k >= 0); nd.det = {}; P.forEach((s) => { if (D[s]) nd.det[s] = D[s]; }); if (!Object.keys(nd.det).length) delete nd.det; }
+          else { delete nd.p; delete nd.ok; delete nd.det; }
+        }
+        if (fuera.length) { nd.fotos = (nd.fotos || []).filter((x) => !fuera.includes(x)); if (!nd.fotos.length) delete nd.fotos; }
         if (v('fDon') !== undefined) nd.donde = v('fDon').trim();
         if (v('fHor') !== undefined) { if (v('fHor')) nd.hora = v('fHor'); else delete nd.hora; }
         if (tl) {  // seguimiento: a quién escribirle
@@ -204,18 +229,19 @@
         }
         if (v('fLis') !== undefined) { nd.lista = v('fLis').trim() || 'General'; nd.cant = v('fCan').trim(); nd.para = v('fPar').trim(); }
         if (r2) {
-          const on = Array.from(r2.querySelectorAll('.on')).map((b) => b.dataset.d), rp = on.filter((x) => x !== 'mes').map(Number);
+          const { on, rep: rp } = CM.leerRep(r2);
           if (rp.length) nd.rep = rp; else delete nd.rep;
           // Una hora o repetición necesita un día (sin él no avisa). "Cada mes" conserva el 31 aunque febrero la haya corrido al 28.
           if ((on.length || nd.hora) && !campos.fecha) campos.fecha = hoy();
           if (on.includes('mes')) nd.mes = dt.mes && it && it.fecha === campos.fecha ? dt.mes : Number(campos.fecha.slice(8)); else delete nd.mes;
         }
         campos.datos = nd;
+        if (JSON.stringify(nd).length > 2900) { $$('fErr').textContent = 'La checklist es muy larga: acorta los pasos o sus detalles'; return; }
         try {
           // Marcarla como lista aquí es lo mismo que tacharla: si se repite, queda la próxima.
           const lista = it && tipo === 'tarea' && campos.estado === 'hecho' && it.estado !== 'hecho'; if (lista) delete campos.estado;
-          if (it) { await CM.upd(it.id, campos); if (lista) await CM.completar(it); } else await CM.add(tipo, Object.assign({}, ini || {}, campos));
-          dlg.close(); toast('Guardado');
+          if (it) { await CM.upd(it.id, campos); if (lista) await CM.completar(CM.get(it.id) || it); } else await CM.add(tipo, Object.assign({}, ini || {}, campos));
+          CM.soltarFotos(fuera); dlg.close(); toast('Guardado');
         } catch (e) { window.CFX_ERRORES && CFX_ERRORES.falla(e, 'cm'); $$('fErr').textContent = e.message; }
       };
       const t = $$('fTit'); if (t && !it) t.focus();
@@ -354,6 +380,20 @@
     borrar: (id) => id ? fop('readwrite', (s) => s.delete(id)).catch(() => {}) : Promise.resolve()
   };
 
+  // G234 parte 5: fotos de una nota o tarea (llegan con "Compartir"). datos.fotos = [ids]; están solo en este teléfono.
+  CM.soltarFotos = (ids) => { (ids || []).forEach((id) => { if (!CM.items.some((i) => JSON.stringify(i.datos || {}).includes(id))) CM.fotos.borrar(id); }); };
+  CM.tiraFotos = (ids) => (ids && ids.length ? '<div class="fotos-t">' + ids.map((id) => '<span class="ft-c"><button type="button" class="ft" data-fv="' + esc(id) + '" aria-label="Ver la foto">' + CM.ico('camara', 18) + '</button><button type="button" class="x" data-fx="' + esc(id) + '" aria-label="Quitar la foto">' + CM.ico('x', 14) + '</button></span>').join('') + '</div>' : '');
+  CM.verFotos = (d, alQuitar) => {
+    d.querySelectorAll('[data-fv]').forEach(async (b) => {
+      const f = await CM.fotos.get(b.dataset.fv);
+      if (f) { b.style.backgroundImage = 'url(' + f.d + ')'; b.textContent = ''; }
+      b.onclick = () => (f ? modal('<img class="foto-g" alt="Foto" src="' + f.d + '"><div class="btns"><button type="button" data-cerrar>Cerrar</button></div>') : toast('Esta foto está en el teléfono donde la guardaste'));
+    });
+    d.querySelectorAll('[data-fx]').forEach((b) => { b.onclick = () => { alQuitar(b.dataset.fx); b.closest('.ft-c').remove(); }; });
+  };
+  // Los links de una nota o tarea, para abrirlos con un toque.
+  CM.links = (o) => { const L = [...new Set(((o.titulo || '') + '\n' + (o.cuerpo || '')).match(/https?:\/\/[^\s<>"']+/g) || [])].slice(0, 5); return L.length ? '<div class="f-ac">' + L.map((u) => '<a class="btn small ghost f-link" target="_blank" rel="noopener noreferrer" href="' + esc(u) + '">Abrir ' + esc(u.replace(/^https?:\/\/(?:www\.)?/, '').slice(0, 28)) + '</a>').join('') + '</div>' : ''; };
+
   CM.fotoPerfil = async () => { try { const f = await CM.fotos.get(localStorage.getItem('cm:fotoPerfil')); return f ? f.d : null; } catch (e) { return null; } };
   // La foto de perfil (solo en este teléfono) va en la cabecera común del núcleo.
   CM.pintarAvatar = async () => { const f = await CM.fotoPerfil(); const P = window.CFX_AYUDA_PEND; if (P) { P.foto = f || null; if (window.CFX_AYUDA) window.CFX_AYUDA.iniciar(P); } };
@@ -363,7 +403,7 @@
   CM.buscar = function () {
     const d = modal('<h2>Buscar</h2><input id="bQ" type="search" placeholder="Escribe una palabra…" autocomplete="off"><div id="bR" class="busca-r"></div><div class="btns"><button class="ghost" data-cerrar type="button">Cerrar</button></div>');
     const q = d.querySelector('#bQ'), r = d.querySelector('#bR');
-    const texto = (i) => sinTilde([i.titulo, i.cuerpo, i.datos && i.datos.nota, i.datos && (i.datos.items || []).map((x) => [x.que, x.color, x.nota].join(' ')).join(' '), i.datos && i.datos.lista, i.datos && i.datos.para, i.datos && i.datos.cliente, i.tipo === 'checklist' ? (i.datos.p || []).join(' ') : ''].join(' '));
+    const texto = (i) => sinTilde([i.titulo, i.cuerpo, i.datos && i.datos.nota, i.datos && (i.datos.items || []).map((x) => [x.que, x.color, x.nota].join(' ')).join(' '), i.datos && i.datos.lista, i.datos && i.datos.para, i.datos && i.datos.cliente, i.datos && (i.datos.p || []).join(' ')].join(' '));
     q.oninput = () => {
       const v = sinTilde(q.value.trim());
       if (v.length < 2) { r.innerHTML = '<p class="sub">Escribe al menos 2 letras.</p>'; return; }
@@ -377,6 +417,18 @@
   /* ---------- Completar: tacha y, si la tarea se repite, deja lista la siguiente ---------- */
   const FIN = { tarea: 'hecho', leccion: 'hecho', recordatorio: 'hecho', idea: 'elegida', problema: 'resuelto', pedido: 'hecho', proyecto: 'hecho', nota: 'hecho' };
   CM.FIN = FIN;
+  /* Rutinas (G234): una tarea puede llevar su checklist en datos.p (pasos), datos.ok (tachados) y datos.det (detalle de cada uno). */
+  CM.lista = (i) => ((i && i.tipo === 'tarea' && i.datos && i.datos.p) || []);
+  CM.chipsRep = (id, d) => '<div class="chips a-rep" id="' + id + '">' + ['L', 'M', 'X', 'J', 'V', 'S', 'D'].map((l, k) => '<button type="button" class="chip' + ((d.rep || []).includes(k + 1) ? ' on' : '') + '" data-d="' + (k + 1) + '" aria-label="' + ['Lunes', 'Martes', 'Miércoles', 'Jueves', 'Viernes', 'Sábado', 'Domingo'][k] + '">' + l + '</button>').join('') + '<button type="button" class="chip' + (d.mes ? ' on' : '') + '" data-d="mes">Cada mes</button></div>';
+  // O días de la semana, o cada mes.
+  CM.tocarRep = (e) => { const b = e.target.closest('[data-d]'); if (!b) return; b.classList.toggle('on'); e.currentTarget.querySelectorAll('[data-d]').forEach((x) => { if ((x.dataset.d === 'mes') !== (b.dataset.d === 'mes')) x.classList.remove('on'); }); };
+  CM.leerRep = (z) => { const on = Array.from(z.querySelectorAll('.on')).map((b) => b.dataset.d); return { on, rep: on.filter((x) => x !== 'mes').map(Number) }; };
+  // La próxima de cada tarea tiene siempre el mismo id (igual que rutina_siguiente en la base): marcarla dos veces, o en dos teléfonos, no la repite.
+  const idProxima = async (id) => {
+    if (!(global.crypto && crypto.subtle)) return CM.uuid();
+    const b = new Uint8Array(await crypto.subtle.digest('SHA-256', new TextEncoder().encode('rutina:' + id)));
+    return Array.from(b.slice(0, 16)).map((x) => x.toString(16).padStart(2, '0')).join('').replace(/^(.{8})(.{4})(.{4})(.{4})(.{12})$/, '$1-$2-$3-$4-$5');
+  };
   CM.completar = async (it) => {
     // Recordatorio que se repite: tacharlo lo deja para la próxima vez (no se apaga).
     if (it.tipo === 'recordatorio' && it.repite && it.aviso_at) {
@@ -385,14 +437,19 @@
       while (t <= new Date()) { if (it.repite === 'mensual') { t.setDate(1); t.setMonth(t.getMonth() + 1); t.setDate(Math.min(d0, new Date(t.getFullYear(), t.getMonth() + 1, 0).getDate())); /* 31 ene → 28 feb, no 3 mar */ } else t.setDate(t.getDate() + (it.repite === 'semanal' ? 7 : 1)); }
       await CM.upd(it.id, { estado: 'abierto', aviso_at: t.toISOString() }); toast('Listo. Te lo recuerdo de nuevo el ' + A.fCorta(iso(t))); return;
     }
-    await CM.upd(it.id, { estado: FIN[it.tipo] || 'hecho' });
-    if (CM.seRepite(it)) {
-      const { hora, rep, mes, cliente, tel } = it.datos, f = CM.proxima(it.datos, it.fecha && it.fecha > hoy() ? it.fecha : hoy());
-      if (!CM.items.some((x) => x.tipo === 'tarea' && x.titulo === it.titulo && x.fecha === f && x.estado !== 'hecho')) {
-        await CM.add('tarea', { titulo: it.titulo, cuerpo: it.cuerpo || '', fecha: f, prioridad: it.prioridad, espacio_id: it.espacio_id, datos: Object.assign({ hora, cliente, tel }, mes ? { mes } : { rep }) });
-        toast('Listo. La próxima: ' + A.fCorta(f));
+    let otra = '';
+    if (CM.seRepite(it) && !CM.ajeno(it)) {  // la de otra cuenta la deja lista la base, a nombre de su dueño
+      const { hora, rep, mes, cliente, tel, det, fotos } = it.datos, f = CM.proxima(it.datos, it.fecha && it.fecha > hoy() ? it.fecha : hoy()), id = await idProxima(it.id);
+      if (!CM.get(id) && !CM.items.some((x) => x.tipo === 'tarea' && x.titulo === it.titulo && x.fecha === f && x.estado !== 'hecho')) {
+        // Nace con los pasos sin marcar. Los pasos sueltos de antes pasan a ser su checklist.
+        const p = CM.lista(it).concat(CM.hijos(it.id, 'tarea').map((x) => x.titulo.slice(0, 90))).filter((s, k, L) => s && L.indexOf(s) === k).slice(0, 25);
+        // Primero la próxima y después tachar: si se corta la red a la mitad, la rutina no se pierde.
+        await CM.crear('tarea', { id, titulo: it.titulo, cuerpo: it.cuerpo || '', fecha: f, prioridad: it.prioridad, espacio_id: it.espacio_id, datos: Object.assign({ hora, cliente, tel, det, fotos }, p.length ? { p } : {}, mes ? { mes } : { rep }) });
+        otra = f;
       }
     }
+    await CM.upd(it.id, { estado: FIN[it.tipo] || 'hecho' });
+    if (otra) toast('Listo. La próxima: ' + A.fCorta(otra));
   };
 
   /* ---------- Fila con casilla: la misma en Hoy y en Pendientes ---------- */
@@ -405,10 +462,11 @@
     if (i.tipo === 'tarea' && d.cliente) sub.push(d.cliente);
     if (CM.repTxt(d)) sub.push(CM.repTxt(d));
     if (i.tipo === 'proyecto' && d.donde) sub.push(d.donde);
+    const q = CM.lista(i); if (q.length) sub.push((d.ok || []).length + '/' + q.length + ' pasos');
     const p = CM.hijos(i.id, 'tarea'); if (p.length) sub.push(p.filter((x) => !CM.abierto(x)).length + '/' + p.length + ' pasos');
     // Seguimiento de un cliente: escribirle y, si no contesta (y ya tocaba), dejarlo para 2 días más.
     const seg = !ab || i.tipo !== 'tarea' ? '' : (d.tel ? b('data-act="wsp"', CM.ico('wsp', 15) + ' Escribirle') : '') + ((d.tel || d.cliente) && mio && CM.dia(i) <= hoy() ? b('data-act="mv" data-n="2"', 'No respondió: +2 días') : '');
-    const pie = (i.tipo === 'proyecto' ? '<span class="pill info">Proyecto</span>' : '') + (ab && CM.haciendo(i) ? '<span class="pill warn">Haciendo</span>' : '') + (ab && i.prioridad === 2 ? '<span class="pill bad">Urgente</span>' : '') + CM.pillCompartido(i) +
+    const pie = (i.tipo === 'proyecto' ? '<span class="pill info">Proyecto</span>' : '') + (ab && CM.haciendo(i) ? '<span class="pill warn">Haciendo</span>' : '') + (ab && i.prioridad === 2 ? '<span class="pill bad">Urgente</span>' : '') + CM.pillCompartido(i) + (d.fotos ? '<span class="sub" aria-label="Con foto">' + CM.ico('camara', 14) + '</span>' : '') +
       (e && !o.sinArea ? '<span class="pt"><i style="background:' + esc(e.color) + '"></i>' + esc(e.nombre) + '</span>' : '') + (ab && o.fecha ? '<span class="sub">' + A.fCorta(CM.dia(i)) + '</span>' : '');
     return '<div class="fila p-f' + (ab ? '' : ' hecha') + '">' + (o.mover ? '' : CM.chk(i)) + '<div class="grow"><button type="button" class="tit" data-act="ficha" data-id="' + i.id + '">' + (i.prioridad === 3 && ab ? CM.ico('estrella', 13) + ' ' : '') + esc((i.tipo === 'pedido' ? 'Entregar pedido de ' : '') + CM.tituloDe(i)) +
       (sub.filter(Boolean).length ? '<small class="muted">' + esc(sub.filter(Boolean).join(' · ')) + '</small>' : '') + '</button>' + (pie ? '<div class="f-pie">' + pie + '</div>' : '') +
@@ -433,7 +491,7 @@
       b.disabled = true;  // dos toques seguidos cuentan una vez
       if (b.dataset.act === 'mv') await CM.pasarA(it, sumarDias(hoy(), Number(b.dataset.n)));
       else if (!CM.abierto(it)) await CM.upd(it.id, { estado: DEF[it.tipo] || 'abierto' });
-      else { const otra = CM.seRepite(it) || (it.tipo === 'recordatorio' && it.repite); await CM.completar(it); if (!otra) toast(it.tipo === 'pedido' ? 'Pedido entregado' : 'Listo ✓'); }
+      else { const otra = (CM.seRepite(it) && !CM.ajeno(it)) || (it.tipo === 'recordatorio' && it.repite); await CM.completar(it); if (!otra) toast(it.tipo === 'pedido' ? 'Pedido entregado' : 'Listo ✓'); }
     } catch (er) { window.CFX_ERRORES && CFX_ERRORES.falla(er, 'cm'); toast(er.message); } finally { b.disabled = false; }
   };
   CM.cambiaFecha = async (e) => {

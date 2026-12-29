@@ -27,7 +27,7 @@
   function nota(i) {
     const e = CM.espacio(i.espacio_id), et = (ETQ[i.tipo] ? [ETQ[i.tipo]] : []).concat(i.etiquetas || []), ab = CM.abierto(i);
     return '<div class="fila p-f' + (ab ? '' : ' hecha') + '">' + CM.chk(i) + '<div class="grow"><button type="button" class="tit" data-act="ficha" data-id="' + i.id + '">' + esc(CM.tituloDe(i)) +
-      (i.titulo && i.cuerpo ? '<small class="muted">' + esc(i.cuerpo.replace(/\s+/g, ' ').slice(0, 120)) + '</small>' : '') + '</button><div class="f-pie">' + et.map((t) => '<span class="pill">' + esc(t) + '</span>').join('') + CM.pillCompartido(i) +
+      (i.titulo && i.cuerpo ? '<small class="muted">' + esc(i.cuerpo.replace(/\s+/g, ' ').slice(0, 120)) + '</small>' : '') + '</button><div class="f-pie">' + et.map((t) => '<span class="pill">' + esc(t) + '</span>').join('') + CM.pillCompartido(i) + ((i.datos || {}).fotos ? '<span class="sub" aria-label="Con foto">' + CM.ico('camara', 14) + '</span>' : '') +
       (e ? '<span class="pt"><i style="background:' + esc(e.color) + '"></i>' + esc(e.nombre) + '</span>' : '') + '<span class="sub">' + A.fCorta(CM.diaDe(i.created_at)) + '</span>' +
       (ab && !CM.ajeno(i) ? '<button type="button" class="small ghost" data-act="aTarea" data-id="' + i.id + '">Pasar a tarea</button>' : '') + '</div></div></div>';
   }

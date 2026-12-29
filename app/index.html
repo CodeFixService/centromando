@@ -55,9 +55,10 @@ window.CFX_PIDE = { sesion: 'bt-auth', lista: (id) => {
   let toque = null;  // tocó la barra antes de que lleguen los datos: se abre apenas lleguen
   nav.onclick = (e) => { const b = e.target.closest('button[data-v]'); if (b) toque = b.dataset.v; };
   const c = await App.requerir();
+  const llego = /^#compartido/.test(location.hash) || (window.caches ? await caches.has('cfx-compartido').catch(() => false) : false);  // G234 📤 algo compartido hacia la app espera en este teléfono
   // G20: el administrador (y socio) parte en el Panel. Solo al abrir la app (primera pantalla de la sesión); después puede venir aquí con ⇄.
   try {
-    if ((c.rol === 'admin' || c.rol === 'socio') && !sessionStorage.getItem('cm-abierto') && !/\/admin\//.test(document.referrer)) { sessionStorage.setItem('cm-abierto', '1'); location.replace(App.ROOT + 'admin/'); return; }
+    if (!llego && (c.rol === 'admin' || c.rol === 'socio') && !sessionStorage.getItem('cm-abierto') && !/\/admin\//.test(document.referrer)) { sessionStorage.setItem('cm-abierto', '1'); location.replace(App.ROOT + 'admin/'); return; }
     sessionStorage.setItem('cm-abierto', '1');
   } catch (e) { /* sin sessionStorage */ }
   CM.cuenta = c;
@@ -66,9 +67,10 @@ window.CFX_PIDE = { sesion: 'bt-auth', lista: (id) => {
   await publica;
   nav.onclick = (e) => { const b = e.target.closest('button[data-v]'); if (b) CM.ir(b.dataset.v); };
   App.campana(document.getElementById('bCampana'));
-  CM.aplicarTema(); CM.pintarAvatar(); CM.primerTour();
+  CM.aplicarTema(); CM.pintarAvatar(); if (!llego) CM.primerTour();
   CM.conectarIA().catch((e) => { window.CFX_ERRORES && CFX_ERRORES.falla(e, 'app'); });  // G220 🧠
   CM.ir(toque || location.hash.slice(1) || 'hoy');
+  if (llego) CM.traerCompartido();
   setInterval(() => { if (!document.hidden && Date.now() - CM.sync > 300000) CM.cargar().then(CM.emit).catch(() => {}); }, 60000);
   document.addEventListener('visibilitychange', () => { if (!document.hidden && Date.now() - CM.sync > 90000) CM.cargar().then(CM.emit).catch(() => {}); });
 })();

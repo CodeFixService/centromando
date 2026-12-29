@@ -28,6 +28,24 @@
       "purpose": "maskable"
     }
   ],
+  "share_target": {
+    "action": "app/compartir",
+    "method": "POST",
+    "enctype": "multipart/form-data",
+    "params": {
+      "title": "title",
+      "text": "text",
+      "url": "url",
+      "files": [
+        {
+          "name": "foto",
+          "accept": [
+            "image/*"
+          ]
+        }
+      ]
+    }
+  },
   "launch_handler": {
     "client_mode": [
       "navigate-existing",

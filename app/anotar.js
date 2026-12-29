@@ -220,7 +220,8 @@
       return CM.crear('pedido', Object.assign(o, { fecha: e.fecha || null, datos: d }));
     }
     if (e.cuerpo || largo) o.cuerpo = (e.cuerpo || titulo).slice(0, 4000);
-    if (e.tipo === 'nota') { if (e.etiqueta) o.etiquetas = [e.etiqueta]; return CM.crear('nota', o); }
+    if (e.fotos && e.fotos.length) d.fotos = e.fotos;
+    if (e.tipo === 'nota') { o.datos = d; if (e.etiqueta) o.etiquetas = [e.etiqueta]; return CM.crear('nota', o); }
     if (e.hora) d.hora = e.hora; if (e.mes) d.mes = e.mes; else if (e.rep && e.rep.length) d.rep = e.rep.slice().sort();
     return CM.crear('tarea', Object.assign(o, { fecha: e.fecha || (e.hora || e.mes || d.rep ? A.hoy() : null), datos: d }));
   };
@@ -228,26 +229,38 @@
   /* ---------- La ventana ---------- */
   const TIPOS = [['tarea', 'Tarea'], ['nota', 'Nota'], ['pedido', 'Pedido']], LET = ['L', 'M', 'X', 'J', 'V', 'S', 'D'];
   const Voz = global.SpeechRecognition || global.webkitSpeechRecognition;
-  let borrador = '';   // se cerró sin guardar: al volver a abrir, sigue ahí
+  let borrador = null;   // se cerró sin guardar: al volver a abrir, sigue ahí → { texto, fotos, comp }
   const cuando = (e) => (e.fecha ? (e.fecha === A.hoy() ? 'hoy' : e.fecha === sumarDias(A.hoy(), 1) ? 'mañana' : A.fCorta(e.fecha)) + (e.hora ? ' a las ' + e.hora : '') : '');
   CM.cajaAnotar = (tipo) => '<div class="cap a-caja"><button type="button" class="ghost a-abrir" data-anota="' + (tipo || '') + '">Anota algo…</button>' + (Voz ? '<button type="button" data-anota="' + (tipo || '') + '" data-voz="1" aria-label="Dictar">' + CM.ico('micro', 20) + '</button>' : '') + '</div>';
   document.addEventListener('click', (e) => { const b = e.target.closest && e.target.closest('[data-anota]'); if (b) CM.anotar({ tipo: b.dataset.anota || '', voz: !!b.dataset.voz }); });
 
   CM.anotar = function (ini) {
     ini = ini || {};
-    let fijo = {}, lista = null, junto = false, guardando = false, id = CM.uuid(), rec = null;
+    const previo = borrador; if (ini.texto == null && !ini.fotos && borrador) ini = Object.assign({}, borrador, ini, borrador.comp ? { tipo: ini.tipo || 'nota' } : {});
+    let fijo = {}, lista = null, junto = false, guardando = false, id = CM.uuid(), rec = null, fotos = (ini.fotos || []).slice(), ids = null, listo = false;   // fotos = archivos que llegaron con "Compartir"
     if (ini.tipo) fijo.tipo = ini.tipo; if (ini.fecha) fijo.fecha = ini.fecha; if (ini.hora) fijo.hora = ini.hora;
     const d = modal('<h2 id="aTit">¿Qué anotas?</h2><div class="cap-voz" id="aEsc" data-sin-voz><div><textarea id="aTxt" maxlength="4000" rows="2" aria-label="Qué anotas" placeholder="Ej: mañana a las 10 llamar a Maya, el viernes entregar el pedido de Ana"></textarea></div>' + (Voz ? '<button type="button" class="voz" id="aVoz" aria-label="Dictar">' + CM.ico('micro', 22) + '</button>' : '') + '</div>' +
-      '<div id="aRes"></div><p class="err" id="aErr" role="alert"></p><div class="btns"><button class="ghost" id="aNo" type="button">Cerrar</button><button id="aOk" type="button">Guardar</button></div>');
+      '<div id="aFot"></div><div id="aRes"></div><p class="err" id="aErr" role="alert"></p><div class="btns"><button class="ghost" id="aNo" type="button">Cerrar</button><button id="aOk" type="button">Guardar</button></div>');
     d.classList.add('hoja-anotar');
     const $ = (x) => d.querySelector('#' + x), tx = $('aTxt');
-    tx.value = ini.texto != null ? ini.texto : borrador;
+    tx.value = ini.texto || '';
+    const urls = fotos.map((f) => URL.createObjectURL(f));
+    const pintaFotos = () => {
+      const z = $('aFot'); z.innerHTML = fotos.length ? '<div class="fotos-t">' + fotos.map((f, i) => '<span class="ft-c"><img class="ft" alt="Foto ' + (i + 1) + '" src="' + urls[i] + '"><button type="button" class="x" data-q="' + i + '" aria-label="Quitar la foto">' + CM.ico('x', 14) + '</button></span>').join('') + '</div>' : '';
+      z.onclick = (e) => { const b = e.target.closest('[data-q]'); if (!b) return; const k = Number(b.dataset.q); fotos.splice(k, 1); URL.revokeObjectURL(urls.splice(k, 1)[0]); if (ids) { CM.soltarFotos(ids); ids = null; } pintaFotos(); pinta(); };
+    };
+    // Las fotos se achican y quedan en este teléfono recién al guardar.
+    const guardaFotos = async () => { if (!ids) { const L = []; for (const f of fotos) L.push(await CM.fotos.guardar(f, 900)); ids = L; } return ids; };
 
     // Lo que se entendió + lo que la persona corrigió con un toque (eso manda).
     function uno() {
-      const raw = tx.value.trim(), r = CM.entender(raw), e = { id, tipo: fijo.tipo || r.tipo || 'nota', titulo: r.titulo || '', fecha: r.fecha || '', hora: r.hora || '', rep: r.rep || [], mes: r.mes || 0, etiqueta: r.etiqueta };
+      let raw = tx.value.trim(), resto = '';
+      // Compartido: la primera línea con palabras es de qué se trata; el texto completo, con sus links, va al detalle (los números de un link no son fechas).
+      if (ini.comp && fijo.tipo !== 'nota') { const sin = raw.replace(/https?:\/\/\S+/g, ' ').split('\n').map((s) => s.trim()).filter(Boolean)[0], u = /https?:\/\/(?:www\.)?([^/\s]+)/.exec(raw), uno = sin || (u ? 'Ver ' + u[1] : ''); if (uno !== raw) resto = raw; raw = uno; }
+      const r = CM.entender(raw), e = { id, tipo: fijo.tipo || r.tipo || 'nota', titulo: r.titulo || '', fecha: r.fecha || '', hora: r.hora || '', rep: r.rep || [], mes: r.mes || 0, etiqueta: r.etiqueta };
       ['fecha', 'hora', 'rep', 'mes'].forEach((k) => { if (k in fijo) e[k] = fijo[k]; });
-      if (e.tipo === 'nota') { const l = (r.tipo === 'nota' ? raw.replace(/^\s*(?:idea|problema|nota)\s*[:,-]\s*/i, '') : raw).split('\n'); e.titulo = l[0].trim() || raw; if (l.length > 1) e.cuerpo = l.join('\n'); }
+      if (e.tipo === 'nota') { const l = (r.tipo === 'nota' ? raw.replace(/^\s*(?:idea|problema|nota)\s*[:,-]\s*/i, '') : raw).split('\n'); e.titulo = l[0].trim() || raw; if (l.length > 1) e.cuerpo = l.join('\n'); if (!e.titulo && fotos.length) e.titulo = 'Foto'; }
+      else if (resto) e.cuerpo = resto;
       return arregla(e);
     }
     function arregla(e) {
@@ -289,11 +302,15 @@
       if (rec) { try { rec.stop(); } catch (e) { /* ya paró */ } }
       $('aErr').textContent = '';
       if (!lista) {
-        if (!tx.value.trim()) { $('aErr').textContent = 'Escribe algo primero'; return; }
+        if (!tx.value.trim() && !fotos.length) { $('aErr').textContent = 'Escribe algo primero'; return; }
         pinta(); if (d._sep.seguro && !junto) { lista = copia(d._sep.lista); pinta(); return; }
         const e = uno();
-        if (e.tipo !== 'nota' && !e.titulo) { $('aErr').textContent = 'Escribe qué hay que hacer'; return; }
-        if (e.tipo === 'pedido') { borrador = ''; tx.value = ''; d.close(); CM.pedido(null, { titulo: e.titulo, fecha: e.fecha, hora: e.hora }); return; }
+        if (e.tipo !== 'nota' && !e.titulo && !(e.tipo === 'pedido' && fotos.length)) { $('aErr').textContent = 'Escribe qué hay que hacer'; return; }
+        if (e.tipo === 'pedido') {
+          guardando = true;
+          try { const f = await guardaFotos(); listo = true; ids = null; d.close(); CM.pedido(null, { titulo: e.titulo, fecha: e.fecha, hora: e.hora, nota: e.cuerpo, fotos: f }); } catch (er) { window.CFX_ERRORES && CFX_ERRORES.falla(er, 'anotar'); $('aErr').textContent = er.message; } finally { guardando = false; }
+          return;
+        }
         return manda([e], { tarea: 'Anotado', nota: 'Nota guardada' }[e.tipo] + (e.tipo === 'tarea' && cuando(e) ? ': ' + cuando(e) : ''));
       }
       const mal = lista.findIndex((e) => !e.titulo.trim());
@@ -303,9 +320,10 @@
     async function manda(L, dice) {
       guardando = true; $('aOk').disabled = true;
       try {
+        if (fotos.length && !lista) L[0].fotos = await guardaFotos();
         // Una por una: si se corta la red, quedan aquí solo las que faltan.
         for (const e of L) { await CM.guardarAnotado(e); if (lista) lista = lista.filter((y) => y !== e); }
-        borrador = ''; tx.value = ''; d.close(); toast(dice);
+        listo = true; d.close(); toast(dice);
       } catch (er) { window.CFX_ERRORES && CFX_ERRORES.falla(er, 'anotar'); $('aErr').textContent = er.message; if (lista) pintaLista(); } finally { guardando = false; $('aOk').disabled = false; }
     }
     // Dictado (Chrome / Android): hablas y se escribe solo.
@@ -331,7 +349,7 @@
     $('aRes').addEventListener('click', (ev) => {
       const b = ev.target.closest('button'); if (!b) return; const c = b.closest('[data-i]'), s = b.dataset, o = c ? lista[c.dataset.i] : fijo;
       if (b.id === 'aSep') lista = copia(d._sep.forzada);
-      else if (s.x) { lista.splice(c.dataset.i, 1); if (!lista.length) { lista = null; borrador = ''; tx.value = ''; } }
+      else if (s.x) { lista.splice(c.dataset.i, 1); if (!lista.length) { lista = null; tx.value = ''; } }
       else if (s.norep) { o.rep = []; o.mes = 0; }
       else if (s.t) { o.tipo = s.t; if (c) arregla(o); }
       else if ('f' in s) { o.fecha = s.f; if (!s.f) { o.hora = ''; o.rep = []; o.mes = 0; } }
@@ -345,9 +363,29 @@
     if ($('aVoz')) $('aVoz').onclick = dictar;
     $('aNo').onclick = () => { if (lista) { lista = null; junto = true; pinta(); } else d.close(); };
     $('aOk').onclick = guardar;
-    d.addEventListener('close', () => { if (rec) try { rec.abort(); } catch (e) { /* ya paró */ } borrador = tx.value.trim() ? tx.value : ''; });
-    pinta(); tx.focus(); tx.setSelectionRange(tx.value.length, tx.value.length);
+    d.addEventListener('close', () => { if (rec) try { rec.abort(); } catch (e) { /* ya paró */ } urls.forEach((u) => URL.revokeObjectURL(u));
+      if (!listo && ids) CM.soltarFotos(ids);
+      // Lo compartido que ya se guardó no se lleva lo que estaba escrito antes.
+      borrador = listo ? (ini.comp && previo && !previo.comp ? previo : null) : tx.value.trim() || fotos.length ? { texto: tx.value, fotos, comp: ini.comp } : null;
+    });
+    pintaFotos(); pinta(); tx.focus(); tx.setSelectionRange(tx.value.length, tx.value.length);
     if (ini.voz) dictar();
     return d;
+  };
+
+  /* ---------- 📤 Compartir hacia la app: sw.js dejó cada envío en "cfx-compartido". Se abre Anotar con eso; se borra de ahí al guardarlo o cerrarlo. ---------- */
+  CM.traerCompartido = async () => {
+    if (!global.caches) return;
+    try {
+      const c = await caches.open('cfx-compartido'), K = (await c.keys()).map((r) => r.url), hay = K.filter((u) => /\/datos$/.test(u)).sort()[0];
+      if (!hay) { await caches.delete('cfx-compartido'); return; }
+      if (document.querySelector('dialog[open]')) { setTimeout(CM.traerCompartido, 1500); return; }   // los términos u otra ventana van primero
+      const raiz = hay.slice(0, -5), j = await (await c.match(hay)).json(), fotos = [];
+      for (let i = 0; i < (j.fotos || 0); i++) { const r = await c.match(raiz + 'foto' + i); if (r) fotos.push(await r.blob()); }
+      CM.anotar({ tipo: 'nota', texto: j.texto || '', fotos, comp: true }).addEventListener('close', async () => {
+        for (const u of K) if (u.startsWith(raiz)) await c.delete(u);
+        CM.traerCompartido();   // si se compartió otra cosa antes de entrar
+      });
+    } catch (e) { global.CFX_ERRORES && CFX_ERRORES.falla(e, 'compartido'); toast('No se pudo abrir lo que compartiste'); }
   };
 })(window);

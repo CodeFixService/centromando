@@ -186,3 +186,8 @@ button.mm-sw[aria-checked=true]{background:var(--ok)}button.mm-sw[aria-checked=t
 .mm-lz{border-top:1px solid var(--line);padding:12px 0}.mm-bots{display:flex;flex-wrap:wrap;gap:8px;margin:10px 0 0 40px}.mm-met{margin:6px 0 0 40px}.mm-met>summary{cursor:pointer;padding:6px 0}
 .mm-app{display:flex;gap:12px;align-items:center;min-height:44px;margin:0;border-top:1px solid var(--line)}.mm-app input{width:20px;height:20px;margin:0;flex:none}
 .mm-av{border:1px solid var(--line);border-radius:12px;padding:0 12px;margin:10px 0}.mm-av>summary{padding:12px 0;cursor:pointer}
+/* G234 parte 5: fotos compartidas y rutinas */
+.fotos-t{display:flex;flex-wrap:wrap;gap:12px;margin:10px 0}.ft-c{position:relative}.fotos-t .ft{width:72px;height:72px;min-height:0;padding:0;border-radius:12px;object-fit:cover;background:var(--brand-soft) center/cover no-repeat;color:var(--brand);border:1px solid var(--line);display:grid;place-items:center;box-shadow:none}
+.ft-c .x{position:absolute;right:-10px;top:-10px;width:40px;height:40px;min-height:0;padding:0;border-radius:50%;display:grid;place-items:center;background:var(--card);border:1px solid var(--line);color:var(--text)}
+.foto-g{display:block;max-width:100%;max-height:70vh;margin:0 auto;border-radius:12px}.f-link{min-height:40px;max-width:100%;overflow:hidden;text-overflow:ellipsis}
+.f-pas{margin-top:14px}.f-pas h3{margin:0 0 4px}.f-pas button.small,.cl-btns button.small{min-height:40px}.cl-elige{margin-top:12px;max-height:50vh;overflow:auto}.cl-cue{white-space:pre-wrap;overflow-wrap:anywhere;margin:6px 0}
