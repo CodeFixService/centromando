@@ -162,6 +162,12 @@
   const PRIORIDAD = [/ingreso|mrr/, /^(usuarios|negocios|talleres|barberias|estacionamientos|empresas|cuentas)$/, /premium|^pro$/, /nuevo/, /activo/, /prueba/, /pago/];
   const peso = (k) => { const i = PRIORIDAD.findIndex((r) => r.test(k)); return i < 0 ? 99 : i; };
   const valor = (k, v) => (/ingreso|mrr|monto|plata/.test(k) ? '$' : '') + Number(v).toLocaleString('es-CL');
+  // G237: en Resumen → Empresas, los MISMOS 4 en las 6 apps y en el mismo orden (cada base los nombra distinto; si falta uno, «—»). El detalle sigue con kpis().
+  const CUATRO = [['Cobrado este mes', ['ingresos_mes']], ['Cuentas', ['negocios', 'talleres', 'barberias', 'usuarios']],
+    ['Pro', ['pro', 'premium', 'negocios_pro', 'talleres_premium', 'barberias_premium']], ['Pagos por revisar', ['pagos_por_revisar', 'pagos_pendientes', 'pend_pagos']]];
+  function kpis4(r) {
+    return '<div class="app-kpis">' + CUATRO.map(([t, ks]) => { const k = ks.find((x) => r && r[x] != null && isFinite(r[x])); return '<div><b>' + (k ? esc(valor(k, r[k])) : '—') + '</b><span>' + t + '</span></div>'; }).join('') + '</div>';
+  }
   function kpis(r, max) {
     if (!r || typeof r !== 'object') return '';
     const l = Object.keys(r).filter((k) => typeof r[k] === 'number' && !/bytes|_mb$|limite|max|cola/.test(k)).sort((x, y) => peso(x) - peso(y)).slice(0, max || 8);
@@ -644,5 +650,5 @@
     });
     return c;
   }
-  global.MisApps = { cajaApps, render, APPS, urlLimpia, cliente, estado: E, preparar, conectar, rpcDe, abrirAdmin, abrirPanel, vincular, kpis, nombre, valor, peso, respaldar, limpieza };
+  global.MisApps = { cajaApps, render, APPS, urlLimpia, cliente, estado: E, preparar, conectar, rpcDe, abrirAdmin, abrirPanel, vincular, kpis, kpis4, nombre, valor, peso, respaldar, limpieza };
 })(window);

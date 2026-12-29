@@ -142,7 +142,7 @@
       return '<div class="card emp" data-emp="' + a.id + '" role="button" tabindex="0"><div class="fila"><span class="app-ico">' + App.ico(a.ico, 22) + '</span><h3 class="grow" style="margin:0">' + esc(a.nombre.split(' ·')[0]) + '</h3>' +
         // G26/G42g · 🧹 Limpiar: la app publicada abre como recién instalada (sin caché, sin sesión, versión nueva). Es lo único aquí; Ver app, Panel y Respaldo están en Apps. El CM no (limpiarlo cerraría tu sesión aquí).
         (a.propia ? '' : '<a class="btn small" href="' + esc(M.urlLimpia(a)) + '" target="_blank" rel="noopener" data-ver data-limpia title="Borra caché y sesión de la app y la abre como recién instalada">🧹 Limpiar</a>') + '</div>' +
-        (e.conectado && e.resumen ? M.kpis(e.resumen, 4) : '<p class="sub">' + (e.conectado ? 'Sin datos todavía.' : 'Conéctala en Apps para ver sus números.') + '</p>') + '</div>'; }).join('');
+        (e.conectado && e.resumen ? M.kpis4(e.resumen) : '<p class="sub">' + (e.conectado ? 'Sin datos todavía.' : 'Conéctala en Apps para ver sus números.') + '</p>') + '</div>'; }).join('');
     z.onclick = (ev) => { if (ev.target.closest('[data-ver]')) return; const c = ev.target.closest('[data-emp]'); if (c) detalleEmpresa(L.find((a) => a.id === c.dataset.emp)); };
     z.onkeydown = (ev) => { if (ev.key === 'Enter') { const c = ev.target.closest('[data-emp]'); if (c) c.click(); } };
   }

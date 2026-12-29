@@ -135,6 +135,7 @@ admin/modulos.js (ModulosCM.render; G230): 🧩 Módulos · 🚀 Lanzar · 💲 
   Repetir: `datos.rep` [1..7] o `datos.mes`; pasos en `datos.p/ok/det`. La próxima tiene id fijo: `CM.completar` = `rutina_siguiente` (SQL): si cambia una, cambiar la otra.
   Servidor: `handle_new_user` rechaza correo sin invitación; `admin_check`, `edit_check`, `agrega_check` y `preparar_cuenta` = solo admin. `tareas_periodicas`: 08:00 y 20:30 (botón "Pasar a mañana") + avisos por hora. Fuera `limite`, `uso_latido`, `uso_evento`.
   Metas, hábitos y diario viejos siguen en la base y en "Descargar mis datos", sin pantalla.
+- G237 📊 (29/12; CM 6.74, sin bd ni núcleo) Falla #10: Resumen → Empresas muestra los MISMOS 4 en las 6 (Cobrado este mes · Cuentas · Pro · Pagos por revisar; `kpis4` en admin/apps.js traduce el nombre de cada base). Prueba g237.js.
 - G236 🐞 (29/12; CM 6.73, sin bd ni núcleo) Control → 🧩 Módulos → ⋯ Más salía en columnas de una letra: `separarBotones` (ayuda.js) agrupa de lado los botones hijos directos de `.card`. Lista de botones en filas → dentro de un `div` propio (`mm-elige`). Prueba g236.js.
 - 🔔 G235 Avisos, próximamente, temporadas y campañas (6.72 · bd 5.16 · núcleo 4.42 · función sin cambio; docs/CADENA-G235.md; prueba g235.js):
   CM → Control → 🔔 Avisos = `admin/avisos.js` (calendario, novedades, anuncios, tiempos, teléfono) + `admin/temporadas.js` (🎉 Temporadas y 📊 Resultados).
