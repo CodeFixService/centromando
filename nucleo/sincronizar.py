@@ -73,6 +73,8 @@ TARDE = {
     'emprendedor': ('index.html',),  # el panel /app/ no: medido, sus datos salían 0,1 s después
     'estacionamiento': ('index.html',),
 }
+# G234 🛸 Páginas que NO llevan estos archivos aunque el resto de la app sí: la app personal del CM no tiene Pro, pagos ni verificar identidad.
+SIN = {'saas': {'app/index.html': ('pagos.js', 'verificar.js', 'premium.js')}}
 # G227 🚀 Páginas que piden sus datos apenas abren (adelanto.js, justo después de config.js). Qué piden: window.CFX_PIDE, escrito en el <head> de cada una.
 ADELANTO = {
     'saas': ('app/index.html',),
@@ -158,7 +160,7 @@ def preconectar(html, url):
     return html[:k] + '<link rel="preconnect" href="' + url + '" crossorigin>\n' + html[k:] if 0 < k < html.find('</head>') and 'config.js' in html else html
 
 
-def enlazar(repo, js, css, publicas, tarde=(), adelanto=()):
+def enlazar(repo, js, css, publicas, tarde=(), adelanto=(), sin={}):
     conf = CONF.search(open(os.path.join(repo, js, 'config.js'), encoding='utf-8').read())
     for f in paginas(repo):
         p = os.path.join(repo, f)
@@ -185,12 +187,12 @@ def enlazar(repo, js, css, publicas, tarde=(), adelanto=()):
                 etiqueta = '<script defer src="' + rel + js + '/' + nombre + '"></script>\n'
                 nuevo = (nuevo[:k] + etiqueta + nuevo[k:]) if k >= 0 else nuevo.replace('</head>', etiqueta + '</head>', 1)
         for nombre in JS:
-            if nombre not in nuevo and '</body>' in nuevo and (f not in publicas or nombre in CORTOS + publicas[f]):
+            if nombre not in nuevo and nombre not in sin.get(f, ()) and '</body>' in nuevo and (f not in publicas or nombre in CORTOS + publicas[f]):
                 nuevo = nuevo.replace('</body>', '<script defer src="' + rel + js + '/' + nombre + '"></script>\n</body>', 1)
         if f in publicas:
             nuevo = aliviar(nuevo, rel + js + '/', publicas[f])
         if f in tarde:
-            nuevo = retrasar(nuevo, rel + js + '/', [n for n in TARDE_JS if os.path.exists(os.path.join(repo, js, n))])
+            nuevo = retrasar(nuevo, rel + js + '/', [n for n in TARDE_JS if n not in sin.get(f, ()) and os.path.exists(os.path.join(repo, js, n))])
         if f in adelanto:
             nuevo = adelantar(nuevo, rel + js + '/')
         nuevo = diferir(nuevo)
@@ -294,7 +296,7 @@ def copiar(listos):
         cf = CONF.search(open(os.path.join(r, js, 'config.js'), encoding='utf-8').read())
         portada.escribir(r, repo, *((cf.group(1).rstrip('/'), cf.group(2)) if cf else ()))
         portada.buscadores(r, repo)
-        enlazar(r, js, css, PUBLICAS.get(repo, {}), TARDE.get(repo, ()), ADELANTO.get(repo, ()))
+        enlazar(r, js, css, PUBLICAS.get(repo, {}), TARDE.get(repo, ()), ADELANTO.get(repo, ()), SIN.get(repo, {}))
         cachear(r, js, css, sw)
         fallas_sw(r, sw)
         sql_comun(r, repo)

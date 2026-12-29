@@ -95,6 +95,17 @@ Logo y nombre → WhatsApp → productos con foto → link de pago o ⚡ Mercado
 2. CM → Apps → 🚀 Liberar en las 6.
 3. En el teléfono: cierra la app, ábrela y mira que el botón ✨ aparezca sin tocar ☰ Más.
 
+## G234 🛸 Centro de Mando práctico (núcleo 4.40 · CM 6.70 bd 5.14 · Despega 7.104 bd 6.40 · Reservaki 4.60 bd 3.71 · Billetera 1.21.215 bd 120 · BiciTaller 3.140 bd 3.17 · Estaciona 2.129 bd 115; función `enviar` de Billetera 1.4.5)
+1. Cloudflare → espera **Listo** en las 6.
+2. CM → **Apps** → ⬆️ **Actualizar base** en las 6 → 🚀 **Liberar** en las 6.
+3. CM → Panel → **Usuarios**: mira qué cuentas viejas quedan y decide.
+4. Billetera (solo si usas socios ahí): Supabase → Edge Functions → **enviar** → Code → borra todo, pega y **Deploy** (Verify JWT APAGADO):
+   `import 'https://raw.githubusercontent.com/CodeFixService/billetera/f28173518f148c3e229b38c081126643a687d77e/supabase/functions/enviar/index.ts';`
+5. Opcional: Supabase del CM → **Authentication** → apaga **Allow new users to sign up** (la base ya los rechaza igual).
+6. Android: en una foto o link → **Compartir** → Centro de Mando. ¿No sale? Desinstala la app y vuelve a instalarla. En iPhone no existe.
+7. A las 20:30, si te quedó algo, llega el aviso con el botón **Pasar a mañana** (en iPhone abre Hoy).
+Lo de G233 (Vista previa y Aplicar en Módulos) sigue pendiente aparte: pasos 3 a 5 de abajo.
+
 ## G233 💰 Planes sin módulos: se lanzan uno a uno (núcleo 4.39 · CM 6.69 bd 5.13 · Despega 7.103 bd 6.39 · Reservaki 4.59 bd 3.70 · Billetera 1.21.214 bd 119 · BiciTaller 3.139 bd 3.16 · Estaciona 2.128 bd 114; funciones Edge sin cambio)
 Incluye G230 a G232: con estos pasos basta. Nada cambia para los negocios hasta el paso 4.
 1. Cloudflare → espera **Listo** en las 6.

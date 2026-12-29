@@ -79,4 +79,91 @@ function frases() {
   return mal;
 }
 module.exports = { FRASES, VARIAS, frases, CM };
-if (require.main === module) { const mal = frases(); console.log(mal.length ? '❌ ' + mal.join('\n❌ ') : '✅ frases: ' + (FRASES.length + VARIAS.length)); process.exitCode = mal.length ? 1 : 0; }
+/* 3 pruebas generales: node g234.js · solo las frases: node g234.js frases (sin base ni navegador) */
+async function generales(ok) {
+  const { execSync } = require('child_process'), { abrir } = require('./h'), { entrar } = require('./apps6');
+  const REPO = path.join(__dirname, '..'), DB = 'p_g234'; process.env.ANCHO = '320';
+  execSync(__dirname + '/base.sh ' + REPO + ' ' + DB, { stdio: 'ignore' });
+  // Lo mismo que hace la función "servidor" (crearCuenta): preparar_cuenta en la base y después la cuenta.
+  const servidor = async (b, user, { su, crearUsuario }) => {
+    if (b.accion !== 'crear_cuenta') return { ok: true };
+    const r = Object.values((await su('select public.preparar_cuenta($1, $2, $3, $4, $5)', [user.sub, b.email, b.nombre || '', b.telefono || '', b.rol === 'socio' ? 'socio' : 'usuario']))[0])[0];
+    if (!r.ok) return r;
+    return { ok: true, id: (await crearUsuario(b.email, b.password, { nombre: b.nombre })).id };
+  };
+  const t = await abrir(REPO, DB, { funciones: { servidor } }), su = t.sim.su, uno = async (q, a) => Object.values((await su(q, a))[0] || {})[0];
+  const espera = async (f) => { for (let i = 0; i < 25; i++) { if (await f()) return true; await new Promise((r) => setTimeout(r, 200)); } return false; };
+  const falla = async (f) => { try { await f(); return ''; } catch (e) { return e.message; } };
+  const ruido = (e) => /fonts\.g|cdn\.jsdelivr|unpkg|raw\.githubusercontent|net::ERR_|favicon|Failed to load resource/i.test(e);
+  const graves = () => [...new Set(t.errores.filter((e) => !ruido(e)))];
+  // Lo de la primera vez (guía y avisos) se cierra antes de tocar.
+  const sinGuia = async (q) => { await t.sinModales(q); await q.evaluate(() => document.querySelectorAll('.cfx-tour').forEach((x) => x.remove())); };
+  try {
+    /* 1) Acceso */
+    const ADM = await uno('select public.admin_email()'), adm = await t.sim.crearUsuario(ADM, 'admin123');
+    const extrano = await falla(() => t.sim.crearUsuario('intruso@x.cl', 'clave123'));
+    t.errores.length = 0;
+    const llamar = (p, b) => p.evaluate(async (x) => { const r = await App.sb.functions.invoke('servidor', { body: x }); return r.data; }, b);
+    const A = await t.nuevo(); await entrar(A.page, t.base, '/', ADM, 'admin123');
+    const c1 = await llamar(A.page, { accion: 'crear_cuenta', rol: 'usuario', nombre: 'Ana', email: 'ana@x.cl', password: 'clave123' });
+    const c2 = await llamar(A.page, { accion: 'crear_cuenta', rol: 'socio', nombre: 'Leo', email: 'leo@x.cl', password: 'clave123' });
+    await su('update public.perfiles set terminos_at = now()').catch(() => {}); await su('update public.profiles set terms_at = now()').catch(() => {});
+    const U = await t.nuevo(), p = U.page; p.setDefaultTimeout(5000); await entrar(p, t.base, '/', 'ana@x.cl', 'clave123'); await sinGuia(p);
+    ok(/administrador/.test(extrano) && c1.ok && c2.ok && /\/app\//.test(p.url()), '1a) Correo sin invitación: "' + extrano + '" · la cuenta creada desde el Panel entra a ' + new URL(p.url()).pathname);
+    const S = await t.nuevo(); await entrar(S.page, t.base, '/', 'leo@x.cl', 'clave123'); await S.page.goto(t.base + '/admin/'); await S.page.waitForTimeout(2000);
+    const pide = await S.page.evaluate(async () => { const o = {}; for (const [f, a] of [['admin_usuarios', {}], ['cfx_pagos_lista', {}], ['cfx_chat_bandeja', {}], ['cfx_socios_lista', {}]]) { const r = await App.sb.rpc(f, a); o[f] = r.error ? 'no' : 'LEE ' + JSON.stringify(r.data).slice(0, 80); } const q = await App.sb.from('perfiles').select('email'); o.perfiles = (q.data || []).length === 1 ? 'no' : 'LEE ' + (q.data || []).length; return o; });
+    const c3 = await llamar(S.page, { accion: 'crear_cuenta', rol: 'usuario', nombre: 'X', email: 'x@x.cl', password: 'clave123' });
+    const ve = await S.page.evaluate(() => ({ nuevo: !!document.querySelector('#soN'), tabs: document.querySelectorAll('nav.tabs button, .cfx-barra button').length }));
+    ok(Object.values(pide).every((x) => x === 'no') && !c3.ok && ve.nuevo && !ve.tabs, '1b) Socio: no lee ' + JSON.stringify(pide) + ' · no crea cuentas del CM (' + c3.error + ') · solo ve ＋ Nuevo negocio');
+    await S.ctx.close();
+
+    /* 2) Un día completo */
+    const mal = frases(); ok(!mal.length, '2a) Frases: ' + (FRASES.length + VARIAS.length) + (mal.length ? '\n' + mal.join('\n') : ''));
+    t.errores.length = 0;
+    const uid = await uno("select id from auth.users where email = 'ana@x.cl'"), ir = async (v) => { await p.evaluate((x) => { location.hash = x; }, v); await p.waitForTimeout(700); }, texto = (s) => p.locator(s).innerText();
+    const fila = (x) => p.locator('.view.on .p-f', { hasText: x }).first(), hay = (q) => espera(async () => Number(await uno('select count(*) from public.items where owner = $1 and ' + q, [uid])) === 1);
+    await ir('hoy'); await sinGuia(p); await p.locator('#v-hoy [data-anota]').first().click();
+    await p.fill('#aTxt', 'hoy llamar a Juan, mañana ir al banco, comprar tinta'); await p.click('#aOk'); await p.waitForTimeout(300);
+    const tres = await p.locator('.a-it').count(); await p.click('#aOk'); await p.waitForTimeout(1200);
+    const h = await texto('#v-hoy'); await ir('pendientes'); const pe = await texto('#v-pendientes');
+    ok(tres === 3 && /Llamar a Juan/.test(h) && /Mañana · 1/.test(h) && /Ir al banco/.test(h) && !/Comprar tinta/.test(h) && /Comprar tinta/.test(pe), '2b) 3 cosas de una: Juan en Hoy, banco en Mañana, tinta en Pendientes sin fecha');
+    // Atrasada → Mañana · Juan → Listo · pedido de hoy → entregado · rutina con pasos → queda la próxima, sin marcar
+    const HOY = "(now() at time zone 'America/Santiago')::date";
+    await su(`insert into public.items (owner, tipo, titulo, fecha, datos) values ($1, 'tarea', 'Pagar la luz', ${HOY} - 2, '{}'), ($1, 'pedido', 'Maya', ${HOY}, '{"items":[{"que":"Torta","cant":1}]}'), ($1, 'tarea', 'Abrir el local', ${HOY}, '{"rep":[1,2,3,4,5,6,7],"p":["Luces","Caja"],"ok":[0]}'), ($1, 'tarea', 'En revisión', ${HOY}, '{}')`, [uid]);
+    await su("update public.items set estado = 'revision' where titulo = 'En revisión'");
+    await p.goto(t.base + '/app/#hoy'); await p.reload(); await p.waitForTimeout(2500); await sinGuia(p);
+    const veRev = await fila('En revisión').count();
+    await fila('Pagar la luz').getByRole('button', { name: 'Mañana' }).click(); const m1 = await hay(`titulo = 'Pagar la luz' and fecha = ${HOY} + 1`);
+    await fila('Llamar a Juan').locator('.chk').click(); const m2 = await hay("titulo = 'Llamar a Juan' and estado = 'hecho'");
+    await fila('pedido de Maya').locator('.chk').click(); const m3 = await hay("titulo = 'Maya' and estado = 'hecho'");
+    await fila('Abrir el local').locator('.chk').click(); const m4 = await hay(`titulo = 'Abrir el local' and estado <> 'hecho' and fecha = ${HOY} + 1 and datos -> 'p' = '["Luces","Caja"]' and not datos ? 'ok'`);
+    ok(veRev && m1 && m2 && m3 && m4, '2c) Atrasada a mañana ' + m1 + ' · Listo ' + m2 + ' · pedido entregado ' + m3 + ' · rutina: la próxima sin marcar ' + m4 + ' · "En revisión" se ve ' + !!veRev);
+    // Los dos avisos del día y el botón "Pasar a mañana"
+    const avisa = (hora) => su(`select public.tareas_periodicas(((${HOY} + time '${hora}') at time zone 'America/Santiago'))`);
+    for (const x of ['08:01', '13:01', '20:31', '20:36', '21:01']) await avisa(x);
+    const N = await su('select id, titulo, url from public.notificaciones where para = $1 order by created_at', [uid]), noche = N.find((x) => /manana$/.test(x.url || ''));
+    ok(N.length === 2 && /^Hoy tienes/.test(N[0].titulo) && noche && /^Qued/.test(noche.titulo), '2d) Avisos del día: ' + N.map((x) => x.titulo).join(' · '));
+    ok(!graves().length, '2e) Sin errores' + (graves().length ? ': ' + graves().slice(0, 4).join(' | ') : ''));
+
+    /* 3) Recorrido a 320 px, oscuro */
+    const mira = async (q, que) => { await q.waitForTimeout(900); const e = graves(), ancho = await t.anchoOk(q), n = await q.evaluate(() => (document.querySelector('.view.on') || document.body).innerText.trim().length); t.errores.length = 0; return e.length || !ancho || n < 20 ? [que + (ancho ? '' : ' se sale del ancho') + (n < 20 ? ' vacía' : '') + (e.length ? ' ' + e.slice(0, 2).join(' | ') : '')] : []; };
+    let F = []; await p.emulateMedia({ colorScheme: 'dark' }); t.errores.length = 0;
+    const V = ['hoy', 'pedidos', 'pendientes', 'mas', 'tablero', 'metas', 'cerebro', 'diario', 'panel'];
+    for (const v of V) { await ir(v); await sinGuia(p); F = F.concat(await mira(p, v)); }
+    for (const v of ['notas', 'check']) { await ir('pendientes'); await p.click('[data-tv="' + v + '"]'); F = F.concat(await mira(p, v)); }
+    await p.screenshot({ path: path.join(__dirname, 'capturas', 'g234-pendientes.png') }); await ir('hoy'); await p.screenshot({ path: path.join(__dirname, 'capturas', 'g234-hoy.png') });
+    const q = A.page; await q.emulateMedia({ colorScheme: 'dark' });
+    await q.goto(t.base + '/app/#hoy'); await q.waitForTimeout(2500); await sinGuia(q); F = F.concat(await mira(q, 'admin: hoy'));
+    await q.evaluate(() => { location.hash = 'estudio'; }); F = F.concat(await mira(q, 'admin: estudio'));
+    await q.goto(t.base + '/admin/'); await q.waitForTimeout(2500);
+    const P = await q.locator('nav.tabs button[data-v], nav.cfx-barra button[data-v]').evaluateAll((L) => [...new Set(L.map((b) => b.dataset.v))]);
+    for (const v of P) { await sinGuia(q); await q.evaluate((x) => document.querySelector('nav button[data-v="' + x + '"]').click(), v); F = F.concat(await mira(q, 'Panel: ' + v)); }
+    ok(!F.length && P.length >= 7, '3) Recorrido: ' + V.length + ' direcciones de /app/, notas, checklists, estudio y Panel (' + P.join(', ') + ')' + (F.length ? '\n   ' + F.join('\n   ') : ' sin errores'));
+  } catch (e) { await Promise.all(t.browser.contexts().map((c, i) => c.pages()[0] && c.pages()[0].screenshot({ path: path.join(__dirname, 'capturas', 'g234-falla' + i + '.png') }).catch(() => {}))); throw e; } finally { await t.cerrar(); }
+}
+if (require.main === module) (async () => {
+  let n = 0; const ok = (c, m) => { if (!c) n++; console.log((c ? '✓ ' : '✗ ') + m); };
+  if (process.argv[2] === 'frases') { const mal = frases(); ok(!mal.length, 'frases: ' + (FRASES.length + VARIAS.length) + (mal.length ? '\n' + mal.join('\n') : '')); }
+  else await generales(ok).catch((e) => ok(false, 'se cayó: ' + e.stack.split('\n').slice(0, 4).join(' ')));
+  console.log(n ? '❌ ' + n + ' falla(s)' : '✅ G234 OK'); process.exit(n ? 1 : 0);
+})();

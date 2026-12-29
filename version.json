@@ -1,6 +1,6 @@
 {
-  "version": "6.69",
-  "bd": "5.12",
+  "version": "6.70",
+  "bd": "5.14",
   "funcion": "3.13",
-  "notas": "🔎 El buscador entiende como hablas (me deben, cuadrar, modo oscuro), aunque te equivoques en una letra. · 🚪 El ingreso se ve mejor en el computador. · 🚀 Lanzar módulos en 3 pasos: eliges cuál, precio y fecha, y listo (también en varias apps a la vez). · 🎨 Todo cuadradito: todo más parejo y las ventanas muestran el título completo. · 🚀 Más velocidad: abre más rápido y la barra se ve al tiro. · 🔎 Revisión completa: abre sin internet con lo guardado, nada de lo anotado se pierde aunque pases las 1000 anotaciones, y el F29 usa el mes en hora de Chile."
+  "notas": "🗓️ Hoy muestra solo el día: lo atrasado, lo de hoy por hora y lo de mañana en una línea. · ✍️ Anota varias cosas de una y entiende mejor fechas y horas. · 📋 Pendientes reemplaza al Tablero: tareas sin fecha, notas y checklists. · 🔔 Solo dos avisos al día (08:00 y 20:30), más los de cada hora. · 💬 Tareas con cliente: escribirle o dejarlo para 2 días más. · 📤 Comparte textos, links y fotos hacia la app (Android). · 🔁 Rutinas con sus pasos. · 🔒 Las cuentas las crea solo el administrador."
 }

@@ -6,7 +6,7 @@ const entrar = async (p, base, url, email, pass, sel, tab) => {
   await p.fill(e, email); await p.fill(c, pass); await p.press(c, 'Enter'); await p.waitForTimeout(3500);
 };
 const APPS = {
-  cm: ['/home/user/saas', 'p_g66_cm', async (t) => { await t.sim.crearUsuario('socio@x.cl', 'clave123'); await t.sim.su('update public.profiles set terms_at = now()').catch(() => {}); return ['/', 'socio@x.cl']; }],
+  cm: ['/home/user/saas', 'p_g66_cm', async (t) => { await t.sim.su("insert into public.invitaciones (email, rol, nombre) values ('socio@x.cl', 'usuario', 'Ana')"); await t.sim.crearUsuario('socio@x.cl', 'clave123'); await t.sim.su('update public.profiles set terms_at = now()').catch(() => {}); return ['/', 'socio@x.cl']; }],
   despega: ['/home/user/Aplicaciones', 'p_g66_apl', async (t) => { await t.sim.crearUsuario('tienda@x.cl', 'clave123', { tipo: 'negocio', empresa: 'Tienda Ana' }); await t.sim.su('update public.profiles set terms_at = now()'); return ['/#entrar', 'tienda@x.cl']; }],
   barberia: ['/home/user/barberia', 'p_g66_bar', async (t) => {
     const ADM = 'juanjosuecastilloloyola@gmail.com'; await t.sim.crearUsuario(ADM, 'admin123');

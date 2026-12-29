@@ -5,7 +5,7 @@ Leer esto antes que el código (G42j). Repo `centromando` (carpeta SaaS) · id `
 
 ## Qué hace
 1. **Administración de las 6 apps** (`/admin/`, solo admin y socio): liberar versiones, usuarios, pagos, soporte, analítica, control y el panel propio de cada app.
-2. **App personal de Josué** (`/app/`): Hoy, Pedidos, Metas, Tablero, Insights, Panel, Más (+ Cerebro interno).
+2. **App personal de Josué** (`/app/`): Hoy · Pedidos · ＋ Anotar · Pendientes · Más (+ 🎬 Estudio, solo admin). G234: sin Plan Pro, pagos, módulos ni topes; las cuentas las crea solo el administrador.
 
 ## Pantallas
 | URL | Qué es |
@@ -16,7 +16,7 @@ Leer esto antes que el código (G42j). Repo `centromando` (carpeta SaaS) · id `
 | `/admin/#usuarios` `#pagos` `#mensajes` `#analitica` | Usuarios, pagos, soporte (💬 chat + 🐞 Fallas reportadas con 🎁 15 días, G55) y análisis nocturno de las 6 apps |
 | `/admin/#control` | Secciones (admin/control.js SECC): 🧭 Panel (G193: el ÚNICO lugar del panel; ControlApps.ir(app, 'panel', {seccion, boton})) · 🧩 Módulos · 🏪 Negocios · 📣 Avisar · 📢 Anuncios · 📋 Planes · ✏️ Textos · 🔑 Keys · 🎁 Pruebas · 🏷️ Cupones (G212: ÚNICO lugar; ⭐ Premium + 🧩 módulos) · 🪪 Verificaciones · 🤖 Humano · 📱 Equipos · 🌐 Dominio · 🔔 Notificaciones · ✉️ Correo · 🛒 Mercado Libre · 🎁 Referidos (G212: ÚNICO lugar; días de Premium + días de módulo) · 🤝 Socios · 🔒 Datos · 🛡️ Seguridad · 🩺 Salud · ⚡ Optimizar · 📜 Registro de CodeFix (tiendas: solo mirar), 🛒 app ML de CodeFix · G145: UN solo lugar por cosa · ⚡ Optimizar (G200, admin/optimizar.js: peso, borrar avisos/registros/fotos viejas en todas o una app, cuenta, vaciar, 🌙 automático, 🗃️ historial; solo admin) |
 | `/admin/#ajustes` | Versión, Ajustes generales, Mi cuenta (`#versiones` → Versión · `#registro` → Control → 📜) |
-| `/app/#hoy` `#pedidos` `#metas` `#tablero` `#insights` `#panel` `#mas` | App personal (CM.ir(hash)) |
+| `/app/#hoy` `#pedidos` `#pendientes` `#estudio` `#mas` (las viejas `#tablero` `#metas` `#cerebro` `#diario` `#panel` llevan a la que corresponde) | App personal (CM.ir(hash)) |
 
 ## Archivos clave
 - `admin/admin.js` (rutas y permisos), `apps.js` (liberar), `control.js`, `pagos.js`, `mensajes.js`, `analitica.js`.
@@ -56,7 +56,7 @@ Ahora: ver `version.json` (al cierre de G220: app 6.55 · bd 5.05 · función 3.
 - G108 (5.49 · bd 4.65 · núcleo 3.16): 🔁 Premium/módulos con renovación automática (núcleo pagos.sql cfx_mp_suscribir/cfx_mp_sub_*, preapproval de MP con el token de CodeFix; pagos.js casilla 🔁 Renovar solo). CM → Pagos → ⚡ Mercado Pago → 🔁 Renovaciones automáticas (cfx_mp_subs_admin en las 7). Prueba: pruebas/g108.js.
 
 ## 🎬 Estudio (G94, bd 4.52)
-- App → Cerebro → 🎬 Estudio (solo rol admin): app/m-estudio.js (+ app/est-motor.js y app/est-importador.js, copias de Contenido/app; cargan a pedido). items est_conf / est_base / est_idea (constraint items_tipo_check). Prueba: pruebas/g94a.js.
+- App → Más → 🎬 Estudio (solo rol admin): app/m-estudio.js (+ app/est-motor.js y app/est-importador.js, copias de Contenido/app; cargan a pedido). items est_conf / est_base / est_idea (constraint items_tipo_check). Prueba: pruebas/g94a.js.
 - Núcleo: catálogo de módulos +8 (Billetera: acuerdo, contador, escalonado, gastos_fijos · Estaciona: destacar, acceso, descuentos, ganancias) en nucleo/sql/modulos_venta.sql + demos en nucleo/modulos.js.
 - 🎬 G112 d · est-motor.js y est-importador.js pasaron al núcleo (shared/): el 🎬 Estudio del CM (app/m-estudio.js) los carga de ../shared/. Los negocios de las 5 apps tienen el mismo motor como módulo 'estudio' (núcleo estudio.js + sql/estudio.sql).
 - G140 (núcleo 3.36): Mi perfil → 🎨 Personalizar (ex Color y modo): temas listos, barra de abajo (tipo/tamaño/nombres), ↩️ de fábrica; se guarda en public.cfx_personal (nucleo/sql/personal.sql). Prueba: SaaS/pruebas/g140.js.
@@ -130,3 +130,8 @@ admin/modulos.js (ModulosCM.render; G230): 🧩 Módulos · 🚀 Lanzar · 💲 
 - 🚪 G231 Portada universal: la primera página para quien no ha entrado viene del núcleo (`nucleo/portada.py` textos por negocio · `portada.css` · `portada-entrada.js`), entre las marcas `CFX portada` del index.html: no editar ahí. `#entrar` (Billetera `#ingresar`) = ingreso directo. Prueba: SaaS/pruebas/portada.js.
   El CM no la lleva: solo retoque visual de su ingreso (fondo y dos columnas en computador).
 - 💰 G233 Planes sin módulos (6.69 · bd 5.13 · núcleo 4.39): `admin/modulos.js` `vista()` = vista previa del 🧹 (usa `sugerida`, `precio_nuevo`, `combos` de `cfx_modulos_plan_propuesta`; pide base nueva si no trae `version`) · 💲 Precios: casilla 🛒 A la venta por combo.
+- 🛸 G234 Centro de Mando práctico (6.70 · bd 5.14 · núcleo 4.40 · función sin cambio; docs/CADENA-G234.md; prueba g234.js):
+  Archivos: `app/anotar.js` (`CM.entender`, `CM.separar`, `CM.anotar`, `CM.guardarAnotado`, `CM.crear`), `m-hoy.js`, `m-pendientes.js`, `m-avisos.js` (CodeFix en Hoy, solo admin), `m-checklist.js` (rutinas), `admin/socio.js` (lo único que ve el socio). Filas iguales en todas partes: `CM.fila` / `CM.tocarFila`.
+  Repetir: `datos.rep` [1..7] o `datos.mes`; pasos en `datos.p/ok/det`. La próxima tiene id fijo: `CM.completar` = `rutina_siguiente` (SQL): si cambia una, cambiar la otra.
+  Servidor: `handle_new_user` rechaza correo sin invitación; `admin_check`, `edit_check`, `agrega_check` y `preparar_cuenta` = solo admin. `tareas_periodicas`: 08:00 y 20:30 (botón "Pasar a mañana") + avisos por hora. Fuera `limite`, `uso_latido`, `uso_evento`.
+  Metas, hábitos y diario viejos siguen en la base y en "Descargar mis datos", sin pantalla.

@@ -104,7 +104,13 @@ Barra: **Hoy · Pedidos · ＋ Anotar · Pendientes · Más**
 - **Función 4, compartir:** `share_target` en el manifest (texto, link y foto; la foto por POST la recibe sw.js y queda en el teléfono con `CM.fotos`, como en Pedidos) → abre Anotar con eso puesto, para elegir Nota, Tarea o Pedido. Sin sesión: no se pierde, se retoma al entrar.
 - **Función 5, rutinas con pasos:** una tarea que se repite puede llevar una checklist; cada vez que toca, nace con los pasos sin marcar. Reutilizar `m-checklist.js` y `CM.completar`. Se crea desde la ficha de la tarea y desde Checklists ("Repetir cada…"). No debe crear repetidas.
 
-### ⬜ 6/6 Revisión y a main
+### ✅ 6/6 Revisión y a main
+**Notas de la parte 6** (EN MAIN; núcleo 4.40 · CM 6.70 bd 5.14 · Despega 7.104 bd 6.40 · Reservaki 4.60 bd 3.71 · Billetera 1.21.215 bd 120 · BiciTaller 3.140 bd 3.17 · Estaciona 2.129 bd 115):
+- `pruebas/g234.js` = las 3 generales (≈1 min; `node g234.js frases` = solo frases). También pasaron U1 a U4 y actualizar desde la base publicada en las 6.
+- `sincronizar.py` volvía a poner pagos, verificar y premium en `/app/`: ahora los salta (`SIN`).
+- G233 dejó `version.json` → `bd` un número atrás en las 6: quedó calzado con la base.
+- Sin probar en un teléfono real: Compartir (Android), el botón "Pasar a mañana" y los avisos de CodeFix con otra app conectada.
+- Por decidir (Josué): cerrar o no el panel propio del socio en Reservaki y BiciTaller.
 - Traer main y repasar el cambio completo una vez. SQL de instalar corre 2 veces.
 - **Solo 3 pruebas generales** (`pruebas/g234.js`): **1) Acceso:** un correo no creado por el admin se rechaza en el servidor; una cuenta creada desde el Panel entra; el socio no puede leer usuarios ni pagos. **2) Un día completo:** frases difíciles y 3 cosas de una → se ven en Hoy y Pendientes → Listo, Mañana, pedido y rutina. **3) Recorrido:** cada pantalla de `/app/` y el Panel del admin a 320 px en oscuro, sin errores. Si algo falla, arreglar y repetir solo eso.
 - Versiones con `nucleo/versiones.py --subir` (app y bd; función solo si cambió). Notas en version.json por categorías. APP.md, PROMPT.md, PLAN.md y LANZAMIENTO.md "G234 🛸" al día.
