@@ -179,15 +179,7 @@
     cuenta = null; localStorage.removeItem('bt:cuenta'); localStorage.removeItem('bt-auth');  // G226: sin red signOut no la borra y al volver entraba sola
     location.replace(ROOT + 'index.html');
   }
-  // Registro abierto: la persona crea su cuenta con correo y contraseña (7 días de Pro de prueba).
-  async function registrar(email, password, nombre) {
-    const { data, error } = await sb.auth.signUp({ email: email.trim(), password, options: { data: { nombre: String(nombre || '').trim() } } });
-    if (error) throw new Error(friendly(error));
-    if (!data.session) return { confirmar: true };
-    await refrescar(); sincronizarPush();
-    return { confirmar: false };
-  }
-  // Cuentas creadas desde el panel (socios y usuarios): las crea el servidor.
+  // Cuentas del Centro de Mando: solo las crea el administrador desde el Panel (G234: ya no hay registro abierto).
   async function crearCuenta(d) {
     // Si la función no responde en 40 s, avisa en vez de quedar cargando.
     const espera = new Promise((_, no) => setTimeout(() => no(new Error('La función "servidor" no respondió. Revisa en Supabase → Edge Functions que "servidor" esté desplegada (guía, paso 4).')), 40000));
@@ -509,7 +501,7 @@
 
   global.App = {
     sb, ROOT, $, esc, correo, plata, numero, iso, fechaDe, sumarDias, hoy, fCorta, fLarga, fHora, hace, DIAS, telNorm, wa, estrellas, nota,
-    toast, modal, confirmar, friendly, rpc, q, cargarPublica, txt, refrescar, requerir, entrar, salir, crearCuenta, registrar,
+    toast, modal, confirmar, friendly, rpc, q, cargarPublica, txt, refrescar, requerir, entrar, salir, crearCuenta,
     perfil, clave, mensajeAcceso, descargar, verImagen, campana, irA, activarPush, ofrecerPush,
     pushSoportado, registrarSW, pedirInstalar, pie, pestanas, ico, ponerIconos, destino, revisarVersion, actualizar, repararApp, versionMenor, borrarCuenta, borrarMiCuenta,
     get cuenta() { return cuenta; },

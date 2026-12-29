@@ -137,6 +137,7 @@ begin
                and not (p_modo = 'vaciar' and t.relname = any(logs)) order by t.relname loop
       cond := null;
       for c in select a.attname, a.atttypid from pg_attribute a where a.attrelid = r.oid and a.attnum > 0 and not a.attisdropped
+          and not (a.attname = 'created_by' and r.tab in ('profiles', 'perfiles'))  -- G234: borrar a un socio no borra los negocios que creó
           and ((a.atttypid = 'uuid'::regtype and a.attname <> 'id' and (a.attname ~ usr or exists (select 1 from pg_constraint k
                  where k.conrelid = r.oid and k.contype = 'f' and a.attnum = any(k.conkey)
                    and k.confrelid in ('auth.users'::regclass, coalesce(to_regclass('public.profiles'), 0), coalesce(to_regclass('public.perfiles'), 0)))))

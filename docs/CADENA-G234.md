@@ -35,7 +35,15 @@ Barra: **Hoy · Pedidos · ＋ Anotar · Pendientes · Más**
 11. Con Josué: respuestas cortas, en español, pasos fáciles. Duda menor → decidir lo más simple y anotarlo aquí.
 
 ## Partes
-### ⬜ 1/6 Acceso cerrado y socios
+### ✅ 1/6 Acceso cerrado y socios
+**Notas de la parte 1** (rama `claude/g234-parte1`; mirado con base local + 320 px oscuro):
+- CM: `handle_new_user` rechaza sin invitación; `preparar_cuenta`, `admin_check`, `edit_check` y `agrega_check` son solo del admin. El socio ve `admin/socio.js` (＋ Nuevo negocio + los suyos).
+- Núcleo (`socios.sql`): `cfx_es_socio()` ahora responde siempre NO (así deja de ser administrador en Billetera, Despega y Estaciona); `cfx_socio_uid(uid)` y `cfx_socio_mios()` nuevas. El de las otras apps se reparte con `sincronizar.py` (falta: parte 6).
+- `optimizar.sql`: borrar la cuenta de un socio ya no borra los negocios que creó.
+- **La parte 6 publica también** la rama `claude/g234-parte1` de `billetera`, `despegapyme` y `bicitaller` (SQL: el socio puede crear, máx. 30 al día, y se guarda quién fue) + subir su bd. Reservaki ya lo hacía: solo núcleo.
+- **Billetera:** cambió la función `enviar` → subir su VERSION, el commit de `corto.ts`, y Josué la pega en Supabase. Sin eso, ahí el socio no puede crear.
+- Ojo 6: `db_version()` del CM ya decía 5.13 y version.json 5.12 antes de esta parte: calzarlos al subir.
+- Decidido simple: el panel propio de socio en Reservaki (permisos que marca Josué) y BiciTaller (ve y cambia con motivo) quedó igual; preguntarle a Josué al cierre si también se cierra.
 - `index.html`: fuera la pestaña "Crear cuenta", `#vRegistro` y `?registro`. `shared/app.js`: fuera `registrar`. `app/m-panel.js`: fuera el QR y el link.
 - **Servidor:** `handle_new_user` (instalar.sql) rechaza todo correo que no sea el admin ni tenga fila vigente en `invitaciones`. El alta desde el Panel ya pasa por `preparar_cuenta` → invitación → `createUser`: debe seguir funcionando igual.
 - `preparar_cuenta`: solo admin (hoy el socio también puede).

@@ -23,7 +23,7 @@
   @media (min-width:900px){main{max-width:980px;padding-top:12vh;display:grid;grid-template-columns:1.1fr .9fr;gap:0 64px;align-items:center}
     main>.marca{text-align:left;margin:0}main>.marca .logo{margin:0 0 20px;width:88px;height:88px}main>.marca h1{font-size:54px;line-height:1.05}main>.marca #lema{font-size:19px;margin-top:12px!important}
     main>section{grid-column:2}main>footer{grid-column:1/-1}}
-  .tabs2{display:flex;gap:8px;margin-bottom:12px}.tabs2 button{flex:1}
+
 </style>
 <script>window.CFX_ANTES=[];["error","unhandledrejection"].forEach(function(t){addEventListener(t,CFX_ANTES[t]=function(e){CFX_ANTES.push([t,e])},true)})</script>
 <script defer fetchpriority="high" src="shared/errores.js"></script>
@@ -38,7 +38,6 @@
 <main>
   <div class="marca"><div class="logo app-ico" role="img" aria-label="Centro de Mando"></div><h1 id="nombreApp">Centro de Mando</h1><p class="muted" id="lema" style="margin:4px 0 0">Tu vida y tu trabajo, bajo control.</p></div>
   <section class="card" id="vEntrar">
-    <div class="tabs2"><button type="button" id="tE">Entrar</button><button type="button" class="ghost" id="tR">Crear cuenta</button></div>
     <div id="lQR" hidden></div>
     <form data-sin-apps id="fEntrar">
       <label for="eEmail">Correo</label><input id="eEmail" type="email" autocomplete="email" required>
@@ -47,17 +46,6 @@
       <p class="err" id="eErr"></p>
     </form>
     <p class="muted" style="text-align:center;margin:8px 0 0"><a href="#" id="aOlvide">¿Olvidaste tu contraseña?</a></p>
-  </section>
-  <section class="card hidden" id="vRegistro">
-    <h2>Crea tu cuenta</h2>
-    <form id="fReg">
-      <label for="rNom">Nombre</label><input id="rNom" maxlength="60" autocomplete="name" required>
-      <label for="rEmail">Correo</label><input id="rEmail" type="email" autocomplete="email" required>
-      <label for="rPass">Contraseña (mínimo 6)</label><input id="rPass" type="password" minlength="6" autocomplete="new-password" required>
-      <div class="btns"><button type="submit" class="block" id="bReg">Crear cuenta</button></div>
-      <p class="sub" style="margin-top:8px">Tu primer pago te da 30 días de plan Pro.</p><p class="err" id="rErr"></p>
-    </form>
-    <p class="muted" style="text-align:center"><a href="#" id="aYa">Ya tengo cuenta</a></p>
   </section>
   <section class="card hidden" id="vOlvide">
     <h2>Recuperar contraseña</h2><p class="muted">Te enviaremos un correo con un enlace para crear una contraseña nueva.</p>
@@ -80,7 +68,7 @@
   const { $ } = App;
   App.registrarSW();
   const volver = new URLSearchParams(location.search).get('volver');
-  const ver = (id) => ['vEntrar', 'vRegistro', 'vOlvide', 'vNueva'].forEach((v) => $(v).classList.toggle('hidden', v !== id));
+  const ver = (id) => ['vEntrar', 'vOlvide', 'vNueva'].forEach((v) => $(v).classList.toggle('hidden', v !== id));
   App.cargarPublica().then((p) => { if (p.textos.app_nombre) { $('nombreApp').textContent = p.textos.app_nombre; document.title = p.textos.app_nombre; } if (p.textos.app_lema) $('lema').textContent = p.textos.app_lema; });
   App.pie();
   // G32 d/f: si el celular llegó por el QR del computador (?qr=), primero pregunta; si entró con el enlace del correo, ofrece clave nueva.
@@ -91,19 +79,9 @@
   if (window.CFX_QR) CFX_QR.iniciar({ alEntrar: async () => seguir(await App.refrescar()) });
   let recuperando = /type=recovery/.test(location.hash);
   App.sb.auth.onAuthStateChange((ev) => { if (ev === 'PASSWORD_RECOVERY') { recuperando = true; ver('vNueva'); } });
-  $('tR').onclick = () => ver('vRegistro');
-  if (new URLSearchParams(location.search).has('registro')) ver('vRegistro'); // link o QR de invitación
-  $('aYa').onclick = (e) => { e.preventDefault(); ver('vEntrar'); };
   $('fEntrar').onsubmit = async (e) => {
     e.preventDefault(); const b = $('bEntrar'); $('eErr').textContent = ''; b.disabled = true; b.textContent = 'Entrando…';
     try { seguir(await App.entrar($('eEmail').value, $('ePass').value)); } catch (err) { window.CFX_ERRORES && CFX_ERRORES.falla(err, 'inicio'); $('eErr').textContent = err.message; b.disabled = false; b.textContent = 'Entrar'; }
-  };
-  $('fReg').onsubmit = async (e) => {
-    e.preventDefault(); const b = $('bReg'); $('rErr').textContent = ''; b.disabled = true;
-    try {
-      const r = await App.registrar($('rEmail').value, $('rPass').value, $('rNom').value);
-      if (r.confirmar) { App.toast('Revisa tu correo para confirmar la cuenta'); ver('vEntrar'); b.disabled = false; } else seguir(await App.refrescar());
-    } catch (err) { window.CFX_ERRORES && CFX_ERRORES.falla(err, 'inicio'); $('rErr').textContent = err.message; b.disabled = false; }
   };
   $('aOlvide').onclick = (e) => { e.preventDefault(); $('oEmail').value = $('eEmail').value; ver('vOlvide'); };
   $('bVolver').onclick = () => ver('vEntrar');

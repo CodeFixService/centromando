@@ -838,13 +838,13 @@
     };
   }
 
-  // Socios comunes (Billetera, Órbita y Estaciona): administran igual que tú, pero solo tú agregas o quitas socios.
+  // Socios comunes (Billetera, Órbita y Estaciona): G234 solo crean negocios (desde el CM) y ven los suyos.
   const CON_SOCIOS = ['billetera', 'aplicaciones', 'estaciona'];
   async function socios() {
     if (!CON_SOCIOS.includes(actual)) { caja().innerHTML = '<p class="sub">' + esc(app().nombre.split(' ·')[0]) + ' maneja sus socios en su propio panel (Ajustes → Socios).</p>'; return; }
     let L;
     try { L = await rpc('cfx_socios_lista'); } catch (x) { window.CFX_ERRORES && CFX_ERRORES.falla(x, 'control'); caja().innerHTML = '<p class="sub warn">' + esc(nf(x)) + '</p>'; return; }
-    caja().innerHTML = '<p class="sub">El socio entra a ' + esc(app().nombre.split(' ·')[0]) + ' con su correo y administra igual que tú (se le ve SOCIO). No puede agregar ni quitar socios. Lo que hace queda en el Registro.</p>' +
+    caja().innerHTML = '<p class="sub">El socio crea negocios de ' + esc(app().nombre.split(' ·')[0]) + ' desde el Centro de Mando y ve solo los que creó él. No administra nada más.</p>' +
       '<div class="card"><label>Correo del socio<input id="soE" type="email" maxlength="120" placeholder="socio@correo.cl"></label><label>Nombre (opcional)<input id="soN" maxlength="60"></label><button type="button" id="soOk">Agregar socio</button></div>' +
       (L.length ? L.map((x) => '<div class="card"><div class="fila"><span class="tit grow">' + esc(x.nombre || x.email) + '</span>' + (x.tiene_cuenta ? '<span class="pill ok">con cuenta</span>' : '<span class="pill warn">aún sin cuenta</span>') + '</div>' +
         '<p class="sub">' + esc(x.email) + ' · desde ' + A.hace(x.creado) + '</p><div class="btns-s"><button type="button" class="small ghost" data-quitar="' + esc(x.email) + '">Quitar</button></div></div>').join('') : '<p class="empty">Sin socios todavía.</p>');

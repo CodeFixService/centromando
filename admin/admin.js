@@ -1,4 +1,4 @@
-/* Centro de Mando · Panel de administración (admin = todo; socio = todo, pero cada cambio pide motivo y queda en el registro). */
+/* Centro de Mando · Panel de administración (solo el administrador; G234: el socio ve socio.js: crear negocios y los que creó). */
 (async function () {
   'use strict';
   const { $, esc, rpc, toast, modal, confirmar } = App;
@@ -35,6 +35,7 @@
   const yo = await App.requerir(['admin', 'socio']);
   try { sessionStorage.setItem('cm-abierto', '1'); } catch (e) { /* nada */ }
   const SUPER = yo.rol === 'admin';
+  if (!SUPER) { await window.CM_TRAER('socio').catch(() => toast('No se pudo cargar. Revisa tu conexión y abre de nuevo.')); return window.SocioCM && window.SocioCM.render(); }
   window.CM_SOCIO = !SUPER;  // G90: el socio no ve lo que el servidor le rechaza (Liberar, Ajustes, Planes, Textos, imágenes)
   let pub = await App.cargarPublica();
   const MB = (b) => b < 1048576 ? Math.round(b / 1024) + ' KB' : (b / 1048576).toFixed(1).replace('.', ',') + ' MB';

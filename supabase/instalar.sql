@@ -333,11 +333,11 @@ language sql stable security definer set search_path = '' as $$
   select (limites ->> clave)::int from public.planes where codigo = case when public.es_pro(uid) then 'pro' else 'free' end
 $$;
 
--- Cambios del administrador: el socio puede hacerlos, pero debe escribir el motivo (queda en el registro).
+-- G234: el Panel es solo del administrador. El socio no lee usuarios, pagos, mensajes ni ajustes: solo crea negocios en las otras apps (núcleo cfx_socio_mios).
 create or replace function public.admin_check() returns void
 language plpgsql stable security definer set search_path = '' as $$
 begin
-  if not public.is_staff() then raise exception 'Solo el administrador'; end if;
+  if not public.is_admin() then raise exception 'Solo el administrador'; end if;
 end $$;
 create or replace function public.super_check() returns void
 language plpgsql stable security definer set search_path = '' as $$
@@ -347,17 +347,12 @@ end $$;
 create or replace function public.edit_check(p_motivo text) returns void
 language plpgsql stable security definer set search_path = '' as $$
 begin
-  -- G87 C: el socio (demo/vendedor) NO cambia ni borra nada; solo agrega con motivo (agrega_check).
-  if public.is_admin() then return; end if;
-  if public.is_socio() then raise exception 'Los socios solo pueden agregar (avisos y cuentas), no cambiar ni borrar'; end if;
-  raise exception 'Solo el administrador';
+  if not public.is_admin() then raise exception 'Solo el administrador'; end if;
 end $$;
 create or replace function public.agrega_check(p_motivo text) returns void
 language plpgsql stable security definer set search_path = '' as $$
 begin
-  if public.is_admin() then return; end if;
-  if not public.is_socio() then raise exception 'Solo el administrador'; end if;
-  if length(trim(coalesce(p_motivo, ''))) < 4 then raise exception 'Escribe el motivo (mínimo 4 letras)'; end if;
+  if not public.is_admin() then raise exception 'Solo el administrador'; end if;
 end $$;
 
 create or replace function public.auditar(p_accion text, p_detalle text, p_motivo text default '') returns void
@@ -372,10 +367,10 @@ create or replace function public.avisar_staff(p_titulo text, p_cuerpo text, p_u
 language sql security definer set search_path = '' as $$
   insert into public.notificaciones (para, titulo, cuerpo, url)
   select p.id, left(p_titulo, 90), left(coalesce(p_cuerpo, ''), 240), coalesce(p_url, '')
-  from public.perfiles p where p.rol in ('admin', 'socio') and not p.suspendido
+  from public.perfiles p where p.rol = 'admin' and not p.suspendido  -- G234: al socio no le llegan pagos, fallas ni soporte
 $$;
 
--- Registro de cuentas: abierto con correo. El socio entra por invitación del administrador.
+-- G234 🔒 Registro cerrado: solo entra el administrador o un correo que él preparó desde el Panel (preparar_cuenta → invitaciones, vale 1 día).
 create or replace function public.handle_new_user() returns trigger
 language plpgsql security definer set search_path = '' as $$
 declare
@@ -390,12 +385,9 @@ begin
     return new;
   end if;
   select * into inv from public.invitaciones where email = em and created_at > now() - interval '1 day';
-  if inv.email is not null then
-    rolx := inv.rol; nom := inv.nombre;
-    delete from public.invitaciones where email = em;
-  else
-    nom := trim(coalesce(meta ->> 'nombre', ''));
-  end if;
+  if inv.email is null then raise exception 'Las cuentas las crea el administrador'; end if;
+  rolx := inv.rol; nom := inv.nombre;
+  delete from public.invitaciones where email = em;
   insert into public.perfiles (id, email, nombre, telefono, rol, premium_hasta, prueba_usada, created_by)
   values (new.id, em, left(coalesce(nom, ''), 80), left(coalesce(inv.telefono, meta ->> 'telefono', ''), 30), rolx,
           case when rolx = 'usuario' then now() + make_interval(days => coalesce(public.cfg_int('dias_prueba'), 7)) end,
@@ -420,9 +412,8 @@ returns jsonb language plpgsql security definer set search_path = '' as $$
 declare c public.perfiles; em text := lower(trim(coalesce(p_email, '')));
 begin
   select * into c from public.perfiles where id = p_caller and not suspendido;
-  if c.id is null or c.rol not in ('admin', 'socio') then return jsonb_build_object('ok', false, 'error', 'Sin permiso'); end if;
+  if c.id is null or c.rol <> 'admin' or c.email <> public.admin_email() then return jsonb_build_object('ok', false, 'error', 'Solo el administrador crea cuentas'); end if;
   if p_rol not in ('socio', 'usuario') then return jsonb_build_object('ok', false, 'error', 'Tipo de cuenta no válido'); end if;
-  if p_rol = 'socio' and c.rol <> 'admin' then return jsonb_build_object('ok', false, 'error', 'Solo el súper administrador crea socios'); end if;
   if em !~ '^[^@\s]+@[^@\s]+\.[^@\s]+$' then return jsonb_build_object('ok', false, 'error', 'Correo no válido'); end if;
   if trim(coalesce(p_nombre, '')) = '' then return jsonb_build_object('ok', false, 'error', 'Escribe el nombre'); end if;
   if exists (select 1 from auth.users where lower(email) = em) then return jsonb_build_object('ok', false, 'error', 'Ese correo ya tiene cuenta'); end if;
@@ -514,7 +505,7 @@ create trigger espacios_antes before insert or update on public.espacios for eac
 -- F. Políticas (cada persona solo ve lo suyo; ni admin ni socios leen sus registros)
 -- ---------------------------------------------------------------------
 drop policy if exists "ver perfiles" on public.perfiles;
-create policy "ver perfiles" on public.perfiles for select to authenticated using (id = auth.uid() or public.is_staff());
+create policy "ver perfiles" on public.perfiles for select to authenticated using (id = auth.uid() or public.is_admin());
 drop policy if exists "mis espacios" on public.espacios;
 create policy "mis espacios" on public.espacios for all to authenticated using (owner = auth.uid()) with check (owner = auth.uid());
 drop policy if exists "mis items" on public.items;
@@ -764,7 +755,7 @@ begin
   where id = p_id;
   perform public.auditar('cambiar_rol', t.rol || '→' || p_rol || ' ' || t.email, p_motivo);
   perform public.avisar(p_id, case when p_rol = 'socio' then '🤝 Ahora eres socio' else 'Tu cuenta ahora es de usuario' end,
-    case when p_rol = 'socio' then 'Al entrar verás el panel de administración.' else 'Al entrar verás tu app. Tus datos siguen intactos.' end,
+    case when p_rol = 'socio' then 'Al entrar podrás crear negocios en las apps.' else 'Al entrar verás tu app. Tus datos siguen intactos.' end,
     case when p_rol = 'socio' then '/admin/' else '/app/' end);
   return jsonb_build_object('ok', true, 'rol', p_rol);
 end $$;
@@ -4243,8 +4234,9 @@ grant execute on function public.cfx_ref_mio(), public.cfx_ref_registrar(text), 
 
 -- ---------------------------------------------------------------------
 -- CodeFix · Socios comunes (lo reparte nucleo/sincronizar.py). Los usan Billetera, Órbita y Estaciona (las otras apps tienen
--- sus propios socios). El socio entra con su correo y administra igual que el admin (cada app lo reconoce en su función de
--- administrador), pero solo el administrador dueño agrega o quita socios (CM → Control → 🤝 Socios). Lo que hace queda en el registro.
+-- sus propios socios). Solo el administrador dueño agrega o quita socios (CM → Control → 🤝 Socios).
+-- G234 🔒: el socio SOLO crea negocios (CM → /admin/ → ＋ Nuevo negocio) y ve los que creó él. Ya no administra: cfx_es_socio() (que las apps
+-- suman a su función de administrador) responde siempre que no; quien necesita saber si alguien es socio usa cfx_socio_uid(uid).
 -- ---------------------------------------------------------------------
 create table if not exists public.cfx_socios (email text primary key check (email = lower(email) and email ~ '^[^@\s]+@[^@\s]+\.[^@\s]+$'),
   nombre text not null default '' check (length(nombre) <= 60), creado timestamptz not null default now());
@@ -4252,8 +4244,46 @@ alter table public.cfx_socios enable row level security;
 revoke all on public.cfx_socios from anon, authenticated;
 create or replace function public.cfx_es_socio() returns boolean
 language sql stable security definer set search_path = '' as $$
-  select auth.uid() is not null and exists (select 1 from public.cfx_socios s join auth.users u on lower(u.email) = s.email where u.id = auth.uid())
+  select false
 $$;
+create or replace function public.cfx_socio_uid(p_uid uuid) returns boolean
+language sql stable security definer set search_path = '' as $$
+  select exists (select 1 from public.cfx_socios s join auth.users u on lower(u.email) = s.email where u.id = p_uid and u.email_confirmed_at is not null)
+$$;
+revoke all on function public.cfx_socio_uid(uuid) from public, anon, authenticated;
+-- Lo que ve el socio: { puede: ¿puede crear aquí?, negocios: [{ nombre, email, creado }] } solo con los que creó él. Cada app guarda quién lo creó a su manera:
+-- Reservaki barberias.socio_id · BiciTaller perfiles.created_by · Billetera negocios.socio_id · Despega profiles.created_by. Las otras apps: nada.
+create or replace function public.cfx_socio_mios() returns jsonb
+language plpgsql stable security definer set search_path = '' as $$
+declare u uuid := auth.uid(); puede boolean := false; q text; l jsonb;
+  tiene constant text := 'select exists (select 1 from pg_catalog.pg_attribute where attrelid = to_regclass($1) and attname = $2 and not attisdropped)';
+  a boolean; b boolean; c boolean; d boolean;
+begin
+  if u is null then return jsonb_build_object('puede', false, 'negocios', '[]'::jsonb); end if;
+  execute tiene into a using 'public.barberias', 'socio_id';
+  execute tiene into b using 'public.talleres', 'owner_id';
+  execute tiene into c using 'public.negocios', 'socio_id';
+  execute tiene into d using 'public.profiles', 'empresa';
+  if a then
+    execute 'select exists (select 1 from public.profiles where id = $1 and role = ''socio'' and not suspended and coalesce((permisos ->> ''crear'')::boolean, false))' into puede using u;
+    q := 'select x.nombre, p.email, x.created_at creado from public.barberias x join public.profiles p on p.id = x.owner_id where x.socio_id = $1';
+  elsif b then
+    execute 'select exists (select 1 from public.perfiles where id = $1 and rol = ''socio'' and not suspendido)' into puede using u;
+    q := 'select x.nombre, p.email, p.created_at creado from public.talleres x join public.perfiles p on p.id = x.owner_id where p.created_by = $1';
+  elsif c then
+    puede := public.cfx_socio_uid(u);
+    q := 'select x.nombre, u.email::text, u.created_at creado from public.negocios x join auth.users u on u.id = x.dueno where x.socio_id = $1';
+  elsif d then
+    puede := public.cfx_socio_uid(u);
+    q := 'select p.empresa nombre, p.email, p.created_at creado from public.profiles p where p.role = ''user'' and p.created_by = $1';
+  end if;
+  if puede then
+    execute 'select jsonb_agg(to_jsonb(t) order by t.creado desc) from (' || q || ' order by creado desc limit 500) t' into l using u;
+  end if;
+  return jsonb_build_object('puede', puede, 'negocios', coalesce(l, '[]'::jsonb));
+end $$;
+revoke all on function public.cfx_socio_mios() from public, anon;
+grant execute on function public.cfx_socio_mios() to authenticated;
 create or replace function public.cfx_socios_lista() returns jsonb
 language plpgsql stable security definer set search_path = '' as $$
 begin
@@ -8005,6 +8035,7 @@ begin
                and not (p_modo = 'vaciar' and t.relname = any(logs)) order by t.relname loop
       cond := null;
       for c in select a.attname, a.atttypid from pg_attribute a where a.attrelid = r.oid and a.attnum > 0 and not a.attisdropped
+          and not (a.attname = 'created_by' and r.tab in ('profiles', 'perfiles'))  -- G234: borrar a un socio no borra los negocios que creó
           and ((a.atttypid = 'uuid'::regtype and a.attname <> 'id' and (a.attname ~ usr or exists (select 1 from pg_constraint k
                  where k.conrelid = r.oid and k.contype = 'f' and a.attnum = any(k.conkey)
                    and k.confrelid in ('auth.users'::regclass, coalesce(to_regclass('public.profiles'), 0), coalesce(to_regclass('public.perfiles'), 0)))))
@@ -8527,7 +8558,8 @@ revoke all on public.cfx_clave_temporal from anon, authenticated;
 create or replace function public.cfx_clave_temporal_marcar(p_email text) returns void
 language plpgsql security definer set search_path = '' as $$
 begin
-  perform public.super_check();
+  -- G234: el socio también, pero solo con un negocio que creó él.
+  if not exists (select 1 from jsonb_array_elements(public.cfx_socio_mios() -> 'negocios') x where lower(x ->> 'email') = lower(trim(p_email))) then perform public.super_check(); end if;
   if coalesce(p_email, '') !~ '^[^@\s]+@[^@\s]+\.[^@\s]+$' then raise exception 'Correo no válido'; end if;
   insert into public.cfx_clave_temporal (email) values (lower(trim(p_email))) on conflict (email) do update set creado = now();
   perform public.cfx_anotar('clave temporal', lower(trim(p_email)));

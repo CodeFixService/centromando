@@ -52,7 +52,8 @@ revoke all on public.cfx_clave_temporal from anon, authenticated;
 create or replace function public.cfx_clave_temporal_marcar(p_email text) returns void
 language plpgsql security definer set search_path = '' as $$
 begin
-  perform <CHK>;
+  -- G234: el socio también, pero solo con un negocio que creó él.
+  if not exists (select 1 from jsonb_array_elements(public.cfx_socio_mios() -> 'negocios') x where lower(x ->> 'email') = lower(trim(p_email))) then perform <CHK>; end if;
   if coalesce(p_email, '') !~ '^[^@\s]+@[^@\s]+\.[^@\s]+$' then raise exception 'Correo no válido'; end if;
   insert into public.cfx_clave_temporal (email) values (lower(trim(p_email))) on conflict (email) do update set creado = now();
   perform public.cfx_anotar('clave temporal', lower(trim(p_email)));

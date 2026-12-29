@@ -59,20 +59,7 @@
       const s0 = sumarDias(h, -6), s1 = CM.completados(s0, h).length, logr = I.filter((i) => i.tipo === 'logro' && i.fecha >= s0).length, pr = I.filter((i) => i.tipo === 'problema' && i.estado === 'resuelto' && CM.diaDe(i.hecho_at) >= s0).length;
       x += '<div class="card"><h3>Revisión semanal</h3><p>Cumpliste <b>' + s1 + '</b> cosas, anotaste <b>' + logr + '</b> logros y resolviste <b>' + pr + '</b> problemas. Elige hoy <b>una</b> prioridad para la próxima semana.</p></div>';
     } else x += '<div class="card"><p class="sub">La revisión semanal y más consejos están en Pro.</p></div>';
-    // Invitar: QR y link para que otras personas creen su cuenta
-    const link = A.ROOT + 'index.html?registro=1';
-    x += '<div class="card"><h3>' + CM.ico('qr', 17) + ' Invita a usar Centro de Mando</h3><div class="qr-inv"><img id="qrInv" alt="Código QR para crear cuenta"><div><p class="sub">Quien escanee este código crea su cuenta y empieza a usar la app.</p>' +
-      '<div class="btns-s"><button type="button" class="small" data-qr="share">' + CM.ico('compartir', 15) + ' Compartir link</button><button type="button" class="small ghost" data-qr="bajar">' + CM.ico('bajar', 15) + ' Descargar QR</button></div></div></div></div>';
     el.innerHTML = x;
-    const qrUrl = (px) => { const q = qrcode(0, 'M'); q.addData(link); q.make(); const nm = q.getModuleCount(), k = Math.floor(px / (nm + 8)), c = document.createElement('canvas'); c.width = c.height = k * (nm + 8); const g = c.getContext('2d'); g.fillStyle = '#fff'; g.fillRect(0, 0, c.width, c.height); g.fillStyle = '#000'; for (let r = 0; r < nm; r++) for (let j = 0; j < nm; j++) if (q.isDark(r, j)) g.fillRect((j + 4) * k, (r + 4) * k, k, k); return c.toDataURL('image/png'); };
-    const cargarQR = () => global.qrcode ? Promise.resolve() : new Promise((ok, no) => { const sc = document.createElement('script'); sc.src = A.ROOT + 'shared/vendor/qrcode.js'; sc.onload = ok; sc.onerror = no; document.head.appendChild(sc); });
-    cargarQR().then(() => { const im = el.querySelector('#qrInv'); if (im) im.src = qrUrl(300); }).catch(() => {});
-    el.querySelectorAll('[data-qr]').forEach((b) => { b.onclick = async (e) => {
-      e.stopPropagation();
-      if (b.dataset.qr === 'bajar') { await cargarQR(); A.descargar(qrUrl(1000), 'qr-centro-de-mando.png'); return; }
-      const t = 'Te invito a Centro de Mando: anota tareas, pedidos y recordatorios que no se te olvidan. Crea tu cuenta aquí: ' + link;
-      if (navigator.share) { try { await navigator.share({ title: 'Centro de Mando', text: t }); } catch (er) { /* canceló */ } } else window.open('https://wa.me/?text=' + encodeURIComponent(t), '_blank', 'noopener');
-    }; });
     el.onclick = (e) => { const b = e.target.closest('[data-n],[data-ir]'); e.stopPropagation(); if (!b) return; if (b.dataset.n) { ui.n = +b.dataset.n; CM.pintar(); } else CM.ir(b.dataset.ir); };
   }
   CM.mod.panel = { render };
