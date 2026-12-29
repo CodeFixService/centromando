@@ -6,7 +6,7 @@
 //   'x/' ya es la página 'x/index.html': no se baja dos veces. 'no-cache' = pregunta si cambió; lo que ya bajó la página no se baja de nuevo.
 const ARCHIVOS = ['./', 'manifest.webmanifest', 'version.json', 'icons/icon-192.png',
   'shared/app.css', 'shared/app.js', 'shared/adelanto.js', 'shared/tarde.js', 'shared/publica.js', 'shared/ayuda-mas.js', 'shared/errores.js', 'shared/cola.js', 'shared/empresa.js', 'shared/buscar.js', 'shared/limpiar.js', 'shared/equipos.js', 'shared/filtro.js', 'shared/vendor/letras/inter.woff2', 'shared/ui.js', 'shared/vendor/bootstrap-utilities.min.css', 'shared/seguro.js', 'shared/vitrina.js', 'shared/datos.js', 'shared/carga.js', 'shared/ayuda.js', 'shared/ia.js', 'shared/premium.js', 'shared/humano.js', 'shared/verificar.js', 'shared/pagos.js', 'shared/respaldo.js', 'shared/voz.js', 'shared/fotos.js', 'shared/auto.js', 'shared/barra.js', 'shared/tema.css', 'shared/galaxia.css', 'shared/config.js', 'shared/vendor/supabase.js',
-  'app/', 'app/cm.css', 'app/cm.js', 'app/anotar.js', 'app/estilo.js', 'app/m-hoy.js', 'app/m-pendientes.js', 'app/m-checklist.js', 'admin/anuncios.js', 'app/m-estudio.js', 'shared/est-motor.js', 'shared/est-importador.js',
+  'app/', 'app/cm.css', 'app/cm.js', 'app/anotar.js', 'app/estilo.js', 'app/m-hoy.js', 'app/m-avisos.js', 'app/m-pendientes.js', 'app/m-checklist.js', 'admin/anuncios.js', 'app/m-estudio.js', 'shared/est-motor.js', 'shared/est-importador.js',
   'app/m-pedidos.js', 'shared/vendor/qrcode.js', 'shared/qr.js', 'shared/comprobante.js', 'shared/impresora.js', 'app/m-mas.js', 'admin/', 'admin/admin.js', 'admin/apps.js', 'admin/socio.js', 'admin/dinero.js', 'admin/panel.js', 'admin/panel-despega.js', 'admin/panel-barberia.js', 'admin/panel-bicitaller.js', 'admin/panel-estaciona.js', 'admin/panel-billetera.js', 'admin/pagos.js', 'admin/control.js', 'admin/optimizar.js', 'admin/modulos.js', 'admin/analitica.js', 'admin/mensajes.js', 'shared/iconos.js', 'shared/instalar.js'];
 const META = 'cm-meta';
 let reinstalando = null;
@@ -99,11 +99,11 @@ self.addEventListener('push', (e) => {
   let d = {};
   try { d = e.data ? e.data.json() : {}; } catch (err) { d = { title: e.data && e.data.text() }; }
   cfxAck(e, d);
-  const conItem = /item=[0-9a-f-]{36}/.test(d.url || '');
+  const conItem = /item=[0-9a-f-]{36}/.test(d.url || ''), noche = /\?manana$/.test(d.url || '');  // G234: el aviso de las 20:30
   e.waitUntil(self.registration.showNotification(d.title || 'Centro de Mando', {
     body: d.body || '', icon: 'icons/icon-192.png', badge: 'icons/badge.png', tag: d.tag, data: { url: d.url || '/', id: d.tag },
     renotify: !!d.tag, requireInteraction: conItem, vibrate: [200, 100, 200],
-    actions: conItem ? [{ action: 'hecho', title: '✓ Listo' }, { action: 'mas1h', title: '⏰ 1 hora más' }] : /#nuevo/.test(d.url || '') ? [{ action: 'abrir', title: '✏️ Anotar' }] : []
+    actions: conItem ? [{ action: 'hecho', title: '✓ Listo' }, { action: 'mas1h', title: '⏰ 1 hora más' }] : noche ? [{ action: 'manana', title: '→ Pasar a mañana' }] : []
   }));
 });
 async function accionAviso(id, accion) {
@@ -112,13 +112,13 @@ async function accionAviso(id, accion) {
   const r = await fetch(c.SUPABASE_URL + '/rest/v1/rpc/notif_accion', { method: 'POST', headers: { 'Content-Type': 'application/json', apikey: c.SUPABASE_ANON_KEY, Authorization: 'Bearer ' + c.SUPABASE_ANON_KEY }, body: JSON.stringify({ p_notif: id, p_accion: accion }) });
   const t = await r.json();
   if (t === 'no') throw new Error('no');
-  return self.registration.showNotification(accion === 'hecho' ? '✓ Marcado como listo' : '⏰ Te aviso en 1 hora', { body: '', icon: 'icons/icon-192.png', badge: 'icons/badge.png', tag: 'ok-' + id, silent: true })
+  return self.registration.showNotification(accion === 'hecho' ? '✓ Marcado como listo' : accion === 'manana' ? '→ Quedó para mañana' : '⏰ Te aviso en 1 hora', { body: '', icon: 'icons/icon-192.png', badge: 'icons/badge.png', tag: 'ok-' + id, silent: true })
     .then(() => setTimeout(() => self.registration.getNotifications({ tag: 'ok-' + id }).then((l) => l.forEach((n) => n.close())), 4000));
 }
 self.addEventListener('notificationclick', (e) => {
   e.notification.close();
   const dat = e.notification.data || {};
-  if (e.action === 'hecho' || e.action === 'mas1h') { e.waitUntil(accionAviso(dat.id, e.action).catch(() => self.clients.openWindow(new URL((dat.url || '/').replace(/^\//, ''), self.registration.scope).href))); return; }
+  if (['hecho', 'mas1h', 'manana'].includes(e.action)) { e.waitUntil(accionAviso(dat.id, e.action).catch(() => self.clients.openWindow(new URL((dat.url || '/').replace(/^\//, ''), self.registration.scope).href))); return; }
   const url = new URL((e.notification.data && e.notification.data.url || '/').replace(/^\//, ''), self.registration.scope).href;
   e.waitUntil(self.clients.matchAll({ type: 'window', includeUncontrolled: true }).then((l) => {
     for (const c of l) { if (c.url.split('#')[0] === url.split('#')[0] && 'focus' in c) { c.navigate(url); return c.focus(); } }

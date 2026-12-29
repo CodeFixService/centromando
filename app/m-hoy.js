@@ -25,8 +25,10 @@
     x += seccion('atras', 'Atrasado', atras, { mal: true, mover: true, fecha: true });
     x += seccion('hoy', 'Hoy', deHoy, {}) || '<div class="card"><p class="empty">' + (atras.length ? 'Nada más para hoy.' : 'Nada para hoy.') + '</p></div>';
     if (man.length) x += '<div class="card sec-c"><button type="button" class="man-l" data-man aria-expanded="' + ui.man + '"><b>Mañana · ' + man.length + '</b>' + (ui.man ? '' : '<span>' + esc(man.map((i) => (CM.hora(i) ? CM.hora(i) + ' ' : '') + corto(i)).join(', ')) + '</span>') + '<i class="flecha' + (ui.man ? ' on' : '') + '">' + CM.ico('der', 16) + '</i></button>' + (ui.man ? man.map((i) => CM.fila(i, {})).join('') : '') + '</div>';
-    if (CM.cuenta.rol === 'admin') x += '<div id="hAvisos"></div>';  // G234 parte 4: avisos de CodeFix (pagos por aprobar, soporte y fallas)
+    if (CM.cuenta.rol === 'admin') x += '<div id="hAvisos"></div>';
     el.innerHTML = x;
+    // Lo de CodeFix (pagos por aprobar, soporte y fallas) llega después, sin frenar la pantalla. Si no carga, no se ve nada.
+    if (CM.cuenta.rol === 'admin') { if (CM.mod.avisos) CM.mod.avisos.render(el.querySelector('#hAvisos')); else setTimeout(() => CM.cargarMod('avisos').then(() => { const z = document.getElementById('hAvisos'); if (z) CM.mod.avisos.render(z); }).catch(() => {}), 600); }
 
     el.onclick = (e) => {
       const b = e.target.closest('[data-mas],[data-man]');

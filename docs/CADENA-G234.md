@@ -81,7 +81,13 @@ Barra: **Hoy · Pedidos · ＋ Anotar · Pendientes · Más**
 - Fuera (pantallas, opciones, avisos en la app y código que quede sin uso): lista del punto 5, la medición de uso con pausas (`latido`), Plan Pro, pagar, verificar identidad y todo límite de plan. `cfx_pago_estado` y `CFX_PAGOS.revisar` ya no se piden en `/app/`. Que ninguna cuenta quede con tope por ser "gratis".
 - Actualizar la guía (`CM.tour`), el buscador (DIC si aplica), `manifest` (descripción) y ARCHIVOS de sw.js. La 🎬 Estudio cuelga de Cerebro (solo admin): **no se pierde**, pasa a Más.
 
-### ⬜ 4/6 Clientes, avisos a tarea y dos avisos al día
+### ✅ 4/6 Clientes, avisos a tarea y dos avisos al día
+**Notas de la parte 4** (rama `claude/g234-parte4`; mirado a 320 px oscuro como admin con base local; SQL 2 veces y los avisos de un día simulados):
+- Ficha de tarea: bloque "Cliente" (`datos.cliente`, `datos.tel`). La fila muestra "Escribirle" y, si ya tocaba, "No respondió: +2 días". `CM.completar` los pasa a la próxima; **la parte 5 debe sumar ahí su checklist**. `CM.telVer` quedó en `cm.js` (Pedidos usa esa).
+- `app/m-avisos.js` (nuevo, ya en ARCHIVOS): pagos, soporte y fallas en Hoy, máx. cada 5 min. Usa `admin/apps.js` y las sesiones conectadas en el Panel; una app sin conectar no se cuenta. Pagos de Mercado Pago y Flow no cuentan: se aprueban solos. La tarea lleva `datos.cf`.
+- SQL: `pendientes_al` (interna, nadie puede llamarla desde la app) decide qué queda. 20:30 no cuenta lo de hoy que aún no llega a su hora. `notif_accion('manana')` + botón en `sw.js` (url `#hoy?manana`).
+- Interruptores de Avisos: `resumen_manana` y `cierre_noche` (ya existían; quien apagó antes el cierre del día parte con el de 20:30 apagado). El iPhone no muestra botones en las notificaciones: ahí se abre Hoy.
+- **Ojo 6:** el botón "Pasar a mañana" necesita la base nueva y la app liberada. No se probó con una notificación real ni con otra app conectada de verdad: que Josué lo mire en su teléfono.
 - **Función 2, seguimiento:** una tarea puede llevar nombre y WhatsApp (`datos.cliente`, `datos.tel`; reutilizar el formato de teléfono de Pedidos), botón para escribirle, y "No respondió → +2 días".
 - **Función 3, aviso a tarea:** en Hoy, solo admin: pagos por aprobar, soporte y fallas, con su número. Tocar = va al Panel; "＋ Tarea" lo deja para hoy, sin duplicar. Solo leer con las RPC que el Panel ya usa; que no frene la carga de Hoy y, si una app no responde, no muestre error.
 - **Función 6, avisos** (`tareas_periodicas`): quedan solo dos generales: 08:00 lo de hoy (con atrasados) y 20:30 lo que quedó, con acción "Pasar a mañana". Si no hay nada, no se manda. Se van: "¿Algo que anotar?", lo de mañana a las 08:00, plan de la semana, inicio y fin de horario, y cierre del día. **Los avisos por hora (1 hora antes, insistir) quedan igual.** Ajustar la hoja Avisos de Más a esto.

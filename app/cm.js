@@ -40,6 +40,7 @@
   /* ---------- Datos ---------- */
   const DEF = { idea: 'nueva', tarea: 'abierto', proyecto: 'abierto' };
   CM.pad = pad;
+  CM.telVer = (t) => { const n = A.telNorm(t); return n.length === 11 && n.startsWith('569') ? '+56 9 ' + n.slice(3, 7) + ' ' + n.slice(7) : t || ''; };
   CM.get = (id) => CM.items.find((i) => i.id === id);
   CM.por = (tipo) => CM.items.filter((i) => i.tipo === tipo);
   CM.hijos = (id, tipo) => CM.items.filter((i) => i.padre === id && (!tipo || i.tipo === tipo));
@@ -132,7 +133,7 @@
     recordatorio: 'Tarea', falta: 'Lo que falta', pedido: 'Pedido', checklist: 'Checklist' };
   CM.nombre = NOMBRE;
   const CAMPOS = {
-    tarea: ['titulo', 'cuerpo', 'fecha', 'hora', 'rep', 'prioridad', 'espacio', 'estado'], falta: ['titulo', 'lista', 'cant', 'para'], proyecto: ['titulo', 'cuerpo', 'fecha', 'espacio', 'estado', 'donde'],
+    tarea: ['titulo', 'cuerpo', 'fecha', 'hora', 'rep', 'cliente', 'prioridad', 'espacio', 'estado'], falta: ['titulo', 'lista', 'cant', 'para'], proyecto: ['titulo', 'cuerpo', 'fecha', 'espacio', 'estado', 'donde'],
     idea: ['titulo', 'cuerpo', 'espacio'], problema: ['titulo', 'cuerpo', 'espacio', 'estado'], solucion: ['titulo', 'cuerpo'], nota: ['titulo', 'cuerpo', 'espacio', 'etiquetas'],
     leccion: ['titulo', 'cuerpo'], recordatorio: ['titulo', 'cuerpo', 'aviso', 'repite']
   };
@@ -165,6 +166,7 @@
       '<div class="row"><div><label for="fCan">Cantidad</label><input id="fCan" maxlength="30" value="' + esc(dt.cant || '') + '"></div><div><label for="fPar">Para quién</label><input id="fPar" maxlength="40" value="' + esc(dt.para || '') + '"></div></div>';
     if (f.includes('donde')) h += '<label for="fDon">Dónde quedé (para retomar sin perderte)</label><input id="fDon" maxlength="200" value="' + esc(dt.donde || '') + '" placeholder="Ej: falta conectar el pago">';
     if (f.includes('rep')) { const rp = dt.rep || []; h += '<label>Repetir</label><div class="chips" id="fRep2">' + [1, 2, 3, 4, 5, 6, 7].map((n) => '<button type="button" class="chip' + (rp.includes(n) ? ' on' : '') + '" data-d="' + n + '">' + ['L', 'M', 'X', 'J', 'V', 'S', 'D'][n - 1] + '</button>').join('') + '<button type="button" class="chip' + (dt.mes ? ' on' : '') + '" data-d="mes">Cada mes</button></div>'; }
+    if (f.includes('cliente')) h += '<details class="f-cli"' + (dt.cliente || dt.tel ? ' open' : '') + '><summary class="sub">' + CM.ico('usuario', 14) + ' Cliente</summary><div class="row"><div><label for="fCli">Nombre</label><input id="fCli" maxlength="60" autocomplete="off" value="' + esc(dt.cliente || '') + '"></div><div><label for="fTel">WhatsApp</label><input id="fTel" type="tel" inputmode="tel" maxlength="20" placeholder="9 1234 5678" value="' + esc(CM.telVer(dt.tel)) + '"></div></div></details>';
     if (f.includes('etiquetas')) h += '<label for="fEti">Etiquetas (separadas por coma)</label><input id="fEti" maxlength="120" value="' + esc((o.etiquetas || []).join(', ')) + '">';
     if (f.includes('aviso')) h += '<div class="row"><div><label for="fAvi">Avisar el</label><input id="fAvi" type="datetime-local" value="' + localISO(o.aviso_at) + '"></div><div><label for="fRep">Repetir</label>' + sel('fRep', [['', 'No repetir'], ['diario', 'Cada día'], ['semanal', 'Cada semana'], ['mensual', 'Cada mes']], o.repite) + '</div></div>';
     if (it && HIJOS[tipo]) {
@@ -177,6 +179,7 @@
       if (it && HIJOS[tipo]) pintarHijos(dlg, it);
       const r2 = $$('fRep2'); if (r2) r2.onclick = (e) => { const b = e.target.closest('[data-d]'); if (!b) return; b.classList.toggle('on'); r2.querySelectorAll('[data-d]').forEach((x) => { if ((x.dataset.d === 'mes') !== (b.dataset.d === 'mes')) x.classList.remove('on'); }); };  // o días de la semana, o cada mes
       if (it) CM.activarCompartir(dlg, it);
+      const tl = $$('fTel'); if (tl) tl.onblur = () => { tl.value = CM.telVer(tl.value); };
       if (it && $$('fDel')) $$('fDel').onclick = async () => { if (await A.confirmar('¿Borrar "' + (it.titulo || NOMBRE[tipo]) + '" y lo que depende de él?', 'Sí, borrar')) { dlg.close(); CM.del(it.id); } };
       $$('fOk').onclick = async () => {
         const v = (x) => { const e = $$(x); return e ? e.value : undefined; };
@@ -194,6 +197,11 @@
         const nd = Object.assign({}, dt);
         if (v('fDon') !== undefined) nd.donde = v('fDon').trim();
         if (v('fHor') !== undefined) { if (v('fHor')) nd.hora = v('fHor'); else delete nd.hora; }
+        if (tl) {  // seguimiento: a quién escribirle
+          const n = A.telNorm(tl.value), c = v('fCli').trim();
+          if (tl.value.trim() && n.length < 10) { $$('fErr').textContent = 'Revisa el WhatsApp: le faltan números'; tl.focus(); return; }
+          if (c) nd.cliente = c; else delete nd.cliente; if (n) nd.tel = n; else delete nd.tel;
+        }
         if (v('fLis') !== undefined) { nd.lista = v('fLis').trim() || 'General'; nd.cant = v('fCan').trim(); nd.para = v('fPar').trim(); }
         if (r2) {
           const on = Array.from(r2.querySelectorAll('.on')).map((b) => b.dataset.d), rp = on.filter((x) => x !== 'mes').map(Number);
@@ -355,7 +363,7 @@
   CM.buscar = function () {
     const d = modal('<h2>Buscar</h2><input id="bQ" type="search" placeholder="Escribe una palabra…" autocomplete="off"><div id="bR" class="busca-r"></div><div class="btns"><button class="ghost" data-cerrar type="button">Cerrar</button></div>');
     const q = d.querySelector('#bQ'), r = d.querySelector('#bR');
-    const texto = (i) => sinTilde([i.titulo, i.cuerpo, i.datos && i.datos.nota, i.datos && (i.datos.items || []).map((x) => [x.que, x.color, x.nota].join(' ')).join(' '), i.datos && i.datos.lista, i.datos && i.datos.para, i.tipo === 'checklist' ? (i.datos.p || []).join(' ') : ''].join(' '));
+    const texto = (i) => sinTilde([i.titulo, i.cuerpo, i.datos && i.datos.nota, i.datos && (i.datos.items || []).map((x) => [x.que, x.color, x.nota].join(' ')).join(' '), i.datos && i.datos.lista, i.datos && i.datos.para, i.datos && i.datos.cliente, i.tipo === 'checklist' ? (i.datos.p || []).join(' ') : ''].join(' '));
     q.oninput = () => {
       const v = sinTilde(q.value.trim());
       if (v.length < 2) { r.innerHTML = '<p class="sub">Escribe al menos 2 letras.</p>'; return; }
@@ -379,9 +387,9 @@
     }
     await CM.upd(it.id, { estado: FIN[it.tipo] || 'hecho' });
     if (CM.seRepite(it)) {
-      const { hora, rep, mes } = it.datos, f = CM.proxima(it.datos, it.fecha && it.fecha > hoy() ? it.fecha : hoy());
+      const { hora, rep, mes, cliente, tel } = it.datos, f = CM.proxima(it.datos, it.fecha && it.fecha > hoy() ? it.fecha : hoy());
       if (!CM.items.some((x) => x.tipo === 'tarea' && x.titulo === it.titulo && x.fecha === f && x.estado !== 'hecho')) {
-        await CM.add('tarea', { titulo: it.titulo, cuerpo: it.cuerpo || '', fecha: f, prioridad: it.prioridad, espacio_id: it.espacio_id, datos: Object.assign({ hora }, mes ? { mes } : { rep }) });
+        await CM.add('tarea', { titulo: it.titulo, cuerpo: it.cuerpo || '', fecha: f, prioridad: it.prioridad, espacio_id: it.espacio_id, datos: Object.assign({ hora, cliente, tel }, mes ? { mes } : { rep }) });
         toast('Listo. La próxima: ' + A.fCorta(f));
       }
     }
@@ -394,14 +402,17 @@
   CM.fila = (i, o) => {
     const ab = CM.abierto(i), h = CM.hora(i), d = i.datos || {}, e = CM.espacio(i.espacio_id), sub = [], mio = !CM.ajeno(i), b = (at, t) => '<button type="button" class="small ghost" data-id="' + i.id + '" ' + at + '>' + t + '</button>';
     if (i.tipo === 'pedido') sub.push((d.items || []).map((x) => x.que).slice(0, 3).join(', ') + (i.estado === 'listo' ? ' · listo para entregar' : ''));
+    if (i.tipo === 'tarea' && d.cliente) sub.push(d.cliente);
     if (CM.repTxt(d)) sub.push(CM.repTxt(d));
     if (i.tipo === 'proyecto' && d.donde) sub.push(d.donde);
     const p = CM.hijos(i.id, 'tarea'); if (p.length) sub.push(p.filter((x) => !CM.abierto(x)).length + '/' + p.length + ' pasos');
+    // Seguimiento de un cliente: escribirle y, si no contesta (y ya tocaba), dejarlo para 2 días más.
+    const seg = !ab || i.tipo !== 'tarea' ? '' : (d.tel ? b('data-act="wsp"', CM.ico('wsp', 15) + ' Escribirle') : '') + ((d.tel || d.cliente) && mio && CM.dia(i) <= hoy() ? b('data-act="mv" data-n="2"', 'No respondió: +2 días') : '');
     const pie = (i.tipo === 'proyecto' ? '<span class="pill info">Proyecto</span>' : '') + (ab && CM.haciendo(i) ? '<span class="pill warn">Haciendo</span>' : '') + (ab && i.prioridad === 2 ? '<span class="pill bad">Urgente</span>' : '') + CM.pillCompartido(i) +
       (e && !o.sinArea ? '<span class="pt"><i style="background:' + esc(e.color) + '"></i>' + esc(e.nombre) + '</span>' : '') + (ab && o.fecha ? '<span class="sub">' + A.fCorta(CM.dia(i)) + '</span>' : '');
     return '<div class="fila p-f' + (ab ? '' : ' hecha') + '">' + (o.mover ? '' : CM.chk(i)) + '<div class="grow"><button type="button" class="tit" data-act="ficha" data-id="' + i.id + '">' + (i.prioridad === 3 && ab ? CM.ico('estrella', 13) + ' ' : '') + esc((i.tipo === 'pedido' ? 'Entregar pedido de ' : '') + CM.tituloDe(i)) +
       (sub.filter(Boolean).length ? '<small class="muted">' + esc(sub.filter(Boolean).join(' · ')) + '</small>' : '') + '</button>' + (pie ? '<div class="f-pie">' + pie + '</div>' : '') +
-      (o.mover ? '<div class="f-ac">' + b('data-act="ok"', CM.ico('check', 15) + ' Listo') + (mio ? b('data-act="mv" data-n="0"', 'Hoy') + b('data-act="mv" data-n="1"', 'Mañana') : '') + '</div>' : '') + '</div>' +
+      (o.mover || seg ? '<div class="f-ac">' + (o.mover ? b('data-act="ok"', CM.ico('check', 15) + ' Listo') + (mio ? b('data-act="mv" data-n="0"', 'Hoy') + b('data-act="mv" data-n="1"', 'Mañana') : '') : '') + seg + '</div>' : '') + '</div>' +
       (h && ab ? '<span class="hora">' + esc(h) + '</span>' : '') +
       (o.poner && mio ? b('data-act="mv" data-n="0"', 'Hoy') + '<label class="x f-cal" aria-label="Elegir fecha">' + CM.ico('calendario', 18) + '<input type="date" data-fe="' + i.id + '" aria-label="Elegir fecha"></label>' : '') + '</div>';
   };
@@ -418,6 +429,7 @@
     const b = e.target.closest('[data-act]'), it = b && CM.get(b.dataset.id); if (!it || b.disabled) return;
     try {
       if (b.dataset.act === 'ficha') { CM.ficha(it.id); return; }
+      if (b.dataset.act === 'wsp') { const n = ((it.datos.cliente || '').trim().split(/\s+/)[0]); window.open(A.wa(it.datos.tel, 'Hola' + (n ? ' ' + n : '') + ', '), '_blank', 'noopener'); return; }
       b.disabled = true;  // dos toques seguidos cuentan una vez
       if (b.dataset.act === 'mv') await CM.pasarA(it, sumarDias(hoy(), Number(b.dataset.n)));
       else if (!CM.abierto(it)) await CM.upd(it.id, { estado: DEF[it.tipo] || 'abierto' });

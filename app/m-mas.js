@@ -64,11 +64,11 @@
       '<div id="vL" class="sub">Cargando…</div>',
     espacios: () => CM.espacios.filter((e) => !e.archivado).map((e) => '<div class="fila"><i class="dot" style="background:' + esc(e.color) + '"></i><span>' + esc(e.nombre) + ' <span class="sub">' + (e.modo === 'trabajo' ? 'trabajo ' + esc((e.horario || {}).desde || '') + '–' + esc((e.horario || {}).hasta || '') : 'personal') + '</span></span><button type="button" class="x" data-act="esp" data-id="' + e.id + '" aria-label="Editar">' + CM.ico('lapiz', 16) + '</button></div>').join('') +
       '<button type="button" class="small ghost" data-act="nesp">+ Área</button>',
-    avisos: () => { const p = CM.cuenta.prefs || {}; return '<label class="chk2"><input id="v1" type="checkbox"' + (p.insistir === false ? '' : ' checked') + '> Insistir si no tacho algo con hora (a los 15 min y a la hora)</label>' +
-      '<label class="chk2"><input id="v2" type="checkbox"' + (p.cabeza === false ? '' : ' checked') + '> Preguntarme "¿Algo que anotar?" 2 veces al día</label>' +
-      '<div class="dos"><label>1ª vez<input id="v3" type="time" value="' + esc(p.cabeza_h1 || '13:00') + '"></label><label>2ª vez<input id="v4" type="time" value="' + esc(p.cabeza_h2 || '20:30') + '"></label></div>' +
-      '<label class="chk2"><input id="v5" type="checkbox"' + (p.plan_semana === false ? '' : ' checked') + '> Plan de la semana (domingo 20:00)</label>' +
-      '<p class="sub">Siempre: lo de mañana a las 08:00 del día antes y lo de hoy 1 hora antes. Desde la notificación puedes tocar <b>Listo</b> o <b>1 hora más</b>.</p>' +
+    avisos: () => { const p = CM.cuenta.prefs || {}; return '<label class="chk2"><input id="v2" type="checkbox"' + (p.resumen_manana === false ? '' : ' checked') + '> 08:00 · Lo de hoy, con lo atrasado</label>' +
+      '<label class="chk2"><input id="v3" type="checkbox"' + (p.cierre_noche === false ? '' : ' checked') + '> 20:30 · Lo que quedó, para pasarlo a mañana</label>' +
+      '<p class="sub">Si no hay nada, no se manda.</p>' +
+      '<label class="chk2"><input id="v1" type="checkbox"' + (p.insistir === false ? '' : ' checked') + '> Insistir si no tacho algo con hora (a los 15 min y a la hora)</label>' +
+      '<p class="sub">Lo que tiene hora siempre avisa 1 hora antes, y las tareas también a la hora. Desde la notificación puedes tocar <b>Listo</b> o <b>1 hora más</b>.</p>' +
       '<button type="button" data-act="avisos">Guardar avisos</button>'; },
     datos: () => {
       return (uso ? '<p class="sub" style="margin-top:0">' + uso.items.toLocaleString('es-CL') + ' registros · ' + mb(uso.bytes) + '</p>' : '') +
@@ -86,7 +86,7 @@
   async function acciones(e, z, redibujar) {
     const b = e.target.closest('[data-act]'); if (!b) return; const a = b.dataset.act, c = CM.cuenta, p = c.prefs || {};
     try {
-      if (a === 'avisos') { await CM.guardarPrefs({ insistir: z.querySelector('#v1').checked, cabeza: z.querySelector('#v2').checked, cabeza_h1: z.querySelector('#v3').value || '13:00', cabeza_h2: z.querySelector('#v4').value || '20:30', plan_semana: z.querySelector('#v5').checked }); toast('Avisos guardados'); }
+      if (a === 'avisos') { await CM.guardarPrefs({ insistir: z.querySelector('#v1').checked, resumen_manana: z.querySelector('#v2').checked, cierre_noche: z.querySelector('#v3').checked }); toast('Avisos guardados'); }
       else if (a === 'vcopiar') { await navigator.clipboard.writeText(z.querySelector('#vCod').textContent); toast('Código copiado'); }
       else if (a === 'vincular') { const r = await rpc('vincular', { p_codigo: z.querySelector('#vIn').value }); toast('Vinculado con ' + r.nombre); await CM.vinculos(true); pintarVinc(z); }
       else if (a === 'desv') { if (await A.confirmar('¿Desvincular a ' + b.dataset.n + '? Dejan de ver lo que se compartieron.', 'Desvincular')) { await rpc('desvincular', { p_otro: b.dataset.id }); await CM.vinculos(true); await CM.cargar(); pintarVinc(z); } }

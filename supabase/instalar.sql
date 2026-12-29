@@ -896,13 +896,23 @@ end $$;
 
 -- ---------------------------------------------------------------------
 -- J. Piloto automático (cron cada 5 minutos)
---   · recordatorios · resumen de la mañana · inicio y fin del horario de trabajo
---   · cierre del día · limpieza diaria
+--   · recordatorios · 08:00 lo de hoy · 20:30 lo que quedó · lo que tiene hora · limpieza diaria
 -- ---------------------------------------------------------------------
+-- G234: lo que una persona tiene sin terminar hasta un día (con lo atrasado). De ese mismo día, solo lo que no tiene hora o cuya hora ya llegó (p_hasta 'HH:MI').
+create or replace function public.pendientes_al(p_uid uuid, p_dia date, p_hasta text, p_tz text) returns table (id uuid, dia date, h text)
+language sql stable security definer set search_path = '' as $$
+  select x.id, x.dia, x.h from (
+    select i.id, case when i.tipo = 'recordatorio' then (i.aviso_at at time zone p_tz)::date else i.fecha end as dia,
+      case when i.tipo = 'recordatorio' then to_char(i.aviso_at at time zone p_tz, 'HH24:MI') else nullif(i.datos ->> 'hora', '') end as h
+    from public.items i where i.owner = p_uid and i.tipo in ('tarea', 'proyecto', 'pedido', 'recordatorio')
+      and i.estado not in ('hecho', 'resuelto', 'lograda', 'elegida', 'descartada')) x
+  where x.dia < p_dia or (x.dia = p_dia and (x.h is null or x.h <= p_hasta))
+$$;
+revoke all on function public.pendientes_al(uuid, date, text, text) from public, anon, authenticated;
 create or replace function public.tareas_periodicas(p_ahora timestamptz default now()) returns jsonb
 language plpgsql security definer set search_path = '' as $$
 declare
-  r record; e record; loc timestamp; hoy_l date; hm time; dow int; n1 int; n2 int; top text; hay boolean;
+  r record; e record; loc timestamp; hoy_l date; hm time; n1 int; n2 int; top text; noche boolean;
   recs int := 0; avisos int := 0;
 begin
   -- 1. Recordatorios que ya tocan.
@@ -925,32 +935,21 @@ begin
   for r in select p.id, p.prefs, coalesce(p.prefs ->> 'tz', 'America/Santiago') as tz from public.perfiles p
            where not p.suspendido and p.visto_at > now() - interval '30 days'
   loop
-    loc := p_ahora at time zone r.tz; hoy_l := loc::date; hm := loc::time; dow := extract(isodow from loc)::int;
+    loc := p_ahora at time zone r.tz; hoy_l := loc::date; hm := loc::time;
 
-    if hm >= '08:00' and hm < '08:15' and coalesce(r.prefs ->> 'resumen_manana', 'true') <> 'false' then
-      if public.marcar_aviso(r.id, hoy_l, 'manana') then
-        select count(*) into n1 from public.items where owner = r.id and tipo = 'tarea' and estado <> 'hecho' and fecha <= hoy_l;
-        select count(*) into n2 from public.items where owner = r.id and tipo = 'recordatorio' and estado = 'abierto' and (aviso_at at time zone r.tz)::date = hoy_l;
-        select titulo into top from public.items where owner = r.id and tipo = 'tarea' and estado <> 'hecho' and fecha <= hoy_l
-          order by prioridad desc, created_at limit 1;
-        perform public.avisar(r.id, 'Buenos días',
-          case when n1 + n2 = 0 then 'Sin pendientes para hoy. Elige tu Top 3 y empieza con calma.'
-               else 'Hoy: ' || n1 || ' tareas y ' || n2 || ' recordatorios. Empieza por: ' || coalesce(top, 'lo más importante') end, '/app/#hoy');
-        avisos := avisos + 1;
-      end if;
-    end if;
-
-    -- v3.6/3.7: lo de mañana (tareas, recordatorios y pedidos por entregar) se avisa hoy a las 08:00.
-    if hm >= '08:00' and hm < '08:15' then
-      select count(*), string_agg(t, ', ') into n1, top from (
-        select case when tipo = 'pedido' then 'entregar pedido de ' || titulo else titulo end as t from public.items
-        where owner = r.id and estado not in ('hecho', 'resuelto')
-          and ((tipo in ('tarea', 'pedido') and fecha = hoy_l + 1) or (tipo = 'recordatorio' and (aviso_at at time zone r.tz)::date = hoy_l + 1))
-        order by coalesce(datos ->> 'hora', to_char(aviso_at at time zone r.tz, 'HH24:MI'), '99'), created_at limit 4) x;
-      if n1 > 0 and public.marcar_aviso(r.id, hoy_l, 'manana_sig') then
-        select count(*) into n2 from public.items where owner = r.id and estado not in ('hecho', 'resuelto')
-          and ((tipo in ('tarea', 'pedido') and fecha = hoy_l + 1) or (tipo = 'recordatorio' and (aviso_at at time zone r.tz)::date = hoy_l + 1));
-        perform public.avisar(r.id, 'Mañana tienes ' || n2 || case when n2 = 1 then ' cosa' else ' cosas' end, top || case when n2 > 4 then '…' else '' end, '/app/#hoy');
+    -- G234: solo dos avisos generales: 08:00 lo de hoy (con lo atrasado) y 20:30 lo que quedó. Si no hay nada, no se manda.
+    -- "Lo que quedó" no cuenta lo de hoy que todavía no llega a su hora. El aviso de la noche trae el botón "Pasar a mañana" (url con ?manana → notif_accion).
+    noche := hm >= '20:30';
+    if (hm >= '08:00' and hm < '08:15' and coalesce(r.prefs ->> 'resumen_manana', 'true') <> 'false')
+      or (noche and hm < '20:45' and coalesce(r.prefs ->> 'cierre_noche', 'true') <> 'false') then
+      select count(*), count(*) filter (where x.dia < hoy_l), string_agg(x.t, ', ' order by x.n) filter (where x.n <= 4) into n1, n2, top from (
+        select p.dia, case when i.tipo = 'pedido' then 'entregar pedido de ' || i.titulo else coalesce(nullif(i.titulo, ''), 'sin título') end as t,
+          row_number() over (order by p.dia = hoy_l desc, coalesce(p.h, '99'), i.prioridad desc, p.dia desc, i.created_at) as n
+        from public.pendientes_al(r.id, hoy_l, case when noche then to_char(loc, 'HH24:MI') else '24:00' end, r.tz) p join public.items i on i.id = p.id) x;
+      if n1 > 0 and public.marcar_aviso(r.id, hoy_l, case when noche then 'quedo' else 'manana' end) then
+        perform public.avisar(r.id, case when noche then case when n1 = 1 then 'Quedó 1 cosa' else 'Quedaron ' || n1 || ' cosas' end else 'Hoy tienes ' || n1 || case when n1 = 1 then ' cosa' else ' cosas' end end,
+          case when n2 > 0 and not noche then n2 || case when n2 = 1 then ' atrasada. ' else ' atrasadas. ' end else '' end || top || case when n1 > 4 then '…' else '' end,
+          '/app/#hoy' || case when noche then '?manana' else '' end);
         avisos := avisos + 1;
       end if;
     end if;
@@ -979,46 +978,6 @@ begin
         end if;
       end if;
     end loop;
-    -- "Vacía tu cabeza": 2 veces al día te pregunta si hay algo que anotar (abre directo el botón +).
-    if coalesce(r.prefs ->> 'cabeza', 'true') <> 'false' then
-      for top in select unnest(array[coalesce(nullif(r.prefs ->> 'cabeza_h1', ''), '13:00'), coalesce(nullif(r.prefs ->> 'cabeza_h2', ''), '20:30')]) loop
-        if top ~ '^\d\d:\d\d$' and hm >= top::time and hm < top::time + interval '15 minutes' and public.marcar_aviso(r.id, hoy_l, 'cab' || top) then
-          perform public.avisar(r.id, '¿Algo que anotar?', 'Un pedido, una idea, algo que te pidieron… Anótalo ahora y te lo recuerdo yo.', '/app/#nuevo'); avisos := avisos + 1;
-        end if;
-      end loop;
-    end if;
-    -- Plan de la semana: domingo 20:00.
-    if dow = 7 and hm >= '20:00' and hm < '20:15' and coalesce(r.prefs ->> 'plan_semana', 'true') <> 'false' and public.marcar_aviso(r.id, hoy_l, 'semana') then
-      select count(*) filter (where tipo = 'pedido'), count(*) filter (where tipo <> 'pedido') into n1, n2 from public.items
-        where owner = r.id and estado not in ('hecho', 'resuelto') and tipo in ('tarea', 'pedido') and fecha between hoy_l + 1 and hoy_l + 7;
-      if n1 + n2 > 0 then
-        perform public.avisar(r.id, 'Tu semana', n1 || ' pedidos por entregar y ' || n2 || ' tareas. Revisa Hoy → Próximos días y parte liviano el lunes.', '/app/#hoy'); avisos := avisos + 1;
-      end if;
-    end if;
-
-    if coalesce(r.prefs ->> 'avisos_horario', 'true') <> 'false' then
-      for e in select id, nombre, horario from public.espacios
-               where owner = r.id and modo = 'trabajo' and not archivado and horario ? 'dias' and (horario -> 'dias') @> to_jsonb(dow)
-                 and (horario ->> 'desde') ~ '^\d\d:\d\d$' and (horario ->> 'hasta') ~ '^\d\d:\d\d$'
-      loop
-        if hm >= (e.horario ->> 'desde')::time and hm < (e.horario ->> 'desde')::time + interval '15 minutes' then
-          if public.marcar_aviso(r.id, hoy_l, 'ini' || e.id) then
-            perform public.avisar(r.id, 'Empieza tu horario: ' || e.nombre, 'Revisa tu Top 3 y elige una sola cosa para partir.', '/app/#hoy'); avisos := avisos + 1;
-          end if;
-        elsif hm >= (e.horario ->> 'hasta')::time and hm < (e.horario ->> 'hasta')::time + interval '15 minutes' then
-          if public.marcar_aviso(r.id, hoy_l, 'fin' || e.id) then
-            perform public.avisar(r.id, 'Terminó tu horario: ' || e.nombre, 'Anota dónde quedaste, cierra y desconecta. Lo que falta, mañana.', '/app/#hoy'); avisos := avisos + 1;
-          end if;
-        end if;
-      end loop;
-    end if;
-
-    if hm >= '21:00' and hm < '21:15' and coalesce(r.prefs ->> 'cierre_noche', 'true') <> 'false' then
-      select exists (select 1 from public.items where owner = r.id and tipo = 'diario' and fecha = hoy_l) into hay;
-      if not hay and public.marcar_aviso(r.id, hoy_l, 'noche') then
-        perform public.avisar(r.id, 'Cierra el día', 'Dos minutos: anota un logro y cómo te sentiste. Mañana empiezas liviano.', '/app/#diario'); avisos := avisos + 1;
-      end if;
-    end if;
   end loop;
 
   -- 3. Limpieza diaria (06:00 UTC).
@@ -1042,13 +1001,25 @@ begin
   return jsonb_build_object('recordatorios', recs, 'avisos', avisos);
 end $$;
 
--- v3.7: botones de la notificación ("Listo" / "1 hora más"). La notificación es la llave: solo quien la recibió
+-- v3.7: botones de la notificación ("Listo" / "1 hora más"; G234: "Pasar a mañana"). La notificación es la llave: solo quien la recibió
 -- conoce su id, y solo sirve para el registro de esa misma persona y durante 3 días.
 create or replace function public.notif_accion(p_notif uuid, p_accion text) returns text
 language plpgsql security definer set search_path = '' as $$
-declare n record; it record; tz text; loc timestamp;
+declare n record; it record; tz text; loc timestamp; d date;
 begin
   select * into n from public.notificaciones where id = p_notif and created_at > now() - interval '3 days';
+  -- El aviso de las 20:30: pasa al día siguiente lo que ese aviso contó (tocarlo dos veces no lo corre otro día).
+  if p_accion = 'manana' then
+    if n.id is null or n.url !~ '[?]manana$' then return 'no'; end if;
+    select coalesce(prefs ->> 'tz', 'America/Santiago') into tz from public.perfiles where id = n.para;
+    loc := n.created_at at time zone tz; d := greatest(loc::date + 1, (now() at time zone tz)::date);
+    update public.items i set fecha = case when i.tipo = 'recordatorio' then i.fecha else d end,
+      aviso_at = case when i.tipo = 'recordatorio' then (d + p.h::time) at time zone tz else i.aviso_at end,
+      estado = case when i.tipo = 'recordatorio' then case when (d + p.h::time) at time zone tz > now() then 'abierto' else 'avisado' end else i.estado end
+    from public.pendientes_al(n.para, loc::date, to_char(loc, 'HH24:MI'), tz) p where i.id = p.id;
+    update public.notificaciones set leida = true where id = n.id;
+    return 'manana';
+  end if;
   if n.id is null or n.url !~ 'item=[0-9a-f-]{36}' then return 'no'; end if;
   select * into it from public.items where id = substring(n.url from 'item=([0-9a-f-]{36})')::uuid and owner = n.para;
   if it.id is null then return 'no'; end if;
@@ -1138,7 +1109,7 @@ begin
   loop
     execute 'revoke execute on function ' || r.f || ' from public, anon, authenticated';
     if r.proname in ('preparar_cuenta', 'cancelar_invitacion', 'preparar_borrado', 'push_pendientes', 'push_borrar_endpoint', 'auto_actualizar',
-                     'tareas_periodicas', 'marcar_aviso', 'avisar', 'avisar_staff', 'auditar', 'items_antes', 'espacios_antes', 'handle_new_user') then
+                     'tareas_periodicas', 'pendientes_al', 'marcar_aviso', 'avisar', 'avisar_staff', 'auditar', 'items_antes', 'espacios_antes', 'handle_new_user') then
       if exists (select 1 from pg_roles where rolname = 'service_role') then execute 'grant execute on function ' || r.f || ' to service_role'; end if;
     else
       execute 'grant execute on function ' || r.f || ' to authenticated';

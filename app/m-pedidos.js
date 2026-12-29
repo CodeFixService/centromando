@@ -17,8 +17,7 @@
   const porVerificar = (d) => (d.items || []).filter((x) => x.verificar).length;
   const saldo = (d) => Math.max(0, totalDe(d) - num(d.abono));
   // Teléfono: escribes "912345678" y queda +56 9 1234 5678 (se guarda solo con números).
-  const telNorm = (t) => { let n = String(t || '').replace(/\D/g, ''); if (n.length === 9 && n[0] === '9') n = '56' + n; else if (n.length === 8) n = '569' + n; return n; };
-  const telVer = (t) => { const n = telNorm(t); return n.length === 11 && n.startsWith('569') ? '+56 9 ' + n.slice(3, 7) + ' ' + n.slice(7) : t || ''; };
+  const telNorm = App.telNorm, telVer = CM.telVer;
   const precioTxt = (x) => x.verificar ? 'precio por verificar' : num(x.precio) ? (cantN(x) > 1 ? cantN(x) + ' × ' + plata(x.precio) + ' = ' : '') + plata(linea(x)) : '';
   const fEnt = (p) => p.fecha ? new Date(p.fecha + 'T12:00').toLocaleDateString('es-CL', { weekday: 'long', day: 'numeric', month: 'long' }) + (p.datos.hora ? ' · ' + p.datos.hora : '') : 'Sin fecha';
   const itemTxt = (x) => [x.que, x.color, x.cant ? 'x' + x.cant : ''].filter(Boolean).join(' · ');

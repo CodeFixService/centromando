@@ -94,6 +94,7 @@ nav.tabs button.nuevo .ic{width:28px;height:28px}nav.tabs button.nuevo.on{backgr
 /* G234 🛸 Filas de Hoy y Pendientes */
 .sec-h{display:flex;align-items:center;gap:8px;margin:0 0 6px;font-size:16px}.h-dia::first-letter{text-transform:uppercase}
 .p-f{align-items:flex-start}.p-f>.grow{flex:1;min-width:0}.p-f .chk{position:relative;margin-top:2px}.p-f .chk::after{content:"";position:absolute;inset:-7px}.p-f .hora{margin-top:5px}
+a.tit{text-decoration:none}.f-cli{margin-top:10px}.f-cli summary{cursor:pointer;min-height:40px;display:flex;align-items:center;gap:6px}
 .f-pie,.f-ac{display:flex;flex-wrap:wrap;align-items:center;gap:6px;margin-top:5px}.f-ac{gap:8px;margin-top:8px}.p-f button.small{min-height:40px}
 .f-cal{flex:none;width:40px;height:40px;margin:0;cursor:pointer}.f-cal input{position:absolute;inset:0;width:100%;height:100%;min-height:0;margin:0;padding:0;opacity:0;cursor:pointer}
 button.man-l{justify-content:flex-start;padding:0!important}.man-l{display:flex;align-items:center;gap:10px;width:100%;min-height:40px;padding:0;background:none;border:0;box-shadow:none;color:var(--text);text-align:left}.man-l b{flex:none}.man-l span{flex:1;min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;color:var(--muted);font-weight:500;font-size:13.5px}.man-l .flecha{margin-left:auto}
