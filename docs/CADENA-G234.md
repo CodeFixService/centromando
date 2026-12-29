@@ -1,0 +1,73 @@
+# 🛸 CADENA G234 · Centro de Mando práctico (6 chats seguidos, cada uno abre el siguiente)
+
+Origen: Josué (29/12/2026): la app personal (`/app/`) "está como muy desordenada, tiene muchas cosas que no tienen sentido"; la quiere precisa y práctica para el día a día. Aprobó la idea completa, las 6 funciones, y pidió 6 partes con cambio de chat automático; **la parte 6 sube directo a main**.
+Punto de partida: main con G233 (CM 6.69 · bd 5.12 · núcleo 4.39). Al escribir esto ninguna parte está hecha.
+
+## Lo que decidió Josué (no se vuelve a preguntar)
+1. **El Panel (`/admin/`) NO se toca.** Única excepción: los permisos del socio (parte 1).
+2. **Pedidos y las notas rápidas están bien:** Pedidos queda igual.
+3. El CM **no tiene Plan Pro, pagos propios ni módulos**: es una pura aplicación, todo abierto para quien tenga cuenta.
+4. **Solo entran cuentas que crea Josué.** Fuera "Crear cuenta", el QR y el link de invitación. Los **socios solo crean negocios** en las apps; no crean cuentas del CM.
+5. Fuera: metas, hábitos, diario, logros, ánimo, Aterrizar, consejos, gráficos, y avisos de pausa y descanso. **Los datos NO se borran:** siguen en la base y en "Descargar mis datos". (Esto manda sobre la regla "nada se oculta", solo para esta lista.)
+6. **Las áreas (espacios) quedan como están:** él las edita. No crear, renombrar ni borrar ninguna.
+7. Cuentas que ya existen: no borrar ni suspender ninguna; él decide desde Panel → Usuarios.
+
+## Cómo queda
+Barra: **Hoy · Pedidos · ＋ Anotar · Pendientes · Más**
+- **Hoy** = solo el día: caja rápida (escribir o dictar) → Atrasado (✓ Listo · Hoy · Mañana) → Hoy por hora, con entregas de pedidos → 1 línea con lo de mañana → avisos de CodeFix (solo admin).
+- **＋** = Tarea, Nota o Pedido, igual desde cualquier parte. Muestra qué entendió y se corrige con un toque.
+- **Pendientes** = reemplaza al Tablero: Tareas sin fecha por área · Notas (ideas y problemas viejos salen aquí, con etiqueta) · Checklists.
+- **Más** = buscar, Asistente, áreas, avisos, cuentas vinculadas, mis datos, instalar, reparar.
+
+## Reglas para cada chat
+1. **Ahorrar contexto:** leer este archivo, `CLAUDE.md` y lo que toca. PROMPT.md, APP.md, INDUCCION.md y PLAN.md: con grep. Sin subagentes. Dejar aquí máx. 10 líneas de notas para la siguiente parte.
+2. **Ramas** en centromando: `claude/g234-parteN` desde la anterior (la 1, desde `claude/g234-plan`). Al empezar, si main avanzó, traer sus cambios sin perder nada de otras sesiones. Partes 1 a 5: no se toca main. **Solo la 6 publica.** Nunca forzar un push.
+3. Otros repos solo si la parte lo exige de verdad (ver parte 1). `Contenido` NO se toca.
+4. Núcleo solo en `nucleo/`, y solo si no hay otra forma: esto es del CM (`app/`, `index.html`, `supabase/`, `sw.js`). Archivo nuevo → `ARCHIVOS` de sw.js.
+5. SQL re-ejecutable (corre 2 veces). Seguridad validada en el servidor, no solo escondida en pantalla. Archivos con el correo de Josué (config.js, instalar.sql): edición puntual, sin imprimirlo.
+6. Nunca confirm/alert de Chrome (CFX_DIALOGO). 320 px y modo oscuro. Botones ≥ 40 px. Textos cortos. Errores → `CFX_ERRORES.falla`.
+7. Si cambian `CM.TABS` o los íconos → cambiar también la barra escrita en `app/index.html`. Si cambia lo que se pide al abrir → `CFX_PIDE`. Direcciones viejas (`#tablero`, `#metas`, `#cerebro`, `#diario`, `#panel`) deben llevar a un lugar que exista.
+8. **🧪 Pruebas (orden de Josué, manda):** partes 1 a 5, solo `node --check` de lo cambiado y una mirada rápida a lo nuevo. Nada de correr pruebas antiguas. Las **3 pruebas generales** van en la parte 6.
+9. **No subir versiones** (lo hace la 6). No commitear node_modules ni capturas. Nada de datos personales en commits ni archivos (el repo es público).
+10. **Al terminar** (1 a 5): commit, push, marcar ✅ aquí con sus notas y abrir UN chat con `create_session` (mismo entorno; `source_url` https://github.com/CodeFixService/centromando; mirar antes con `list_sessions` que no exista), título "CodeFix G234 · Parte N/6" y este prompt:
+   `Continúa la CADENA G234. Eres la parte N de 6. Rama anterior: <TU_RAMA>. Si centromando no está en /home/user, conéctalo con add_repo (CodeFixService, access push) y clónalo. Lee docs/CADENA-G234.md en esa rama y sigue sus reglas.`
+   Si no se puede abrir, darle a Josué ese prompt. Si algo quedó roto o un permiso lo bloquea: no rodearlo, no abrir el siguiente y avisarle.
+11. Con Josué: respuestas cortas, en español, pasos fáciles. Duda menor → decidir lo más simple y anotarlo aquí.
+
+## Partes
+### ⬜ 1/6 Acceso cerrado y socios
+- `index.html`: fuera la pestaña "Crear cuenta", `#vRegistro` y `?registro`. `shared/app.js`: fuera `registrar`. `app/m-panel.js`: fuera el QR y el link.
+- **Servidor:** `handle_new_user` (instalar.sql) rechaza todo correo que no sea el admin ni tenga fila vigente en `invitaciones`. El alta desde el Panel ya pasa por `preparar_cuenta` → invitación → `createUser`: debe seguir funcionando igual.
+- `preparar_cuenta`: solo admin (hoy el socio también puede).
+- **Socio:** en `/admin/` ve solo "＋ Nuevo negocio" (el flujo `CREAR` que ya existe, sin Centro de Mando) y los negocios que él creó. Nada de usuarios, pagos, mensajes, analítica, control ni ajustes. Revisar las RPC que hoy aceptan socio (`agrega_check`, `cfx_es_socio`, rol 'socio') y cerrar en el servidor lo que no sea eso.
+- Mirar primero con qué permiso crea negocios el socio en las otras bases, y si se guarda quién lo creó. Si hace falta tocar las apps, que sea lo mínimo por núcleo, y anotarlo aquí para que la 6 lo publique. Si no se guarda quién lo creó, se anota desde ahora; los negocios antiguos no se le muestran.
+- El admin no pierde nada: su Panel queda idéntico.
+
+### ⬜ 2/6 ＋ Anotar y entender bien
+- `CM.entender` (cm.js), errores conocidos: "hoy en la mañana llamar a Juan" queda para mañana · no entiende "el 15 de enero", "15/1", "en 2 horas", "en 3 días", "en la tarde/noche" · decidir bien am/pm.
+- **Función 1, varias de una:** "mañana llamar a Juan, el viernes entregar el pedido de Ana, comprar tinta" → lista de 3 tarjetas para revisar, corregir o quitar, y guardar todas. No partir una frase normal con coma ("comprar tinta, papel y clips"): ante la duda, una sola, con botón "Separar".
+- Una sola ventana de anotar para la caja de Hoy, el ＋ y Pendientes, con dictado. Tipos: Tarea · Nota · Pedido. Tarea con hora = avisa (reemplaza a "Recordar"). Repetir: días de la semana, cada mes.
+- Recordatorios viejos siguen funcionando y se ven como tareas. El Asistente (`CM.conectarIA`) guarda con las mismas reglas.
+- Dejar los casos de frases en `pruebas/g234.js` para la parte 6.
+
+### ⬜ 3/6 Hoy, Pendientes y Más; fuera lo que sobra
+- `m-hoy.js` nuevo según "Cómo queda". Error conocido: una tarea con fecha en "En revisión" desaparece de Hoy (`ABIERTO.tarea`) → todo lo no terminado se ve. Los avisos de CodeFix los completa la parte 4: dejar el lugar.
+- Pendientes: tareas y proyectos sin fecha agrupados por área, tachar, poner fecha con un toque, y estado (Pendiente / Haciendo) en la ficha. "En revisión" cuenta como Haciendo. Notas con buscador y "Pasar a tarea". Checklists = `m-checklist.js` tal cual. El filtro por área se mantiene.
+- Fuera (pantallas, opciones, avisos en la app y código que quede sin uso): lista del punto 5, la medición de uso con pausas (`latido`), Plan Pro, pagar, verificar identidad y todo límite de plan. `cfx_pago_estado` y `CFX_PAGOS.revisar` ya no se piden en `/app/`. Que ninguna cuenta quede con tope por ser "gratis".
+- Actualizar la guía (`CM.tour`), el buscador (DIC si aplica), `manifest` (descripción) y ARCHIVOS de sw.js. La 🎬 Estudio cuelga de Cerebro (solo admin): **no se pierde**, pasa a Más.
+
+### ⬜ 4/6 Clientes, avisos a tarea y dos avisos al día
+- **Función 2, seguimiento:** una tarea puede llevar nombre y WhatsApp (`datos.cliente`, `datos.tel`; reutilizar el formato de teléfono de Pedidos), botón para escribirle, y "No respondió → +2 días".
+- **Función 3, aviso a tarea:** en Hoy, solo admin: pagos por aprobar, soporte y fallas, con su número. Tocar = va al Panel; "＋ Tarea" lo deja para hoy, sin duplicar. Solo leer con las RPC que el Panel ya usa; que no frene la carga de Hoy y, si una app no responde, no muestre error.
+- **Función 6, avisos** (`tareas_periodicas`): quedan solo dos generales: 08:00 lo de hoy (con atrasados) y 20:30 lo que quedó, con acción "Pasar a mañana". Si no hay nada, no se manda. Se van: "¿Algo que anotar?", lo de mañana a las 08:00, plan de la semana, inicio y fin de horario, y cierre del día. **Los avisos por hora (1 hora antes, insistir) quedan igual.** Ajustar la hoja Avisos de Más a esto.
+
+### ⬜ 5/6 Compartir hacia la app y rutinas
+- **Función 4, compartir:** `share_target` en el manifest (texto, link y foto; la foto por POST la recibe sw.js y queda en el teléfono con `CM.fotos`, como en Pedidos) → abre Anotar con eso puesto, para elegir Nota, Tarea o Pedido. Sin sesión: no se pierde, se retoma al entrar.
+- **Función 5, rutinas con pasos:** una tarea que se repite puede llevar una checklist; cada vez que toca, nace con los pasos sin marcar. Reutilizar `m-checklist.js` y `CM.completar`. Se crea desde la ficha de la tarea y desde Checklists ("Repetir cada…"). No debe crear repetidas.
+
+### ⬜ 6/6 Revisión y a main
+- Traer main y repasar el cambio completo una vez. SQL de instalar corre 2 veces.
+- **Solo 3 pruebas generales** (`pruebas/g234.js`): **1) Acceso:** un correo no creado por el admin se rechaza en el servidor; una cuenta creada desde el Panel entra; el socio no puede leer usuarios ni pagos. **2) Un día completo:** frases difíciles y 3 cosas de una → se ven en Hoy y Pendientes → Listo, Mañana, pedido y rutina. **3) Recorrido:** cada pantalla de `/app/` y el Panel del admin a 320 px en oscuro, sin errores. Si algo falla, arreglar y repetir solo eso.
+- Versiones con `nucleo/versiones.py --subir` (app y bd; función solo si cambió). Notas en version.json por categorías. APP.md, PROMPT.md, PLAN.md y LANZAMIENTO.md "G234 🛸" al día.
+- `git push origin HEAD:main`. Error → `git revert`, nunca forzar.
+- Decirle a Josué, en pasos: Cloudflare Listo → Actualizar base → Liberar → Panel → Usuarios: revisar qué cuentas viejas quedan → opcional: Supabase → Authentication → apagar "Allow new users to sign up" → si "Compartir" no sale en Android, reinstalar la app.
