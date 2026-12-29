@@ -568,6 +568,7 @@ begin
       cross join lateral (select public.cfx_modulo_precio_neg(k, n, null) pn, public.cfx_venta_activa(k) vende, public.cfx_modulo_de(k, n) activo,
                                  public.cfx_modulo_plan(k, n) plan, public.cfx_modulo_derecho(k, n) derecho, public.cfx_modulo_oferta_meses(k, n) om) q
       where q.activo or (public.cfx_modulo(k) and public.cfx_modulo_ve(k, n))), '[]'),  -- G229: apagado → solo quien lo pagó · G210 🚀 en espera: solo quien lo tiene o lo usó
+    'proximos', public.cfx_proximos_tienda(n, auth.uid()),  -- G235 🔜 lo que sale en los próximos días (avisos.sql)
     'packs', coalesce((select jsonb_agg(jsonb_build_object('clave', p.key, 'nombre', p.value ->> 'nombre', 'detalle', coalesce(p.value ->> 'detalle', ''),
         'destacado', coalesce((p.value ->> 'destacado')::boolean, false), 'modulos', to_jsonb(q.ms),
         'precio', (public.cfx_modulo_precio_neg(p.key, n, null) ->> 'precio')::int, 'lista', coalesce((p.value ->> 'precio')::int, 0), 'oferta', public.cfx_modulo_precio_neg(p.key, n, null) -> 'oferta',

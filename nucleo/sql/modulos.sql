@@ -46,6 +46,8 @@ alter table public.cfx_modulos_registro add column if not exists orden_lanzamien
 alter table public.cfx_modulos_registro add column if not exists lanzar_el timestamptz;
 alter table public.cfx_modulos_registro add column if not exists lanzado_at timestamptz;
 alter table public.cfx_modulos_registro add column if not exists clasificacion text;
+-- G235 🔜 lo que ya se ANUNCIÓ como "Próximamente" (avisos.sql): {at, precio, hasta, retirado}. No puede salir más caro que eso.
+alter table public.cfx_modulos_registro add column if not exists anuncio jsonb;
 do $$ begin
   alter table public.cfx_modulos_registro add constraint cfx_modulos_registro_estado_ck check (estado in ('activo', 'espera'));
 exception when duplicate_object then null; end $$;

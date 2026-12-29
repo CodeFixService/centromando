@@ -28,7 +28,7 @@ begin
     'delete from public.cfx_estudio where negocio = $1', 'delete from public.cfx_anuncios where negocio = $1',
     'delete from public.cfx_anuncio_vistos where cuenta = $1', 'delete from public.cfx_lanzamiento_vistos where cuenta = $1',
     'delete from public.cfx_crece_vistos where cuenta = $1',
-    'delete from public.cfx_avisos_vistos where cuenta = $1', 'delete from public.cfx_avisos_prefs where cuenta = $1',
+    'delete from public.cfx_avisos_vistos where cuenta = $1', 'delete from public.cfx_modulos_avisame where cuenta = $1', 'delete from public.cfx_avisos_prefs where cuenta = $1',
     'delete from public.cfx_caja_turnos where negocio = $1',
     'delete from public.cfx_contador where negocio = $1',         -- el link del contador deja de abrir
     'delete from public.cfx_equipos where usuario = $1',

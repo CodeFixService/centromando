@@ -91,8 +91,18 @@ m. A quien ya tiene un precio (congelado o de lanzamiento) no se le cambia nada.
 - Sin fecha, precio cero o demo vacía: se frena en el CM; en el servidor, solo novedades. **Parte 3: validar precio y demo también en `cfx_modulo_lanzar_con` / `cfx_modulo_programar`.** `#pantalla` no se puede revisar sola: por eso existe Probar.
 - Probado: `node --check`, SQL 2 veces en la base del CM y novedades completas (espera, juntar, liberar, turno, silencio, permisos). Pantallas sin ver en navegador. `g93b`, `g145b` y `final_ui` tocan los botones viejos de Control.
 
-### ⬜ 3/6 Próximamente y lanzamiento
+### ✅ 3/6 Próximamente y lanzamiento
 - Puntos 8 y 9: cuenta regresiva, demo, "Avísame cuando salga" (al lanzar, a esa persona le llega aunque no abra la app), paso automático a "Ya disponible" y "Quedan 2 días". También se ve en 🧩 Módulos como "Próximamente". Días antes: editable en 🔔 Avisos.
+
+**Notas de la parte 3 (rama `claude/g235-parte3`):**
+- Todo en `avisos.sql` (sección 🔜): tipos `proximo` y `ultimo`. Los días antes son los "días" del tipo `proximo` (7). Los últimos 2 días son fijos y solo los ve el dueño; reemplazan a `lanzamiento`.
+- El cron de 10 min anota lo anunciado en `cfx_modulos_registro.anuncio` {at, precio, hasta, retirado}, 5 min después del último cambio; recién ahí se muestra (deja corregir un error de tipeo).
+- 🔒 `cfx_modulo_tope(k)` = máximo por lo anunciado. Lo aplica `cfx_modulo_precio_neg` (**parte 4: conservar esa línea** en los dos caminos) y el CM se frena con `cfx_modulo_anuncio_ok`. Dura hasta la fecha anunciada (sin fecha, 7 días desde que sale). Cancelar no lo salta: sigue 30 días. "Terminar el precio" antes de esa fecha también se frena.
+- `cfx_modulo_precio_salida(k)` = precio con que sale, sin descuentos personales. Un módulo con precio de lanzamiento vigente se reconoce con `cfx_modulo_lanzamiento` (regla b).
+- 🔔 `cfx_modulo_avisame` → tabla `cfx_modulos_avisame`; al lanzar va por `cfx_avisar` (lo pidió la persona, no es promo: no mira silencio ni máximo). Parte 5: usarla en resultados.
+- `cfx_aviso_marcar(clave, 'demo')` anota `cfx_avisos_vistos.demo` sin apagar el aviso (para "demos" de la parte 5). En el pop-up la demo corre sola y no se cuenta.
+- La tienda trae `proximos` aparte: una app sin actualizar no los muestra ni los vende.
+- Probado: `node --check`, SQL 2 veces en la base del CM y `pruebas/g235_proximo.sql` completo (**parte 6: correrlo dentro de g235.js**). Vistos a 320 px: tienda, hoja, tarjeta y pop-ups. Sin ver: el panel del CM.
 
 ### ⬜ 4/6 Precio de temporada y pago automático (la parte delicada)
 - Reglas a → m en el servidor, y los textos de `pagos.js` y `modulos.js`. Un solo lugar calcula el precio: lo que se ve = lo que se cobra (pago suelto, transferencia, Flow y automático).

@@ -1420,7 +1420,7 @@
   // Muestra un aviso sin anotar nada: la prueba y la vista previa del CM. o = { app: nombre de la app, ir(): qué hace el botón }.
   function mostrar(v, o) {
     o = o || {};
-    const nada = { alMostrar() {}, marcar: () => Promise.resolve(), ir: o.ir || (() => avisoIr(v)) }, d = avisoTexto(v, o.app);
+    const nada = { alMostrar() {}, marcar: () => Promise.resolve(), ir: o.ir || (() => avisoIr(v)), demo: o.ir || (() => avisoDemo(v)) }, d = avisoTexto(v, o.app);
     if (v.formato === 'tarjeta') return Promise.resolve(tarjeta(d, nada));
     return mas().then((x) => x.lanzar(Object.assign({}, v.datos, d), nada));
   }
@@ -1441,7 +1441,7 @@
     const o = {
       alMostrar: () => { try { sessionStorage.setItem('cfx-av-hasta', Date.now() + Math.max(0.1, +r.horas || 0) * HORA); } catch (e) { /* nada */ } },
       marcar: (que) => Promise.resolve().then(() => R('cfx_aviso_marcar', { p_clave: v.clave, p_que: que })).catch(() => {}),
-      ir: () => avisoIr(v)
+      ir: () => avisoIr(v), demo: () => avisoDemo(v)
     };
     const d = avisoTexto(v);
     if (v.formato === 'popup') mas().then((x) => x.lanzar(Object.assign({}, v.datos, d), o), () => {}); else tarjeta(d, o);
@@ -1456,8 +1456,14 @@
       return { tipo: v.tipo, id: m.id, tag: '✨ Novedad' + (app ? ' en ' + app : ''), icono: una && x.ico || '✨', titulo: una ? x.t : L.length + ' novedades', texto: una ? x.d : L.map((i) => (i.ico || '•') + ' ' + i.t + (i.d ? ': ' + i.d : '')).join('\n'),
         boton: link ? 'Probar ahora' : 'Entendido' };
     }
-    const ico = m.icono || (plan ? '⭐' : '🧩'), t = plan ? 'Pásate a ' + PL : String(m.nombre || '');
-    return { tipo: v.tipo, id: m.clave, tag: v.tipo === 'crece' ? '📈 Tu negocio crece' : '🚀 Nuevo' + (app ? ' en ' + app : ''), icono: ico, titulo: t.indexOf(ico + ' ') === 0 ? t.slice(ico.length + 1) : t,
+    const ultimo = v.tipo === 'ultimo', ico = m.icono || (plan ? '⭐' : '🧩'), t = plan ? 'Pásate a ' + PL : String(m.nombre || '');
+    const nom = t.indexOf(ico + ' ') === 0 ? t.slice(ico.length + 1) : t, $ = (n) => '$' + Math.round(+n || 0).toLocaleString('es-CL'), px = m.precio && m.precio.precio > 0 ? $(m.precio.precio) + '/mes' + (m.precio.lista > m.precio.precio ? ' (normal ' + $(m.precio.lista) + ')' : '') : '';
+    if (v.tipo === 'proximo') {  // 🔜 cuenta regresiva; todavía no se compra
+      const n = +m.dias || 0, dia = m.dia ? new Date(m.dia + 'T12:00').toLocaleDateString('es-CL', { weekday: 'long', day: 'numeric', month: 'long' }) : '';
+      return { tipo: v.tipo, id: m.clave, tag: '🔜 Próximamente' + (app ? ' en ' + app : ''), icono: ico, titulo: nom, motivo: n < 1 ? 'Sale hoy' : (n === 1 ? 'Falta 1 día' : 'Faltan ' + n + ' días') + (dia ? ': sale el ' + dia : ''), texto: m.detalle || '',
+        boton: '🔔 Avísame cuando salga', demo: true, verDemo: true, linea: px };
+    }
+    return { tipo: v.tipo, id: m.clave, tag: ultimo ? '⏰ ' + (+m.dias > 1 ? 'Quedan ' + m.dias + ' días a este precio' : 'Último día a este precio') : v.tipo === 'lanzamiento' && m.anunciado ? '🚀 Ya disponible' + (app ? ' en ' + app : '') : v.tipo === 'crece' ? '📈 Tu negocio crece' : '🚀 Nuevo' + (app ? ' en ' + app : ''), icono: ico, titulo: nom, linea: ultimo ? px : '',
       motivo: m.motivo || '', texto: plan ? 'Más espacio para seguir creciendo' + (m.descuento ? ' y ' + m.descuento + '% menos en cada módulo' : '') + '.' : m.detalle || '',
       boton: equipo ? '' : plan ? '⭐ Ver ' + PL : (m.tiene ? '✅' : '🧩') + ' Ver módulo', demo: !plan, equipo };
   }
@@ -1466,7 +1472,16 @@
     if (v.tipo === 'anuncio' || v.tipo === 'promo') return irLink(m.link);
     if (v.tipo === 'novedad') return irLink(((m.items || []).find((i) => i.link) || {}).link);
     if (v.tipo === 'crece' && m.clave === 'plan') { if (window.CFX_PAGOS) window.CFX_PAGOS.abrir({ rpc: R, alPagar: () => location.reload() }); return; }
-    const T = await tienda(); if (T && T.probar) T.probar(m.clave, { rpc: R, alCambiar: () => location.reload() });
+    if (v.tipo === 'proximo') {
+      const di = (t) => { if (window.CFX_AVISO) window.CFX_AVISO(t); };
+      try { await R('cfx_modulo_avisame', { p_clave: m.clave, p_si: true }); di('🔔 Listo: te avisamos cuando salga'); }
+      catch (e) { window.CFX_ERRORES && CFX_ERRORES.falla(e, 'ayuda'); di('⚠️ No se pudo guardar. Pídelo en 🧩 Módulos → Próximamente'); }
+      return;
+    }
+    avisoDemo(v);
+  }
+  async function avisoDemo(v) {  // la hoja del módulo: demo y, si ya salió, precio y compra
+    const T = await tienda(); if (T && T.probar) T.probar((v.datos || {}).clave, { rpc: R, alCambiar: () => location.reload() });
   }
   function irLink(link) {
     if (!link) return;
@@ -1500,8 +1515,8 @@
     }
     const d = document.createElement('aside'); d.className = 'cfx-anuncio'; d.setAttribute('role', 'complementary'); d.setAttribute('aria-label', a.de ? 'Promo de ' + a.de : 'Novedad de CodeFix'); d.dataset.id = a.id || '';
     d.innerHTML = (a.imagen ? '<img class="cfx-an-img" alt="" src="' + esc(window.CFX_URL(a.imagen)) + '">' : a.icono && a.tipo !== 'anuncio' && a.tipo !== 'promo' ? '<span class="cfx-an-ico" aria-hidden="true">' + esc(a.icono) + '</span>' : '') +
-      '<div class="cfx-an-t"><span class="cfx-an-tag">' + esc(a.tag) + '</span><b>' + esc(a.titulo) + '</b>' + (a.motivo || a.texto ? '<p>' + esc(a.motivo || a.texto) + '</p>' : '') +
-      (a.boton ? '<button type="button" class="cfx-an-btn">' + esc(a.boton) + '</button> ' : '') + (o.viejo ? '' : '<button type="button" class="cfx-an-no">No mostrar más</button>') +
+      '<div class="cfx-an-t"><span class="cfx-an-tag">' + esc(a.tag) + '</span><b>' + esc(a.titulo) + '</b>' + (a.motivo || a.texto ? '<p>' + esc(a.motivo || a.texto) + '</p>' : '') + (a.linea ? '<p><strong>' + esc(a.linea) + '</strong></p>' : '') +
+      (a.boton ? '<button type="button" class="cfx-an-btn">' + esc(a.boton) + '</button> ' : '') + (a.verDemo && o.demo ? '<button type="button" class="cfx-an-no cfx-an-demo">▶️ Ver demo</button> ' : '') + (o.viejo ? '' : '<button type="button" class="cfx-an-no cfx-an-nm">No mostrar más</button>') +
       '</div><button type="button" class="cfx-an-x" aria-label="Cerrar aviso" data-sin-atras>✕</button>';
     const img = d.querySelector('img'); if (img) img.onerror = () => { img.removeAttribute('src'); };  // no carga → cuadro neutro
     document.body.appendChild(d);
@@ -1509,7 +1524,8 @@
     let ya = false;
     const fuera = (que) => { if (ya) return null; ya = true; d.style.transition = 'opacity .25s, transform .25s'; d.style.opacity = '0'; d.style.transform = 'translateY(16px)'; setTimeout(() => d.remove(), 260); return o.marcar(que); };
     d.querySelector('.cfx-an-x').onclick = () => { fuera('despues'); };
-    const no = d.querySelector('.cfx-an-no'); if (no) no.onclick = () => { fuera('no_mas'); };
+    const de = d.querySelector('.cfx-an-demo'); if (de) de.onclick = () => { if (fuera('demo')) o.demo(); };
+    const no = d.querySelector('.cfx-an-nm'); if (no) no.onclick = () => { fuera('no_mas'); };
     const b = d.querySelector('.cfx-an-btn'); if (b) b.onclick = async () => { const p = fuera('clic'); if (p) { await p; o.ir(); } };
   }
   // ---------- G210 🚀 Pop-up de lanzamiento: lo que Josué lanza en CM → Control → 🧩 Módulos → 🚀 Lanzamientos ----------

@@ -17,8 +17,10 @@
   const rpcA = (a, fn, args) => M().rpcDe(M().cliente(a), fn, args);
   const uid = () => (global.crypto && crypto.randomUUID ? crypto.randomUUID() : 'xxxxxxxx-xxxx-4xxx-8xxx-xxxxxxxxxxxx'.replace(/x/g, () => (Math.random() * 16 | 0).toString(16)));
   const TABS = [['calendario', '📅 Calendario'], ['novedades', '✨ Novedades'], ['anuncios', '📣 Anuncios'], ['tiempos', '⏱️ Tiempos'], ['telefono', '📲 Teléfono']];
-  const TIPO = { lanzamiento: '🚀 Módulo nuevo', novedad: '✨ Novedad', anuncio: '📣 Anuncio', crece: '📈 Tu negocio crece' };
+  const TIPO = { proximo: '🔜 Próximamente', lanzamiento: '🚀 Módulo nuevo', ultimo: '⏰ Últimos 2 días del precio', novedad: '✨ Novedad', anuncio: '📣 Anuncio', crece: '📈 Tu negocio crece' };
   const PUB = [['negocios', 'Negocios'], ['clientes', 'Clientes'], ['todos', 'Todos'], ['premium', 'Solo Premium'], ['gratis', 'Solo gratis']];
+  const DIAS = (k) => k === 'proximo' ? 'Días antes de que salga' : 'Días que sale';
+  const sinDias = (k) => k === 'crece' || k === 'novedad' || k === 'ultimo';  // su duración no se configura
   const EST = { espera: '⏳ Espera que liberes la versión', programado: '📅 Programado', vivo: '🟢 Saliendo' };
   // Días como texto AAAA-MM-DD, con la fecha de Chile (la misma que usa la base).
   const hoy = () => new Date().toLocaleDateString('en-CA', { timeZone: 'America/Santiago' });
@@ -116,12 +118,12 @@
   // Un aviso: verlo, probarlo y cambiarle sus propios tiempos (vacío = los de su tipo o los generales).
   function fichaAviso(x, volver) {
     const r = ((x.cfg.avisos || {})[x.clave]) || {}, anun = x.tipo === 'anuncio' || x.tipo === 'novedad';
-    const d = modal('<h2 style="margin:0 0 4px">' + esc(x.titulo) + '</h2><p class="sub">' + esc(corto(x.a)) + ' · ' + (TIPO[x.tipo] || x.tipo) + '<br>' + (EST[x.estado] || '') + ' · ' + dm(x.desde) + (x.hasta ? ' al ' + dm(x.hasta) : '') + ' · ' + esc((PUB.find((p) => p[0] === x.publico) || [0, ''])[1]) + '</p>' +
+    const d = modal('<h2 style="margin:0 0 4px">' + esc(x.titulo) + '</h2><p class="sub">' + esc(corto(x.a)) + ' · ' + (TIPO[x.tipo] || x.tipo) + '<br>' + (EST[x.estado] || '') + ' · ' + dm(x.desde) + (x.hasta ? ' al ' + dm(x.hasta) : '') + ' · ' + esc(x.publico === 'duenos' ? 'Solo dueños' : (PUB.find((p) => p[0] === x.publico) || [0, ''])[1]) + '</p>' +
       '<div class="av-btns"><button type="button" class="small ghost" data-f="ver">👁️ Como ventana</button><button type="button" class="small ghost" data-f="tar">👁️ Como tarjeta</button><button type="button" class="small ghost" data-f="prb">🧪 Probar solo conmigo</button></div>' +
-      '<h3>⏱️ Solo para este aviso</h3><div class="dos">' + (anun ? '' : '<label>Días que sale<input id="avD" type="number" inputmode="numeric" min="1" max="60" placeholder="igual" value="' + (r.dias || '') + '"></label>') +
+      '<h3>⏱️ Solo para este aviso</h3><div class="dos">' + (anun || sinDias(x.tipo) ? '' : '<label>' + DIAS(x.tipo) + '<input id="avD" type="number" inputmode="numeric" min="1" max="60" placeholder="igual" value="' + (r.dias || '') + '"></label>') +
       '<label>Horas desde el aviso anterior<input id="avH" type="number" inputmode="numeric" min="0" max="72" placeholder="igual" value="' + (r.horas == null ? '' : +r.horas) + '"></label></div>' +
       '<label class="fila" style="gap:8px;min-height:40px"><input type="checkbox" id="avP" style="width:auto"' + (r.pausa ? ' checked' : '') + '> ⏸️ En pausa</label>' +
-      (anun ? '<p class="sub">Sus fechas se cambian en ' + (x.tipo === 'anuncio' ? '📣 Anuncios' : '✨ Novedades') + '.</p>' : '') +
+      (x.tipo === 'proximo' || x.tipo === 'ultimo' ? '<p class="sub">Sigue solo a la fecha del lanzamiento: se cambia en 🧩 Módulos → 🚀 Lanzar.</p>' : '') + (anun ? '<p class="sub">Sus fechas se cambian en ' + (x.tipo === 'anuncio' ? '📣 Anuncios' : '✨ Novedades') + '.</p>' : '') +
       '<div class="btns"><button type="button" class="ghost" data-cerrar>Cerrar</button><button type="button" id="avG">Guardar</button></div>');
     d.onclick = async (ev) => {
       const b = ev.target.closest('[data-f],#avG'); if (!b) return;
@@ -150,7 +152,7 @@
       '<div class="card"><h3 style="margin-top:0">Tiempos de ' + esc(corto(app)) + '</h3>' + (mio ? '' : '<p class="sub warn">⚠️ ' + esc(((res.find((r) => r.a.id === app.id) || {}).error) || 'sin conectar') + '</p>') +
       '<div class="av-num">' + GEN.map(([k, t, mi, ma]) => '<label>' + t + '<input type="number" inputmode="numeric" data-g="' + k + '" min="' + mi + '" max="' + ma + '" value="' + c[k] + '"></label>').join('') + '</div>' +
       '<details><summary><b>Por tipo de aviso</b> <span class="sub">vacío = igual que arriba</span></summary>' + Object.keys(TIPO).map((k) => { const t = (c.tipos || {})[k] || {};
-        return '<div class="av-tipo"><b>' + TIPO[k] + '</b><div class="av-num">' + (k === 'crece' || k === 'novedad' ? '' : '<label>Días<input type="number" inputmode="numeric" data-t="' + k + '.dias" min="1" max="60" placeholder="igual" value="' + (t.dias || '') + '"></label>') +
+        return '<div class="av-tipo"><b>' + TIPO[k] + '</b><div class="av-num">' + (sinDias(k) ? '' : '<label>' + (k === 'proximo' ? 'Días antes' : 'Días') + '<input type="number" inputmode="numeric" data-t="' + k + '.dias" min="1" max="60" placeholder="igual" value="' + (t.dias || '') + '"></label>') +
           '<label>Horas<input type="number" inputmode="numeric" data-t="' + k + '.horas" min="0" max="72" placeholder="igual" value="' + (t.horas == null ? '' : +t.horas) + '"></label></div>' +
           '<label class="fila" style="gap:8px;min-height:40px"><input type="checkbox" data-t="' + k + '.pausa" style="width:auto"' + (t.pausa ? ' checked' : '') + '> ⏸️ En pausa</label></div>'; }).join('') + '</details>' +
       '<p class="err" id="avE" role="alert"></p><div class="btns"><button type="button" class="ghost" id="avTodas">Guardar en todas</button><button type="button" id="avUna"' + (mio ? '' : ' disabled') + '>Guardar en ' + esc(corto(app)) + '</button></div></div>' +
