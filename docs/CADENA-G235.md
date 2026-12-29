@@ -120,10 +120,20 @@ m. A quien ya tiene un precio (congelado o de lanzamiento) no se le cambia nada.
 - Pruebas: `node pruebas/g235.js` corre todos los `pruebas/g235_*.sql`. **Parte 6: falta `g235_turno.sql`** (máximo, prioridad, pausa y pago que siempre llega).
 - Probado: `node --check`, SQL 2 veces en la base del CM, 41 casos de precio y 30 de la parte 3. Vistas a 320 px la tienda y la ventana de pago. Sin probar: Mercado Pago real (en la prueba es simulado) y sin ver los cambios de CM → Pagos.
 
-### ⬜ 5/6 Temporadas, teléfono y resultados
+### ✅ 5/6 Temporadas, teléfono y resultados
 - Calendario de temporadas (10, 11, 12) por app con texto y diseño listos, OK 10 días antes, descuento que parte y termina solo. **Los descuentos parten apagados**, con un interruptor general que recuerda hacer antes la compra real con Mercado Pago.
 - Push de promos con tipo propio: 1 al día, dentro del horario, y solo a quien no las silenció. Gancho por app si hace falta (regla 3).
 - Resultados por aviso: vistos, demos, clics, compras, $ vendido, cuántos activan pago automático y cuántos siguen después del tercer pago.
+
+**Notas de la parte 5 (rama `claude/g235-parte5` en centromando Y en las otras 5 apps):**
+- **Parte 6: publicar esa rama también en despegapyme, billetera, bicitaller, reservaki y estacionamiento.** Solo trae dos ganchos en su SQL: `cfx_avisar_promo` (aviso y push de promo) y `cfx_temporadas_app` (qué temporadas le sirven). En bicitaller va en `schema.sql` y ya corrí `generar.mjs`.
+- `nucleo/sql/temporadas_cal.sql` (nuevo, ya en `sincronizar.py`): fechas de cada año, OK 10 días antes, push y resultados. Lo que ve la gente (`cfx_temporadas_vivas`, `cfx_avisos_push`) está en `avisos.sql`; las columnas nuevas de `cfx_temporadas`, en `modulos_venta.sql`.
+- CM: `admin/temporadas.js` (nuevo, ya en sw.js) → 🔔 Avisos → 🎉 Temporadas y 📊 Resultados. El aviso "Viene X, ¿la activo?" abre `/admin/#temporadas`; si llega de varias apps el mismo día queda en uno solo.
+- Decidido: feriados apagados y sin preguntar (se activan a mano) · el equipo del negocio no ve temporadas · con descuento prendido y nada que ofrecerle a ese dueño, no le sale · con los descuentos apagados sale el saludo sin precio.
+- Decidido: al teléfono solo último día, módulo nuevo, temporada y feriado, una vez cada uno y si aún no lo vio en la app; cuenta en el máximo del día. Cron `cfx-promos-push` cada 30 min.
+- Resultados: la compra de un módulo cuenta para el último aviso que ese negocio vio (hasta 30 días antes); la de temporada, si pagó su precio.
+- Para la parte 6 (Campañas): el push al cliente debe ir por `cfx_avisar_promo` y anotarse en `cfx_avisos_push`.
+- Probado: `node --check`, SQL 2 veces en las 6 bases y `pruebas/g235_calendario.sql` (27) + los 71 de antes. Vistos a 320 px en modo oscuro: temporadas, editor, resultados, pop-up y tarjeta. Sin probar: push real en un teléfono y el aviso que une varias apps.
 
 ### ⬜ 6/6 Módulo para dueños, revisión y a main
 - Módulo de pago **Campañas de temporada**, ampliando `promos` (sin quitarle nada a quien ya lo tiene): el dueño elige fecha, su descuento y a qué clientes avisar; diseño listo; ve cuánto vendió; 1 campaña gratis para probar. Su cliente recibe máx. 1 al día por negocio y puede silenciarlo. Solo en apps donde el negocio tenga clientes. Llega **en espera**: Josué pone el precio y lo lanza. Si no alcanza sin apurar los pagos, se deja anotado y se publica lo demás.

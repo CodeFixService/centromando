@@ -46,6 +46,22 @@ create table if not exists public.cfx_temporadas (
   creado timestamptz not null default now(),
   check (hasta >= desde)
 );
+-- Parte 5: calendario y textos (null = los de fábrica, cfx_temporadas_catalogo). Nada sale con activa = false. descartada = "Este año no" · avisada = ya se preguntó al CM.
+alter table public.cfx_temporadas add column if not exists tipo text not null default 'temporada';
+alter table public.cfx_temporadas drop constraint if exists cfx_temporadas_tipo_check;
+alter table public.cfx_temporadas add constraint cfx_temporadas_tipo_check check (tipo in ('temporada', 'feriado'));
+alter table public.cfx_temporadas add column if not exists anio int;
+alter table public.cfx_temporadas add column if not exists publico text not null default 'duenos';
+alter table public.cfx_temporadas drop constraint if exists cfx_temporadas_publico_check;
+alter table public.cfx_temporadas add constraint cfx_temporadas_publico_check check (publico in ('duenos', 'clientes', 'ambos'));
+alter table public.cfx_temporadas add column if not exists titulo text;
+alter table public.cfx_temporadas add column if not exists texto text;
+alter table public.cfx_temporadas add column if not exists texto_cliente text;
+alter table public.cfx_temporadas add column if not exists ico text;
+alter table public.cfx_temporadas add column if not exists color text;
+alter table public.cfx_temporadas add column if not exists descartada boolean not null default false;
+alter table public.cfx_temporadas add column if not exists avisada timestamptz;
+create unique index if not exists cfx_temporadas_anio on public.cfx_temporadas (clave, anio);
 -- El precio de temporada que pidió cada negocio. Los pagos se cuentan en cfx_pagos.temp (aprobados y no devueltos): 0 = solo lo pidió. fin = lo perdió.
 create table if not exists public.cfx_modulos_temporada (
   id        bigserial primary key,
@@ -732,6 +748,7 @@ begin
     c := c + 1;
   end loop;
   update public.cfx_modulos_negocio set precio_lanz = null where precio_lanz is not null and hasta < now() - make_interval(days => g);  -- G230 🔒 vencido
+  perform public.cfx_temporadas_tarea();   -- G235 📅 arma el calendario y pregunta "Viene X, ¿la activo?" 10 días antes
   perform public.cfx_temporada_diario();  -- G235 🎉 cierra los precios perdidos, busca pagos devueltos y avisa las 🔁 que quedaron más caras
   update public.cfx_modulos_registro set precio = precio_prox, precio_prox = null, precio_desde = null, precio_avisado = null, editado = now()
   where precio_prox is not null and precio_desde <= public.cfx_modulos_hoy();

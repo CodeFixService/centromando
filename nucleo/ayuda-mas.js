@@ -392,9 +392,13 @@
   }
   // G235 El mismo pop-up para cualquier aviso del turno. Precio y compra: solo el dueño (la base no manda el precio al equipo).
   function cuerpoAviso(m) {
+    const fondo = /^#[0-9a-f]{6},#[0-9a-f]{6}$/i.test(m.color || '') ? m.color : '';  // 🎉 temporadas
     return '<div><span class="cfx-lz-tag">' + esc(m.tag) + '</span>' + (m.imagen ? '<img class="cfx-lz-img" alt="" src="' + esc(window.CFX_URL(m.imagen)) + '" style="display:block;max-width:100%;max-height:38vh;margin:12px auto 6px;border-radius:14px">'
+      : fondo ? '<div aria-hidden="true" style="background:linear-gradient(135deg,' + fondo + ');border-radius:14px;margin:12px 0 10px;padding:16px;font-size:44px;line-height:1.1">' + esc(m.icono) + '</div>'
       : '<div class="cfx-lz-ico" aria-hidden="true">' + esc(m.icono) + '</div>') + '<h2>' + esc(m.titulo) + '</h2>' + (m.motivo ? '<p><b>' + esc(m.motivo) + '</b></p>' : '') + (m.texto ? '<p style="white-space:pre-line' + (/\n/.test(m.texto) ? ';text-align:left' : '') + '">' + esc(m.texto) + '</p>' : '') +
-      '<div class="cfx-lz-demo cfxd-esc" aria-live="polite"></div>' + precioLz(m.precio) + '<div class="cfx-lz-btns">' + (m.boton ? '<button type="button" class="si" data-lz="clic">' + esc(m.boton) + '</button>' : '') +
+      '<div class="cfx-lz-demo cfxd-esc" aria-live="polite"></div>' + precioLz(m.precio) +
+      (m.ofertas && m.ofertas.length ? '<div class="cfx-lz-pre">' + m.ofertas.map((x) => '<p style="display:flex;gap:8px;justify-content:space-between;text-align:left"><span style="min-width:0">' + esc(x.t) + '</span><span style="flex:none;text-align:right"><strong style="color:var(--cfx-texto,#111827)">' + esc(x.p) + '</strong>' + (x.antes ? '<br><s aria-label="Precio normal ' + esc(x.antes) + '" style="font-size:12px;margin:0">' + esc(x.antes) + '</s>' : '') + '</span></p>').join('') + '<p style="font-size:12px">' + esc(m.fin) + '</p></div>' : '') +
+      '<div class="cfx-lz-btns">' + (m.boton ? '<button type="button" class="si" data-lz="clic">' + esc(m.boton) + '</button>' : '') +
       '<button type="button" data-lz="ahora_no">' + (m.boton ? 'Ahora no' : 'Cerrar') + '</button><button type="button" class="cfx-lz-no" data-lz="no_mas">No mostrar más</button></div></div>';
   }
   // G235 📣 Interruptor de la persona: apaga promos y novedades; los avisos de pago llegan igual.

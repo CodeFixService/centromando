@@ -1172,6 +1172,9 @@ language sql security definer set search_path = '' as $$
 $$;
 create or replace function public.cfx_avisar(p_cuenta uuid, p_titulo text, p_cuerpo text) returns void
 language sql security definer set search_path = '' as $$ select public.avisar(p_cuenta, p_titulo, p_cuerpo, '/app/#mas') $$;
+-- G235 🎉 Aquí no se venden módulos: sin temporadas propias (se manejan en Control → 🔔 Avisos → 🎉 Temporadas de cada app).
+create or replace function public.cfx_temporadas_app() returns text[] language sql immutable set search_path = '' as $$ select '{}'::text[] $$;
+revoke all on function public.cfx_temporadas_app() from public, anon, authenticated;
 create or replace function public.cfx_avisar_admin(p_titulo text, p_cuerpo text) returns void
 language sql security definer set search_path = '' as $$ select public.avisar_staff(p_titulo, p_cuerpo, '/admin/#apps') $$;
 
@@ -1269,6 +1272,11 @@ begin
   if b.ventana < now() - interval '1 hour' then b.avisos := 0; b.ventana := now(); end if;
   if b.avisos >= 120 then return false; end if;  -- tope: 120 avisos por hora por app
   update public.cm_puentes set avisos = b.avisos + 1, ventana = b.ventana, ultimo = now() where app = p_app;
+  if p_tipo = 'temporada' then  -- G235 🎉 "Viene X, ¿la activo?" llega de varias apps el mismo día: queda en UN solo aviso
+    update public.notificaciones n set leida = false where n.titulo = left(p_titulo, 90) and n.url = '/admin/#temporadas' and n.created_at > now() - interval '3 days' and n.para in (select id from public.perfiles where rol = 'admin');
+    if not found then perform public.avisar_staff(p_titulo, p_cuerpo, '/admin/#temporadas'); end if;
+    return true;
+  end if;
   perform public.avisar_staff(
     (case p_app when 'billetera' then 'Billetera' when 'aplicaciones' then 'Despega Pyme' when 'barberia' then 'Barbería' when 'bicitaller' then 'BiciTaller'
        when 'estaciona' then 'Estaciona' when 'contenido' then 'Cerebro' else p_app end) || ' · ' || left(coalesce(p_titulo, ''), 70),

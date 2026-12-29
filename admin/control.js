@@ -763,7 +763,7 @@
 
   // G235 🔔 Avisos (admin/avisos.js): un solo lugar. 📣 Anuncios (G93, admin/anuncios.js) y las claves push viven adentro; sus nombres viejos abren esa pestaña.
   const avisos = (t) => pantalla(caja(), (z) => global.AvisosCM.render(z, { app: app(), tab: t, telefono: push }), 'anuncios', 'avisos');
-  const anuncios = () => avisos('anuncios'), telefono = () => avisos('telefono');
+  const anuncios = () => avisos('anuncios'), telefono = () => avisos('telefono'), temporadas = () => avisos('temporadas');
   // G213 🪶 Las secciones con archivo propio se bajan al abrirlas (CM_TRAER en admin.js). Si mientras tanto cambiaste de sección o de app, no pinta encima.
   async function pantalla(z, pintar, ...archivos) {
     z.innerHTML = '<p class="sub">Cargando…</p>';
@@ -787,7 +787,7 @@
     return pantalla(caja(), (z) => global.ModulosCM.render(z, { rpc, nf, nombre: app().nombre.split(' ·')[0], ir: (x) => { seccion = x; render(raiz); },
       otras: () => M().APPS.filter((a) => a.id !== actual && !['cm', 'contenido'].includes(a.id) && conectada(a)).map((a) => ({ id: a.id, nombre: a.nombre.split(' ·')[0], rpc: (fn, args) => M().rpcDe(M().cliente(a), fn, args) })) }), 'modulos');
   }
-  const F = { panel, modulos, negocios, avisar, avisos, anuncios, planes, textos, keys, pruebas, cupones, verif, humano, equipos, dominio, push: telefono, correo, ml, referidos, socios, datos, seguridad, salud, optimizar, registro };
+  const F = { panel, modulos, negocios, avisar, avisos, anuncios, temporadas, planes, textos, keys, pruebas, cupones, verif, humano, equipos, dominio, push: telefono, correo, ml, referidos, socios, datos, seguridad, salud, optimizar, registro };
   // G200 ⚡ Optimizar: pantalla propia (admin/optimizar.js); usa la app elegida arriba para lo de "Solo esta app".
   function optimizar() { return pantalla(caja(), (z) => global.CMOptimizar.render(z, { app }), 'optimizar'); }
   // Referidos: quién invitó a quién (con qué cuenta), ranking, premio automático y premio a mano (días + sticker).

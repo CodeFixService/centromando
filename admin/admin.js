@@ -396,7 +396,7 @@
   // G145 c: 🔔 y 📜 del CM viven en Control (un solo lugar); Control los monta con estas mismas funciones (no se pierde nada).
   window.CM_PUSH = push; window.CM_REGISTRO = registro;
   // Direcciones antiguas: #versiones abre Ajustes → Versión · #registro abre Control → 📜 Registro.
-  const viejo = () => { const h = location.hash.slice(1); if (h === 'versiones') { irAjuste('version'); return true; } if (h === 'registro') { try { sessionStorage.setItem('cm-control-secc', 'registro'); } catch (e) { /* nada */ } show('control'); return true; } return false; };
+  const viejo = () => { const h = location.hash.slice(1); if (h === 'versiones') { irAjuste('version'); return true; } if (h === 'registro') { try { sessionStorage.setItem('cm-control-secc', 'registro'); } catch (e) { /* nada */ } show('control'); return true; } if (h === 'temporadas') { try { sessionStorage.setItem('cm-control-secc', 'temporadas'); } catch (e) { /* nada */ } show('control'); return true; } return false; };
   addEventListener('hashchange', viejo);
   if (!viejo()) show(location.hash.slice(1) || 'resumen');
 })();

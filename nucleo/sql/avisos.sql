@@ -3,7 +3,7 @@
 -- Un solo turno para todo lo que promociona o cuenta novedades: 🚀 lanzamientos, 📣 anuncios, 📈 "Tu negocio crece" y promos del negocio.
 -- cfx_avisos_para_mi() dice qué le toca a esta persona AHORA y cómo: 'popup' (el primero del día) o 'tarjeta' (los demás).
 -- Los avisos de PAGO no pasan por aquí (van por cfx_avisar): ni el máximo, ni la pausa, ni el silencio los frenan.
--- Sumar un tipo nuevo (parte 5): 1) su prioridad en cfx_avisos_prioridad · 2) su "union all" en cfx_avisos_candidatos · 3) su caso en cfx_aviso_marcar.
+-- Sumar un tipo nuevo: 1) su prioridad en cfx_avisos_prioridad · 2) su "union all" en cfx_avisos_candidatos · 3) su caso en cfx_aviso_marcar.
 -- La clave es 'tipo:id' o 'tipo:id:ciclo' (ciclo = si se relanza, parte de cero). Lo ya visto o apagado en las tablas viejas se respeta.
 create table if not exists public.cfx_avisos_vistos (
   cuenta     uuid not null,
@@ -54,7 +54,7 @@ language sql immutable set search_path = '' as $$
     'pausa', coalesce(t -> 'pausa' = 'true'::jsonb, false) or coalesce(a -> 'pausa' = 'true'::jsonb, false))
   from (select c -> 'tipos' -> split_part(p_clave, ':', 1) t, c -> 'avisos' -> (split_part(p_clave, ':', 1) || ':' || split_part(p_clave, ':', 2)) a) x
 $$;
--- Prioridad (menor = primero). Los tipos que aún no salen quedan reservados para las partes 2, 3 y 5.
+-- Prioridad (menor = primero). Si chocan, sale primero el de menor número.
 create or replace function public.cfx_avisos_prioridad(p_tipo text) returns int
 language sql immutable set search_path = '' as $$
   select case p_tipo when 'ultimo' then 10 when 'lanzamiento' then 20 when 'temporada' then 30 when 'proximo' then 40 when 'novedad' then 50
@@ -324,6 +324,38 @@ revoke all on function public.cfx_modulo_demo_ok(text), public.cfx_modulo_precio
 revoke all on function public.cfx_modulo_avisame(text, boolean) from public, anon;
 grant execute on function public.cfx_modulo_avisame(text, boolean) to authenticated;
 
+-- ---------- 🎉 Temporadas y 🇨🇱 feriados (parte 5): el calendario, los textos y el OK de Josué están en temporadas_cal.sql ----------
+-- 📲 Lo que ya se mandó al teléfono (clave '' = hoy ya se miró y no había nada que mandar).
+create table if not exists public.cfx_avisos_push (cuenta uuid not null, clave text not null, at timestamptz not null default now(), primary key (cuenta, clave));
+create index if not exists cfx_avisos_push_clave on public.cfx_avisos_push (clave);
+alter table public.cfx_avisos_push enable row level security;
+revoke all on public.cfx_avisos_push from anon, authenticated;
+create or replace function public.cfx_avisos_push_hoy(u uuid) returns int
+language sql stable security definer set search_path = '' as $$
+  select count(*)::int from public.cfx_avisos_push p where p.cuenta = u and p.clave <> '' and (p.at at time zone 'America/Santiago')::date = public.cfx_modulos_hoy()
+$$;
+-- Las que corren hoy para esta persona. Precio y ofertas: solo el dueño. Con descuento prendido y nada que ofrecerle (ya los pagó o conserva otro precio): no le sale.
+-- El equipo no las ve. Un error aquí nunca deja a la persona sin sus otros avisos.
+create or replace function public.cfx_temporadas_vivas(u uuid, n uuid, p_modulos boolean) returns table (r_clave text, r_tipo text, r_hasta date, r_datos jsonb)
+language plpgsql stable security definer set search_path = '' as $$
+declare t public.cfx_temporadas; dueno boolean := n is not null and coalesce(public.cfx_negocio_dueno(n) = u, false); d jsonb; o jsonb;
+        desc_on boolean := coalesce((select (valor ->> 'descuentos')::boolean from public.cfx_config where clave = 'temporadas'), false);
+begin
+  for t in select g.* from public.cfx_temporadas g where g.activa and public.cfx_modulos_hoy() between g.desde and g.hasta loop
+    continue when not ((dueno and t.publico in ('duenos', 'ambos')) or (n is null and t.publico in ('clientes', 'ambos')));
+    d := public.cfx_temporada_datos(t, dueno); o := null;
+    if dueno and t.tipo = 'temporada' and t.pct is not null and desc_on then
+      if p_modulos then o := public.cfx_temporada_ofertas(t, n); end if;
+      continue when o is null;
+      d := d || jsonb_build_object('ofertas', o, 'pct', t.pct);
+    end if;
+    r_clave := t.tipo || ':' || t.id; r_tipo := t.tipo; r_hasta := t.hasta; r_datos := d || jsonb_build_object('tienda', dueno and p_modulos and t.tipo = 'temporada');
+    return next;
+  end loop;
+exception when others then perform public.cfx_error_sql('cfx_temporadas_vivas', sqlerrm, sqlstate); return;
+end $$;
+revoke all on function public.cfx_avisos_push_hoy(uuid), public.cfx_temporadas_vivas(uuid, uuid, boolean) from public, anon, authenticated;
+
 -- ---------- Candidatos: todo lo que PODRÍA ver esta persona (sin "Tu negocio crece", que cuesta más y se mira al final) ----------
 create or replace function public.cfx_avisos_candidatos(u uuid, n uuid, p_modulos boolean, c jsonb, p_rubro text)
 returns table (clave text, tipo text, rubro int, orden numeric, datos jsonb)
@@ -368,6 +400,9 @@ language sql stable security definer set search_path = '' as $$
     jsonb_build_object('id', a.id, 'titulo', a.titulo, 'texto', a.texto, 'imagen', a.imagen, 'boton', a.boton, 'link', a.link, 'de', a.de, 'hasta', a.hasta)
   from public.cfx_anuncios_vivos(u) a
   union all
+  -- 🎉 Temporadas y 🇨🇱 feriados: solo las que Josué activó.
+  select t.r_clave, t.r_tipo, 1, extract(epoch from t.r_hasta::timestamp), t.r_datos from public.cfx_temporadas_vivas(u, n, p_modulos) t
+  union all
   -- ✨ Funcionalidades nuevas.
   select 'novedad:' || n.id || ':' || extract(epoch from n.publicado)::bigint, 'novedad', 1, -extract(epoch from n.publicado), jsonb_build_object('id', n.id, 'items', n.items)
   from public.cfx_novedades n
@@ -385,7 +420,7 @@ begin
   if u is null or (c ->> 'pausa')::boolean or h < (c ->> 'desde')::int or h >= (c ->> 'hasta')::int
      or exists (select 1 from public.cfx_avisos_prefs f where f.cuenta = u and not f.promos) then return r; end if;
   select coalesce(sum(v.veces_dia) filter (where v.ultimo_dia = hoy), 0), max(v.ultima) into van, ult from public.cfx_avisos_vistos v where v.cuenta = u;
-  if van >= (c ->> 'max_dia')::int then return r; end if;
+  if van + public.cfx_avisos_push_hoy(u) >= (c ->> 'max_dia')::int then return r; end if;  -- lo que llegó al teléfono también cuenta
   n := public.cfx_negocio_cuenta(u);
   d := n is not null and coalesce(public.cfx_negocio_dueno(n) = u, false);
   if n is not null and to_regprocedure('public.cfx_negocio_rubro_app(uuid)') is not null then
@@ -441,6 +476,8 @@ begin
     bien := p_clave = 'crece:' || i and (i = 'plan' or i = any (public.cfx_modulos_de_app()));
   elsif t = 'novedad' then
     bien := exists (select 1 from public.cfx_novedades n where p_clave = 'novedad:' || n.id || ':' || extract(epoch from n.publicado)::bigint);
+  elsif t in ('temporada', 'feriado') then
+    bien := exists (select 1 from public.cfx_temporadas g where p_clave = g.tipo || ':' || g.id);
   elsif t in ('anuncio', 'promo') then
     bien := p_clave = t || ':' || i and exists (select 1 from public.cfx_anuncios a where a.id::text = i and (a.negocio is not null) = (t = 'promo'));
   end if;
@@ -467,7 +504,7 @@ end $$;
 
 -- ---------- Panel 🔔 Avisos del Centro de Mando (parte 2): calendario, vista previa y "Probar solo conmigo" ----------
 -- Lo que sale (o saldrá) en ESTA app: [{clave, tipo, titulo, desde, hasta (null = 7 días por persona), estado: vivo | programado | espera, publico, pausa}].
--- Tipo nuevo (parte 5): su "union all" aquí y su caso en cfx_aviso_ver.
+-- Tipo nuevo: su "union all" aquí y su caso en cfx_aviso_ver.
 create or replace function public.cfx_avisos_calendario() returns jsonb
 language plpgsql stable security definer set search_path = '' as $$
 declare c jsonb := public.cfx_avisos_cfg(); hoy date := public.cfx_modulos_hoy();
@@ -494,6 +531,8 @@ begin
     select 'anuncio:' || a.id, 'anuncio', a.titulo, coalesce(a.desde, (a.creado at time zone 'America/Santiago')::date), a.hasta, case when a.desde > hoy then 'programado' else 'vivo' end, a.publico
     from public.cfx_anuncios a where a.negocio is null and a.activo
     union all
+    select g.tipo || ':' || g.id, g.tipo, g.nombre, g.desde, g.hasta, case when g.desde > hoy then 'programado' else 'vivo' end, g.publico from public.cfx_temporadas g where g.activa
+    union all
     select 'novedad:' || n.id, 'novedad', case when jsonb_array_length(n.items) > 1 then jsonb_array_length(n.items) || ' novedades: ' else '' end || (select string_agg(i ->> 't', ' · ') from jsonb_array_elements(n.items) i),
       n.desde, n.hasta, case when n.publicado is null then 'espera' when n.desde > hoy then 'programado' else 'vivo' end, n.publico
     from public.cfx_novedades n) x where x.hasta is null or x.hasta >= hoy), '[]');
@@ -510,6 +549,7 @@ begin
     from public.cfx_modulos_registro g left join public.cfx_modulos_catalogo() k on k.clave = g.clave where g.clave = i;
   elsif t = 'anuncio' then
     select jsonb_build_object('id', a.id, 'titulo', a.titulo, 'texto', a.texto, 'imagen', a.imagen, 'boton', a.boton, 'link', a.link) into d from public.cfx_anuncios a where a.id::text = i and a.negocio is null;
+  elsif t in ('temporada', 'feriado') then d := public.cfx_temporada_ver(i);
   elsif t = 'novedad' then
     select jsonb_build_object('id', n.id, 'items', n.items) into d from public.cfx_novedades n where n.id::text = i;
   end if;
@@ -527,7 +567,7 @@ begin
   perform <CHK>;
   if length(p::text) > 150000 then raise exception 'Datos no válidos'; end if;
   if nullif(p ->> 'clave', '') is not null then a := public.cfx_aviso_ver(p ->> 'clave');
-  elsif p ->> 'tipo' in ('anuncio', 'novedad') and jsonb_typeof(p -> 'datos') = 'object' then
+  elsif p ->> 'tipo' in ('anuncio', 'novedad', 'temporada', 'feriado') and jsonb_typeof(p -> 'datos') = 'object' then
     a := jsonb_build_object('clave', p ->> 'tipo' || ':prueba', 'tipo', p ->> 'tipo', 'dueno', true, 'datos', p -> 'datos');
   else raise exception 'Datos no válidos'; end if;
   a := a || jsonb_build_object('formato', case when p ->> 'formato' = 'tarjeta' then 'tarjeta' else 'popup' end, 'prueba', true);

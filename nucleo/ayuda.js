@@ -1456,6 +1456,12 @@
       return { tipo: v.tipo, id: m.id, tag: '✨ Novedad' + (app ? ' en ' + app : ''), icono: una && x.ico || '✨', titulo: una ? x.t : L.length + ' novedades', texto: una ? x.d : L.map((i) => (i.ico || '•') + ' ' + i.t + (i.d ? ': ' + i.d : '')).join('\n'),
         boton: link ? 'Probar ahora' : 'Entendido' };
     }
+    if (v.tipo === 'temporada' || v.tipo === 'feriado') {  // 🎉 G235: m.ofertas = hasta 3 módulos con su precio (solo dueños); los demás ven el saludo
+      const O = m.ofertas || [], P = (n) => '$' + Math.round(+n || 0).toLocaleString('es-CL'), fin = m.hasta ? new Date(m.hasta + 'T12:00').toLocaleDateString('es-CL', { day: 'numeric', month: 'long' }) : '';
+      return { tipo: v.tipo, id: m.id, tag: (m.ico || '🎉') + ' ' + (v.tipo === 'feriado' ? 'Feriado' : m.nombre || '') + (app ? ' en ' + app : ''), icono: m.ico || '🎉', color: m.color, titulo: m.titulo, texto: m.texto || '',
+        motivo: '', ofertas: O.map((x) => ({ t: x.nombre, p: P(x.total) + ' al mes', antes: x.normal_total > x.total ? P(x.normal_total) : '' })), fin: O.length ? '−' + m.pct + '% hasta el ' + fin + ', por 3 pagos. Total con el cargo por pago online.' : '',
+        linea: O.length ? O[0].nombre + ': ' + P(O[0].total) + ' al mes por 3 pagos' + (O.length > 1 ? ' y más' : '') : '', boton: m.tienda ? (O.length ? '🧩 Ver ofertas' : '🧩 Ver módulos') : '' };
+    }
     const ultimo = v.tipo === 'ultimo', ico = m.icono || (plan ? '⭐' : '🧩'), t = plan ? 'Pásate a ' + PL : String(m.nombre || '');
     const nom = t.indexOf(ico + ' ') === 0 ? t.slice(ico.length + 1) : t, $ = (n) => '$' + Math.round(+n || 0).toLocaleString('es-CL'), px = m.precio && m.precio.precio > 0 ? $(m.precio.precio) + '/mes' + (m.precio.lista > m.precio.precio ? ' (normal ' + $(m.precio.lista) + ')' : '') : '';
     if (v.tipo === 'proximo') {  // 🔜 cuenta regresiva; todavía no se compra
@@ -1470,6 +1476,11 @@
   async function avisoIr(v) {
     const m = v.datos || {};
     if (v.tipo === 'anuncio' || v.tipo === 'promo') return irLink(m.link);
+    if (v.tipo === 'temporada' || v.tipo === 'feriado') {
+      const T = await tienda(), al = () => location.reload(), O = m.ofertas || []; if (!T || !m.tienda) return;
+      if (O.length === 1 && T.probar) return T.probar(O[0].clave, { rpc: R, alCambiar: al });
+      const h = window.CFX_MENU.hoja('🧩 Módulos'); T.montar(h.zona, { rpc: R }); return;
+    }
     if (v.tipo === 'novedad') return irLink(((m.items || []).find((i) => i.link) || {}).link);
     if (v.tipo === 'crece' && m.clave === 'plan') { if (window.CFX_PAGOS) window.CFX_PAGOS.abrir({ rpc: R, alPagar: () => location.reload() }); return; }
     if (v.tipo === 'proximo') {

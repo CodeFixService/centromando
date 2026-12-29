@@ -1,6 +1,6 @@
 /* Centro de Mando · 🔔 Avisos (G235 parte 2). CM → Control → 🔔 Avisos: un solo lugar para todo lo que promociona o cuenta novedades en las apps.
    📅 Calendario (qué sale cada día y ⚠️ si chocan) · ✨ Novedades (funcionalidades nuevas, unidas al aviso de versión) · 📣 Anuncios (admin/anuncios.js)
-   · ⏱️ Tiempos (generales, por app, por tipo y por aviso, ⏸️ Pausar todo) · 📲 Teléfono (claves push, control.js).
+   · 🎉 Temporadas y 📊 Resultados (admin/temporadas.js, se baja al abrirlas) · ⏱️ Tiempos (generales, por app, por tipo y por aviso, ⏸️ Pausar todo) · 📲 Teléfono (claves push, control.js).
    Las reglas las aplica la base de cada app (núcleo sql/avisos.sql). Los avisos de PAGO no pasan por aquí: llegan siempre.
    AvisosCM.enApps / .resultado / .probar / .previa / .linkMalo también los usa anuncios.js. */
 (function (global) {
@@ -16,11 +16,11 @@
   const porId = (id) => M().APPS.find((a) => a.id === id);
   const rpcA = (a, fn, args) => M().rpcDe(M().cliente(a), fn, args);
   const uid = () => (global.crypto && crypto.randomUUID ? crypto.randomUUID() : 'xxxxxxxx-xxxx-4xxx-8xxx-xxxxxxxxxxxx'.replace(/x/g, () => (Math.random() * 16 | 0).toString(16)));
-  const TABS = [['calendario', '📅 Calendario'], ['novedades', '✨ Novedades'], ['anuncios', '📣 Anuncios'], ['tiempos', '⏱️ Tiempos'], ['telefono', '📲 Teléfono']];
-  const TIPO = { proximo: '🔜 Próximamente', lanzamiento: '🚀 Módulo nuevo', ultimo: '⏰ Últimos 2 días del precio', novedad: '✨ Novedad', anuncio: '📣 Anuncio', crece: '📈 Tu negocio crece' };
+  const TABS = [['calendario', '📅 Calendario'], ['novedades', '✨ Novedades'], ['temporadas', '🎉 Temporadas'], ['anuncios', '📣 Anuncios'], ['resultados', '📊 Resultados'], ['tiempos', '⏱️ Tiempos'], ['telefono', '📲 Teléfono']];
+  const TIPO = { proximo: '🔜 Próximamente', lanzamiento: '🚀 Módulo nuevo', ultimo: '⏰ Últimos 2 días del precio', novedad: '✨ Novedad', anuncio: '📣 Anuncio', temporada: '🎉 Temporada', feriado: '📅 Feriado', crece: '📈 Tu negocio crece' };
   const PUB = [['negocios', 'Negocios'], ['clientes', 'Clientes'], ['todos', 'Todos'], ['premium', 'Solo Premium'], ['gratis', 'Solo gratis']];
   const DIAS = (k) => k === 'proximo' ? 'Días antes de que salga' : 'Días que sale';
-  const sinDias = (k) => k === 'crece' || k === 'novedad' || k === 'ultimo';  // su duración no se configura
+  const sinDias = (k) => k === 'crece' || k === 'novedad' || k === 'ultimo' || k === 'temporada' || k === 'feriado';  // su duración no se configura
   const EST = { espera: '⏳ Espera que liberes la versión', programado: '📅 Programado', vivo: '🟢 Saliendo' };
   // Días como texto AAAA-MM-DD, con la fecha de Chile (la misma que usa la base).
   const hoy = () => new Date().toLocaleDateString('en-CA', { timeZone: 'America/Santiago' });
@@ -118,12 +118,12 @@
   // Un aviso: verlo, probarlo y cambiarle sus propios tiempos (vacío = los de su tipo o los generales).
   function fichaAviso(x, volver) {
     const r = ((x.cfg.avisos || {})[x.clave]) || {}, anun = x.tipo === 'anuncio' || x.tipo === 'novedad';
-    const d = modal('<h2 style="margin:0 0 4px">' + esc(x.titulo) + '</h2><p class="sub">' + esc(corto(x.a)) + ' · ' + (TIPO[x.tipo] || x.tipo) + '<br>' + (EST[x.estado] || '') + ' · ' + dm(x.desde) + (x.hasta ? ' al ' + dm(x.hasta) : '') + ' · ' + esc(x.publico === 'duenos' ? 'Solo dueños' : (PUB.find((p) => p[0] === x.publico) || [0, ''])[1]) + '</p>' +
+    const d = modal('<h2 style="margin:0 0 4px">' + esc(x.titulo) + '</h2><p class="sub">' + esc(corto(x.a)) + ' · ' + (TIPO[x.tipo] || x.tipo) + '<br>' + (EST[x.estado] || '') + ' · ' + dm(x.desde) + (x.hasta ? ' al ' + dm(x.hasta) : '') + ' · ' + esc(x.publico === 'duenos' ? 'Solo dueños' : x.publico === 'ambos' ? 'Dueños y clientes' : (PUB.find((p) => p[0] === x.publico) || [0, ''])[1]) + '</p>' +
       '<div class="av-btns"><button type="button" class="small ghost" data-f="ver">👁️ Como ventana</button><button type="button" class="small ghost" data-f="tar">👁️ Como tarjeta</button><button type="button" class="small ghost" data-f="prb">🧪 Probar solo conmigo</button></div>' +
       '<h3>⏱️ Solo para este aviso</h3><div class="dos">' + (anun || sinDias(x.tipo) ? '' : '<label>' + DIAS(x.tipo) + '<input id="avD" type="number" inputmode="numeric" min="1" max="60" placeholder="igual" value="' + (r.dias || '') + '"></label>') +
       '<label>Horas desde el aviso anterior<input id="avH" type="number" inputmode="numeric" min="0" max="72" placeholder="igual" value="' + (r.horas == null ? '' : +r.horas) + '"></label></div>' +
       '<label class="fila" style="gap:8px;min-height:40px"><input type="checkbox" id="avP" style="width:auto"' + (r.pausa ? ' checked' : '') + '> ⏸️ En pausa</label>' +
-      (x.tipo === 'proximo' || x.tipo === 'ultimo' ? '<p class="sub">Sigue solo a la fecha del lanzamiento: se cambia en 🧩 Módulos → 🚀 Lanzar.</p>' : '') + (anun ? '<p class="sub">Sus fechas se cambian en ' + (x.tipo === 'anuncio' ? '📣 Anuncios' : '✨ Novedades') + '.</p>' : '') +
+      (x.tipo === 'temporada' || x.tipo === 'feriado' ? '<p class="sub">Sus fechas, textos y descuento se cambian en 🎉 Temporadas.</p>' : '') + (x.tipo === 'proximo' || x.tipo === 'ultimo' ? '<p class="sub">Sigue solo a la fecha del lanzamiento: se cambia en 🧩 Módulos → 🚀 Lanzar.</p>' : '') + (anun ? '<p class="sub">Sus fechas se cambian en ' + (x.tipo === 'anuncio' ? '📣 Anuncios' : '✨ Novedades') + '.</p>' : '') +
       '<div class="btns"><button type="button" class="ghost" data-cerrar>Cerrar</button><button type="button" id="avG">Guardar</button></div>');
     d.onclick = async (ev) => {
       const b = ev.target.closest('[data-f],#avG'); if (!b) return;
@@ -265,10 +265,14 @@
     const abrir = () => {
       const v = el.querySelector('#avZ'), z = document.createElement('div'); v.replaceChildren(z);  // zona nueva: lo que venía cargando no pinta encima
       el.querySelectorAll('[data-tab]').forEach((b) => b.classList.toggle('on', b.dataset.tab === tab));
+      if (tab === 'temporadas' || tab === 'resultados') {
+        const k = tab === 'temporadas' ? 'render' : 'resultados'; z.innerHTML = '<p class="sub">Cargando…</p>';
+        return global.CM_TRAER('temporadas').then(() => z.isConnected && global.TemporadasCM[k](z), (x) => { falla(x); z.innerHTML = '<p class="sub warn">' + esc(x.message) + '</p>'; });
+      }
       return tab === 'anuncios' ? global.AnunciosCM.render(z) : tab === 'telefono' ? o.telefono(z) : ({ calendario, novedades, tiempos })[tab](z, o.app);
     };
     el.querySelector('#avTabs').onclick = (ev) => { const b = ev.target.closest('[data-tab]'); if (b) { tab = b.dataset.tab; abrir(); } };
     return abrir();
   }
-  global.AvisosCM = { render, enApps, resultado, previa, probar, linkMalo };
+  global.AvisosCM = { render, enApps, resultado, previa, probar, linkMalo, TIPO };
 })(window);
