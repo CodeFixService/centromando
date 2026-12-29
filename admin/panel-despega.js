@@ -256,7 +256,7 @@
         z.innerHTML = '<p class="sub">Cargando…</p>';
         let s; try { s = await rpc('admin_secret_status'); } catch (x) { window.CFX_ERRORES && CFX_ERRORES.falla(x, 'panel-despega'); return fallo(z, x); }
         z.innerHTML = '<div class="card"><h2>🛰️ Función "enviar"</h2><p class="sub">Envía las notificaciones y correos, y crea cuentas.</p><div class="btns"><button type="button" class="small" id="svP">Probar conexión</button></div><p class="sub" id="svR"></p></div>' +
-          '<p class="sub">' + (s.vapid_public && s.vapid_private ? '✅ Claves push listas' : '⚠️ Faltan las claves push') + ' (Control → 🔔 Notificaciones) · ' + (s.gmail_user && s.gmail_app_password ? '✅ Correo de CodeFix listo' : '⚠️ Falta el correo de CodeFix') + ' (Control → ✉️ Correo).</p>';
+          '<p class="sub">' + (s.vapid_public && s.vapid_private ? '✅ Claves push listas' : '⚠️ Faltan las claves push') + ' (Control → 🔔 Avisos → 📲 Teléfono) · ' + (s.gmail_user && s.gmail_app_password ? '✅ Correo de CodeFix listo' : '⚠️ Falta el correo de CodeFix') + ' (Control → ✉️ Correo).</p>';
         z.querySelector('#svP').onclick = async () => { const o = z.querySelector('#svR'); o.textContent = 'Probando…';
           try { const { data, error } = await X.c.functions.invoke('enviar', { body: { accion: 'ping' } }); if (error) throw error; if (!data || !data.version) throw new Error('La función "enviar" responde, pero es una versión antigua.'); o.textContent = '✅ Conectado. Versión ' + data.version + (data.servicio ? '' : ' · ⚠️ falta la clave de servidor'); }
           catch (x) { window.CFX_ERRORES && CFX_ERRORES.falla(x, 'panel-despega'); o.textContent = '❌ ' + (x.message || x); } };

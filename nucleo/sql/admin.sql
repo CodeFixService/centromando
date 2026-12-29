@@ -130,12 +130,14 @@ drop function if exists public.cfx_avisar_version(text, text, text);
 create or replace function public.cfx_avisar_version(p_version text, p_notas text default '', p_app text default '', p_detalle text default '') returns int
 language plpgsql security definer set search_path = '' as $$
 declare u uuid; n int := 0; v text := trim(coalesce(p_version, '')); cat text := public.cfx_version_categorias(p_notas);
-  det text := left(trim(coalesce(nullif(trim(coalesce(p_detalle, '')), ''), p_notas, '')), 400);
+  det text := left(trim(coalesce(nullif(trim(coalesce(p_detalle, '')), ''), p_notas, '')), 400); ya uuid[];
 begin
   perform <CHK>;
   if v !~ '^[0-9]+(\.[0-9]+){0,3}$' then raise exception 'Versión no válida'; end if;
   if exists (select 1 from public.cfx_versiones where version = v) then return 0; end if;
-  for u in select * from public.cfx_destinatarios('todos') loop
+  -- G235: a quien le saldrá la tarjeta ✨ de las funcionalidades de esta versión no se le avisa además la versión (avisos.sql): nunca dos por lo mismo.
+  ya := public.cfx_novedades_liberar(v);
+  for u in select d from public.cfx_destinatarios('todos') d where not (d = any (ya)) loop
     perform public.cfx_avisar(u, '🔄 Nueva versión', left(coalesce(nullif(trim(p_app), '') || ' ', '') || 'v' || v || case when cat <> '' then ': ' || cat else '' end || '. Se actualiza sola al abrirla.', 240));
     n := n + 1;
   end loop;

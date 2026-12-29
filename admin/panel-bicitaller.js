@@ -176,7 +176,7 @@
       } },
       { k: 'servidor', ico: '🛰️', t: 'Servidor', d: 'Probar la función y avisos de prueba', abrir: async (z) => {
         await cargarPub(); const pk = pub.config.vapid_publica;
-        z.innerHTML = '<div class="card"><p>' + (pk ? '✅ Las claves están creadas.' : '⚠️ Falta crear las claves.') + ' La función "servidor" las usa para enviar los avisos.</p><p class="sub">Las claves push se crean una sola vez en Control → 🔔 Notificaciones.</p>' +
+        z.innerHTML = '<div class="card"><p>' + (pk ? '✅ Las claves están creadas.' : '⚠️ Falta crear las claves.') + ' La función "servidor" las usa para enviar los avisos.</p><p class="sub">Las claves push se crean una sola vez en Control → 🔔 Avisos → 📲 Teléfono.</p>' +
           '<div class="btns"><button type="button" class="small ghost" id="puP">🩺 Probar función servidor</button><button type="button" class="small ghost" id="puF">📋 Copiar código de la función</button></div><p class="sub" id="puR"></p></div>';
         z.querySelector('#puP').onclick = async () => { const r = z.querySelector('#puR'); try { const x = await servidor({ accion: 'ping' }); r.textContent = x.servicio ? '✅ Conectado: funciona (versión ' + x.version + ').' : '⚠️ Responde, pero sin clave de servicio.'; } catch (x) { window.CFX_ERRORES && CFX_ERRORES.falla(x, 'panel-bicitaller'); r.textContent = '❌ No responde: créala en Supabase (guía, paso 4).'; } };
         z.querySelector('#puF').onclick = async () => {

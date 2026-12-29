@@ -6,7 +6,7 @@
   const A = global.App, { esc, toast, modal, confirmar } = A;
   const M = () => global.MisApps;
   let raiz = null, actual = 'cm', seccion = 'negocios', pend = null;
-  const SECC = [['panel', '🧭 Panel'], ['modulos', '🧩 Módulos'], ['negocios', '🏪 Negocios'], ['avisar', '📣 Avisar'], ['anuncios', '📢 Anuncios'], ['planes', '📋 Planes'], ['textos', '✏️ Textos'], ['keys', '🔑 Keys'], ['pruebas', '🎁 Pruebas'], ['cupones', '🏷️ Cupones'], ['verif', '🪪 Verificaciones'], ['humano', '🤖 Humano'], ['equipos', '📱 Equipos'], ['dominio', '🌐 Dominio'], ['push', '🔔 Notificaciones'], ['correo', '✉️ Correo'], ['ml', '🛒 Mercado Libre'], ['referidos', '🎁 Referidos'], ['socios', '🤝 Socios'], ['datos', '🔒 Datos'], ['seguridad', '🛡️ Seguridad'], ['salud', '🩺 Salud'], ['optimizar', '⚡ Optimizar'], ['registro', '📜 Registro']];
+  const SECC = [['panel', '🧭 Panel'], ['modulos', '🧩 Módulos'], ['negocios', '🏪 Negocios'], ['avisar', '📣 Avisar'], ['avisos', '🔔 Avisos'], ['planes', '📋 Planes'], ['textos', '✏️ Textos'], ['keys', '🔑 Keys'], ['pruebas', '🎁 Pruebas'], ['cupones', '🏷️ Cupones'], ['verif', '🪪 Verificaciones'], ['humano', '🤖 Humano'], ['equipos', '📱 Equipos'], ['dominio', '🌐 Dominio'], ['correo', '✉️ Correo'], ['ml', '🛒 Mercado Libre'], ['referidos', '🎁 Referidos'], ['socios', '🤝 Socios'], ['datos', '🔒 Datos'], ['seguridad', '🛡️ Seguridad'], ['salud', '🩺 Salud'], ['optimizar', '⚡ Optimizar'], ['registro', '📜 Registro']];
   // Nombres legibles de las claves de los planes (las demás se muestran tal cual).
   const NOMBRE = { productos: 'Productos', clientes: 'Clientes', fichas: 'Diseños publicados', equipo: 'Equipo', pedidos_mes: 'Pedidos al mes', respuestas: 'Respuestas rápidas',
     contactos: 'Contactos', favoritos: 'Favoritos', mensajes_seguidos: 'Mensajes seguidos', barberos: 'Barberos', servicios: 'Servicios', ofertas: 'Ofertas',
@@ -609,16 +609,16 @@
     contenido: { leer: (c) => M().rpcDe(c, 'config_publica').then((r) => (r.config || {}).vapid_publica), crear: (c, pu, pr) => M().rpcDe(c, 'admin_push_claves', { p_publica: pu, p_privada: pr }) },
     estaciona: { leer: (c) => M().rpcDe(c, 'ajustes_publicos').then((r) => r.vapid_public), crear: (c, pu, pr) => M().rpcDe(c, 'admin_guardar_ajustes', { p: { vapid_public: pu, vapid_private: pr } }) }
   };
-  async function push() {
+  async function push(z) {  // z = pestaña 📲 Teléfono de 🔔 Avisos
     const L = M().APPS.filter((a) => PUSH[a.id]);
-    caja().innerHTML = '<div class="card"><h2>🔔 Notificaciones de las apps</h2><p class="sub">Cada app necesita sus claves push una sola vez. Si a alguien le sale "el administrador aún no activa las notificaciones", es porque a esa app le faltan: créalas aquí.</p><div id="puL"><p class="sub">Revisando…</p></div></div>' +
+    z.innerHTML = '<div class="card"><h2>📲 Avisos al teléfono</h2><p class="sub">Cada app necesita sus claves push una sola vez. Si a alguien le sale "el administrador aún no activa las notificaciones", es porque a esa app le faltan: créalas aquí.</p><div id="puL"><p class="sub">Revisando…</p></div></div>' +
       (window.CM_PUSH ? '<details class="card" id="puCm"><summary><b>🛸 Centro de Mando: claves nuevas y 🧪 probar servidor</b></summary><div></div></details>' : '');
-    { const d = caja().querySelector('#puCm'); if (d) d.addEventListener('toggle', () => { if (d.open && !d.dataset.ok) { d.dataset.ok = 1; window.CM_PUSH(d.querySelector('div')); } }); }
+    { const d = z.querySelector('#puCm'); if (d) d.addEventListener('toggle', () => { if (d.open && !d.dataset.ok) { d.dataset.ok = 1; window.CM_PUSH(d.querySelector('div')); } }); }
     const filas = await Promise.all(L.map(async (a) => {
       if (!conectada(a)) return [a, null, 'sin conectar'];
       try { return [a, !!(await PUSH[a.id].leer(M().cliente(a))), '']; } catch (x) { window.CFX_ERRORES && CFX_ERRORES.falla(x, 'control'); return [a, null, nf(x)]; }
     }));
-    const el = raiz.querySelector('#puL'); if (!el) return;
+    const el = z.querySelector('#puL'); if (!el) return;
     el.innerHTML = filas.map(([a, ok, err]) => '<div class="fila" style="padding:8px 0;border-top:1px solid var(--line);gap:8px"><span class="tit" style="flex:1">' + esc(a.nombre.split(' ·')[0]) + '</span>' +
       (ok === true ? '<span class="pill ok">✅ Listas</span>' : ok === false ? '<button type="button" class="small" data-pu="' + a.id + '">Crear claves</button>' : '<span class="sub">' + esc(err) + '</span>') + '</div>').join('');
     el.onclick = async (ev) => {
@@ -629,7 +629,7 @@
         const kp = await crypto.subtle.generateKey({ name: 'ECDSA', namedCurve: 'P-256' }, true, ['sign', 'verify']);
         const pu = b64u(await crypto.subtle.exportKey('raw', kp.publicKey)), pr = (await crypto.subtle.exportKey('jwk', kp.privateKey)).d;
         await PUSH[a.id].crear(M().cliente(a), pu, pr);
-        toast('🔔 Claves creadas en ' + a.nombre.split(' ·')[0]); push();
+        toast('🔔 Claves creadas en ' + a.nombre.split(' ·')[0]); push(z);
       } catch (x) { window.CFX_ERRORES && CFX_ERRORES.falla(x, 'control'); b.disabled = false; b.textContent = 'Crear claves'; toast(nf(x)); }
     };
   }
@@ -761,8 +761,9 @@
     };
   }
 
-  // G93 📢 Anuncios: campañas del CM que se publican en las apps (admin/anuncios.js).
-  const anuncios = () => pantalla(caja(), (z) => global.AnunciosCM.render(z), 'anuncios');
+  // G235 🔔 Avisos (admin/avisos.js): un solo lugar. 📣 Anuncios (G93, admin/anuncios.js) y las claves push viven adentro; sus nombres viejos abren esa pestaña.
+  const avisos = (t) => pantalla(caja(), (z) => global.AvisosCM.render(z, { app: app(), tab: t, telefono: push }), 'anuncios', 'avisos');
+  const anuncios = () => avisos('anuncios'), telefono = () => avisos('telefono');
   // G213 🪶 Las secciones con archivo propio se bajan al abrirlas (CM_TRAER en admin.js). Si mientras tanto cambiaste de sección o de app, no pinta encima.
   async function pantalla(z, pintar, ...archivos) {
     z.innerHTML = '<p class="sub">Cargando…</p>';
@@ -786,7 +787,7 @@
     return pantalla(caja(), (z) => global.ModulosCM.render(z, { rpc, nf, nombre: app().nombre.split(' ·')[0], ir: (x) => { seccion = x; render(raiz); },
       otras: () => M().APPS.filter((a) => a.id !== actual && !['cm', 'contenido'].includes(a.id) && conectada(a)).map((a) => ({ id: a.id, nombre: a.nombre.split(' ·')[0], rpc: (fn, args) => M().rpcDe(M().cliente(a), fn, args) })) }), 'modulos');
   }
-  const F = { panel, modulos, negocios, avisar, anuncios, planes, textos, keys, pruebas, cupones, verif, humano, equipos, dominio, push, correo, ml, referidos, socios, datos, seguridad, salud, optimizar, registro };
+  const F = { panel, modulos, negocios, avisar, avisos, anuncios, planes, textos, keys, pruebas, cupones, verif, humano, equipos, dominio, push: telefono, correo, ml, referidos, socios, datos, seguridad, salud, optimizar, registro };
   // G200 ⚡ Optimizar: pantalla propia (admin/optimizar.js); usa la app elegida arriba para lo de "Solo esta app".
   function optimizar() { return pantalla(caja(), (z) => global.CMOptimizar.render(z, { app }), 'optimizar'); }
   // Referidos: quién invitó a quién (con qué cuenta), ranking, premio automático y premio a mano (días + sticker).

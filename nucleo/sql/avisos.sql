@@ -93,6 +93,99 @@ begin
   return public.cfx_avisos_pref();
 end $$;
 
+-- ---------- ✨ Funcionalidades nuevas (parte 2): Josué marca cuáles valen un aviso; varias juntas = UN aviso ----------
+-- Si la versión aún no se libera, queda en espera (publicado null) y sale sola al liberarla (cfx_avisar_version, admin.sql): nunca dos avisos por lo mismo.
+create table if not exists public.cfx_novedades (
+  id        uuid primary key,
+  version   text not null default '' check (version ~ '^([0-9]+(\.[0-9]+){0,3})?$'),
+  publico   text not null default 'negocios' check (publico in ('todos', 'negocios', 'clientes', 'premium', 'gratis')),
+  items     jsonb not null check (jsonb_typeof(items) = 'array'),   -- [{t, d, ico, link}] (1 a 6)
+  desde     date not null,
+  hasta     date not null,
+  publicado timestamptz,
+  creado    timestamptz not null default now()
+);
+alter table public.cfx_novedades enable row level security;
+revoke all on public.cfx_novedades from anon, authenticated;
+-- Limpia la lista que llega del Centro de Mando (o avisa qué está mal).
+create or replace function public.cfx_novedad_items(p jsonb) returns jsonb
+language plpgsql immutable set search_path = '' as $$
+declare x jsonb; r jsonb := '[]'; k text;
+begin
+  if jsonb_typeof(p) is distinct from 'array' or jsonb_array_length(p) = 0 then raise exception 'Agrega al menos una novedad'; end if;
+  if jsonb_array_length(p) > 6 then raise exception 'Máximo 6 novedades por aviso'; end if;
+  for x in select * from jsonb_array_elements(p) loop
+    if trim(coalesce(x ->> 't', '')) = '' then raise exception 'Cada novedad necesita un nombre'; end if;
+    k := trim(coalesce(x ->> 'link', ''));
+    if k <> '' and (length(k) > 300 or k !~ '^(https://|/|#)') then raise exception 'El link debe partir con https://, / o #'; end if;
+    r := r || jsonb_build_object('t', left(trim(x ->> 't'), 60), 'd', left(trim(coalesce(x ->> 'd', '')), 140), 'ico', left(trim(coalesce(x ->> 'ico', '')), 8), 'link', k);
+  end loop;
+  return r;
+end $$;
+-- Publicar (o corregir, con el mismo id). Con una versión que aún no se avisa → espera a que se libere. Otra en espera para el mismo público → se juntan.
+create or replace function public.cfx_novedad_publicar(p jsonb) returns jsonb
+language plpgsql security definer set search_path = '' as $$
+declare i uuid := nullif(p ->> 'id', '')::uuid; v text := trim(coalesce(p ->> 'version', '')); pu text := coalesce(nullif(p ->> 'publico', ''), 'negocios'); it jsonb; ot jsonb;
+  de date := nullif(p ->> 'desde', '')::date; ha date := nullif(p ->> 'hasta', '')::date; hoy date := public.cfx_modulos_hoy(); espera boolean; pb timestamptz;
+begin
+  perform <CHK>;
+  if i is null then raise exception 'Datos no válidos'; end if;
+  if pu not in ('todos', 'negocios', 'clientes', 'premium', 'gratis') then raise exception 'Público no válido'; end if;
+  if v !~ '^([0-9]+(\.[0-9]+){0,3})?$' then raise exception 'Versión no válida'; end if;
+  if de is null or ha is null then raise exception 'Faltan las fechas'; end if;
+  if ha < de or ha < hoy then raise exception 'La fecha de término ya pasó o es antes del inicio'; end if;
+  if ha - de > 60 then raise exception 'Máximo 60 días'; end if;
+  it := public.cfx_novedad_items(p -> 'items');
+  perform pg_advisory_xact_lock(hashtext('cfx_novedades'));
+  select publicado into pb from public.cfx_novedades where id = i;
+  espera := pb is null and v <> '' and not exists (select 1 from public.cfx_versiones where version = v);
+  if espera then  -- varias juntas = un solo aviso
+    for ot in select n.items from public.cfx_novedades n where n.publicado is null and n.publico = pu and n.id <> i loop
+      it := it || coalesce((select jsonb_agg(y) from jsonb_array_elements(ot) y where not exists (select 1 from jsonb_array_elements(it) z where lower(z ->> 't') = lower(y ->> 't'))), '[]');
+    end loop;
+    if jsonb_array_length(it) > 6 then raise exception 'Ya hay novedades en espera: juntas pasan de 6. Quita alguna'; end if;
+    delete from public.cfx_novedades where publicado is null and publico = pu and id <> i;
+  end if;
+  insert into public.cfx_novedades (id, version, publico, items, desde, hasta, publicado) values (i, v, pu, it, de, ha, case when espera then null else now() end)
+  on conflict (id) do update set version = excluded.version, publico = excluded.publico, items = excluded.items, desde = excluded.desde, hasta = excluded.hasta,
+    publicado = coalesce(public.cfx_novedades.publicado, excluded.publicado);
+  perform public.cfx_anotar('novedades', left(case when espera then 'En espera de la v' || v else 'Publicada' end || ': ' || (select string_agg(y ->> 't', ' · ') from jsonb_array_elements(it) y), 300));
+  return jsonb_build_object('id', i, 'espera', espera, 'novedades', jsonb_array_length(it));
+end $$;
+create or replace function public.cfx_novedad_quitar(p_id uuid) returns void
+language plpgsql security definer set search_path = '' as $$
+begin
+  perform <CHK>;
+  delete from public.cfx_novedades where id = p_id;
+  if found then perform public.cfx_anotar('novedades', 'Aviso de novedades quitado'); end if;
+end $$;
+create or replace function public.cfx_novedades_admin() returns jsonb
+language plpgsql stable security definer set search_path = '' as $$
+begin
+  perform <CHK>;
+  return coalesce((select jsonb_agg(to_jsonb(n) || jsonb_build_object('vistas', v.vistas, 'clics', v.clics) order by n.publicado desc nulls first, n.creado desc)
+    from (select * from public.cfx_novedades order by publicado desc nulls first, creado desc limit 30) n
+    cross join lateral (select count(*) filter (where w.veces > 0) vistas, count(w.clic) clics from public.cfx_avisos_vistos w
+      where w.clave = 'novedad:' || n.id || ':' || extract(epoch from n.publicado)::bigint) v), '[]');
+end $$;
+-- Al liberar la versión p_version: publica lo que esperaba por ella (o por una anterior) y devuelve a quiénes les saldrá esa tarjeta,
+-- para que no reciban además "Nueva versión". Si los avisos están en pausa no quita a nadie. Un error aquí nunca frena el aviso de versión.
+create or replace function public.cfx_novedades_liberar(p_version text) returns uuid[]
+language plpgsql security definer set search_path = '' as $$
+declare c jsonb := public.cfx_avisos_cfg(); hoy date := public.cfx_modulos_hoy(); n record; r uuid[] := '{}'; clv text;
+begin
+  for n in update public.cfx_novedades set publicado = now(), hasta = greatest(desde, hoy) + (hasta - desde), desde = greatest(desde, hoy)
+           where publicado is null and string_to_array(version, '.')::int[] <= string_to_array(p_version, '.')::int[] returning * loop
+    clv := 'novedad:' || n.id;
+    continue when n.desde > hoy or (c ->> 'pausa')::boolean or (c ->> 'max_dia')::int = 0 or (public.cfx_aviso_regla(c, clv) ->> 'pausa')::boolean;
+    r := r || array(select d from public.cfx_destinatarios(n.publico) d where not exists (select 1 from public.cfx_avisos_prefs f where f.cuenta = d and not f.promos));
+  end loop;
+  return r;
+exception when others then
+  perform public.cfx_error_sql('cfx_novedades_liberar', sqlerrm, sqlstate);
+  return '{}';
+end $$;
+
 -- ---------- Candidatos: todo lo que PODRÍA ver esta persona (sin "Tu negocio crece", que cuesta más y se mira al final) ----------
 create or replace function public.cfx_avisos_candidatos(u uuid, n uuid, p_modulos boolean, c jsonb, p_rubro text)
 returns table (clave text, tipo text, rubro int, orden numeric, datos jsonb)
@@ -110,6 +203,11 @@ language sql stable security definer set search_path = '' as $$
     a.orden * 1e10 + extract(epoch from a.creado),
     jsonb_build_object('id', a.id, 'titulo', a.titulo, 'texto', a.texto, 'imagen', a.imagen, 'boton', a.boton, 'link', a.link, 'de', a.de, 'hasta', a.hasta)
   from public.cfx_anuncios_vivos(u) a
+  union all
+  -- ✨ Funcionalidades nuevas.
+  select 'novedad:' || n.id || ':' || extract(epoch from n.publicado)::bigint, 'novedad', 1, -extract(epoch from n.publicado), jsonb_build_object('id', n.id, 'items', n.items)
+  from public.cfx_novedades n
+  where n.publicado is not null and public.cfx_modulos_hoy() between n.desde and n.hasta and (n.publico = 'todos' or u in (select d from public.cfx_destinatarios(n.publico) d))
 $$;
 
 -- Lo que le toca AHORA: {horas, crece, aviso: null | {clave, tipo, formato, dueno, datos}}. crece = se revisó el consejo (la app lo pide 1 vez al día).
@@ -172,6 +270,8 @@ begin
     bien := exists (select 1 from public.cfx_modulos_registro g where p_clave = 'lanzamiento:' || g.clave || ':' || extract(epoch from g.lanzado_at)::bigint);
   elsif t = 'crece' then
     bien := p_clave = 'crece:' || i and (i = 'plan' or i = any (public.cfx_modulos_de_app()));
+  elsif t = 'novedad' then
+    bien := exists (select 1 from public.cfx_novedades n where p_clave = 'novedad:' || n.id || ':' || extract(epoch from n.publicado)::bigint);
   elsif t in ('anuncio', 'promo') then
     bien := p_clave = t || ':' || i and exists (select 1 from public.cfx_anuncios a where a.id::text = i and (a.negocio is not null) = (t = 'promo'));
   end if;
@@ -193,6 +293,76 @@ begin
   end if;
   return true;
 end $$;
+
+-- ---------- Panel 🔔 Avisos del Centro de Mando (parte 2): calendario, vista previa y "Probar solo conmigo" ----------
+-- Lo que sale (o saldrá) en ESTA app: [{clave, tipo, titulo, desde, hasta (null = 7 días por persona), estado: vivo | programado | espera, publico, pausa}].
+-- Tipo nuevo (partes 3 y 5): su "union all" aquí y su caso en cfx_aviso_ver.
+create or replace function public.cfx_avisos_calendario() returns jsonb
+language plpgsql stable security definer set search_path = '' as $$
+declare c jsonb := public.cfx_avisos_cfg(); hoy date := public.cfx_modulos_hoy();
+begin
+  perform <CHK>;
+  return coalesce((select jsonb_agg(to_jsonb(x) || jsonb_build_object('pausa', (public.cfx_aviso_regla(c, x.clave) ->> 'pausa')::boolean) order by x.desde, public.cfx_avisos_prioridad(x.tipo), x.titulo) from (
+    select 'lanzamiento:' || g.clave clave, 'lanzamiento' tipo, coalesce(nullif(g.nombre, ''), k.nombre, g.clave) titulo, y.d desde,
+      y.d + (public.cfx_aviso_regla(c, 'lanzamiento:' || g.clave) ->> 'dias')::int - 1 hasta, case when g.estado = 'espera' then 'programado' else 'vivo' end estado, 'negocios' publico
+    from public.cfx_modulos_registro g left join public.cfx_modulos_catalogo() k on k.clave = g.clave
+    cross join lateral (select (case when g.estado = 'espera' then g.lanzar_el else g.lanzado_at end at time zone 'America/Santiago')::date d) y
+    where g.oculto is not true and g.clave = any (public.cfx_modulos_de_app()) and ((g.estado = 'espera' and g.lanzar_el is not null) or (g.estado = 'activo' and g.prendido and g.lanzado_at > now() - interval '60 days'))
+    union all
+    select 'anuncio:' || a.id, 'anuncio', a.titulo, coalesce(a.desde, (a.creado at time zone 'America/Santiago')::date), a.hasta, case when a.desde > hoy then 'programado' else 'vivo' end, a.publico
+    from public.cfx_anuncios a where a.negocio is null and a.activo
+    union all
+    select 'novedad:' || n.id, 'novedad', case when jsonb_array_length(n.items) > 1 then jsonb_array_length(n.items) || ' novedades: ' else '' end || (select string_agg(i ->> 't', ' · ') from jsonb_array_elements(n.items) i),
+      n.desde, n.hasta, case when n.publicado is null then 'espera' when n.desde > hoy then 'programado' else 'vivo' end, n.publico
+    from public.cfx_novedades n) x where x.hasta is null or x.hasta >= hoy), '[]');
+end $$;
+-- El aviso tal como lo vería la gente (lanzamiento, anuncio o novedad), para la vista previa y la prueba.
+create or replace function public.cfx_aviso_ver(p_clave text) returns jsonb
+language plpgsql stable security definer set search_path = '' as $$
+declare t text := split_part(p_clave, ':', 1); i text := split_part(p_clave, ':', 2); d jsonb;
+begin
+  perform <CHK>;
+  if t = 'lanzamiento' then
+    select jsonb_build_object('clave', g.clave, 'nombre', coalesce(nullif(g.nombre, ''), k.nombre, g.clave), 'detalle', coalesce(nullif(g.detalle, ''), k.detalle, ''), 'icono', g.icono) into d
+    from public.cfx_modulos_registro g left join public.cfx_modulos_catalogo() k on k.clave = g.clave where g.clave = i;
+  elsif t = 'anuncio' then
+    select jsonb_build_object('id', a.id, 'titulo', a.titulo, 'texto', a.texto, 'imagen', a.imagen, 'boton', a.boton, 'link', a.link) into d from public.cfx_anuncios a where a.id::text = i and a.negocio is null;
+  elsif t = 'novedad' then
+    select jsonb_build_object('id', n.id, 'items', n.items) into d from public.cfx_novedades n where n.id::text = i;
+  end if;
+  if d is null then raise exception 'Ese aviso ya no existe'; end if;
+  return jsonb_build_object('clave', p_clave, 'tipo', t, 'dueno', true, 'datos', d);
+end $$;
+-- 🧪 Probar solo conmigo: queda guardado para la cuenta del administrador y le sale UNA vez al abrir la app (24 horas). No cuenta vistas ni respeta topes.
+create table if not exists public.cfx_avisos_prueba (cuenta uuid primary key, aviso jsonb not null, creado timestamptz not null default now());
+alter table public.cfx_avisos_prueba enable row level security;
+revoke all on public.cfx_avisos_prueba from anon, authenticated;
+create or replace function public.cfx_aviso_probar(p jsonb) returns boolean
+language plpgsql security definer set search_path = '' as $$
+declare a jsonb;
+begin
+  perform <CHK>;
+  if length(p::text) > 150000 then raise exception 'Datos no válidos'; end if;
+  if nullif(p ->> 'clave', '') is not null then a := public.cfx_aviso_ver(p ->> 'clave');
+  elsif p ->> 'tipo' in ('anuncio', 'novedad') and jsonb_typeof(p -> 'datos') = 'object' then
+    a := jsonb_build_object('clave', p ->> 'tipo' || ':prueba', 'tipo', p ->> 'tipo', 'dueno', true, 'datos', p -> 'datos');
+  else raise exception 'Datos no válidos'; end if;
+  a := a || jsonb_build_object('formato', case when p ->> 'formato' = 'tarjeta' then 'tarjeta' else 'popup' end, 'prueba', true);
+  insert into public.cfx_avisos_prueba (cuenta, aviso) values (auth.uid(), a) on conflict (cuenta) do update set aviso = excluded.aviso, creado = now();
+  return true;
+end $$;
+create or replace function public.cfx_aviso_prueba_mia() returns jsonb
+language plpgsql security definer set search_path = '' as $$
+declare a jsonb; c timestamptz;
+begin
+  delete from public.cfx_avisos_prueba where cuenta = auth.uid() returning aviso, creado into a, c;
+  return case when c > now() - interval '24 hours' then a end;
+end $$;
+revoke all on function public.cfx_novedad_items(jsonb), public.cfx_novedades_liberar(text) from public, anon, authenticated;
+revoke all on function public.cfx_novedad_publicar(jsonb), public.cfx_novedad_quitar(uuid), public.cfx_novedades_admin(), public.cfx_avisos_calendario(), public.cfx_aviso_ver(text),
+  public.cfx_aviso_probar(jsonb), public.cfx_aviso_prueba_mia() from public, anon;
+grant execute on function public.cfx_novedad_publicar(jsonb), public.cfx_novedad_quitar(uuid), public.cfx_novedades_admin(), public.cfx_avisos_calendario(), public.cfx_aviso_ver(text),
+  public.cfx_aviso_probar(jsonb), public.cfx_aviso_prueba_mia() to authenticated;
 revoke all on function public.cfx_avisos_num(jsonb, text, int, int, int), public.cfx_avisos_norma(jsonb), public.cfx_avisos_cfg(), public.cfx_aviso_regla(jsonb, text), public.cfx_avisos_prioridad(text),
   public.cfx_avisos_candidatos(uuid, uuid, boolean, jsonb, text) from public, anon, authenticated;
 revoke all on function public.cfx_avisos_admin(), public.cfx_avisos_guardar(jsonb), public.cfx_avisos_pref(), public.cfx_avisos_pref_guardar(boolean),

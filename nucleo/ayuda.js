@@ -1390,7 +1390,7 @@
     pintarBoya();
     // Socios comunes (Billetera, Órbita y Estaciona): la app no lo sabe; se pregunta una vez para mostrar SOCIO y no el atajo del CM.
     if (CFG.admin && CFG.socio === undefined && SOCIOS_NUCLEO.includes(APP)) R('cfx_es_socio').then((v) => { CFG.socio = !!v; pintarBoya(); }).catch(() => { CFG.socio = false; });
-    if (CFG.admin) return;
+    if (CFG.admin) { if (primera) setTimeout(prueba, 2500); return; }
     refRegistrar();
     legal().then(revisar);  // primero los términos (si hay versión nueva) y después la guía
     if (primera && window.CFX_NUBE && window.CFX_NUBE_SB) setTimeout(() => window.CFX_NUBE.pasarViejas(R).catch(() => 0).then(() => window.CFX_NUBE.limpiar && window.CFX_NUBE.limpiar(R)), 9000);  // G122 🖼️ fotos viejas → Storage · G122 b 🧹 huérfanas
@@ -1409,6 +1409,21 @@
   function avListo() { try { return !!localStorage.getItem('cfx-av'); } catch (e) { return false; } }  // la base de esta app ya respondió el turno alguna vez
   document.addEventListener('visibilitychange', () => { if (document.visibilityState === 'visible' && avMiro && !avViejo && Date.now() - avMiro > HORA) turno(); });
   const hayVentana = () => document.querySelector('dialog[open], .cfx-hoja, .cfx-hoja-m, .cfx-anuncio');
+  // 🧪 "Probar solo conmigo" (CM → Control → 🔔 Avisos): al administrador le sale el aviso guardado, una vez, sin contar nada. No recibe otros.
+  let prMiro = 0;
+  async function prueba() {
+    if (!R || !CFG.admin || hayVentana() || Date.now() - prMiro < 15000) return;
+    prMiro = Date.now();
+    try { const v = await R('cfx_aviso_prueba_mia'); if (v && v.tipo) mostrar(v); } catch (e) { /* base sin G235 */ }
+  }
+  document.addEventListener('visibilitychange', () => { if (document.visibilityState === 'visible' && prMiro) prueba(); });
+  // Muestra un aviso sin anotar nada: la prueba y la vista previa del CM. o = { app: nombre de la app, ir(): qué hace el botón }.
+  function mostrar(v, o) {
+    o = o || {};
+    const nada = { alMostrar() {}, marcar: () => Promise.resolve(), ir: o.ir || (() => avisoIr(v)) }, d = avisoTexto(v, o.app);
+    if (v.formato === 'tarjeta') return Promise.resolve(tarjeta(d, nada));
+    return mas().then((x) => x.lanzar(Object.assign({}, v.datos, d), nada));
+  }
   async function turno(intento) {
     if (!R || CFG.admin) return;
     avMiro = Date.now();
@@ -1432,17 +1447,24 @@
     if (v.formato === 'popup') mas().then((x) => x.lanzar(Object.assign({}, v.datos, d), o), () => {}); else tarjeta(d, o);
   }
   // Los textos de cualquier aviso, iguales para el pop-up y la tarjeta. equipo = lo ve quien no es el dueño: sin precio ni compra.
-  function avisoTexto(v) {
+  function avisoTexto(v, app) {
+    app = app || NOMBRE[APP];
     const m = v.datos || {}, equipo = v.tipo === 'lanzamiento' && !v.dueno, plan = v.tipo === 'crece' && m.clave === 'plan', PL = /^(Despega Pyme|Billetera)/.test(NOMBRE[APP] || '') ? 'Pro' : 'Premium';
     if (v.tipo === 'anuncio' || v.tipo === 'promo') return { tipo: v.tipo, id: m.id, tag: '📣 ' + (m.de || 'Novedad'), icono: '📣', imagen: m.imagen, titulo: m.titulo, texto: m.texto, boton: m.link ? m.boton : '', de: m.de };
+    if (v.tipo === 'novedad') {  // ✨ varias juntas = un solo aviso
+      const L = m.items || [], una = L.length === 1, x = L[0] || {}, link = (L.find((i) => i.link) || {}).link || '';
+      return { tipo: v.tipo, id: m.id, tag: '✨ Novedad' + (app ? ' en ' + app : ''), icono: una && x.ico || '✨', titulo: una ? x.t : L.length + ' novedades', texto: una ? x.d : L.map((i) => (i.ico || '•') + ' ' + i.t + (i.d ? ': ' + i.d : '')).join('\n'),
+        boton: link ? 'Probar ahora' : 'Entendido' };
+    }
     const ico = m.icono || (plan ? '⭐' : '🧩'), t = plan ? 'Pásate a ' + PL : String(m.nombre || '');
-    return { tipo: v.tipo, id: m.clave, tag: v.tipo === 'crece' ? '📈 Tu negocio crece' : '🚀 Nuevo' + (NOMBRE[APP] ? ' en ' + NOMBRE[APP] : ''), icono: ico, titulo: t.indexOf(ico + ' ') === 0 ? t.slice(ico.length + 1) : t,
+    return { tipo: v.tipo, id: m.clave, tag: v.tipo === 'crece' ? '📈 Tu negocio crece' : '🚀 Nuevo' + (app ? ' en ' + app : ''), icono: ico, titulo: t.indexOf(ico + ' ') === 0 ? t.slice(ico.length + 1) : t,
       motivo: m.motivo || '', texto: plan ? 'Más espacio para seguir creciendo' + (m.descuento ? ' y ' + m.descuento + '% menos en cada módulo' : '') + '.' : m.detalle || '',
       boton: equipo ? '' : plan ? '⭐ Ver ' + PL : (m.tiene ? '✅' : '🧩') + ' Ver módulo', demo: !plan, equipo };
   }
   async function avisoIr(v) {
     const m = v.datos || {};
     if (v.tipo === 'anuncio' || v.tipo === 'promo') return irLink(m.link);
+    if (v.tipo === 'novedad') return irLink(((m.items || []).find((i) => i.link) || {}).link);
     if (v.tipo === 'crece' && m.clave === 'plan') { if (window.CFX_PAGOS) window.CFX_PAGOS.abrir({ rpc: R, alPagar: () => location.reload() }); return; }
     const T = await tienda(); if (T && T.probar) T.probar(m.clave, { rpc: R, alCambiar: () => location.reload() });
   }
@@ -1471,7 +1493,7 @@
         'background:var(--cfx-tarjeta,#fff);color:var(--cfx-texto,#111);border:1px solid var(--cfx-borde,#dce3ea);border-radius:var(--cfx-radio,14px);box-shadow:var(--cfx-sombra);animation:cfxAnun .35s ease both}' +
         '@keyframes cfxAnun{from{opacity:0;transform:translateY(16px)}}@media(min-width:900px){.cfx-anuncio{left:auto;right:20px;bottom:20px;width:380px}}' +
         '.cfx-anuncio .cfx-an-img{flex:none;width:64px;height:64px;border-radius:var(--cfx-radio-chico,12px);background:var(--cfx-campo,#f3f5f7);object-fit:cover}' +
-        '.cfx-anuncio .cfx-an-t{flex:1;min-width:0}.cfx-anuncio .cfx-an-ico{flex:none;font-size:32px;line-height:1}.cfx-anuncio b{display:block;overflow-wrap:anywhere;font-size:15px;line-height:1.25}.cfx-anuncio p{margin:3px 0 0;font-size:13px;color:var(--cfx-texto-2,#5b6472);line-height:1.35}' +
+        '.cfx-anuncio .cfx-an-t{flex:1;min-width:0}.cfx-anuncio .cfx-an-ico{flex:none;font-size:32px;line-height:1}.cfx-anuncio b{display:block;overflow-wrap:anywhere;font-size:15px;line-height:1.25}.cfx-anuncio p{margin:3px 0 0;white-space:pre-line;overflow-wrap:anywhere;font-size:13px;color:var(--cfx-texto-2,#5b6472);line-height:1.35}' +
         '.cfx-anuncio .cfx-an-btn{margin-top:8px;min-height:40px;padding:6px 14px;font-size:13px}.cfx-anuncio .cfx-an-no{min-height:40px;margin-top:8px;padding:6px 4px;border:0;background:none;box-shadow:none;color:var(--cfx-texto-2,#5b6472);font:inherit;font-size:13px;text-decoration:underline}.cfx-anuncio .cfx-an-x{position:absolute;top:4px;right:4px;width:40px;height:40px;min-height:0;padding:0;border:0;border-radius:50%;' +
         'background:var(--cfx-campo,#f3f5f7);color:var(--cfx-texto,#111);display:grid;place-items:center;font-size:15px;line-height:1;box-shadow:none}.cfx-anuncio .cfx-an-tag{font-size:11px;color:var(--cfx-texto-2,#5b6472)}';
       document.head.appendChild(st);
@@ -1523,7 +1545,7 @@
     try { return await R('cfx_crece_para_mi'); } catch (e) { return null; }  // base sin G233: nada
   }
   const promos = pedir('promos');  // G96 b 📣 promos del negocio a sus clientes
-  window.CFX_ANUNCIOS = { revisar: turno, promos, novedades: pedir('novedades') };  // novedades(): interruptor 📣 Promos y novedades de la persona
+  window.CFX_ANUNCIOS = { revisar: turno, mostrar, promos, novedades: pedir('novedades') };  // novedades(): interruptor 📣 Promos y novedades de la persona
   // G112 d 🎬 Estudio de contenido (módulo 'estudio'): estudio.js + motor se cargan recién al abrirlo (misma carpeta que ayuda.js).
   // Uso: CFX_ESTUDIO.montar(zona, { rpc: (f, a) => ..., probar: (k) => ..., nombre: 'Mi negocio' }).
   if (!window.CFX_ESTUDIO) {

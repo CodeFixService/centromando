@@ -1,4 +1,4 @@
-/* Centro de Mando · 📣 Anuncios (G93 · G87 D). CM → Control → 📣 Anuncios.
+/* Centro de Mando · 📣 Anuncios (G93 · G87 D). G235: CM → Control → 🔔 Avisos → 📣 Anuncios (usa AvisosCM de avisos.js: probar, resultado y reintentar).
    Campaña (objetivo, fechas, apps) → Conjuntos (a quién: todos, negocios, clientes, Premium, gratis) → Anuncios (título, texto, imagen, botón).
    🚀 Publicar copia la campaña a cada app elegida (núcleo cfx_anuncios_publicar); en la app sale una tarjeta con ✕.
    📤 Compartir abre el menú del teléfono con la imagen y el texto (Instagram historia/post/reel) sin permisos de Meta.
@@ -68,7 +68,7 @@
         '<label class="fila" style="gap:8px"><input type="checkbox" data-c="activa" style="width:auto"' + (c.activa ? ' checked' : '') + '> Activa</label>' +
         c.conjuntos.map((x, i) => '<div class="card an-conj"><div class="fila" style="gap:8px"><b class="grow">🎯 Conjunto ' + (i + 1) + '</b>' + (c.conjuntos.length > 1 ? '<button type="button" class="small ghost" data-q="cj" data-i="' + i + '" aria-label="Quitar conjunto">🗑️</button>' : '') + '</div>' +
           '<div class="dos">' + fila(i + '.nombre', 'Nombre', x.nombre, ' maxlength="60"') + '<label>A quién<select data-c="' + i + '.publico">' + PUB.map((o) => '<option value="' + o[0] + '"' + (o[0] === x.publico ? ' selected' : '') + '>' + o[1] + '</option>').join('') + '</select></label></div>' +
-          (x.anuncios || []).map((an, j) => '<div class="an-an"><div class="fila" style="gap:8px"><b class="grow">Anuncio ' + (j + 1) + '</b><button type="button" class="small ghost" data-share="' + i + '.' + j + '">📤 Compartir</button><button type="button" class="small ghost" data-q="an" data-i="' + i + '" data-j="' + j + '" aria-label="Quitar anuncio">🗑️</button></div>' +
+          (x.anuncios || []).map((an, j) => '<div class="an-an"><div class="fila" style="gap:8px"><b class="grow">Anuncio ' + (j + 1) + '</b><button type="button" class="small ghost" data-prb="' + i + '.' + j + '" aria-label="Probar solo conmigo">🧪</button><button type="button" class="small ghost" data-share="' + i + '.' + j + '">📤 Compartir</button><button type="button" class="small ghost" data-q="an" data-i="' + i + '" data-j="' + j + '" aria-label="Quitar anuncio">🗑️</button></div>' +
             '<div class="an-foto">' + (an.imagen ? '<img src="' + esc(global.CFX_URL(an.imagen)) + '" alt="" onerror="this.removeAttribute(\'src\')">' : '<span class="an-vacia">🖼️</span>') +
             '<div class="grow"><button type="button" class="small ghost" data-foto="' + i + '.' + j + '">📷 ' + (an.imagen ? 'Cambiar' : 'Imagen') + '</button>' + (an.imagen ? ' <button type="button" class="small ghost" data-sinfoto="' + i + '.' + j + '">Quitar</button>' : '') + '</div></div>' +
             fila(i + '.' + j + '.titulo', 'Título', an.titulo, ' maxlength="80"') + '<label>Texto<textarea data-c="' + i + '.' + j + '.texto" maxlength="240" rows="2">' + esc(an.texto || '') + '</textarea></label>' +
@@ -80,13 +80,14 @@
     };
     pintar();
     d.onclick = async (e) => {
-      const b = e.target.closest('[data-mas],[data-q],[data-foto],[data-sinfoto],[data-share],#anG'); if (!b) return;
+      const b = e.target.closest('[data-mas],[data-q],[data-foto],[data-sinfoto],[data-share],[data-prb],#anG'); if (!b) return;
       leer();
       if (b.dataset.mas === 'cj') { if (c.conjuntos.length >= 10) return toast('Máximo 10 conjuntos'); c.conjuntos.push({ nombre: '', publico: 'todos', anuncios: [] }); pintar(); }
       else if (b.dataset.mas !== undefined) { if (nAnuncios(c) >= 30) return toast('Máximo 30 anuncios'); c.conjuntos[+b.dataset.mas].anuncios.push({ id: uid(), titulo: '', texto: '', imagen: '', boton: '', link: '' }); pintar(); }
       else if (b.dataset.q === 'cj') { c.conjuntos.splice(+b.dataset.i, 1); pintar(); }
       else if (b.dataset.q === 'an') { c.conjuntos[+b.dataset.i].anuncios.splice(+b.dataset.j, 1); pintar(); }
       else if (b.dataset.sinfoto) { const [i, j] = b.dataset.sinfoto.split('.'); c.conjuntos[+i].anuncios[+j].imagen = ''; pintar(); }
+      else if (b.dataset.prb) { const [i, j] = b.dataset.prb.split('.'), an = c.conjuntos[+i].anuncios[+j]; if (!an.titulo.trim()) return toast('Primero escribe el título'); global.AvisosCM.probar({ tipo: 'anuncio', datos: { id: 'prueba', titulo: an.titulo, texto: an.texto, imagen: an.imagen, boton: an.boton, link: an.link } }, c.apps.map((x) => M().APPS.find((a) => a.id === x)).filter(Boolean)); }
       else if (b.dataset.share) { const [i, j] = b.dataset.share.split('.'); compartir(c.conjuntos[+i].anuncios[+j]); }
       else if (b.dataset.foto) {
         const [i, j] = b.dataset.foto.split('.'), f = document.createElement('input'); f.type = 'file'; f.accept = 'image/*';
@@ -111,25 +112,31 @@
   async function publicar(c) {
     const lista = c.conjuntos.flatMap((x) => (x.anuncios || []).map((a) => ({ id: a.id, conjunto: x.nombre || '', publico: x.publico || 'todos', titulo: a.titulo, texto: a.texto || '',
       imagen: a.imagen || '', boton: a.boton || '', link: a.link || '', desde: c.desde || '', hasta: c.hasta || '', activo: !!c.activa })));
-    const res = [];
-    for (const id of APPS_ID) {
-      const a = M().APPS.find((x) => x.id === id); if (!a) continue;
-      if (!conectada(id)) { if (c.apps.includes(id)) res.push('🔌 ' + nombreApp(id) + ': sin conectar'); continue; }
-      try {
-        if (c.apps.includes(id)) res.push('✅ ' + nombreApp(id) + ': ' + await M().rpcDe(M().cliente(a), 'cfx_anuncios_publicar', { p_campana: c.id, p_nombre: c.nombre, p_lista: lista }) + ' anuncio(s)');
-        else await M().rpcDe(M().cliente(a), 'cfx_anuncios_quitar', { p_campana: c.id });
-      } catch (x) { window.CFX_ERRORES && CFX_ERRORES.falla(x, 'anuncios'); res.push('⚠️ ' + nombreApp(id) + ': ' + (/Could not find|does not exist|PGRST202/i.test(x.message) ? 'actualiza la base de esta app' : x.message)); }
-    }
-    try { await A.rpc('cm_campana_publicada', { p_id: c.id }); } catch (x) { /* sigue */ }
-    return res;
+    const una = async (a) => { const id = a.id;
+      return c.apps.includes(id) ? await M().rpcDe(M().cliente(a), 'cfx_anuncios_publicar', { p_campana: c.id, p_nombre: c.nombre, p_lista: lista }) + ' anuncio(s)' : (await M().rpcDe(M().cliente(a), 'cfx_anuncios_quitar', { p_campana: c.id }), 'Quitada'); };
+    const res = await global.AvisosCM.enApps(M().APPS.filter((a) => APPS_ID.includes(a.id) && (c.apps.includes(a.id) || conectada(a.id))), una);
+    const marcar = async () => { try { await A.rpc('cm_campana_publicada', { p_id: c.id }); } catch (x) { /* sigue */ } };
+    if (res.some((r) => !r.error)) await marcar();
+    return { res, una, marcar };
+  }
+  // Lo que no deja publicar (G235): sin fecha de término, ya terminada o con un link que no abre. Una campaña pausada pasa: solo se apaga.
+  async function malo(c) {
+    if (!c.activa) return '';
+    const h = new Date().toLocaleDateString('en-CA', { timeZone: 'America/Santiago' });
+    if (!c.hasta) return 'Falta la fecha "Hasta"';
+    if (c.hasta < h || (c.desde && c.hasta < c.desde)) return 'La fecha "Hasta" ya pasó o es antes del inicio';
+    const app = M().APPS.find((a) => c.apps.includes(a.id));
+    for (const an of c.conjuntos.flatMap((x) => x.anuncios || [])) { const m = await global.AvisosCM.linkMalo(an.link, app); if (m) return an.titulo + ': ' + m; }
+    return '';
   }
   async function abrirPublicar(id) {
     const c = L.find((x) => x.id === id); if (!c) return;
-    if (!(await confirmar('Publicar "' + c.nombre + '" en ' + c.apps.length + ' app(s). Sale como tarjeta con ✕ a quienes correspondan.', '🚀 Publicar'))) return;
+    const m = await malo(c); if (m) { toast('No se puede publicar. ' + m); return editor(c); }
+    if (!(await confirmar('Publicar "' + c.nombre + '" en ' + c.apps.length + ' app(s). Le sale a quienes correspondan, en su turno.', '🚀 Publicar'))) return;
     toast('Publicando…');
-    const res = await publicar(c);
-    modal('<h2>🚀 ' + esc(c.nombre) + '</h2>' + res.map((t) => '<p class="sub">' + esc(t) + '</p>').join('') + '<div class="btns"><button type="button" data-cerrar>Listo</button></div>');
-    await lista();
+    const { res, una, marcar } = await publicar(c);
+    // Las apps donde NO va solo se muestran si no se pudo quitar de ahí.
+    global.AvisosCM.resultado('🚀 ' + c.nombre, res.filter((r) => c.apps.includes(r.a.id) || r.error), una, (t) => t, async (rs) => { if (rs.some((r) => !r.error)) await marcar(); lista(); });
   }
   async function resultados(c) {
     const d = modal('<h2>📊 ' + esc(c.nombre) + '</h2><div id="anRes"><p class="sub">Cargando…</p></div><div class="btns"><button type="button" data-cerrar>Listo</button></div>');

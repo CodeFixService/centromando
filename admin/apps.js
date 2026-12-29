@@ -122,7 +122,7 @@
         a.propia ? Promise.resolve('') : fetch(RAW(a.repo, a.cfg), { cache: 'no-store' }).then((r) => r.text()).catch(() => '')]);
       let cod = !COD[a.id] ? '' : await fetch(RAW(a.repo, COD[a.id][0]), { cache: 'no-store' }).then((r) => r.ok ? r.text() : '').then((t) => codDe(a, t)).catch(() => ''), duda = false;
       if (vj.version && cod && cod !== String(vj.version)) { const r = await mismoCommit(a, String(vj.version), cod); if (r) { vj = r.vj; cod = r.cod; } else duda = true; }
-      e.pub = String(vj.version || ''); e.notas = String(vj.notas || ''); e.cod = cod; e.duda = duda;
+      e.pub = String(vj.version || ''); e.notas = String(vj.notas || ''); e.novedades = Array.isArray(vj.novedades) ? vj.novedades.slice(0, 12) : []; e.cod = cod; e.duda = duda;
       e.prueba = !ramas() ? null : await fetch(RAW(a.repo, 'version.json', RAMA_PRUEBAS), { cache: 'no-store' }).then((r) => r.ok ? r.json() : null).catch(() => null);
       if (e.prueba && !(e.prueba.version && (!e.pub || menor(e.pub, String(e.prueba.version))))) e.prueba = null;  // rama igual o más vieja que main: nada que probar
       e.nucleo = await fetch(RAW(a.repo, 'nucleo.json'), { cache: 'no-store' }).then((r) => r.json()).then((j) => String(j.nucleo || '')).catch(() => '');
@@ -222,19 +222,32 @@
   // G44b: el aviso a los usuarios dice SOLO categorías (casillas). El detalle queda en el CM (📜 Registro), nunca les llega.
   const CATS = [['seg', '🔒', 'Seguridad', /seguridad|🔒/i], ['func', '⚙️', 'Funcionamiento', /funcionamiento|⚙/i], ['sis', '🖥️', 'Sistema', /sistema|🖥/i],
     ['mej', '✏️', 'Mejoras', /mejora|✏/i], ['pre', '🎁', 'Premios/novedades', /premio|novedad|🎁/i]];
-  function pedirNotas(a, e) {
+  // G235 ✨ Funcionalidades de esta versión (version.json → "novedades") que aún no se avisan: Josué marca cuáles valen un aviso. Base antigua: nada.
+  async function novedadesDe(a, e) {
+    if (!(e.novedades || []).length) return [];
+    try { const ya = (await aTiempo(rpcDe(cliente(a), 'cfx_novedades_admin'), 8000)).flatMap((n) => n.items.map((i) => i.t.toLowerCase())); return e.novedades.filter((n) => n && n.t && !ya.includes(String(n.t).slice(0, 60).trim().toLowerCase())).slice(0, 6); } catch (x) { return []; }
+  }
+  // Se publican antes de avisar la versión: a quien le sale esa tarjeta no le llega además "Nueva versión" (cfx_avisar_version).
+  async function avisarNovedades(a, version, L) {
+    const dia = (n) => new Date(Date.now() + n * 864e5).toLocaleDateString('en-CA', { timeZone: 'America/Santiago' });
+    for (const pu of [...new Set(L.map((n) => n.publico || 'negocios'))])
+      await rpcDe(cliente(a), 'cfx_novedad_publicar', { p: { id: crypto.randomUUID(), version, publico: pu, desde: dia(0), hasta: dia(6), items: L.filter((n) => (n.publico || 'negocios') === pu) } });
+  }
+  async function pedirNotas(a, e) {
+    const NV = await novedadesDe(a, e);
     return new Promise((ok) => {
       let r = null;
       const d = modal('<h2 style="margin:0 0 6px">' + A.ico('cohete', 20) + ' Liberar ' + esc(corto(a)) + ' v' + esc(e.pub) + '</h2>' +
         '<p class="sub" style="margin:0 0 10px">A todos les llega "🔄 Nueva versión" con las categorías que marques (no ven qué se hizo).</p>' +
         '<div class="cats-lib" style="display:grid;gap:4px">' + CATS.map(([k, ico, t, re]) => '<label class="fila" style="gap:8px;align-items:center;padding:6px 0"><input type="checkbox" data-cat="' + k + '" style="width:auto"' + (re.test(e.notas || '') ? ' checked' : '') + '> <span>' + ico + ' ' + t + '</span></label>').join('') + '</div>' +
+        (NV.length ? '<p style="margin:10px 0 2px"><b>✨ ¿Cuáles valen un aviso?</b></p><p class="sub" style="margin:0">Salen juntas en una tarjeta dentro de la app, en vez del aviso de versión.</p>' + NV.map((n, i) => '<label class="fila" style="gap:8px;align-items:center;min-height:40px"><input type="checkbox" data-nov="' + i + '" style="width:auto"> <span style="min-width:0;overflow-wrap:anywhere">' + esc((n.ico || '✨') + ' ' + n.t) + '</span></label>').join('') : '') +
         '<label for="libDet" style="margin-top:8px">📝 Detalle <span class="sub">(solo lo ves tú, en 📜 Registro)</span></label>' +
         '<input id="libDet" maxlength="400" placeholder="Ej: arreglé el dominio">' +
         '<div class="btns" style="margin-top:12px"><button class="ghost" data-no type="button">Cancelar</button><button data-si type="button">Liberar</button></div>');
       d.querySelector('[data-no]').onclick = () => d.close();
       d.querySelector('[data-si]').onclick = () => {
         const marc = CATS.filter(([k]) => d.querySelector('[data-cat="' + k + '"]').checked);
-        r = { notas: marc.map(([, ico, t]) => ico + ' ' + t).join(' · '), detalle: d.querySelector('#libDet').value.trim() };
+        r = { notas: marc.map(([, ico, t]) => ico + ' ' + t).join(' · '), detalle: d.querySelector('#libDet').value.trim(), novedades: NV.filter((n, i) => d.querySelector('[data-nov="' + i + '"]').checked) };
         d.close();
       };
       d.addEventListener('close', () => ok(r));
@@ -252,6 +265,7 @@
     try {
       const { error } = await aTiempo(a.liberar(cliente(a), e.pub), 20000); if (error) throw new Error(error.message);
       let n = 0;
+      if ((sel.novedades || []).length) try { await avisarNovedades(a, e.pub, sel.novedades); } catch (x) { window.CFX_ERRORES && CFX_ERRORES.falla(x, 'apps'); toast('Las novedades no se avisaron: ' + x.message + '. Reintenta en Control → 🔔 Avisos.'); }
       try { const r = await cliente(a).rpc('cfx_avisar_version', { p_version: e.pub, p_notas: sel.notas, p_app: corto(a), p_detalle: sel.detalle }); if (!r.error) n = r.data || 0; } catch (x) { /* base aún sin la función: se avisa la próxima */ }
       if (!sinPreguntar) toast(corto(a) + ' v' + e.pub + ' liberada' + (n ? ' · aviso a ' + n : ''));
     } catch (x) { window.CFX_ERRORES && CFX_ERRORES.falla(x, 'apps'); toast(a.nombre + ': ' + x.message); }

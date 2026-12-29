@@ -76,10 +76,20 @@ m. A quien ya tiene un precio (congelado o de lanzamiento) no se le cambia nada.
 - Interruptor: ☰ Más → 📣 Promos y novedades (`cfx_avisos_pref`); el push de promos (parte 5) debe mirar `cfx_avisos_prefs` y `push_dia`.
 - Probado: `node --check`, SQL 2 veces en la base del CM y turno con anuncios. Sin probar (el CM no tiene módulos): lanzamiento y crece dentro del turno → caso en `pruebas/g235.js`. Pantalla no vista en navegador.
 
-### ⬜ 2/6 Panel 🔔 Avisos y funcionalidades nuevas (CM)
+### ✅ 2/6 Panel 🔔 Avisos y funcionalidades nuevas (CM)
 - CM → Control → 🔔 Avisos (ver primero qué hay hoy en 🔔 para no dejar dos lugares; 📣 Anuncios queda dentro): tiempos generales, por app y por aviso, Pausar todo, calendario con lo que sale cada día y alerta si chocan.
 - Vista previa y **Probar solo conmigo**. No deja publicar sin fecha, con precio cero o con demo que no abre. Publicar en varias apps dice cuál falló y permite reintentar.
 - Funcionalidades nuevas (punto 7), unidas al aviso de versión.
+
+**Notas de la parte 2 (rama `claude/g235-parte2`):**
+- `admin/avisos.js`: pestañas 📅 Calendario · ✨ Novedades · 📣 Anuncios · ⏱️ Tiempos · 📲 Teléfono (claves push). Reemplaza en Control a 📢 Anuncios y 🔔 Notificaciones; sus nombres viejos (`cm-control-secc`) abren su pestaña. 📣 Avisar (mensaje a mano) sigue aparte.
+- Para reusar: `AvisosCM.enApps(apps, fn)` + `.resultado(...)` (cuál falló y 🔁 reintentar) · `.previa` · `.probar` · `.linkMalo`.
+- Tipo nuevo, además de los 3 lugares de la parte 1: su `union all` en `cfx_avisos_calendario`, su caso en `cfx_aviso_ver` y su nombre en `TIPO` (avisos.js).
+- Novedades: `cfx_novedades`. Si la versión no está liberada esperan, y `cfx_avisar_version` las publica: a quien le sale la tarjeta no le llega el aviso de versión (los demás sí). Varias en espera para el mismo público se juntan.
+- Se sugieren desde `version.json` → `"novedades": [{t, d, ico, link, publico}]` de cada app (Liberar y ✨ Novedades). **Parte 6: escribirlo** en las apps con algo que valga un aviso.
+- 🧪 Probar solo conmigo: queda en `cfx_avisos_prueba` y le sale una vez al administrador al abrir la app (24 h), sin contar vistas. La vista previa y la prueba necesitan el núcleo repartido (parte 6).
+- Sin fecha, precio cero o demo vacía: se frena en el CM; en el servidor, solo novedades. **Parte 3: validar precio y demo también en `cfx_modulo_lanzar_con` / `cfx_modulo_programar`.** `#pantalla` no se puede revisar sola: por eso existe Probar.
+- Probado: `node --check`, SQL 2 veces en la base del CM y novedades completas (espera, juntar, liberar, turno, silencio, permisos). Pantallas sin ver en navegador. `g93b`, `g145b` y `final_ui` tocan los botones viejos de Control.
 
 ### ⬜ 3/6 Próximamente y lanzamiento
 - Puntos 8 y 9: cuenta regresiva, demo, "Avísame cuando salga" (al lanzar, a esa persona le llega aunque no abra la app), paso automático a "Ya disponible" y "Quedan 2 días". También se ve en 🧩 Módulos como "Próximamente". Días antes: editable en 🔔 Avisos.

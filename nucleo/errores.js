@@ -40,7 +40,7 @@
     'admin_oportunidades admin_pagos admin_por_vencer admin_reportes admin_resumen admin_secret_status admin_secretos_estado admin_socios admin_talleres admin_uso ' +
     'admin_usuarios admin_verificaciones ajustes_publicos aviso_vence_estado avisos_de_reserva avisos_enviados bar_caja_boleta_ver barberia_publica bodegas_lista ' +
     'boleta_estado caja_registros_desde catalog_of catalogo_codigos catalogo_publico catalogo_venta_negocio catalogo_venta_publica catalogo_venta_ver cfx_analisis_app ' +
-    'cfx_analisis_mio cfx_anuncios_admin cfx_anuncios_ver cfx_arriendo_cotizar cfx_arriendo_panel cfx_arriendo_ver cfx_arriendos_publico cfx_avisos_admin cfx_avisos_para_mi cfx_avisos_pref cfx_boleta_estado cfx_brechas_lista ' +
+    'cfx_analisis_mio cfx_anuncios_admin cfx_anuncios_ver cfx_arriendo_cotizar cfx_arriendo_panel cfx_arriendo_ver cfx_arriendos_publico cfx_aviso_ver cfx_avisos_admin cfx_avisos_calendario cfx_avisos_para_mi cfx_avisos_pref cfx_boleta_estado cfx_brechas_lista ' +
     'cfx_caja_estado cfx_carritos_mios cfx_catalogo_mio cfx_cf_token_hay cfx_chat_bandeja cfx_clave_debo cfx_clave_lista cfx_cm_estado cfx_consent_estado ' +
     'cfx_contador_estado cfx_contador_ver cfx_cupon_ver cfx_cupones_lista cfx_derechos_lista cfx_derechos_mios cfx_desc_lista cfx_desc_validar cfx_dominio cfx_dominio_mio ' +
     'cfx_dominios_admin cfx_dominios_registro cfx_empresa cfx_encargo_lista cfx_encargo_ver cfx_encargos_abierto cfx_equipos_conf_admin cfx_equipos_venta cfx_error_conf ' +
@@ -48,7 +48,7 @@
     'cfx_flow_neg_estado cfx_fotos_viejas cfx_garantia_de cfx_garantia_lista cfx_garantia_ver cfx_giftcard_buscar cfx_giftcard_lista cfx_guia cfx_hilos_sin_leer cfx_humano ' +
     'cfx_ia_coach cfx_ia_resumen cfx_keys_lista cfx_lanzamientos_para_mi cfx_legal_estado cfx_limpieza_auto_ver cfx_login_bloqueado cfx_modulo_cupon_ver ' +
     'cfx_modulo_negocio_admin cfx_modulos cfx_modulos_admin cfx_modulos_cm cfx_modulos_metricas cfx_modulos_plan_propuesta cfx_modulos_tienda cfx_mp_estado ' +
-    'cfx_mp_neg_estado cfx_mp_subs_admin cfx_msg_lista cfx_msg_reportes cfx_msg_restantes cfx_msg_sin_leer cfx_negocios cfx_ofertas_abierto cfx_opt_config_ver ' +
+    'cfx_mp_neg_estado cfx_mp_subs_admin cfx_msg_lista cfx_msg_reportes cfx_msg_restantes cfx_msg_sin_leer cfx_negocios cfx_novedades_admin cfx_ofertas_abierto cfx_opt_config_ver ' +
     'cfx_opt_historial_ver cfx_pago_comprobante cfx_pago_estado cfx_pagos_config cfx_pagos_lista cfx_personal cfx_pin_estado cfx_planes cfx_precios cfx_privacidad_resumen ' +
     'cfx_promos_mias cfx_pruebas_admin cfx_qr_ver cfx_recurrente_lista cfx_recurrente_mias cfx_redes_equipo cfx_redes_mias cfx_redes_persona_mias cfx_redes_publicas ' +
     'cfx_registro_lista cfx_resenas_estado cfx_respaldo cfx_salud cfx_seguridad cfx_sellos_mios cfx_series cfx_sitio cfx_socios_lista cfx_tallas_cfg cfx_tallas_ver ' +

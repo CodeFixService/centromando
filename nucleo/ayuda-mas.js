@@ -393,7 +393,7 @@
   // G235 El mismo pop-up para cualquier aviso del turno. Precio y compra: solo el dueño (la base no manda el precio al equipo).
   function cuerpoAviso(m) {
     return '<div><span class="cfx-lz-tag">' + esc(m.tag) + '</span>' + (m.imagen ? '<img class="cfx-lz-img" alt="" src="' + esc(window.CFX_URL(m.imagen)) + '" style="display:block;max-width:100%;max-height:38vh;margin:12px auto 6px;border-radius:14px">'
-      : '<div class="cfx-lz-ico" aria-hidden="true">' + esc(m.icono) + '</div>') + '<h2>' + esc(m.titulo) + '</h2>' + (m.motivo ? '<p><b>' + esc(m.motivo) + '</b></p>' : '') + (m.texto ? '<p>' + esc(m.texto) + '</p>' : '') +
+      : '<div class="cfx-lz-ico" aria-hidden="true">' + esc(m.icono) + '</div>') + '<h2>' + esc(m.titulo) + '</h2>' + (m.motivo ? '<p><b>' + esc(m.motivo) + '</b></p>' : '') + (m.texto ? '<p style="white-space:pre-line' + (/\n/.test(m.texto) ? ';text-align:left' : '') + '">' + esc(m.texto) + '</p>' : '') +
       '<div class="cfx-lz-demo cfxd-esc" aria-live="polite"></div>' + precioLz(m.precio) + '<div class="cfx-lz-btns">' + (m.boton ? '<button type="button" class="si" data-lz="clic">' + esc(m.boton) + '</button>' : '') +
       '<button type="button" data-lz="ahora_no">' + (m.boton ? 'Ahora no' : 'Cerrar') + '</button><button type="button" class="cfx-lz-no" data-lz="no_mas">No mostrar más</button></div></div>';
   }

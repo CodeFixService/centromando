@@ -302,7 +302,7 @@
       } },
       { k: 'servidor', ico: '🛰️', t: 'Servidor', d: 'Probar la función y avisos de prueba', abrir: async (z) => {
         let s = {}; try { s = await rpc('admin_secretos_estado'); } catch (e) { /* nada */ }
-        z.innerHTML = '<div class="card"><p>' + (s.vapid_public && s.vapid_private ? '✅ Claves push configuradas' : '⚠️ Faltan las claves push') + '</p><p class="sub">Las claves push se crean una sola vez en Control → 🔔 Notificaciones.</p>' +
+        z.innerHTML = '<div class="card"><p>' + (s.vapid_public && s.vapid_private ? '✅ Claves push configuradas' : '⚠️ Faltan las claves push') + '</p><p class="sub">Las claves push se crean una sola vez en Control → 🔔 Avisos → 📲 Teléfono.</p>' +
           '<div class="btns"><button type="button" class="small ghost" id="puP">🩺 Probar servidor</button><button type="button" class="small ghost" id="puA">Enviarme un aviso de prueba</button></div><p class="sub" id="puR"></p></div>';
         z.querySelector('#puP').onclick = async () => { const r = z.querySelector('#puR'); try { const x = await X.fn('enviar', { accion: 'ping' }); r.textContent = x.servicio ? '✅ Conectado: función "enviar" v' + x.version : '⚠️ La función responde, pero le falta la clave de servidor'; } catch (x) { window.CFX_ERRORES && CFX_ERRORES.falla(x, 'panel-barberia'); r.textContent = '❌ ' + x.message; } };
         z.querySelector('#puA').onclick = async () => { try { await rpc('aviso_prueba'); X.enviar(); toast('🔔 Aviso de prueba enviado (llega a tu cuenta de Reservaki)'); } catch (x) { window.CFX_ERRORES && CFX_ERRORES.falla(x, 'panel-barberia'); toast('⚠️ ' + x.message); } };

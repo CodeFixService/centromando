@@ -89,7 +89,7 @@
         const ds = []; for (let i = 29; i >= 0; i--) ds.push(new Date(Date.now() - i * 864e5 - new Date().getTimezoneOffset() * 6e4).toISOString().slice(0, 10));
         const mx = Math.max(1, ...ds.map((x) => porDia[x] || 0)), n0 = (v) => v != null ? v : '—';
         z.innerHTML = (!r.cron_ok ? '<p class="sub warn">⚠️ Las tareas automáticas no están activas: en Supabase → Database → Extensions enciende pg_cron y pg_net.</p>' : '') +
-          (!r.push_ok ? '<p class="sub warn">⚠️ Falta generar las claves push (🔔 Notificaciones).</p>' : '') +
+          (!r.push_ok ? '<p class="sub warn">⚠️ Falta generar las claves push (Control → 🔔 Avisos → 📲 Teléfono).</p>' : '') +
           (r.pagos_pendientes ? '<p class="sub warn">💳 ' + r.pagos_pendientes + ' pago(s) de conexiones por revisar en <a href="#pagos">CM → Pagos</a>.</p>' : '') +
           '<div class="stats">' + item('💰 Ingreso mensual recurrente', plata(r.mrr)) + item('💵 Cobrado este mes', plata(r.ingresos_mes)) + item('✅ Han pagado', r.convertidos + ' (' + conv + '%)') +
           item('👛 Billeteras creadas', r.negocios) + item('🎁 En prueba Pro', r.en_prueba) + item('⭐ Quieren Pro', r.quieren_pro) + item('💎 Pro pagando', r.premium) + item('🙂 En Free', n0(r.free)) + item('🟢 Activas 7 días', r.activos_7d) +
@@ -173,7 +173,7 @@
       } },
       { k: 'servidor', ico: '🛰️', t: 'Servidor', d: 'Probar la función y avisos de prueba', abrir: async (z) => {
         let cfg = {}; try { cfg = await rpc('config_publica'); } catch (e) { /* nada */ }
-        z.innerHTML = '<div class="card"><p>' + (cfg.vapid_public ? '✅ Claves push configuradas' : '⚠️ Falta generar las claves push') + '</p><p class="sub">Las claves push se crean una sola vez en Control → 🔔 Notificaciones.</p><div class="btns">' +
+        z.innerHTML = '<div class="card"><p>' + (cfg.vapid_public ? '✅ Claves push configuradas' : '⚠️ Falta generar las claves push') + '</p><p class="sub">Las claves push se crean una sola vez en Control → 🔔 Avisos → 📲 Teléfono.</p><div class="btns">' +
           '<button type="button" class="small ghost" id="puP">🩺 Probar servidor</button><button type="button" class="small ghost" id="puF">📋 Copiar código de la función "enviar"</button></div><p class="sub" id="puR"></p></div>';
         z.querySelector('#puP').onclick = async () => { const r = z.querySelector('#puR'); try { const x = await funcion({ accion: 'ping' }); r.textContent = '✅ Conectado: función "enviar" v' + x.version + (x.servicio ? '' : ' · falta clave de servicio'); } catch (x) { window.CFX_ERRORES && CFX_ERRORES.falla(x, 'panel-billetera'); r.textContent = '❌ ' + x.message; } };
         z.querySelector('#puF').onclick = async () => {

@@ -365,6 +365,9 @@
         if (b.id === 'lzO') { W.ver = true; pinta(); if (!OT) { await leerOtras(); if (W === w && W.paso === 3 && c.isConnected) pinta(); } return; }
         if (b.id !== 'lzOk') return;
         const E = c.querySelector('#lzE'), F = c.querySelector('#lzF');
+        // G235: nunca con precio en cero ni con la demo vacía.
+        if (!f.gratis && normalDe(f, W.prog ? diaCl(W.cuando) : hoyCl()) < 1) { E.textContent = 'Primero ponle su precio normal en 💲 Precios'; return; }
+        if ('detalle' in f && !String(f.detalle || '').trim()) { E.textContent = 'La demo saldría vacía: escribe para qué sirve en su ficha'; return; }
         if (W.prog) {
           if (!F.value) { E.textContent = 'Elige día y hora'; return; }
           W.cuando = new Date(F.value);

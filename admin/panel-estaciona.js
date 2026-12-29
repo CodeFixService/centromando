@@ -160,7 +160,7 @@
       } },
       { k: 'servidor', ico: '🛰️', t: 'Servidor', d: 'Probar la función y avisos de prueba', abrir: async (z) => {
         let a; try { a = await rpc('admin_config'); } catch (x) { window.CFX_ERRORES && CFX_ERRORES.falla(x, 'panel-estaciona'); return fallo(z, x); }
-        z.innerHTML = '<div class="card"><p>' + (a.vapid_public && a.push ? '✅ Claves configuradas.' : 'Genera las claves una sola vez para enviar notificaciones al celular.') + '</p><p class="sub">Las claves push se crean una sola vez en Control → 🔔 Notificaciones.</p>' +
+        z.innerHTML = '<div class="card"><p>' + (a.vapid_public && a.push ? '✅ Claves configuradas.' : 'Genera las claves una sola vez para enviar notificaciones al celular.') + '</p><p class="sub">Las claves push se crean una sola vez en Control → 🔔 Avisos → 📲 Teléfono.</p>' +
           '<div class="btns"><button type="button" class="small ghost" id="puP">🩺 Probar función "enviar"</button><button type="button" class="small ghost" id="puY">Prueba: aviso solo a mí</button></div><p class="sub" id="puR"></p></div>';
         z.querySelector('#puP').onclick = async () => { const r = z.querySelector('#puR'); try { const x = await funcion('ping'); r.textContent = '✅ Conectado: función "enviar" v' + x.version + (x.servicio ? ' lista' : ' sin clave de servidor'); } catch (x) { window.CFX_ERRORES && CFX_ERRORES.falla(x, 'panel-estaciona'); r.textContent = '❌ ' + x.message; } };
         z.querySelector('#puY').onclick = async () => { try { await rpc('admin_prueba_push'); const r = await funcion('push'); toast('Push enviados: ' + (r.enviados || 0) + (r.error ? ' · ' + r.error : '')); } catch (x) { window.CFX_ERRORES && CFX_ERRORES.falla(x, 'panel-estaciona'); toast('⚠️ ' + x.message); } };

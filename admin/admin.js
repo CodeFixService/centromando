@@ -74,7 +74,7 @@
         { t: 'Liberar versión', d: 'Apps · 🚀 Liberar', ico: 'cohete', extra: 'actualizar base version', accion: () => show('apps') },
         { t: 'Venta de módulos', d: 'Apps · 🧩 Módulos de cada app', ico: 'apps', extra: 'precios packs campaña regalar', accion: () => show('apps') },
         { t: 'Pagos por revisar', d: 'Pagos', ico: 'pesos', extra: 'comprobantes cupones precios', accion: () => show('pagos') },
-        { t: 'Notificaciones push', d: 'Control · 🔔', ico: 'campana', extra: 'claves', accion: () => show('control') },
+        { t: 'Notificaciones push', d: 'Control · 🔔 Avisos', ico: 'campana', extra: 'claves', accion: () => { try { sessionStorage.setItem('cm-control-secc', 'push'); } catch (e) { /* nada */ } show('control'); } },
         { t: 'Registro', d: 'Control · 📜', ico: 'documento', extra: 'log csv', accion: () => show('control') },
         { t: 'Correo', d: 'Control · ✉️', ico: 'correo', accion: () => show('control') },
         { t: 'Dominio', d: 'Control · 🌐', ico: 'mundo', accion: () => show('control') }
