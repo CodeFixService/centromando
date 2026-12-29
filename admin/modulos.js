@@ -44,7 +44,7 @@
     }
     // ⋯ Más: lo que no es de todos los días. 🏷️ Cupones vive en Control → 🏷️ Cupones (o.ir lleva ahí).
     function mas(c) {
-      c.innerHTML = '<div class="card mm-lista">' + MAS.filter(([k]) => k !== 'cupones' || o.ir).map(([k, i, t, x]) => '<button type="button" class="mm-op" data-ir="' + k + '"><span class="mm-ico">' + i + '</span><span class="grow"><b>' + t + '</b><br><span class="sub">' + x + '</span></span><span class="sub">›</span></button>').join('') + '</div>';
+      c.innerHTML = '<div class="card mm-lista"><div class="mm-elige">' + MAS.filter(([k]) => k !== 'cupones' || o.ir).map(([k, i, t, x]) => '<button type="button" class="mm-op" data-ir="' + k + '"><span class="mm-ico">' + i + '</span><span class="grow"><b>' + t + '</b><br><span class="sub">' + x + '</span></span><span class="sub">›</span></button>').join('') + '</div></div>';  // mm-elige: sin esto ayuda.js (separarBotones) pone las opciones de lado
       c.onclick = (ev) => { const b = ev.target.closest('[data-ir]'); if (!b) return; if (b.dataset.ir === 'cupones') return o.ir('cupones'); tab = b.dataset.ir; pintar(); };
     }
     el.onclick = async (ev) => {
