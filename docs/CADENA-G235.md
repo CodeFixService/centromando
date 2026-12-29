@@ -149,6 +149,6 @@ m. A quien ya tiene un precio (congelado o de lanzamiento) no se le cambia nada.
 - Gratis: 1 por negocio, hasta 15 días. Con el módulo: hasta 45 días, 3 activas, 20 guardadas. El módulo 📣 promos sigue igual y aparte.
 - Decidido: el descuento de la campaña lo aplica el negocio al cobrar (no cambia precios) · vendido = compras durante la campaña de quienes la vieron o recibieron antes · Billetera no lo lleva (sus clientes no tienen cuenta ligada al negocio).
 - 🔕 El cliente silencia a un negocio desde la tarjeta y lo recupera en ☰ Más → 📣 Promos y novedades (`cfx_promo_silencio`).
-- El push de CodeFix no va a quien dijo que NO a las ofertas. Quien nunca respondió sí lo recibe: **decide Josué**.
+- El push de CodeFix (módulo nuevo, último día, temporada, feriado) va SOLO a quien dijo que sí en Mis datos y privacidad → Ofertas y novedades de CodeFix (decidió Josué, 29/12; `cfx_acepta(u,'ofertas')`). Dentro de la app siguen saliendo a todos.
 - Términos versión 4 (condiciones de temporada), vigentes desde el 13 de enero de 2027 (prometemos avisar con 15 días): todos los aceptan una vez, desde ahora. Las páginas legales de Despega, Billetera y Reservaki también los traen.
 - Pruebas: `node pruebas/g235.js` (precio, próximamente, calendario, turno y campañas) y `universales.js`. Sin probar: push real en un teléfono y Mercado Pago real.

@@ -104,7 +104,8 @@ select public.t_ok(public.t_toca('01') #>> '{datos,ofertas,0,total}' = '7280' an
 select public.t_ok(public.t_toca('09') #> '{datos,ofertas}' is null and public.t_toca('09') #>> '{datos,texto}' like 'Se viene%', 'cliente: el saludo, sin precio ni oferta');
 -- Teléfono: dueños y clientes, 1 al día, no a quien lo silenció
 select public.t_soy('02'); select public.cfx_avisos_pref_guardar(false);
-select public.t_ok(public.cfx_avisos_push_tarea() = 4 and not exists (select 1 from public.t_promo where cuenta = public.t_u('02')) and not exists (select 1 from public.t_avisos), 'push: llega como promo, no a quien silenció ni por el camino de los pagos');
+insert into public.cfx_consent (cuenta, tipo, si) select public.t_u(x), 'ofertas', true from unnest(array['01', '02', '03', '09']) x;  -- 04 nunca respondió
+select public.t_ok(public.cfx_avisos_push_tarea() = 3 and not exists (select 1 from public.t_promo where cuenta = public.t_u('04')) and not exists (select 1 from public.t_promo where cuenta = public.t_u('02')) and not exists (select 1 from public.t_avisos), 'push: llega como promo solo a quien dijo que sí a las ofertas, no a quien silenció ni por el camino de los pagos');
 select public.t_ok((select cuerpo like '%−30% en módulos%' from public.t_promo where cuenta = public.t_u('01')) and (select cuerpo not like '%\%%' from public.t_promo where cuenta = public.t_u('09')), 'push: el descuento solo al dueño');
 select public.t_ok(public.cfx_avisos_push_tarea() = 0, 'push: máximo 1 al día');
 update public.cfx_avisos_push set at = at - interval '1 day';

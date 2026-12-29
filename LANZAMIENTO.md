@@ -95,7 +95,7 @@ Logo y nombre → WhatsApp → productos con foto → link de pago o ⚡ Mercado
 2. CM → Apps → 🚀 Liberar en las 6.
 3. En el teléfono: cierra la app, ábrela y mira que el botón ✨ aparezca sin tocar ☰ Más.
 
-## G235 🔔 Avisos, temporadas y campañas (núcleo 4.41 · CM 6.71 bd 5.15 · Despega 7.105 bd 6.41 · Reservaki 4.61 bd 3.72 · Billetera 1.21.216 bd 121 · BiciTaller 3.141 bd 3.18 · Estaciona 2.130 bd 116; funciones Edge sin cambio)
+## G235 🔔 Avisos, temporadas y campañas (núcleo 4.42 · CM 6.72 bd 5.16 · Despega 7.106 bd 6.42 · Reservaki 4.62 bd 3.73 · Billetera 1.21.217 bd 122 · BiciTaller 3.142 bd 3.19 · Estaciona 2.131 bd 117; funciones Edge sin cambio)
 1. Cloudflare → espera **Listo** en las 6.
 2. CM → **Apps** → ⬆️ **Actualizar base** en las 6 → 🚀 **Liberar** en las 6. Al entrar, cada persona acepta los términos nuevos (versión 4) una vez.
 3. CM → **Control** → 🔔 **Avisos** → abre uno → 🧪 **Probar solo conmigo** → entra a esa app: te sale solo a ti.

@@ -144,7 +144,7 @@ end $$;
 create or replace function public.admin_email() returns text
 language sql immutable as $$ select 'juanjosuecastilloloyola@gmail.com'::text $$;
 create or replace function public.db_version() returns text
-language sql immutable as $$ select '5.15'::text $$;
+language sql immutable as $$ select '5.16'::text $$;
 create or replace function public.cfg_int(c text) returns int
 language sql stable security definer set search_path = '' as $$
   select (valor #>> '{}')::int from public.config where clave = c
@@ -15290,7 +15290,7 @@ begin
       if n is not null and con_rubro then execute 'select public.cfx_negocio_rubro_app($1)' into rub using n; end if;
       select y.clave, y.tipo, y.datos into a from public.cfx_avisos_candidatos(r.u, n, true, c, rub) y
       where case when y.tipo = 'promo' then y.datos @> '{"avisar": true}' and not public.cfx_promo_hoy(r.u, (y.datos ->> 'id')::uuid)
-            else y.tipo in ('ultimo', 'lanzamiento', 'temporada', 'feriado') and not exists (select 1 from public.cfx_consent k where k.cuenta = r.u and k.tipo = 'ofertas' and not k.si) end  -- dijo que no a las ofertas de CodeFix
+            else y.tipo in ('ultimo', 'lanzamiento', 'temporada', 'feriado') and public.cfx_acepta(r.u, 'ofertas') end  -- ofertas de CodeFix al teléfono: solo a quien dijo que SÍ (Josué, 29/12)
         and not (public.cfx_aviso_regla(c, y.clave) ->> 'pausa')::boolean
         and not exists (select 1 from public.cfx_avisos_vistos v where v.cuenta = r.u and v.clave = y.clave) and not exists (select 1 from public.cfx_avisos_push p where p.cuenta = r.u and p.clave = y.clave)
       order by public.cfx_avisos_prioridad(y.tipo), y.rubro, y.orden limit 1;
