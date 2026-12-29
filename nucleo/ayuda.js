@@ -359,6 +359,8 @@
     return esc((n[0] || '?')[0].toUpperCase());  // G148: solo la letra del nombre (sin íconos)
   };
   const esPro = () => !!(CFG.admin || ('pro' in CFG ? CFG.pro : CFG.premium));  // pro: la insignia (p. ej. en prueba Pro); premium: la app dorada
+  // plan: false → la app no tiene planes (Centro de Mando, G234): ni FREE/PRO, ni "Pasar a PRO", ni consejos de mejorar.
+  const sinPlan = () => CFG.plan === false, planTxt = () => (sinPlan() ? '' : 'Plan ' + (esPro() ? 'PRO' : 'FREE'));
   function pintarBoya() {
     if (!R) return;
     if (!boya) {
@@ -411,7 +413,7 @@
     if (atajo) { at.href = atajo.ir; at.setAttribute('aria-label', 'Ir a ' + atajo.t); at.innerHTML = SVG_CAMBIO + '<span>' + esc(atajo.t) + '</span>'; }
     // Administrador y socios: en vez del plan se ve su rol (ADMIN / SOCIO), así se nota que es una cuenta para administrar.
     const rol = CFG.admin ? (CFG.socio ? 'SOCIO' : 'ADMIN') : '';
-    plan.textContent = rol || (esPro() ? 'PRO' : 'FREE'); plan.classList.toggle('pro', !rol && esPro()); plan.classList.toggle('rol', !!rol);
+    plan.hidden = !rol && sinPlan(); plan.textContent = rol || (esPro() ? 'PRO' : 'FREE'); plan.classList.toggle('pro', !rol && esPro()); plan.classList.toggle('rol', !!rol);
     plan.setAttribute('aria-label', rol ? (rol === 'ADMIN' ? 'Administrador' : 'Socio') : esPro() ? 'Plan PRO' : 'Plan FREE: ver Premium');
     // Globito de la campana (G20): solo avisos sin leer + chat de soporte. Antes sumaba también "Lo que me falta" (tareas de la guía),
     // por eso seguía marcando aunque se borraran todos los avisos; esas tareas se ven en la guía, no en la campana.
@@ -460,10 +462,10 @@
     const v = document.createElement('div'); v.className = 'cfx-pnl-velo';
     const c = document.createElement('div'); c.className = 'cfx-pnl'; c.setAttribute('role', 'dialog'); c.setAttribute('aria-label', 'Menú de la cuenta');
     c.innerHTML = '<div class="cfx-pnl-yo"><span class="cfx-av">' + (CFG.foto ? '<img src="' + esc(CFG.foto) + '" alt="">' : iniciales()) + '</span><div><b>' + esc(CFG.nombre || rol || CFG.email || 'Mi cuenta') + '</b>' +
-      (CFG.email && (CFG.nombre || rol) ? '<small>' + esc(CFG.email) + '</small>' : '') + '<small' + (!rol && esPro() ? ' class="pro"' : '') + '>' + (rol || 'Plan ' + (esPro() ? 'PRO' : 'FREE')) + '</small></div></div>' +
+      (CFG.email && (CFG.nombre || rol) ? '<small>' + esc(CFG.email) + '</small>' : '') + '<small' + (!rol && esPro() ? ' class="pro"' : '') + '>' + (rol || planTxt()) + '</small></div></div>' +
       L.map((x, i) => op('data-i="' + i + '"', icono({ t: x.t, ico: (x.t.match(/^\p{Extended_Pictographic}/u) || [''])[0] }), x.t.replace(/^\p{Extended_Pictographic}️?\s*/u, '').slice(0, 40))).join('') +
       (at && !at.classList.contains('cfx-oc') ? op('data-a="atajo"', SVG_CAMBIO, at.textContent || 'Panel', 'Cambiar de app/cuenta') : '') +
-      (!CFG.admin && window.CFX_PAGOS ? op('data-a="premium"', icono({ k: 'premium' }), esPro() ? 'Mi plan PRO' : 'Pasar a PRO') : '') +
+      (!CFG.admin && !sinPlan() && window.CFX_PAGOS ? op('data-a="premium"', icono({ k: 'premium' }), esPro() ? 'Mi plan PRO' : 'Pasar a PRO') : '') +
       (R ? op('data-a="perfil"', icono({ k: 'perfil' }), 'Mi perfil') : '') +
       op('data-a="salir"', icono({ k: 'salir' }), 'Cerrar sesión', '', true) +
       '<button type="button" class="cfx-pnl-cerrar" aria-label="Cerrar menú"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="m6 15 6-6 6 6"/></svg></button>';
@@ -636,7 +638,7 @@
   // va en "Cuenta y ayuda", que el núcleo agrega al final de Más / Ajustes / Cuenta de cada app.
   function menu() {
     dialogo('<div class="ca-yo"><span class="cfx-av">' + (CFG.foto ? '<img src="' + esc(CFG.foto) + '" alt="">' : iniciales()) + '</span><div><b>' + esc(CFG.nombre || (CFG.admin ? 'Administrador' : CFG.email) || 'Mi cuenta') + '</b>' +
-      (CFG.email && (CFG.nombre || CFG.admin) ? '<small>' + esc(CFG.email) + '</small>' : '') + '<small>' + (CFG.admin ? (CFG.socio ? 'Socio' : 'Administrador') : 'Plan ' + (esPro() ? 'PRO' : 'FREE')) + '</small></div></div>' +
+      (CFG.email && (CFG.nombre || CFG.admin) ? '<small>' + esc(CFG.email) + '</small>' : '') + '<small>' + (CFG.admin ? (CFG.socio ? 'Socio' : 'Administrador') : planTxt()) + '</small></div></div>' +
       '<div class="ca-cuerpo">' + (R ? '<button type="button" class="ca-op" data-a="perfil"><span>👤</span><b>Mi perfil</b></button>' : '') +
       '<button type="button" class="ca-op" data-a="salir"><span>🚪</span><b>Cerrar sesión</b></button></div>').onclick = (ev) => { if (ev.target.closest('[data-a=salir]')) confirmarSalir(); if (ev.target.closest('[data-a=perfil]')) abrirPerfil(); };
   }
@@ -1025,7 +1027,7 @@
       !adm && estado.items.length && { k: 'guia', ico: '🧭', t: 'Guía para partir', dato: p || '', accion: a('guia') },
       !adm && { k: 'chat', ico: '💬', t: 'Chat con soporte', dato: estado.sin_leer || '', accion: a('chat') },
       !adm && { k: 'falla', ico: '🐞', t: 'Reportar una falla', accion: a('falla') },
-      !adm && window.CFX_PAGOS && { k: 'premium', ico: '⭐', t: esPro() ? 'Mi plan PRO' : 'Pasar a PRO', accion: a('premium') },
+      !adm && !sinPlan() && window.CFX_PAGOS && { k: 'premium', ico: '⭐', t: esPro() ? 'Mi plan PRO' : 'Pasar a PRO', accion: a('premium') },
       !adm && !PERSONALES.includes(APP) && { k: 'invitar', ico: '🎁', t: 'Invita y gana', accion: a('invitar') },
       !adm && domPuede() && { k: 'dominio', ico: '🌐', t: 'Mi dominio', accion: a('dominio') },  // G206: dueños, Gratis y Premium
       suelto && { k: 'reparar', ico: '🛠️', t: 'Reparar la app', accion: reparar },
@@ -1452,7 +1454,7 @@
     }));
   }
   async function lanzamiento(intento) {
-    if (!R || CFG.admin || document.querySelector('.cfx-lz')) return;
+    if (!R || CFG.admin || sinPlan() || document.querySelector('.cfx-lz')) return;
     lzMiro = Date.now();
     try { if (Date.now() - (+sessionStorage.getItem('cfx-lz') || 0) < LZ_H) return; } catch (e) { /* sin almacenamiento */ }
     if (document.querySelector('dialog[open], .cfx-hoja, .cfx-hoja-m')) { if ((intento || 0) < 24) setTimeout(() => lanzamiento((intento || 0) + 1), 5000); return; }
@@ -2280,7 +2282,7 @@
   }
   const INST = () => window.CodeFixInstalar || {};
   const BASE = {
-    nombre: () => CFG.nombre || '', correo: () => CFG.email || '', sub: () => (CFG.admin ? (CFG.socio ? 'Socio' : 'Administrador') : 'Plan ' + (esPro() ? 'PRO' : 'FREE')),
+    nombre: () => CFG.nombre || '', correo: () => CFG.email || '', sub: () => (CFG.admin ? (CFG.socio ? 'Socio' : 'Administrador') : planTxt()),
     foto: () => lsL(fotoKey()) || CFG.foto || '',
     guardarFoto: async (f) => { lsG(fotoKey(), f ? await achicar(f, (window.CFX_FOTO && window.CFX_FOTO.perfil.lado) || 400) : ''); },
     colores: ['#2563eb', '#4f46e5', '#7c3aed', '#db2777', '#dc2626', '#ea580c', '#d97706', '#16a34a', '#059669', '#0891b2', '#334155', '#111827'],

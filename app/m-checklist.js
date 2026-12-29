@@ -26,7 +26,7 @@
       ['c-cierra', 'Cierre', ['Guardar y rotular sobras', 'Limpiar planchas y freidoras', 'Lavar pisos', 'Cuadrar caja', 'Apagar gas y equipos']]],
     estaciona: [['e-ronda', 'Ronda del recinto', ['Lugares libres y ocupados', 'Iluminación funcionando', 'Señalética visible', 'Revisar cámaras o accesos']],
       ['e-entrega', 'Entrega de lugar', ['Confirmar reserva y patente', 'Mostrar el lugar', 'Explicar horario de salida', 'Confirmar pago']]],
-    servicios: [['v-cliente', 'Cliente nuevo', ['Reunión para entender lo que necesita', 'Enviar cotización', 'Confirmar y pedir abono', 'Fecha de entrega acordada', 'Crear el proyecto en el Tablero']],
+    servicios: [['v-cliente', 'Cliente nuevo', ['Reunión para entender lo que necesita', 'Enviar cotización', 'Confirmar y pedir abono', 'Fecha de entrega acordada', 'Crear la tarea en Pendientes']],
       ['v-entrega', 'Entrega de proyecto', ['Revisión final', 'Enviar al cliente', 'Recibir comentarios', 'Ajustes', 'Cobrar el saldo', 'Pedir recomendación']]],
     contenido: [['r-reel', 'Publicar un reel', ['Gancho de 0-3 s', 'Grabar tomas', 'Editar con texto en pantalla', 'Escribir copy y CTA', 'Hashtags', 'Publicar a la hora sugerida', 'Responder comentarios la 1.ª hora']],
       ['r-carru', 'Carrusel', ['Portada con gancho', 'Una idea por lámina (4:5)', 'Lámina final con CTA', 'Copy y hashtags', 'Publicar']]]
@@ -163,7 +163,7 @@
     el.querySelector('#clR').onchange = async (e) => { try { await CM.guardarPrefs({ rubro: e.target.value }); CM.pintar(); } catch (er) { window.CFX_ERRORES && CFX_ERRORES.falla(er, 'm-checklist'); toast(er.message); } };
     el.onclick = async (e) => {
       const b = e.target.closest('[data-a],[data-ver],[data-usar],[data-edp],[data-bop],[data-tv]'); if (!b) return;
-      if (b.dataset.tv) return; // pestañas: las maneja el Tablero
+      if (b.dataset.tv) return; // pestañas: las maneja Pendientes
       const d = b.dataset;
       try {
         if (d.a === 'nueva') editor({ h: '+ Nueva checklist' }, async (t, p) => { const it = await CM.add('checklist', { titulo: t, datos: { p, ok: [], rubro: r } }); abrir(it.id); });
@@ -174,5 +174,5 @@
       } catch (er) { window.CFX_ERRORES && CFX_ERRORES.falla(er, 'm-checklist'); toast(er.message); }
     };
   }
-  CM.mod.checklist = { render, RUBROS, FAB };
+  CM.mod.checklist = { render, abrir, RUBROS, FAB };
 })();

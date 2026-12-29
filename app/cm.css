@@ -91,6 +91,14 @@ nav.tabs button.nuevo .ic{width:28px;height:28px}nav.tabs button.nuevo.on{backgr
 .hora{font-size:12px;font-weight:700;color:var(--brand);white-space:nowrap}.dia-sep{font-size:12px;font-weight:700;color:var(--muted);text-transform:capitalize;margin:12px 0 2px}
 .secs{display:grid;grid-template-columns:repeat(2,1fr);gap:8px}.secs button{justify-content:flex-start;gap:8px;min-width:0}
 .hero .estado .ic{margin-right:6px;vertical-align:-3px}
+/* G234 🛸 Filas de Hoy y Pendientes */
+.sec-h{display:flex;align-items:center;gap:8px;margin:0 0 6px;font-size:16px}.h-dia::first-letter{text-transform:uppercase}
+.p-f{align-items:flex-start}.p-f>.grow{flex:1;min-width:0}.p-f .chk{position:relative;margin-top:2px}.p-f .chk::after{content:"";position:absolute;inset:-7px}.p-f .hora{margin-top:5px}
+.f-pie,.f-ac{display:flex;flex-wrap:wrap;align-items:center;gap:6px;margin-top:5px}.f-ac{gap:8px;margin-top:8px}.p-f button.small{min-height:40px}
+.f-cal{flex:none;width:40px;height:40px;margin:0;cursor:pointer}.f-cal input{position:absolute;inset:0;width:100%;height:100%;min-height:0;margin:0;padding:0;opacity:0;cursor:pointer}
+button.man-l{justify-content:flex-start;padding:0!important}.man-l{display:flex;align-items:center;gap:10px;width:100%;min-height:40px;padding:0;background:none;border:0;box-shadow:none;color:var(--text);text-align:left}.man-l b{flex:none}.man-l span{flex:1;min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;color:var(--muted);font-weight:500;font-size:13.5px}.man-l .flecha{margin-left:auto}
+.plega summary{cursor:pointer;font-weight:700;min-height:40px;display:flex;align-items:center;gap:8px}.plega[open] summary{margin-bottom:6px}
+#nQ{margin-bottom:12px}
 #toast{pointer-events:none;bottom:calc(100px + env(safe-area-inset-bottom))}
 
 /* v4.4 · Lo que me falta, Pedidos, anotar con voz, buscador y foto de perfil */
@@ -140,7 +148,7 @@ nav.tabs button.nuevo .ic{width:28px;height:28px}nav.tabs button.nuevo.on{backgr
 .cl-acc{display:flex;gap:6px;flex:none}.cl-pasos{display:flex;flex-direction:column;gap:4px;margin:10px 0}.cl-paso{align-items:flex-start;padding:8px 10px;border-radius:var(--r-sm);background:var(--field)}
 .cl-fila{display:flex;gap:6px;align-items:stretch}.cl-fila .cl-paso{flex:1;min-width:0}.cl-detb{flex:none;min-width:44px}.cl-dt{display:inline-block;width:100%;color:var(--muted);font-size:.8em;text-decoration:none}
 .cl-paso.ok span{text-decoration:line-through;color:var(--muted)}.cl-btns{flex-wrap:wrap}.ok-txt{color:var(--ok);font-weight:600;margin:4px 0}
-#v-tablero .fila .barra{flex:1;margin:0}
+#v-pendientes .fila .barra{flex:1;margin:0}
 dialog .fila .barra{flex:1;margin:0}
 /* G94 🎬 Estudio */
 .est-caja .est-txt{white-space:pre-wrap;overflow-wrap:anywhere;margin:8px 0}.est-alt{border-top:1px solid var(--line,rgba(127,127,127,.25));padding-top:8px;margin-top:8px}.est-alt p{margin:0 0 4px}

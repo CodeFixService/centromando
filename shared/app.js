@@ -147,7 +147,7 @@
     if (roles && !roles.includes(c.rol)) { location.replace(ROOT + destino(c)); return new Promise(() => {}); }
     // Núcleo (ayuda.js): cabecera común [campana][FREE/PRO][foto], menú de la cuenta, ayuda y sensación Premium.
     const enAdmin = /\/admin\//.test(location.pathname);
-    window.CFX_AYUDA_PEND = Object.assign(window.CFX_AYUDA_PEND || {}, { rpc, app: 'mando', admin: c.rol !== 'usuario', premium: !!c.premium, id: c.id, hasta: c.premium_hasta,
+    window.CFX_AYUDA_PEND = Object.assign(window.CFX_AYUDA_PEND || {}, { rpc, app: 'mando', admin: c.rol !== 'usuario', premium: false, plan: false, id: c.id,  // G234: el Centro de Mando no tiene planes
       nombre: c.nombre, email: c.email, salir, quitar: 'a[href="../app/"]',
       cuenta: enAdmin ? ROOT + 'app/#mas' : () => window.CM && window.CM.ir('mas'), panel: c.rol !== 'usuario' && !enAdmin ? ROOT + 'admin/' : null,
       // Panel ⇄ App: botón fijo arriba para pasar de uno al otro (admin y socio).

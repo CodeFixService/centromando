@@ -328,11 +328,6 @@ create or replace function public.es_pro(uid uuid) returns boolean
 language sql stable security definer set search_path = '' as $$
   select coalesce((select p.rol in ('admin', 'socio') or p.premium_hasta > now() from public.perfiles p where p.id = uid), false)
 $$;
-create or replace function public.limite(uid uuid, clave text) returns int
-language sql stable security definer set search_path = '' as $$
-  select (limites ->> clave)::int from public.planes where codigo = case when public.es_pro(uid) then 'pro' else 'free' end
-$$;
-
 -- G234: el Panel es solo del administrador. El socio no lee usuarios, pagos, mensajes ni ajustes: solo crea negocios en las otras apps (núcleo cfx_socio_mios).
 create or replace function public.admin_check() returns void
 language plpgsql stable security definer set search_path = '' as $$
@@ -446,11 +441,10 @@ begin
 end $$;
 
 -- ---------------------------------------------------------------------
--- E. Reglas de los registros (límites del plan, fechas automáticas)
+-- E. Reglas de los registros (dueño, área y fechas automáticas). G234: sin planes, ninguna cuenta tiene tope.
 -- ---------------------------------------------------------------------
 create or replace function public.items_antes() returns trigger
 language plpgsql security definer set search_path = '' as $$
-declare lim int; n int;
 begin
   new.updated_at := now();
   if tg_op = 'UPDATE' then new.owner := old.owner; else new.owner := coalesce(auth.uid(), new.owner); end if;
@@ -459,20 +453,6 @@ begin
   end if;
   if new.padre is not null and not exists (select 1 from public.items i where i.id = new.padre and i.owner = new.owner) then
     raise exception 'Registro relacionado no válido';
-  end if;
-  if tg_op = 'INSERT' then
-    lim := public.limite(new.owner, 'items');
-    if coalesce(lim, 0) > 0 then
-      select count(*) into n from public.items where owner = new.owner;
-      if n >= lim then raise exception 'Llegaste al límite de % registros de tu plan. Descarga y depura datos antiguos o pasa a Pro.', lim; end if;
-    end if;
-  end if;
-  if new.tipo = 'recordatorio' and new.estado = 'abierto' and (tg_op = 'INSERT' or old.estado <> 'abierto') then
-    lim := public.limite(new.owner, 'recordatorios');
-    if coalesce(lim, 0) > 0 then
-      select count(*) into n from public.items where owner = new.owner and tipo = 'recordatorio' and estado = 'abierto';
-      if n >= lim then raise exception 'Tu plan permite % recordatorios activos. Pasa a Pro para más.', lim; end if;
-    end if;
   end if;
   if new.estado in ('hecho', 'resuelto', 'lograda', 'descartada') then
     if tg_op = 'INSERT' or old.estado is distinct from new.estado then new.hecho_at := now(); end if;
@@ -486,16 +466,8 @@ create trigger items_antes before insert or update on public.items for each row 
 
 create or replace function public.espacios_antes() returns trigger
 language plpgsql security definer set search_path = '' as $$
-declare lim int; n int;
 begin
   if tg_op = 'UPDATE' then new.owner := old.owner; else new.owner := coalesce(auth.uid(), new.owner); end if;
-  if tg_op = 'INSERT' then
-    lim := public.limite(new.owner, 'espacios');
-    if coalesce(lim, 0) > 0 then
-      select count(*) into n from public.espacios where owner = new.owner and not archivado;
-      if n >= lim then raise exception 'Tu plan permite % espacios. Archiva uno o pasa a Pro.', lim; end if;
-    end if;
-  end if;
   return new;
 end $$;
 drop trigger if exists espacios_antes on public.espacios;
@@ -573,47 +545,9 @@ begin
   where id = auth.uid();
 end $$;
 
--- Latido de uso (la app lo envía cada minuto mientras está abierta y visible).
-create or replace function public.uso_latido(p_min int default 1) returns jsonb
-language plpgsql security definer set search_path = '' as $$
-declare
-  uid uuid := auth.uid(); pr jsonb; tz text; loc timestamp; v_dia date; dow int; hm time; trab boolean;
-  u public.uso_dia; lim_d int; lim_a int; aviso text;
-begin
-  if uid is null then return null; end if;
-  p_min := greatest(0, least(coalesce(p_min, 1), 5));
-  select p.prefs into pr from public.perfiles p where p.id = uid;
-  tz := coalesce(pr ->> 'tz', 'America/Santiago');
-  loc := now() at time zone tz; v_dia := loc::date; dow := extract(isodow from loc)::int; hm := loc::time;
-  trab := exists (select 1 from public.espacios e where e.owner = uid and not e.archivado and e.modo = 'trabajo'
-    and e.horario ? 'dias' and (e.horario -> 'dias') @> to_jsonb(dow)
-    and hm >= (e.horario ->> 'desde')::time and hm < (e.horario ->> 'hasta')::time);
-  insert into public.uso_dia (owner, dia, app_min, trabajo_min, descanso_min)
-  values (uid, v_dia, p_min, case when trab then p_min else 0 end, case when trab then 0 else p_min end)
-  on conflict (owner, dia) do update set app_min = public.uso_dia.app_min + p_min,
-    trabajo_min = public.uso_dia.trabajo_min + case when trab then p_min else 0 end,
-    descanso_min = public.uso_dia.descanso_min + case when trab then 0 else p_min end
-  returning * into u;
-  -- El sí/no puede venir como número (editor de Planes): solo vacío, false y 0 son "no" (antes un número botaba el latido entero).
-  if coalesce((select limites ->> 'descanso' from public.planes
-       where codigo = case when public.es_pro(uid) then 'pro' else 'free' end), '') not in ('', 'false', '0') then
-    lim_d := coalesce((pr ->> 'limite_descanso_min')::int, 60);
-    lim_a := coalesce((pr ->> 'limite_app_min')::int, 180);
-    if not trab and u.descanso_min >= lim_d and not (u.avisos ? 'desc') then
-      if public.marcar_aviso(uid, v_dia, 'desc') then
-        aviso := 'Ya llevas ' || u.descanso_min || ' min en la app fuera de tu horario de trabajo. Es hora de descansar.';
-        perform public.avisar(uid, 'Hora de descansar', aviso, '/app/#hoy');
-      end if;
-    elsif u.app_min >= lim_a and not (u.avisos ? 'app') then
-      if public.marcar_aviso(uid, v_dia, 'app') then
-        aviso := 'Llevas ' || u.app_min || ' min en la app hoy. Cierra el día y desconecta un rato.';
-        perform public.avisar(uid, 'Mucho tiempo en pantalla', aviso, '/app/#hoy');
-      end if;
-    end if;
-  end if;
-  return jsonb_build_object('en_trabajo', trab, 'app_min', u.app_min, 'trabajo_min', u.trabajo_min,
-                            'descanso_min', u.descanso_min, 'aviso', aviso);
-end $$;
+-- G234: ya no se mide el tiempo en la app ni se avisa de pausas. uso_dia queda con lo anotado antes y con la marca de los avisos enviados cada día.
+drop function if exists public.uso_latido(int);
+drop function if exists public.uso_evento(text, int);
 
 create or replace function public.marcar_aviso(p_uid uuid, p_dia date, p_clave text) returns boolean
 language plpgsql security definer set search_path = '' as $$
@@ -624,20 +558,6 @@ begin
   return found;
 end $$;
 
-create or replace function public.uso_evento(p_tipo text, p_min int default 0) returns void
-language plpgsql security definer set search_path = '' as $$
-declare uid uuid := auth.uid(); tz text; d date;
-begin
-  if uid is null then return; end if;
-  select coalesce(p.prefs ->> 'tz', 'America/Santiago') into tz from public.perfiles p where p.id = uid;
-  d := (now() at time zone tz)::date;
-  insert into public.uso_dia (owner, dia, aperturas, aterrizajes, foco_min) values (uid, d,
-    case when p_tipo = 'apertura' then 1 else 0 end, case when p_tipo = 'aterrizaje' then 1 else 0 end,
-    case when p_tipo = 'foco' then greatest(0, least(coalesce(p_min, 0), 240)) else 0 end)
-  on conflict (owner, dia) do update set aperturas = public.uso_dia.aperturas + excluded.aperturas,
-    aterrizajes = public.uso_dia.aterrizajes + excluded.aterrizajes, foco_min = public.uso_dia.foco_min + excluded.foco_min;
-end $$;
-
 -- Cuánto espacio ocupas tú.
 create or replace function public.mi_uso() returns jsonb
 language sql stable security definer set search_path = '' as $$
@@ -645,21 +565,18 @@ language sql stable security definer set search_path = '' as $$
     'items', (select count(*) from public.items where owner = auth.uid()),
     'bytes', (select coalesce(sum(pg_column_size(i.*)), 0) from public.items i where i.owner = auth.uid()),
     'por_tipo', (select coalesce(jsonb_object_agg(tipo, n), '{}') from (select tipo, count(*) n from public.items where owner = auth.uid() group by tipo) x),
-    'limite_items', public.limite(auth.uid(), 'items'),
-    'espacios', (select count(*) from public.espacios where owner = auth.uid() and not archivado),
-    'limite_espacios', public.limite(auth.uid(), 'espacios'))
+    'espacios', (select count(*) from public.espacios where owner = auth.uid() and not archivado))
 $$;
+drop function if exists public.limite(uuid, text);
 
--- Depurar: borra lo antiguo que ya descargaste (días cumplidos de hábitos y tareas terminadas).
+-- Depurar: borra las tareas terminadas hace tiempo, que ya descargaste. G234: los hábitos de antes no se tocan (ya no se ven en la app).
 create or replace function public.mi_depurar(p_dias int) returns int
 language plpgsql security definer set search_path = '' as $$
 declare n int;
 begin
   if auth.uid() is null then raise exception 'Inicia sesión'; end if;
   p_dias := greatest(30, coalesce(p_dias, 90));
-  delete from public.items where owner = auth.uid() and (
-    (tipo = 'check' and created_at < now() - make_interval(days => p_dias)) or
-    (tipo in ('tarea', 'recordatorio') and estado = 'hecho' and hecho_at < now() - make_interval(days => p_dias)));
+  delete from public.items where owner = auth.uid() and tipo in ('tarea', 'recordatorio') and estado = 'hecho' and hecho_at < now() - make_interval(days => p_dias);
   get diagnostics n = row_count;
   delete from public.uso_dia where owner = auth.uid() and dia < current_date - 400;
   return n;
@@ -980,13 +897,13 @@ end $$;
 -- ---------------------------------------------------------------------
 -- J. Piloto automático (cron cada 5 minutos)
 --   · recordatorios · resumen de la mañana · inicio y fin del horario de trabajo
---   · cierre del día · vencimiento de Pro · limpieza diaria
+--   · cierre del día · limpieza diaria
 -- ---------------------------------------------------------------------
 create or replace function public.tareas_periodicas(p_ahora timestamptz default now()) returns jsonb
 language plpgsql security definer set search_path = '' as $$
 declare
   r record; e record; loc timestamp; hoy_l date; hm time; dow int; n1 int; n2 int; top text; hay boolean;
-  recs int := 0; avisos int := 0; dias_av int := coalesce(public.cfg_int('dias_aviso_vencimiento'), 3);
+  recs int := 0; avisos int := 0;
 begin
   -- 1. Recordatorios que ya tocan.
   for r in select id, owner, titulo, cuerpo, repite, aviso_at from public.items
@@ -1104,21 +1021,7 @@ begin
     end if;
   end loop;
 
-  -- 3. Vencimiento del Pro.
-  for r in select id, premium_hasta from public.perfiles where rol = 'usuario' and premium_hasta > now()
-           and premium_hasta < now() + make_interval(days => dias_av) and aviso_venc_para is distinct from premium_hasta
-  loop
-    perform public.avisar(r.id, 'Tu Pro está por vencer', 'Vence el ' || to_char(r.premium_hasta at time zone 'America/Santiago', 'DD/MM/YYYY') || '. Tus datos no se pierden.', '/app/#mas');
-    update public.perfiles set aviso_venc_para = r.premium_hasta where id = r.id;
-  end loop;
-  for r in select id, premium_hasta from public.perfiles where rol = 'usuario' and premium_hasta < now()
-           and premium_hasta > now() - interval '2 days' and aviso_vencido_para is distinct from premium_hasta
-  loop
-    perform public.avisar(r.id, 'Tu Pro terminó', 'Volviste a la versión gratis. Todo lo tuyo sigue ahí.', '/app/#mas');
-    update public.perfiles set aviso_vencido_para = r.premium_hasta where id = r.id;
-  end loop;
-
-  -- 4. Limpieza diaria (06:00 UTC).
+  -- 3. Limpieza diaria (06:00 UTC).
   if extract(hour from p_ahora at time zone 'utc') = 6 and extract(minute from p_ahora at time zone 'utc') < 5 then
     delete from public.notificaciones where created_at < now() - interval '30 days';
     -- v3.9: aviso antes del borrado automático (máximo uno por semana; cuenta lo que se borra en los próximos 9 días,

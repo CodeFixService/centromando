@@ -66,7 +66,16 @@ Barra: **Hoy · Pedidos · ＋ Anotar · Pendientes · Más**
 - Recordatorios viejos siguen funcionando y se ven como tareas. El Asistente (`CM.conectarIA`) guarda con las mismas reglas.
 - Dejar los casos de frases en `pruebas/g234.js` para la parte 6.
 
-### ⬜ 3/6 Hoy, Pendientes y Más; fuera lo que sobra
+### ✅ 3/6 Hoy, Pendientes y Más; fuera lo que sobra
+**Notas de la parte 3** (rama `claude/g234-parte3`; mirado como usuario y como admin a 320 px oscuro con base local; SQL 2 veces):
+- Filas compartidas en `cm.js`: `CM.fila`, `CM.tocarFila`, `CM.pasarA(it, fecha)`, `CM.abierto`, `CM.haciendo`, `CM.dia`, `CM.hora`. Usarlas en las partes 4 y 5 (el botón de WhatsApp y "+2 días" van en `CM.fila`).
+- **Parte 4:** su lugar en Hoy es `<div id="hAvisos">` (solo admin, `m-hoy.js`). La hoja Avisos de Más sigue con las opciones viejas; el aviso de las 21:00 aún va a `#diario` (hoy lleva a Hoy).
+- **Parte 5:** `CM.mod.checklist.abrir(id)` abre una checklist desde cualquier parte.
+- Decidido simple: Hoy junta todas las áreas (el filtro queda en Pendientes). Lo que tiene fecha después de mañana se ve en Pendientes → "Con fecha". "Espacios" ahora se llama "Áreas" en pantalla. Asistente abierto para todas las cuentas. Ya no se crean proyectos nuevos (una tarea lleva pasos); los viejos siguen.
+- "Pasar a tarea" convierte la misma nota (no la copia). Las lecciones viejas también salen en Notas.
+- Se quitó `limpiarAnimo`, que borraba registros viejos, y "Limpiar antiguos" ya no toca hábitos. Se arregló Buscar (la parte 2 lo dejó sin `sinTilde`).
+- SQL: sin topes por plan (`limite` eliminada), sin `uso_latido`, `uso_evento` ni avisos de Pro por vencer. En el Panel, los topes de Planes del CM ya no hacen nada.
+- **Ojo 6:** cambió el núcleo (`nucleo/ayuda.js`: `plan: false` esconde FREE/PRO; copia ya puesta en `shared/`). Repartirlo con `sincronizar.py`. Pruebas viejas que miran Tablero, Metas o Cerebro ya no aplican. Quedan estilos sin uso en `cm.css`.
 - `m-hoy.js` nuevo según "Cómo queda". Error conocido: una tarea con fecha en "En revisión" desaparece de Hoy (`ABIERTO.tarea`) → todo lo no terminado se ve. Los avisos de CodeFix los completa la parte 4: dejar el lugar.
 - Pendientes: tareas y proyectos sin fecha agrupados por área, tachar, poner fecha con un toque, y estado (Pendiente / Haciendo) en la ficha. "En revisión" cuenta como Haciendo. Notas con buscador y "Pasar a tarea". Checklists = `m-checklist.js` tal cual. El filtro por área se mantiene.
 - Fuera (pantallas, opciones, avisos en la app y código que quede sin uso): lista del punto 5, la medición de uso con pausas (`latido`), Plan Pro, pagar, verificar identidad y todo límite de plan. `cfx_pago_estado` y `CFX_PAGOS.revisar` ya no se piden en `/app/`. Que ninguna cuenta quede con tope por ser "gratis".
