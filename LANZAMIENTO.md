@@ -95,6 +95,16 @@ Logo y nombre → WhatsApp → productos con foto → link de pago o ⚡ Mercado
 2. CM → Apps → 🚀 Liberar en las 6.
 3. En el teléfono: cierra la app, ábrela y mira que el botón ✨ aparezca sin tocar ☰ Más.
 
+## G235 🔔 Avisos, temporadas y campañas (núcleo 4.41 · CM 6.71 bd 5.15 · Despega 7.105 bd 6.41 · Reservaki 4.61 bd 3.72 · Billetera 1.21.216 bd 121 · BiciTaller 3.141 bd 3.18 · Estaciona 2.130 bd 116; funciones Edge sin cambio)
+1. Cloudflare → espera **Listo** en las 6.
+2. CM → **Apps** → ⬆️ **Actualizar base** en las 6 → 🚀 **Liberar** en las 6. Al entrar, cada persona acepta los términos nuevos (versión 4) una vez.
+3. CM → **Control** → 🔔 **Avisos** → abre uno → 🧪 **Probar solo conmigo** → entra a esa app: te sale solo a ti.
+4. Compra real chica con Mercado Pago en una app: paga un módulo barato → activa el **pago automático** → desactívalo. Mira que el módulo siga hasta su fecha.
+5. Recién ahí: 🔔 Avisos → 🎉 **Temporadas** → prende los **descuentos**.
+6. Primera temporada: **14 de febrero**, en 1 o 2 apps y con 2 o 3 módulos. El CM te pregunta 10 días antes.
+7. Módulo para vender: CM → 🧩 **Módulos** → 🚀 Lanzar → 🎉 **Campañas de temporada** (Despega, Reservaki, BiciTaller y Estaciona) → ponle precio → Lanzar. Cada negocio tiene 1 campaña gratis.
+¿Algo raro con avisos? 🔔 Avisos → ⏱️ Tiempos → **Pausar todo**. Los de pagos siguen llegando.
+
 ## G234 🛸 Centro de Mando práctico (núcleo 4.40 · CM 6.70 bd 5.14 · Despega 7.104 bd 6.40 · Reservaki 4.60 bd 3.71 · Billetera 1.21.215 bd 120 · BiciTaller 3.140 bd 3.17 · Estaciona 2.129 bd 115; función `enviar` de Billetera 1.4.5)
 1. Cloudflare → espera **Listo** en las 6.
 2. CM → **Apps** → ⬆️ **Actualizar base** en las 6 → 🚀 **Liberar** en las 6.

@@ -20,6 +20,17 @@ create table if not exists public.cfx_anuncio_vistos (
 -- G96 b 📣 Promos del negocio a SUS clientes: misma tabla, con negocio (null = de CodeFix). Solo las ven sus clientes (gancho de la app).
 alter table public.cfx_anuncios add column if not exists negocio uuid;
 create index if not exists cfx_anuncios_negocio_idx on public.cfx_anuncios (negocio) where negocio is not null;
+-- G235 🎉 Campañas de temporada del negocio (módulo 'fechas'; funciones en fechas.sql): una promo con fecha, descuento, a quién y aviso al teléfono.
+create table if not exists public.cfx_fechas_camp (
+  anuncio uuid primary key references public.cfx_anuncios (id) on delete cascade, negocio uuid not null, clave text not null, pct int check (pct between 1 and 90),
+  a_quien text not null default 'todos' check (a_quien in ('todos', 'recientes', 'dormidos')), avisar boolean not null default true, gratis boolean not null default false, creado timestamptz not null default now());
+create index if not exists cfx_fechas_camp_negocio on public.cfx_fechas_camp (negocio);
+create table if not exists public.cfx_fechas_gratis (negocio uuid primary key, at timestamptz not null default now());  -- ya usó su campaña gratis (aunque la borre)
+create table if not exists public.cfx_promo_silencio (cuenta uuid not null, negocio uuid not null, at timestamptz not null default now(), primary key (cuenta, negocio));  -- 🔕 el cliente no quiere promos de ESE negocio
+alter table public.cfx_fechas_camp enable row level security;
+alter table public.cfx_fechas_gratis enable row level security;
+alter table public.cfx_promo_silencio enable row level security;
+revoke all on public.cfx_fechas_camp, public.cfx_fechas_gratis, public.cfx_promo_silencio from anon, authenticated;
 alter table public.cfx_anuncios enable row level security;
 alter table public.cfx_anuncio_vistos enable row level security;
 revoke all on public.cfx_anuncios, public.cfx_anuncio_vistos from anon, authenticated;
@@ -101,7 +112,7 @@ begin
     'vistas', (select count(*) from public.cfx_anuncio_vistos v where v.anuncio = a.id),
     'clics', (select count(*) from public.cfx_anuncio_vistos v where v.anuncio = a.id and v.clic is not null),
     'cierres', (select count(*) from public.cfx_anuncio_vistos v where v.anuncio = a.id and v.cerrado is not null)) order by a.creado desc)
-    from public.cfx_anuncios a where a.negocio = n), '[]'));
+    from public.cfx_anuncios a where a.negocio = n and not exists (select 1 from public.cfx_fechas_camp f where f.anuncio = a.id)), '[]'));
 end $$;
 create or replace function public.cfx_promo_guardar(p jsonb) returns uuid
 language plpgsql security definer set search_path = '' as $$
@@ -113,8 +124,8 @@ begin
   if length(trim(coalesce(p ->> 'titulo', ''))) = 0 then raise exception 'Escribe el título de la promo'; end if;
   if lk <> '' and lk !~ '^https://' then raise exception 'El link debe partir con https://'; end if;
   if ha is not null and de is not null and ha < de then raise exception 'La fecha de término es antes del inicio'; end if;
-  if i is null and (select count(*) from public.cfx_anuncios where negocio = n) >= 10 then raise exception 'Máximo 10 promos guardadas: borra alguna'; end if;
-  if act and (select count(*) from public.cfx_anuncios where negocio = n and activo and id is distinct from i) >= 3 then raise exception 'Máximo 3 promos activas a la vez: pausa alguna'; end if;
+  if i is null and (select count(*) from public.cfx_anuncios a where a.negocio = n and not exists (select 1 from public.cfx_fechas_camp f where f.anuncio = a.id)) >= 10 then raise exception 'Máximo 10 promos guardadas: borra alguna'; end if;
+  if act and (select count(*) from public.cfx_anuncios a where a.negocio = n and a.activo and a.id is distinct from i and not exists (select 1 from public.cfx_fechas_camp f where f.anuncio = a.id)) >= 3 then raise exception 'Máximo 3 promos activas a la vez: pausa alguna'; end if;
   if i is null then
     insert into public.cfx_anuncios (id, campana, negocio, publico, titulo, texto, imagen, boton, link, desde, hasta, activo)
     values (gen_random_uuid(), gen_random_uuid(), n, 'clientes', left(trim(p ->> 'titulo'), 80), left(trim(coalesce(p ->> 'texto', '')), 240), trim(coalesce(p ->> 'imagen', '')),
@@ -122,7 +133,7 @@ begin
   else
     update public.cfx_anuncios set titulo = left(trim(p ->> 'titulo'), 80), texto = left(trim(coalesce(p ->> 'texto', '')), 240), imagen = trim(coalesce(p ->> 'imagen', '')),
       boton = case when lk = '' then '' else left(trim(coalesce(nullif(p ->> 'boton', ''), 'Ver')), 30) end, link = lk, desde = de, hasta = ha, activo = act
-    where id = i and negocio = n returning id into r;
+    where id = i and negocio = n and not exists (select 1 from public.cfx_fechas_camp f where f.anuncio = i) returning id into r;
     if r is null then raise exception 'Promo no encontrada'; end if;
   end if;
   return r;
@@ -140,17 +151,32 @@ grant execute on function public.cfx_promos_mias(), public.cfx_promo_guardar(jso
 
 -- Lo que ve la persona: anuncios activos, vigentes, de su público y que no cerró (máx. 3). La app no los pide para admin/socio.
 -- G235: la lista completa la usan cfx_anuncios_ver y el turno único de avisos (avisos.sql).
+-- ¿Esta promo de un negocio le sale a esta persona? Silencio (de ese negocio o general de negocios) → no. Campaña de temporada: su módulo (o la gratis) y a quién va.
+create or replace function public.cfx_promo_para(a uuid, n uuid, u uuid) returns boolean
+language plpgsql stable security definer set search_path = '' as $$
+declare c public.cfx_fechas_camp; ul timestamptz;
+begin
+  if exists (select 1 from public.cfx_promo_silencio s where s.cuenta = u and s.negocio = n) or not public.cfx_acepta(u, 'negocios') then return false; end if;
+  select * into c from public.cfx_fechas_camp f where f.anuncio = a;
+  if c.anuncio is null then return public.cfx_promos_puede(n); end if;
+  if not c.gratis and not public.cfx_fechas_puede(n) then return false; end if;
+  if c.a_quien = 'todos' then return true; end if;
+  select max(x.ultima) into ul from public.cfx_promo_clientes(n) x where x.cuenta = u;
+  return coalesce(case c.a_quien when 'recientes' then ul > now() - interval '60 days' else ul <= now() - interval '60 days' end, false);
+exception when others then perform public.cfx_error_sql('cfx_promo_para', sqlerrm, sqlstate); return false;
+end $$;
+revoke all on function public.cfx_promo_para(uuid, uuid, uuid) from public, anon, authenticated;
 create or replace function public.cfx_anuncios_vivos(u uuid)
 returns table (id uuid, titulo text, texto text, imagen text, boton text, link text, de text, negocio uuid, hasta date, orden int, creado timestamptz)
 language sql stable security definer set search_path = '' as $$
   -- G96 b: + 📣 promos de los negocios de los que es cliente (con el nombre del negocio en 'de'), después de las de CodeFix.
-  select a.id, a.titulo, a.texto, a.imagen, a.boton, a.link, (select x ->> 'nombre' from jsonb_array_elements(g.ng) x where x ->> 'n' = a.negocio::text limit 1),
+  select a.id, a.titulo || coalesce((select ' · −' || f.pct || '%' from public.cfx_fechas_camp f where f.anuncio = a.id), ''), a.texto, a.imagen, a.boton, a.link, (select x ->> 'nombre' from jsonb_array_elements(g.ng) x where x ->> 'n' = a.negocio::text limit 1),
     a.negocio, a.hasta, a.orden, a.creado
   from public.cfx_anuncios a, (select public.cfx_promo_negocios(u) ng) g
   where a.activo and (a.desde is null or a.desde <= (now() at time zone 'America/Santiago')::date) and (a.hasta is null or a.hasta >= (now() at time zone 'America/Santiago')::date)
     and not exists (select 1 from public.cfx_anuncio_vistos v where v.anuncio = a.id and v.cuenta = u and v.cerrado is not null)
     and (case when a.negocio is null then a.publico = 'todos' or u in (select d from public.cfx_destinatarios(a.publico) d)
-              else exists (select 1 from jsonb_array_elements(g.ng) x where x ->> 'n' = a.negocio::text) and public.cfx_promos_puede(a.negocio) end)
+              else exists (select 1 from jsonb_array_elements(g.ng) x where x ->> 'n' = a.negocio::text) and public.cfx_promo_para(a.id, a.negocio, u) end)
 $$;
 revoke all on function public.cfx_anuncios_vivos(uuid) from public, anon, authenticated;
 create or replace function public.cfx_anuncios_ver() returns jsonb

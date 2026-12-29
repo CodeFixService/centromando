@@ -1,5 +1,5 @@
 // G235 🔔 Avisos, próximamente y precio de temporada. Uso: node g235.js   (base local como en base.sh; necesita el núcleo ya repartido en supabase/instalar.sql)
-//   Pone el SQL 2 veces en la base del Centro de Mando y corre cada pruebas/g235_*.sql: cada línea que falla dice cuál. Parte 6: falta g235_turno.sql (máximo, prioridad, pausa y pago que siempre llega).
+//   Pone el SQL 2 veces en la base del Centro de Mando y corre cada pruebas/g235_*.sql: cada línea que falla dice cuál.
 const { execSync, spawnSync } = require('child_process'), fs = require('fs'), path = require('path'), CM = process.argv[2] || path.join(__dirname, '..'), DB = 'g235';
 const P = ['-h', process.env.PGHOST || '/var/tmp/pgb', '-p', process.env.PGPORT || '54329', '-U', 'postgres', '-v', 'ON_ERROR_STOP=1', '-q', '-d', DB, '-f'];
 let mal = 0; const ok = (c, m) => { if (!c) mal++; console.log((c ? '✓ ' : '✗ ') + m); };

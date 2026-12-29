@@ -1,6 +1,6 @@
 {
-  "version": "6.70",
-  "bd": "5.14",
+  "version": "6.71",
+  "bd": "5.15",
   "funcion": "3.13",
-  "notas": "🗓️ Hoy muestra solo el día: lo atrasado, lo de hoy por hora y lo de mañana en una línea. · ✍️ Anota varias cosas de una y entiende mejor fechas y horas. · 📋 Pendientes reemplaza al Tablero: tareas sin fecha, notas y checklists. · 🔔 Solo dos avisos al día (08:00 y 20:30), más los de cada hora. · 💬 Tareas con cliente: escribirle o dejarlo para 2 días más. · 📤 Comparte textos, links y fotos hacia la app (Android). · 🔁 Rutinas con sus pasos. · 🔒 Las cuentas las crea solo el administrador."
+  "notas": "🔔 Avisos en un solo lugar: calendario, tiempos, vista previa, Probar solo conmigo y Pausar todo. · 🎉 Temporadas listas por app, con tu OK 10 días antes. · 📊 Resultados por aviso: vistos, compras y vendido. · 🔜 Los módulos se anuncian antes de salir. · 💲 Precio de temporada, apagado hasta que lo prendas."
 }

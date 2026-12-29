@@ -1240,7 +1240,7 @@
   // ---------- Legal (Ley 19.496 del consumidor y Ley 19.628 modificada por la Ley 21.719, vigente desde el 1-dic-2026) ----------
   // CFX_LEGAL.version sube cada vez que cambian los términos o la privacidad: al entrar, quien no aceptó la versión nueva la ve y la acepta
   // (cfx_legal_aceptar guarda quién, qué versión y cuándo). El admin no la ve. Si la base aún no tiene cfx_legal_*, no se pide nada.
-  const LEGAL = { version: 3, desde: '5 de diciembre de 2026',  // v3 (G190): IVA incluido, renovación automática y cómo quitarla, datos de la empresa
+  const LEGAL = { version: 4, desde: '13 de enero de 2027',  // v4 (G235): precio de temporada y 7 días para arreglar un cobro que falló · v3 (G190): IVA incluido, renovación automática y cómo quitarla, datos de la empresa
     ley: 'Ley 19.628 sobre protección de datos personales, modificada por la Ley 21.719' };
   const terminos = pedir('terminos'), privacidad = pedir('privacidad');
 
@@ -1441,7 +1441,8 @@
     const o = {
       alMostrar: () => { try { sessionStorage.setItem('cfx-av-hasta', Date.now() + Math.max(0.1, +r.horas || 0) * HORA); } catch (e) { /* nada */ } },
       marcar: (que) => Promise.resolve().then(() => R('cfx_aviso_marcar', { p_clave: v.clave, p_que: que })).catch(() => {}),
-      ir: () => avisoIr(v), demo: () => avisoDemo(v)
+      ir: () => avisoIr(v), demo: () => avisoDemo(v),
+      callar: v.tipo === 'promo' && (v.datos || {}).camp ? () => R('cfx_promo_silenciar', { p_id: v.datos.id }) : null
     };
     const d = avisoTexto(v);
     if (v.formato === 'popup') mas().then((x) => x.lanzar(Object.assign({}, v.datos, d), o), () => {}); else tarjeta(d, o);
@@ -1527,7 +1528,7 @@
     const d = document.createElement('aside'); d.className = 'cfx-anuncio'; d.setAttribute('role', 'complementary'); d.setAttribute('aria-label', a.de ? 'Promo de ' + a.de : 'Novedad de CodeFix'); d.dataset.id = a.id || '';
     d.innerHTML = (a.imagen ? '<img class="cfx-an-img" alt="" src="' + esc(window.CFX_URL(a.imagen)) + '">' : a.icono && a.tipo !== 'anuncio' && a.tipo !== 'promo' ? '<span class="cfx-an-ico" aria-hidden="true">' + esc(a.icono) + '</span>' : '') +
       '<div class="cfx-an-t"><span class="cfx-an-tag">' + esc(a.tag) + '</span><b>' + esc(a.titulo) + '</b>' + (a.motivo || a.texto ? '<p>' + esc(a.motivo || a.texto) + '</p>' : '') + (a.linea ? '<p><strong>' + esc(a.linea) + '</strong></p>' : '') +
-      (a.boton ? '<button type="button" class="cfx-an-btn">' + esc(a.boton) + '</button> ' : '') + (a.verDemo && o.demo ? '<button type="button" class="cfx-an-no cfx-an-demo">▶️ Ver demo</button> ' : '') + (o.viejo ? '' : '<button type="button" class="cfx-an-no cfx-an-nm">No mostrar más</button>') +
+      (a.boton ? '<button type="button" class="cfx-an-btn">' + esc(a.boton) + '</button> ' : '') + (a.verDemo && o.demo ? '<button type="button" class="cfx-an-no cfx-an-demo">▶️ Ver demo</button> ' : '') + (o.viejo ? '' : '<button type="button" class="cfx-an-no cfx-an-nm">No mostrar más</button>') + (o.callar ? ' <button type="button" class="cfx-an-no cfx-an-ca">🔕 Silenciar negocio</button>' : '') +
       '</div><button type="button" class="cfx-an-x" aria-label="Cerrar aviso" data-sin-atras>✕</button>';
     const img = d.querySelector('img'); if (img) img.onerror = () => { img.removeAttribute('src'); };  // no carga → cuadro neutro
     document.body.appendChild(d);
@@ -1537,6 +1538,8 @@
     d.querySelector('.cfx-an-x').onclick = () => { fuera('despues'); };
     const de = d.querySelector('.cfx-an-demo'); if (de) de.onclick = () => { if (fuera('demo')) o.demo(); };
     const no = d.querySelector('.cfx-an-nm'); if (no) no.onclick = () => { fuera('no_mas'); };
+    const ca = d.querySelector('.cfx-an-ca'); if (ca) ca.onclick = async () => { const p = fuera('no_mas'); if (!p) return; const di = (t) => { if (window.CFX_AVISO) window.CFX_AVISO(t); };
+      try { await o.callar(); di('🔕 ' + (a.de || 'Ese negocio') + ' ya no te avisará. Se cambia en Más → Promos y novedades'); } catch (e) { window.CFX_ERRORES && CFX_ERRORES.falla(e, 'ayuda'); di('⚠️ No se pudo guardar. Intenta de nuevo'); } };
     const b = d.querySelector('.cfx-an-btn'); if (b) b.onclick = async () => { const p = fuera('clic'); if (p) { await p; o.ir(); } };
   }
   // ---------- G210 🚀 Pop-up de lanzamiento: lo que Josué lanza en CM → Control → 🧩 Módulos → 🚀 Lanzamientos ----------
@@ -1670,7 +1673,7 @@
   }
   // G209 d 🛡️ Garantías · 📋 Ficha técnica · 📏 Guía de tallas · G209 e 📅 Arriendos · G209 f 💬 Ofertas (núcleo): cada archivo se carga recién al usarlo.
   // Uso: CFX_GARANTIAS.panel/boton/publico · CFX_FICHA.panel/boton/publica · CFX_TALLAS.panel/publico (ver la cabecera de cada .js).
-  [['CFX_GARANTIAS', 'garantias.js', ['panel', 'boton', 'publico']], ['CFX_FICHA', 'ficha.js', ['panel', 'boton', 'publica', 'conFicha']], ['CFX_TALLAS', 'tallas.js', ['panel', 'publico']], ['CFX_ARRIENDOS', 'arriendos.js', ['panel', 'publico']], ['CFX_OFERTAS', 'ofertas.js', ['panel', 'publico', 'boton']]].forEach(([g, archivo, fns]) => {
+  [['CFX_GARANTIAS', 'garantias.js', ['panel', 'boton', 'publico']], ['CFX_FICHA', 'ficha.js', ['panel', 'boton', 'publica', 'conFicha']], ['CFX_TALLAS', 'tallas.js', ['panel', 'publico']], ['CFX_ARRIENDOS', 'arriendos.js', ['panel', 'publico']], ['CFX_OFERTAS', 'ofertas.js', ['panel', 'publico', 'boton']], ['CFX_FECHAS', 'fechas.js', ['panel']]].forEach(([g, archivo, fns]) => {
     if (window[g]) return;
     let carga = null;
     const cargar = () => (carga = carga || new Promise((ok, no) => { const s = document.createElement('script'); s.src = String(yo || '').replace(/[^/]*$/, '') + archivo;
@@ -2699,7 +2702,7 @@
   Object.entries({
     ventas: 'caja encargos tallas ofertas cierre cierre_caja boleta links abono pagos productos n-bolsa stock proveedores ordenes presupuesto comprobantes cobranza conexiones fijos gastos_fijos pagar cuentas_pagar acuerdo escalonado avisovence aviso_vence tarifas descuentos mercadolibre courier despacho usadas certificadas tradein calculadora',
     clientes: 'clientes n-usuarios chat n-chat mensajes calificaciones carrito carritos sellos puntos cupones n-ticket giftcards membresia membresias suscripciones recurrentes plan_mant planes frecuentes recordatorios recordar volver garantias pasaporte aviso_lista mantencion ' +
-      'enlace milink compartir promos promoapp campanas redes misredes agenda_redes estudio resenas portafolio destacar medicion',
+      'enlace milink compartir promos promoapp fechas campanas redes misredes agenda_redes estudio resenas portafolio destacar medicion',
     negocio: 'perfil negocio negocios tienda horario tiempos servicios equipo dominio estacionamientos sucursales otro_negocio n-ojo webhooks espera avisame antifalta calendario acceso domicilio reservas arriendos ficha ' +
       'analisis estadisticas stats n-grafico resumen reportes ganancias contador ia asistente plan premium modulos invitar verificar'
   }).forEach(([c, ks]) => ks.split(' ').forEach((k) => { CAT_DE[k] = c; }));
@@ -2836,11 +2839,14 @@
   function iafEditar() { const h = hoja(iafIco() + ' Botón flotante'); iafPanel(h.zona); }
   const IAF_ITEM = (o) => ({ k: 'ia-flot', ico: '✨', t: 'Botón flotante', d: 'Pon, quita, agranda o achica el botón del Asistente',
     abrir: (z) => iafPanel(z), grupo: o.categorias ? CFX_CATEGORIAS.nombre(CFX_CATEGORIAS.de('ia'), o.nombres) : '', cfxCat: o.categorias ? CFX_CATEGORIAS.de('ia') : undefined, cfxNucleo: true });
+  // G235 🎉 Campañas de temporada (módulo 'fechas', fechas.js): sale sola en el ☰ Más del dueño que la tiene, que tiene su campaña gratis o que ya hizo alguna (cfx_modulos()._fechas).
+  const FE_ITEM = (o, v) => ({ k: 'fechas', ico: '🎉', t: 'Campañas de temporada', d: v === 'gratis' ? '🎁 Tu primera campaña es gratis' : 'Avísales a tus clientes en cada fecha', modulo: 'fechas',
+    abrir: (z) => window.CFX_FECHAS.panel(z, { rpc: R, probar: (k) => avisoDemo({ datos: { clave: k } }) }), grupo: o.categorias ? CFX_CATEGORIAS.nombre(CFX_CATEGORIAS.de('fechas'), o.nombres) : '', cfxCat: o.categorias ? CFX_CATEGORIAS.de('fechas') : undefined, cfxNucleo: true });
   // G211 p3: antes se sumaba solo si la promesa llegaba con el menú ya pegado en la página y el núcleo iniciado (R); si no, 🧠 aparecía y desaparecía.
   //   Ahora: si ya se sabe que 'ia' está prendido entra al tiro (sin parpadeo); si el núcleo aún no inicia, espera a iniciar(); y solo se salta un menú que fue reemplazado.
   let iaFuente = false, MOD_V = null; const IA_PEND = [];
   const conIA = (el, h, o) => { if (!el || !h || !h.sumar) return; el.cfxMenuH = h;
-    const poner = (m) => { if (!m || el.cfxMenuH !== h) return; h.quitar((x) => esOculto(x, m)); if (m._nuevos && h.grilla) h.grilla(); if (o.ia === false || (m.ia !== true && !o.ia)) return;  // G225: ia: false = menú de un cliente (el Asistente es solo del negocio)
+    const poner = (m) => { if (!m || el.cfxMenuH !== h) return; h.quitar((x) => esOculto(x, m)); if (m._nuevos && h.grilla) h.grilla(); if (m._fechas && o.categorias) h.sumar([FE_ITEM(o, m._fechas)]); if (o.ia === false || (m.ia !== true && !o.ia)) return;  // G225: ia: false = menú de un cliente (el Asistente es solo del negocio)
       h.sumar([IA_ITEM(o), IAF_ITEM(o)]); iafMontar();
       if (!iaFuente && window.CFX_BUSCAR && window.CFX_BUSCAR.fuente) { iaFuente = true;
         window.CFX_BUSCAR.fuente({ k: 'ia', t: 'Asistente IA', ico: 'chispa', min: 4, buscar: async (q) => [{ t: '🧠 Preguntarle al asistente: “' + q + '”', d: 'Te llevo a la opción con los datos listos', accion: () => window.CFX_IA.abrir({ texto: q }) }] }); } };

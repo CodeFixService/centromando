@@ -96,7 +96,7 @@ language sql immutable as $$
     when p_clave in ('cierre_caja', 'acuerdo', 'escalonado', 'gastos_fijos', 'cuentas_pagar', 'aviso_vence', 'tarifas', 'descuentos', 'productos', 'stock',
                      'proveedores', 'presupuesto', 'mercadolibre', 'courier', 'certificadas', 'tradein', 'encargos', 'tallas', 'ofertas') then 'ventas'
     when p_clave in ('chat', 'calificaciones', 'carrito', 'sellos', 'puntos', 'cupones', 'giftcards', 'membresia', 'suscripciones', 'plan_mant', 'frecuentes', 'recordatorios',
-                     'garantias', 'pasaporte', 'aviso_lista', 'mantencion', 'promos', 'campanas', 'redes', 'agenda_redes', 'estudio', 'resenas', 'portafolio', 'destacar', 'medicion') then 'clientes'
+                     'garantias', 'pasaporte', 'aviso_lista', 'mantencion', 'promos', 'fechas', 'campanas', 'redes', 'agenda_redes', 'estudio', 'resenas', 'portafolio', 'destacar', 'medicion') then 'clientes'
     else 'negocio' end
 $$;
 -- La que manda: la que puso Josué en la ficha (si existe esa categoría) o la de fábrica.
@@ -218,6 +218,8 @@ begin
       from public.cfx_modulos_registro r left join public.cfx_modulos_negocio m on m.negocio = n and m.modulo = r.clave) x
       where x.desde > now() - interval '7 days' and public.cfx_modulo_de(x.clave, n) having count(*) > 0), '{}');
   end if;
+  -- G235 🎉 "_fechas": al dueño, si puede usar Campañas de temporada ('si') o le queda su campaña gratis ('gratis'). El ☰ Más la suma sola.
+  if n is not null then oc := oc || coalesce(public.cfx_fechas_menu(n), '{}'); end if;
   if n is not null and (coalesce((public.cfx_venta() ->> 'activo')::boolean, false)
       or exists (select 1 from public.cfx_modulos_registro where estado = 'espera' or oculto)) then return public.cfx_modulos_de(n) || oc; end if;  -- G210 🚀
   return coalesce((select jsonb_object_agg(k, public.cfx_modulo(k)) from unnest(public.cfx_modulos_de_app()) k), '{}') || oc;

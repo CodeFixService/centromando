@@ -228,6 +228,7 @@ language sql immutable as $$
          -- G96 b: 🏬 sucursales (Despega) y 📣 promos en la app de tus clientes (Despega, Barbería, BiciTaller).
          ('sucursales', '🏬 Sucursales y bodegas', 'Stock separado por local o bodega: vendes en la Caja desde cada sucursal y mueves mercadería entre ellas.'),
          ('promos', '📣 Promo destacada', 'Al abrir la app, tus clientes ven tu oferta en una tarjeta con foto y botón (además de tus ofertas de siempre). Ves cuántos la vieron y la tocaron.'),
+         ('fechas', '🎉 Campañas de temporada', 'Día de la Madre, 18, Navidad o tu aniversario: eliges la fecha, tu descuento y a qué clientes avisar. El diseño viene listo, les llega al teléfono y ves cuánto vendiste.'),
          -- G101: 🛒 Mercado Libre (Despega).
          ('mercadolibre', '🛒 Mercado Libre', 'Une tus productos con tus publicaciones de Mercado Libre: vendes allá y se descuenta aquí; cambias el stock aquí y se actualiza allá.'),
          -- G102: 🚚 Courier Chilexpress (Despega).
@@ -448,6 +449,7 @@ language sql stable security definer set search_path = '' as $$
     when 'cupones'       then public._cfx_usado_tabla('cfx_descuentos', 'owner_id', p_negocio)
     when 'sellos'        then public._cfx_usado_tabla('cfx_sellos_cfg', 'owner_id', p_negocio)
     when 'promos'        then public._cfx_usado_tabla('cfx_anuncios', 'negocio', p_negocio)
+    when 'fechas'        then public._cfx_usado_tabla('cfx_fechas_camp', 'negocio', p_negocio)
     when 'resenas'       then public._cfx_usado_tabla('cfx_resenas', 'negocio', p_negocio)
     when 'dominio'       then public._cfx_usado_tabla('cfx_dominios', 'negocio', p_negocio)
   end, false)

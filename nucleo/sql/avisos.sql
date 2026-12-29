@@ -84,7 +84,9 @@ end $$;
 -- ---------- Interruptor de la persona: "Promos y novedades" ----------
 create or replace function public.cfx_avisos_pref() returns jsonb
 language sql stable security definer set search_path = '' as $$
-  select jsonb_build_object('promos', coalesce((select promos from public.cfx_avisos_prefs where cuenta = auth.uid()), true))
+  select jsonb_build_object('promos', coalesce((select promos from public.cfx_avisos_prefs where cuenta = auth.uid()), true),
+    'silenciados', coalesce((select jsonb_agg(jsonb_build_object('n', s.negocio, 'nombre', coalesce((select x ->> 'nombre' from jsonb_array_elements(public.cfx_promo_negocios(auth.uid())) x where x ->> 'n' = s.negocio::text limit 1), 'Un negocio')) order by s.at desc)
+      from public.cfx_promo_silencio s where s.cuenta = auth.uid()), '[]'))
 $$;
 create or replace function public.cfx_avisos_pref_guardar(p_promos boolean) returns jsonb
 language plpgsql security definer set search_path = '' as $$
@@ -356,6 +358,15 @@ exception when others then perform public.cfx_error_sql('cfx_temporadas_vivas', 
 end $$;
 revoke all on function public.cfx_avisos_push_hoy(uuid), public.cfx_temporadas_vivas(uuid, uuid, boolean) from public, anon, authenticated;
 
+-- 🎉 Campañas de un negocio: máximo UN aviso al día por negocio (en la app o al teléfono). ¿Ya recibió hoy algo de ese negocio?
+create or replace function public.cfx_promo_hoy(u uuid, a uuid) returns boolean
+language sql stable security definer set search_path = '' as $$
+  select exists (select 1 from public.cfx_anuncios x join public.cfx_anuncios b on b.negocio = x.negocio where x.id = a and (
+    exists (select 1 from public.cfx_avisos_vistos v where v.cuenta = u and v.clave = 'promo:' || b.id and v.ultimo_dia = public.cfx_modulos_hoy())
+    or exists (select 1 from public.cfx_avisos_push p where p.cuenta = u and p.clave = 'promo:' || b.id and (p.at at time zone 'America/Santiago')::date = public.cfx_modulos_hoy())))
+$$;
+revoke all on function public.cfx_promo_hoy(uuid, uuid) from public, anon, authenticated;
+
 -- ---------- Candidatos: todo lo que PODRÍA ver esta persona (sin "Tu negocio crece", que cuesta más y se mira al final) ----------
 create or replace function public.cfx_avisos_candidatos(u uuid, n uuid, p_modulos boolean, c jsonb, p_rubro text)
 returns table (clave text, tipo text, rubro int, orden numeric, datos jsonb)
@@ -398,7 +409,8 @@ language sql stable security definer set search_path = '' as $$
   select case when a.negocio is null then 'anuncio:' else 'promo:' end || a.id, case when a.negocio is null then 'anuncio' else 'promo' end, 1,
     a.orden * 1e10 + extract(epoch from a.creado),
     jsonb_build_object('id', a.id, 'titulo', a.titulo, 'texto', a.texto, 'imagen', a.imagen, 'boton', a.boton, 'link', a.link, 'de', a.de, 'hasta', a.hasta)
-  from public.cfx_anuncios_vivos(u) a
+      || case when f.anuncio is null then '{}' else jsonb_build_object('camp', true, 'avisar', f.avisar) end
+  from public.cfx_anuncios_vivos(u) a left join public.cfx_fechas_camp f on f.anuncio = a.id
   union all
   -- 🎉 Temporadas y 🇨🇱 feriados: solo las que Josué activó.
   select t.r_clave, t.r_tipo, 1, extract(epoch from t.r_hasta::timestamp), t.r_datos from public.cfx_temporadas_vivas(u, n, p_modulos) t
@@ -434,6 +446,7 @@ begin
     and (ult is null or ult <= now() - make_interval(hours => (q.g ->> 'horas')::int))
     and (x.tipo <> 'anuncio' or x.datos ->> 'hasta' is not null or v.primera is null or v.primera > now() - make_interval(days => (q.g ->> 'dias')::int))
     and (v.ultimo_dia is distinct from hoy or v.veces_dia < 2)
+    and case when x.datos ? 'camp' then not public.cfx_promo_hoy(u, (x.datos ->> 'id')::uuid) else true end
   order by case when v.ultimo_dia = hoy then v.veces_dia else 0 end, public.cfx_avisos_prioridad(x.tipo), x.rubro, coalesce(v.veces, 0), x.orden
   limit 1;
   -- 📈 Tu negocio crece: solo el dueño, si no hay nada más importante sin ver hoy (máx. 1 cada 7 días y 3 veces cada consejo).

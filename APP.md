@@ -135,3 +135,6 @@ admin/modulos.js (ModulosCM.render; G230): 🧩 Módulos · 🚀 Lanzar · 💲 
   Repetir: `datos.rep` [1..7] o `datos.mes`; pasos en `datos.p/ok/det`. La próxima tiene id fijo: `CM.completar` = `rutina_siguiente` (SQL): si cambia una, cambiar la otra.
   Servidor: `handle_new_user` rechaza correo sin invitación; `admin_check`, `edit_check`, `agrega_check` y `preparar_cuenta` = solo admin. `tareas_periodicas`: 08:00 y 20:30 (botón "Pasar a mañana") + avisos por hora. Fuera `limite`, `uso_latido`, `uso_evento`.
   Metas, hábitos y diario viejos siguen en la base y en "Descargar mis datos", sin pantalla.
+- 🔔 G235 Avisos, próximamente, temporadas y campañas (6.71 · bd 5.15 · núcleo 4.41 · función sin cambio; docs/CADENA-G235.md; prueba g235.js):
+  CM → Control → 🔔 Avisos = `admin/avisos.js` (calendario, novedades, anuncios, tiempos, teléfono) + `admin/temporadas.js` (🎉 Temporadas y 📊 Resultados).
+  SQL del núcleo: `avisos.sql` (turno único, próximamente) · `temporadas.sql` (precio y pago automático) · `temporadas_cal.sql` (calendario, push, resultados) · `fechas.sql` (campañas del negocio; pantalla `nucleo/fechas.js`).

@@ -1,7 +1,7 @@
 # 🔔 CADENA G235 · Avisos, próximamente y temporadas (6 chats seguidos, cada uno abre el siguiente)
 
 Origen: Josué (29/12/2026). Quiere avisar y vender mejor: módulos nuevos, funcionalidades nuevas y fechas de venta, con tiempos que él configura en el Centro de Mando. Conversó y aprobó la idea completa, y pidió 6 partes con cambio de chat automático; **la parte 6 sube directo a main**.
-Punto de partida: main con G234 (núcleo 4.40 en las 6 apps). Al escribir esto ninguna parte está hecha.
+Punto de partida: main con G234 (núcleo 4.40 en las 6 apps). **Las 6 partes están hechas y en main (29/12).**
 
 ## Lo que decidió Josué (no se vuelve a preguntar)
 "Aprobó" = lo pidió él o aceptó lo recomendado.
@@ -135,7 +135,7 @@ m. A quien ya tiene un precio (congelado o de lanzamiento) no se le cambia nada.
 - Para la parte 6 (Campañas): el push al cliente debe ir por `cfx_avisar_promo` y anotarse en `cfx_avisos_push`.
 - Probado: `node --check`, SQL 2 veces en las 6 bases y `pruebas/g235_calendario.sql` (27) + los 71 de antes. Vistos a 320 px en modo oscuro: temporadas, editor, resultados, pop-up y tarjeta. Sin probar: push real en un teléfono y el aviso que une varias apps.
 
-### ⬜ 6/6 Módulo para dueños, revisión y a main
+### ✅ 6/6 Módulo para dueños, revisión y a main
 - Módulo de pago **Campañas de temporada**, ampliando `promos` (sin quitarle nada a quien ya lo tiene): el dueño elige fecha, su descuento y a qué clientes avisar; diseño listo; ve cuánto vendió; 1 campaña gratis para probar. Su cliente recibe máx. 1 al día por negocio y puede silenciarlo. Solo en apps donde el negocio tenga clientes. Llega **en espera**: Josué pone el precio y lo lanza. Si no alcanza sin apurar los pagos, se deja anotado y se publica lo demás.
 - Condiciones de temporada en los términos de cada app.
 - Traer main, repasar el cambio completo una vez, repartir el núcleo (`sincronizar.py`) y publicar las ramas de otras apps si hay.
@@ -143,3 +143,12 @@ m. A quien ya tiene un precio (congelado o de lanzamiento) no se le cambia nada.
 - Versiones con `nucleo/versiones.py --subir`. Notas en version.json por categorías. APP.md, PROMPT.md, PLAN.md y LANZAMIENTO.md "G235 🔔" al día.
 - `git push origin HEAD:main` en los 6. Error → `git revert`, nunca forzar.
 - Decirle a Josué, en pasos: Cloudflare Listo → Actualizar base → Liberar → 🔔 Avisos: Probar solo conmigo → compra real chica con Mercado Pago (pagar, activar automático, desactivar) → recién ahí prender descuentos. Primera temporada: 14 de febrero, en 1 o 2 apps y con 2 o 3 módulos.
+
+**Notas de la parte 6:**
+- Módulo `fechas` 🎉 Campañas de temporada: `nucleo/sql/fechas.sql` + `nucleo/fechas.js`. Es una promo (`cfx_anuncios`) con su ficha en `cfx_fechas_camp`; usa el mismo turno y el mismo push. Sale solo en ☰ Más del dueño (`cfx_modulos()._fechas`).
+- Gratis: 1 por negocio, hasta 15 días. Con el módulo: hasta 45 días, 3 activas, 20 guardadas. El módulo 📣 promos sigue igual y aparte.
+- Decidido: el descuento de la campaña lo aplica el negocio al cobrar (no cambia precios) · vendido = compras durante la campaña de quienes la vieron o recibieron antes · Billetera no lo lleva (sus clientes no tienen cuenta ligada al negocio).
+- 🔕 El cliente silencia a un negocio desde la tarjeta y lo recupera en ☰ Más → 📣 Promos y novedades (`cfx_promo_silencio`).
+- El push de CodeFix no va a quien dijo que NO a las ofertas. Quien nunca respondió sí lo recibe: **decide Josué**.
+- Términos versión 4 (condiciones de temporada), vigentes desde el 13 de enero de 2027 (prometemos avisar con 15 días): todos los aceptan una vez, desde ahora. Las páginas legales de Despega, Billetera y Reservaki también los traen.
+- Pruebas: `node pruebas/g235.js` (precio, próximamente, calendario, turno y campañas) y `universales.js`. Sin probar: push real en un teléfono y Mercado Pago real.

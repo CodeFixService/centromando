@@ -50,7 +50,7 @@
     'cfx_modulo_negocio_admin cfx_modulos cfx_modulos_admin cfx_modulos_cm cfx_modulos_metricas cfx_modulos_plan_propuesta cfx_modulos_tienda cfx_mp_estado ' +
     'cfx_mp_neg_estado cfx_mp_subs_admin cfx_msg_lista cfx_msg_reportes cfx_msg_restantes cfx_msg_sin_leer cfx_negocios cfx_novedades_admin cfx_ofertas_abierto cfx_opt_config_ver ' +
     'cfx_opt_historial_ver cfx_pago_comprobante cfx_modulo_cotizar cfx_modulo_quitar_ver cfx_pago_estado cfx_pagos_config cfx_pagos_lista cfx_personal cfx_pin_estado cfx_planes cfx_precios cfx_privacidad_resumen ' +
-    'cfx_promos_mias cfx_pruebas_admin cfx_qr_ver cfx_recurrente_lista cfx_recurrente_mias cfx_redes_equipo cfx_redes_mias cfx_redes_persona_mias cfx_redes_publicas ' +
+    'cfx_fechas_mias cfx_promos_mias cfx_pruebas_admin cfx_qr_ver cfx_recurrente_lista cfx_recurrente_mias cfx_redes_equipo cfx_redes_mias cfx_redes_persona_mias cfx_redes_publicas ' +
     'cfx_registro_lista cfx_resenas_estado cfx_respaldo cfx_salud cfx_seguridad cfx_sellos_mios cfx_series cfx_sitio cfx_socios_lista cfx_tallas_cfg cfx_tallas_ver ' +
     'cfx_textos cfx_tunel_estado cfx_venta_admin cfx_verif_estado cfx_verif_fotos cfx_verif_lista chat_imagen chat_lista chat_restantes cierres_mios cliente_bicis ' +
     'cliente_inicio cliente_puntos cm_campanas cm_github compartido_historial compartidos_info comprobante_pedido config_publica contadores courier_con_etiqueta ' +

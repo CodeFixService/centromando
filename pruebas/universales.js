@@ -19,7 +19,8 @@ const FUNCIONES = ['cfx_modulo_de', 'cfx_contador_ver', 'cfx_contador_link', 'cf
   'cfx_arriendo_guardar', 'cfx_arriendo_pedir', 'cfx_arriendo_ver', 'cfx_arriendos_publico',
   'cfx_oferta_lista', 'cfx_oferta_responder', 'cfx_oferta_pedir', 'cfx_oferta_ver', 'cfx_oferta_cliente', 'cfx_lanzamientos_para_mi', 'cfx_lanzamiento_marcar', 'cfx_lanzamientos_metricas', 'cfx_lanzamiento_revisado', 'cfx_modulo_ocultar', 'cfx_modulo_lanzar_con',
   'cfx_nota_guardar', 'cfx_notas_lista', 'cfx_nota_hecha', 'cfx_nota_borrar', 'cfx_notas_avisar', 'cfx_ia_datos', 'cfx_ia_anotar', 'cfx_ia_aprendido', 'cfx_ia_frases_lista', 'cfx_ia_ensenar', 'cfx_ia_descartar',
-  'cfx_plan_solo_limites', 'cfx_modulo_transito', 'cfx_negocio_premium_hasta', 'cfx_pack_retirado', 'cfx_crece_para_mi', 'cfx_crece_marcar'];  // G233
+  'cfx_plan_solo_limites', 'cfx_modulo_transito', 'cfx_negocio_premium_hasta', 'cfx_pack_retirado', 'cfx_crece_para_mi', 'cfx_crece_marcar',  // G233
+  'cfx_avisos_para_mi', 'cfx_aviso_marcar', 'cfx_modulo_avisame', 'cfx_modulo_cotizar', 'cfx_temporada_guardar', 'cfx_avisos_push_tarea', 'cfx_fechas_mias', 'cfx_fecha_guardar', 'cfx_promo_silenciar'];  // G235
   //  // G218 🧠  // G210 🚀  // G209 f  // G209 d · G209 e
 const PSQL = 'psql -h ' + (process.env.PGHOST || '/var/tmp/pgb') + ' -p ' + (process.env.PGPORT || '54329') + ' -U postgres -v ON_ERROR_STOP=1 -q ';
 const args = process.argv.slice(2);

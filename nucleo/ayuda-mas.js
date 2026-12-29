@@ -197,6 +197,9 @@
         'Puedes quitarla cuando quieras, en el mismo lugar donde pagas (Mi plan), con un toque; lo ya pagado sigue activo hasta que venza. ' +
         (EMP().lista() ? 'Por cada pago a ' + EMP().razon + ' emitimos boleta electrónica. ' : '') +
         'Si eres un negocio nuevo, el primer pago activa tu cuenta; al terminar ese período sigues en la versión gratis si no renuevas.'],
+      a === 'mando' ? null : ['3 b. Precios de temporada', 'En algunas fechas un módulo puede tener un precio rebajado. Vale para módulos sueltos en plan mensual que no hayas pagado en los últimos 90 días, y no se suma a otros descuentos: se cobra el precio más bajo. ' +
+        'Pagas ese precio por 3 pagos y desde el cuarto pagas el precio normal vigente. Si activas el pago automático con Mercado Pago, mantienes el precio mientras siga activo; si lo desactivas, conservas los pagos que te falten para completar 3. ' +
+        'Si un cobro automático falla, tienes 7 días para arreglarlo sin perder el módulo ni el precio. Si te atrasas más de 7 días en renovar, pierdes el precio rebajado. Antes de pagar siempre ves el total final y cuánto pagarás después.'],
       ['4. Retracto y devoluciones', 'Puedes retractarte dentro de 10 días desde tu pago si aún no usaste las funciones Premium, y te devolvemos el monto por transferencia. ' +
         'Si el servicio falla por causa nuestra y no lo solucionamos, te devolvemos la parte proporcional de los días no usados.'],
       p ? ['5. ' + p[0], p[1]] : null,
@@ -415,6 +418,12 @@
       catch (e) { c.checked = !c.checked; window.CFX_ERRORES && CFX_ERRORES.falla(e, 'ayuda'); aviso('⚠️ No se pudo guardar. Intenta de nuevo.'); }
       c.disabled = false;
     };
+    // 🔕 Negocios que silenció desde una campaña: se vuelven a activar aquí.
+    const caja = document.createElement('div'); z.appendChild(caja);
+    const lista = (L) => { caja.innerHTML = L && L.length ? '<h3 style="margin:16px 0 4px">Negocios silenciados</h3>' + L.map((x) => '<div style="display:flex;gap:8px;align-items:center;min-height:48px"><span style="flex:1;min-width:0;overflow-wrap:anywhere">🔕 ' + esc(x.nombre) + '</span><button type="button" class="small alt" style="min-height:40px" data-n="' + esc(x.n) + '">Volver a recibir</button></div>').join('') : ''; };
+    caja.onclick = async (ev) => { const b = ev.target.closest('[data-n]'); if (!b) return; b.disabled = true;
+      try { lista((await N.R('cfx_promo_escuchar', { p_negocio: b.dataset.n })).silenciados); } catch (e) { b.disabled = false; window.CFX_ERRORES && CFX_ERRORES.falla(e, 'ayuda'); aviso('⚠️ No se pudo guardar. Intenta de nuevo.'); } };
+    lista(v && v.silenciados);
   }
   // G210 🚀 El pop-up en sí. m = lo que dijo cfx_lanzamientos_para_mi(). G235: con o = { marcar, ir, alMostrar } viene del turno único y m trae
   //   además sus textos (avisoTexto de ayuda.js: tag, titulo, texto, boton, imagen, equipo); sin o = base antigua.

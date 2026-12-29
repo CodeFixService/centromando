@@ -266,7 +266,7 @@ end $$;
 -- Salen al teléfono: último día de oferta, módulo nuevo, temporada y feriado (una sola vez cada uno, y solo si aún no lo vio en la app). El resto se ve dentro de la app.
 create or replace function public.cfx_aviso_push_texto(p_tipo text, d jsonb, out t text, out b text)
 language sql stable set search_path = '' as $$
-  select case p_tipo when 'lanzamiento' then '🚀 Nuevo: ' || (d ->> 'nombre') when 'ultimo' then case when (d ->> 'dias')::int > 1 then '⏰ Quedan ' || (d ->> 'dias') || ' días a este precio' else '⏰ Último día a este precio' end
+  select case p_tipo when 'lanzamiento' then '🚀 Nuevo: ' || (d ->> 'nombre') when 'promo' then '📣 ' || coalesce((d ->> 'de') || ': ', '') || (d ->> 'titulo') when 'ultimo' then case when (d ->> 'dias')::int > 1 then '⏰ Quedan ' || (d ->> 'dias') || ' días a este precio' else '⏰ Último día a este precio' end
       else (d ->> 'ico') || ' ' || (d ->> 'titulo') end,
     left(case p_tipo when 'lanzamiento' then coalesce(d ->> 'detalle', '') when 'ultimo' then d ->> 'nombre'
       else coalesce(d ->> 'texto', '') || case when jsonb_typeof(d -> 'ofertas') = 'array' then ' −' || (d ->> 'pct') || '% en módulos hasta el ' || to_char((d ->> 'hasta')::date, 'DD/MM') || '.' else '' end end, 200)
@@ -278,10 +278,12 @@ begin
   if (c ->> 'pausa')::boolean or (c ->> 'push_dia')::int = 0 or (c ->> 'max_dia')::int = 0 or h < (c ->> 'desde')::int or h >= (c ->> 'hasta')::int
      or to_regprocedure('public.cfx_avisar_promo(uuid,text,text)') is null then return 0; end if;
   if not exists (select 1 from public.cfx_temporadas t where t.activa and hoy between t.desde and t.hasta)
+     and not exists (select 1 from public.cfx_fechas_avisar())
      and not exists (select 1 from public.cfx_modulos_registro g where g.estado = 'activo' and (g.lanzado_at > now() - interval '60 days' or g.lanzamiento ->> 'hasta' >= hoy::text)) then return 0; end if;
   perform pg_advisory_xact_lock(hashtext('cfx_avisos_push'));
   con_rubro := to_regprocedure('public.cfx_negocio_rubro_app(uuid)') is not null;
   for r in select d.u from (select z.u from public.cfx_destinatarios('negocios') z(u)
+             union select k.cuenta from public.cfx_fechas_avisar() f(n) cross join lateral public.cfx_promo_clientes(f.n) k  -- 🎉 clientes de los negocios con campaña hoy
              union select z.u from public.cfx_destinatarios('clientes') z(u) where exists (select 1 from public.cfx_temporadas t where t.activa and hoy between t.desde and t.hasta and t.publico <> 'duenos')) d
            left join lateral (select coalesce(sum(v.veces_dia) filter (where v.ultimo_dia = hoy), 0) van, max(v.ultima) ult from public.cfx_avisos_vistos v where v.cuenta = d.u) v on true
            left join lateral (select max(p.at) filter (where p.clave = '') miro, max(p.at) filter (where p.clave <> '') ult from public.cfx_avisos_push p where p.cuenta = d.u) p on true
@@ -294,7 +296,9 @@ begin
       n := public.cfx_negocio_cuenta(r.u); rub := null;
       if n is not null and con_rubro then execute 'select public.cfx_negocio_rubro_app($1)' into rub using n; end if;
       select y.clave, y.tipo, y.datos into a from public.cfx_avisos_candidatos(r.u, n, true, c, rub) y
-      where y.tipo in ('ultimo', 'lanzamiento', 'temporada', 'feriado') and not (public.cfx_aviso_regla(c, y.clave) ->> 'pausa')::boolean
+      where case when y.tipo = 'promo' then y.datos @> '{"avisar": true}' and not public.cfx_promo_hoy(r.u, (y.datos ->> 'id')::uuid)
+            else y.tipo in ('ultimo', 'lanzamiento', 'temporada', 'feriado') and not exists (select 1 from public.cfx_consent k where k.cuenta = r.u and k.tipo = 'ofertas' and not k.si) end  -- dijo que no a las ofertas de CodeFix
+        and not (public.cfx_aviso_regla(c, y.clave) ->> 'pausa')::boolean
         and not exists (select 1 from public.cfx_avisos_vistos v where v.cuenta = r.u and v.clave = y.clave) and not exists (select 1 from public.cfx_avisos_push p where p.cuenta = r.u and p.clave = y.clave)
       order by public.cfx_avisos_prioridad(y.tipo), y.rubro, y.orden limit 1;
       if a.clave is not null then
