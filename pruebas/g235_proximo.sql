@@ -2,6 +2,7 @@
 -- psql -v ON_ERROR_STOP=1 -f pruebas/g235_proximo.sql   (cada línea que falla corta con su motivo)
 begin;
 create or replace function public.cfx_es_admin() returns boolean language sql as 'select true';
+do $$ begin if to_regprocedure('public.super_check()') is not null then execute format('create or replace function public.super_check() returns %s language plpgsql as ''begin %s end''', pg_get_function_result('public.super_check()'::regprocedure), case when pg_get_function_result('public.super_check()'::regprocedure) = 'void' then 'return;' else 'return true;' end); end if; end $$;  -- en la base del CM
 create table public.t_avisos (cuenta uuid, titulo text, cuerpo text);
 create or replace function public.cfx_avisar(p_cuenta uuid, p_titulo text, p_cuerpo text) returns void language sql security definer as 'insert into public.t_avisos values ($1, $2, $3)';
 create or replace function public.cfx_negocio_de_cuenta(uuid) returns uuid language sql as $$ select case when $1 in ('00000000-0000-0000-0000-00000000000a', '00000000-0000-0000-0000-00000000000b') then '00000000-0000-0000-0000-00000000000a'::uuid end $$;

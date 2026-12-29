@@ -123,14 +123,14 @@ end $$;
 create or replace function public.cfx_modulo_conserva(p_modulo text, p_negocio uuid) returns jsonb
 language sql stable security definer set search_path = '' as $$
   select jsonb_build_object('precio', m.precio_lanz, 'normal', public.cfx_modulo_lista(p_modulo), 'hasta', m.hasta, 'limite', m.hasta + make_interval(days => g.d))
-  from public.cfx_modulos_negocio m, (select greatest(0, least(10, coalesce((public.cfx_venta() ->> 'gracia_dias')::int, 3))) d) g
+  from public.cfx_modulos_negocio m, (select public.cfx_gracia() d) g
   where m.negocio = p_negocio and m.modulo = p_modulo and m.precio_lanz between 1 and public.cfx_modulo_lista(p_modulo) - 1
     and m.hasta >= now() - make_interval(days => g.d)
 $$;
 
--- 💲 Precio al mes de un módulo o pack PARA ESTE NEGOCIO (lo que ve y lo que paga, igual): lista → 🚀 lanzamiento, o 🔒 el que conserva si es menor → ⭐ Premium −% →
+-- 💲 El camino NORMAL (sin temporada) del precio al mes de un módulo o pack para este negocio: lista → 🚀 lanzamiento, o 🔒 el que conserva si es menor → ⭐ Premium −% →
 -- la mejor entre 📢 oferta y 🧺 cantidad → 🏷️ cupón (%). Nunca baja de $1 (gratis = derecho, no precio 0).
-create or replace function public.cfx_modulo_precio_neg(p_item text, p_negocio uuid, p_cupon text default null) returns jsonb
+create or replace function public.cfx_modulo_precio_normal(p_item text, p_negocio uuid, p_cupon text default null) returns jsonb
 language plpgsql stable security definer set search_path = '' as $$
 declare v jsonb := public.cfx_venta(); lista int := public.cfx_venta_precio(p_item); base numeric; la jsonb; co jsonb; tp int; pre int := 0; o jsonb; ca int; ex int; cu int := 0; por text; f numeric;
 begin
@@ -151,6 +151,29 @@ begin
   f := base * (100 - pre) / 100.0 * (100 - ex) / 100.0 * (100 - cu) / 100.0;
   return jsonb_build_object('lista', lista, 'base', base::int, 'precio', greatest(case when lista > 0 then 1 else 0 end, round(f))::int, 'premium', pre, 'extra', ex, 'por', por,
     'oferta', case when por = 'oferta' then o end, 'cantidad', case when por = 'cantidad' then ca end, 'lanzamiento', la, 'conserva', co, 'cupon', nullif(cu, 0));
+end $$;
+revoke all on function public.cfx_modulo_precio_normal(text, uuid, text) from public, anon, authenticated;
+-- 💲 LO QUE PAGA (y ve) ESTE NEGOCIO: el más bajo entre el camino normal y, sin sumarse, 🎉 temporada (solo módulo suelto al mes) o el precio de su 🔁 que falló.
+-- 'precio' = al mes · 'anual' = al mes si paga el año · 'normal' = sin temporada · 'temporada' / 'falla' = cuál ganó (null = el normal). ÚNICO lugar que lo decide:
+-- lo usan la tienda, la ventana de pago (cfx_modulo_cotizar) y el cobro (cfx_mp_monto). Si algo de temporada falla, se cobra como siempre y queda anotado.
+create or replace function public.cfx_modulo_precio_neg(p_item text, p_negocio uuid, p_cupon text default null) returns jsonb
+language plpgsql stable security definer set search_path = '' as $$
+declare j jsonb := public.cfx_modulo_precio_normal(p_item, p_negocio, p_cupon); nor int := (j ->> 'precio')::int; pre int := nor; an int := nor; t jsonb; f jsonb;
+begin
+  begin
+    f := public.cfx_auto_falla(p_item, p_negocio);
+    if f ->> 'periodo' = 'anual' and (f ->> 'precio')::int < an then an := (f ->> 'precio')::int;
+    elsif f ->> 'periodo' = 'mensual' and (f ->> 'precio')::int < pre then pre := (f ->> 'precio')::int;
+    else f := null; end if;
+    t := public.cfx_temporada_precio(p_item, p_negocio, j);
+    if (t ->> 'precio')::int <= pre and (t ->> 'precio')::int < (j ->> 'lista')::int then
+      pre := (t ->> 'precio')::int; if f ->> 'periodo' = 'mensual' then f := null; end if;
+      t := t || jsonb_build_object('total', public.cfx_con_cargo(pre), 'normal', nor, 'normal_total', public.cfx_con_cargo(nor), 'puede_auto', public.cfx_mp_on());
+    else t := null; end if;
+  exception when others then
+    perform public.cfx_error_sql('cfx_modulo_precio_neg · temporada', sqlerrm, sqlstate); pre := nor; an := nor; t := null; f := null;
+  end;
+  return j || jsonb_build_object('precio', pre, 'anual', an, 'normal', nor, 'temporada', t, 'falla', f);
 end $$;
 
 -- Lo que el negocio ve al escribir un cupón: { codigo, tipo, valor } (pct = −%; meses = se activa en 🧩 Módulos).
@@ -228,7 +251,7 @@ language plpgsql security definer set search_path = '' as $$
 declare p jsonb;
 begin
   if new.lanz is not null or new.producto is null or public.cfx_equipos_n(new.producto) is not null then return new; end if;
-  p := public.cfx_modulo_precio_neg(new.producto, public.cfx_negocio_cuenta(new.cuenta));
+  p := public.cfx_modulo_precio_normal(new.producto, public.cfx_negocio_cuenta(new.cuenta));
   new.lanz := case when jsonb_typeof(p -> 'lanzamiento') = 'object' or (p #>> '{conserva,precio}')::int = (p ->> 'base')::int then (p ->> 'base')::int else 0 end;
   return new;
 exception when others then perform public.cfx_error_sql('cfx_modulos_lanz_t', sqlerrm, sqlstate); return new;
@@ -255,7 +278,9 @@ create or replace function public.cfx_modulos_sub_t() returns trigger
 language plpgsql security definer set search_path = '' as $$
 begin
   if new.producto is null or public.cfx_equipos_n(new.producto) is not null then return new; end if;
-  update public.cfx_modulos_negocio set renovacion_auto = new.estado = 'activa',
+  -- G235: pedir una nueva (o abandonarla) no toca la gracia de la que falló.
+  if new.estado = 'pendiente' or (tg_op = 'UPDATE' and old.estado = 'pendiente' and new.estado = 'cancelada') then return new; end if;
+  update public.cfx_modulos_negocio set renovacion_auto = new.estado = 'activa', auto_falla = new.falla_hasta is not null and new.estado <> 'activa',
     precio_congelado = case when new.estado = 'activa' then case when new.periodo = 'anual' then round(new.monto / greatest(1, least(12, coalesce((public.cfx_venta() ->> 'anual_meses')::int, 10))))::int else new.monto end end
   where negocio = public.cfx_negocio_cuenta(new.cuenta) and modulo = any(public.cfx_venta_modulos(new.producto)) and origen = 'pago';
   return new;

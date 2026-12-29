@@ -103,6 +103,11 @@ alter table public.cfx_pagos add constraint cfx_pagos_medio_check check (medio i
 alter table public.cfx_pagos add column if not exists mp_desde timestamptz;
 alter table public.cfx_pagos add column if not exists mp_pago text;
 alter table public.cfx_pagos add column if not exists lanz int;  -- G230 🔒 precio de lanzamiento (al mes, sin descuentos) con que se pidió este pago; 0 = precio normal. Lo pone cfx_modulos_lanz_t
+-- G235 🎉 precio de temporada con que se PIDIÓ (cfx_modulos_temporada.id y al mes, sin cargo; null = normal). Lo pone cfx_temporada_pedir_t. devuelto = se reembolsó: no cuenta entre los 3.
+alter table public.cfx_pagos add column if not exists temp bigint;
+alter table public.cfx_pagos add column if not exists temp_precio int;
+alter table public.cfx_pagos add column if not exists devuelto timestamptz;
+create index if not exists cfx_pagos_temp_idx on public.cfx_pagos (temp) where temp is not null;
 -- G87 K: hasta cuándo quedó activo · 🎁 regalo (en vez de activarse, crea una key de 1 uso) · key_regalo = la key (solo la ve quien pagó y el admin).
 alter table public.cfx_pagos add column if not exists hasta timestamptz;
 alter table public.cfx_pagos add column if not exists regalo boolean not null default false;
@@ -187,6 +192,7 @@ begin
   if coalesce(p_monto, 0) < 1 then raise exception 'Escribe el monto que pagaste'; end if;
   if coalesce(length(p_comprobante), 0) < 200 then raise exception 'Sube la foto del comprobante'; end if;
   if cup is not null and p_producto is not null then perform public.cfx_modulo_precio_neg(p_producto, public.cfx_negocio_cuenta((y ->> 'id')::uuid), cup);  -- G195: cupón de módulos
+    if p_periodo = 'mensual' and jsonb_typeof(public.cfx_modulo_precio_neg(p_producto, public.cfx_negocio_cuenta((y ->> 'id')::uuid), cup) -> 'temporada') = 'object' then cup := null; end if;  -- G235: ganó la temporada, no se gasta el cupón
   elsif cup is not null then perform public.cfx_cupon_ver(cup); end if;
   perform pg_advisory_xact_lock(hashtextextended('cfx-pago:' || (y ->> 'id'), 0));  -- G226 2/6: dos toques a la vez dejaban 2 pagos
   if exists (select 1 from public.cfx_pagos where cuenta = (y ->> 'id')::uuid and estado = 'pendiente' and medio not in ('mp', 'flow')) then raise exception 'Ya tienes un pago en revisión. Te avisamos apenas se apruebe.'; end if;
@@ -268,7 +274,7 @@ language plpgsql stable security definer set search_path = '' as $$
 begin
   perform <CHK>;
   return (select coalesce(jsonb_agg(x order by x.creado desc), '[]') from (
-    select id, cuenta, email, nombre, rol, periodo, meses, producto, monto, medio, mp_pago, nota, estado, dias, motivo, creado, resuelto, comprobante is not null as con_comprobante, hasta, regalo, key_regalo, boleta, cupon,
+    select id, cuenta, email, nombre, rol, periodo, meses, producto, monto, medio, mp_pago, nota, estado, dias, motivo, creado, resuelto, comprobante is not null as con_comprobante, temp_precio, devuelto, hasta, regalo, key_regalo, boleta, cupon,
       estado = 'pendiente' and public.cfx_cupon_fuera(g) is not null as cupon_no, public.cfx_dias_sugeridos(g) as sugeridos,
       (select count(*) from public.cfx_pagos z where z.cuenta = g.cuenta and z.estado = 'aprobado') as aprobados
     from public.cfx_pagos g where p_estado = 'todos' or estado = p_estado order by creado desc limit 200) x);
@@ -517,7 +523,8 @@ revoke all on function public.cfx_mp_aviso(text) from public, anon, authenticate
 grant execute on function public.cfx_mp_aviso(text) to service_role;
 
 -- Lo que cuesta el plan (igual que lo muestra la app): precio (− cupón, o − descuento Premium en módulos) + cargo por pago online.
-create or replace function public.cfx_mp_monto(p_periodo text, p_meses int, p_producto text, p_cupon text) returns int
+drop function if exists public.cfx_mp_monto(text, int, text, text);
+create or replace function public.cfx_mp_monto(p_periodo text, p_meses int, p_producto text, p_cupon text, p_regalo boolean default false) returns int
 language plpgsql stable security definer set search_path = '' as $$
 declare c jsonb := (select valor from public.cfx_config where clave = 'pagos'); y jsonb := public.cfx_yo(); g jsonb; v jsonb; b numeric; d int := 0;
 begin
@@ -525,7 +532,9 @@ begin
     v := public.cfx_venta();
     -- G195: el mismo precio que ve el negocio en 🧩 Módulos (lanzamiento, Premium, oferta o cantidad, cupón de módulos).
     if public.cfx_equipos_n(p_producto) is null and to_regprocedure('public.cfx_modulo_precio_neg(text,uuid,text)') is not null then
-      b := (public.cfx_modulo_precio_neg(p_producto, public.cfx_negocio_cuenta((y ->> 'id')::uuid), p_cupon) ->> 'precio')::numeric;
+      -- G235: el año y los 🎁 regalos no llevan precio de temporada.
+      b := (case when coalesce(p_regalo, false) then public.cfx_modulo_precio_normal(p_producto, public.cfx_negocio_cuenta((y ->> 'id')::uuid), p_cupon)
+                 else public.cfx_modulo_precio_neg(p_producto, public.cfx_negocio_cuenta((y ->> 'id')::uuid), p_cupon) end ->> case when p_periodo = 'anual' and not coalesce(p_regalo, false) then 'anual' else 'precio' end)::numeric;
     else
       if public.cfx_negocio_premium(public.cfx_negocio_cuenta((y ->> 'id')::uuid)) then d := greatest(0, least(90, coalesce((v ->> 'descuento_premium')::int, 0))); end if;
       b := round(public.cfx_venta_precio(p_producto) * (100 - d) / 100.0);
@@ -609,7 +618,9 @@ begin
     raise exception 'El cupón % es para tu primera compra y no sirve para regalos. Quítalo para seguir.', cup; end if;
   if exists (select 1 from public.cfx_pagos where cuenta = (y ->> 'id')::uuid and estado = 'pendiente' and medio not in ('mp', 'flow')) then raise exception 'Ya tienes un pago en revisión. Te avisamos apenas se apruebe.'; end if;
   if (select count(*) from public.cfx_pagos where cuenta = (y ->> 'id')::uuid and medio in ('mp', 'flow') and creado > now() - interval '1 day') >= 10 then raise exception 'Demasiados intentos hoy. Escribe a soporte.'; end if;
-  monto := public.cfx_mp_monto(p_periodo, p_meses, p_producto, cup);
+  monto := public.cfx_mp_monto(p_periodo, p_meses, p_producto, cup, p_regalo);
+  if cup is not null and p_producto is not null and p_periodo = 'mensual' and jsonb_typeof(public.cfx_modulo_precio_neg(p_producto, public.cfx_negocio_cuenta((y ->> 'id')::uuid), cup) -> 'temporada') = 'object' then
+    cup := null; end if;  -- G235 🎉 ganó la temporada: el cupón no se gasta
   if monto < 1 then raise exception 'Este plan aún no tiene precio'; end if;
   -- Un intento anterior sin pagar: se revisa (por si sí pagó) y se cierra; nunca se borra.
   for x in select id from public.cfx_pagos where cuenta = (y ->> 'id')::uuid and estado = 'pendiente' and medio in ('mp', 'flow') loop
@@ -725,7 +736,7 @@ begin
   return public.cfx_mp_confirmar(p_id);
 end $$;
 
-revoke all on function public.cfx_mp_api(text, text, text, jsonb), public.cfx_mp_monto(text, int, text, text), public.cfx_mp_confirmar(uuid), public.cfx_mp_revisar_pendientes() from public, anon, authenticated;
+revoke all on function public.cfx_mp_api(text, text, text, jsonb), public.cfx_mp_monto(text, int, text, text, boolean), public.cfx_mp_confirmar(uuid), public.cfx_mp_revisar_pendientes() from public, anon, authenticated;
 revoke all on function public.cfx_mp_pagar(text, int, text, text, text, boolean), public.cfx_mp_revisar(), public.cfx_mp_cancelar(), public.cfx_mp_estado(), public.cfx_mp_guardar(text, boolean), public.cfx_mp_revisar_admin(uuid) from public, anon;
 revoke all on function public.cfx_flow_pagar(text, int, text, text, text, boolean) from public, anon;
 grant execute on function public.cfx_flow_pagar(text, int, text, text, text, boolean) to authenticated;
@@ -1032,6 +1043,12 @@ create table if not exists public.cfx_mp_subs (
   updated_at  timestamptz not null default now()
 );
 alter table public.cfx_mp_subs add column if not exists lanz int;  -- G230 🔒 igual que cfx_pagos.lanz: cada cobro automático lo lleva
+alter table public.cfx_mp_subs add column if not exists temp bigint;          -- G235 🎉 igual que cfx_pagos.temp y temp_precio
+alter table public.cfx_mp_subs add column if not exists temp_precio int;
+alter table public.cfx_mp_subs add column if not exists baja text check (baja in ('persona', 'falla'));  -- quién la apagó: falló NO es desactivó
+alter table public.cfx_mp_subs add column if not exists falla_hasta timestamptz;  -- pausada o cancelada por falla: hasta cuándo conserva módulo y precio
+alter table public.cfx_mp_subs add column if not exists neto int;             -- al mes, sin el cargo por pago online
+alter table public.cfx_mp_subs add column if not exists caro_avisado int;     -- ya se avisó que quedó sobre este precio normal
 create index if not exists cfx_mp_subs_cuenta on public.cfx_mp_subs (cuenta, created_at desc);
 alter table public.cfx_mp_subs drop constraint if exists cfx_mp_subs_producto_check;  -- G164 b: 'equipos_N' lleva números
 alter table public.cfx_mp_subs add constraint cfx_mp_subs_producto_check check (producto is null or producto ~ '^[a-z0-9_]{2,30}$');
@@ -1074,9 +1091,18 @@ begin
   end if;
   if m !~ '^[^@\s"<>]+@[^@\s"<>]+\.[a-z]{2,}$' or length(m) > 120 then raise exception 'Escribe el correo de tu cuenta de Mercado Pago'; end if;
   if v !~ '^https://[^\s"<>]+$' then raise exception 'Falta la dirección de regreso'; end if;
-  if exists (select 1 from public.cfx_mp_subs where cuenta = u and producto is not distinct from pr and estado in ('activa', 'pausada')) then
+  if exists (select 1 from public.cfx_mp_subs where cuenta = u and producto is not distinct from pr and estado = 'activa') then
     raise exception 'Ya se renueva solo'; end if;
   if (select count(*) from public.cfx_mp_subs where cuenta = u and created_at > now() - interval '1 day') >= 10 then raise exception 'Demasiados intentos hoy. Escribe a soporte.'; end if;
+  -- G235: la pausada por un cobro que falló se cambia por esta (se apaga en Mercado Pago primero, para que no cobren las dos) y conserva su precio.
+  for s in select * from public.cfx_mp_subs where cuenta = u and producto is not distinct from pr and estado = 'pausada' for update loop
+    if s.preapproval is not null then
+      r := public.cfx_mp_api(tk, 'PUT', '/preapproval/' || s.preapproval, jsonb_build_object('status', 'cancelled'));
+      if coalesce((r ->> 'status')::int, 0) not in (200, 201) and coalesce(r #>> '{body,status}', '') <> 'cancelled' then
+        return jsonb_build_object('ok', false, 'error', 'Mercado Pago no respondió. Intenta de nuevo en un rato.'); end if;
+    end if;
+    update public.cfx_mp_subs set estado = 'cancelada', baja = 'falla', updated_at = now() where id = s.id;
+  end loop;
   monto := public.cfx_mp_monto(p_periodo, null, pr, null);
   if monto < 1 then raise exception 'Este plan aún no tiene precio'; end if;
   -- Si lo que pagó sigue activo, el 1.er cobro es 1 día antes de que venza (no paga 2 veces lo mismo).
@@ -1110,8 +1136,8 @@ begin
   insert into public.cfx_mp_sub_cobros (id, sub) values (left(p_cobro, 40), s.id) on conflict do nothing;
   if not found then return false; end if;
   mot := '🔁 Renovación automática · Mercado Pago n° ' || left(coalesce(p_pago, p_cobro), 40);
-  insert into public.cfx_pagos (cuenta, email, nombre, rol, periodo, monto, medio, nota, producto, lanz, mp_desde, mp_pago)
-  values (s.cuenta, s.email, s.nombre, s.rol, s.periodo, s.monto, 'mp', '🔁 Renovación automática', s.producto, coalesce(s.lanz, 0), now(),
+  insert into public.cfx_pagos (cuenta, email, nombre, rol, periodo, monto, medio, nota, producto, lanz, temp, temp_precio, mp_desde, mp_pago)
+  values (s.cuenta, s.email, s.nombre, s.rol, s.periodo, s.monto, 'mp', '🔁 Renovación automática', s.producto, coalesce(s.lanz, 0), s.temp, s.temp_precio, now(),
           case when p_pago is not null and not exists (select 1 from public.cfx_pagos where mp_pago = left(p_pago, 40)) then left(p_pago, 40) end)
   returning id into i;
   update public.cfx_mp_sub_cobros set pago = i where id = left(p_cobro, 40);
@@ -1132,7 +1158,7 @@ end $$;
 -- Pregunta a MP por UNA suscripción: estado + cobros nuevos. Devuelve cuántos cobros nuevos encontró.
 create or replace function public.cfx_mp_sub_revisar(p_id uuid) returns int
 language plpgsql security definer set search_path = '' as $$
-declare s public.cfx_mp_subs; tk text := public.cfx_secreto((select valor ->> 'token' from public.cfx_config where clave = 'mp')); r jsonb; e jsonb; nuevo text; n int := 0;
+declare s public.cfx_mp_subs; tk text := public.cfx_secreto((select valor ->> 'token' from public.cfx_config where clave = 'mp')); r jsonb; e jsonb; c jsonb; nuevo text; n int := 0; falla boolean; h timestamptz;
 begin
   select * into s from public.cfx_mp_subs where id = p_id for update skip locked;
   if s.id is null or s.preapproval is null or s.estado = 'cancelada' or coalesce(tk, '') = '' then return 0; end if;
@@ -1141,17 +1167,30 @@ begin
   if coalesce((r ->> 'status')::int, 0) = 200 then
     nuevo := case r #>> '{body,status}' when 'authorized' then 'activa' when 'paused' then 'pausada' when 'cancelled' then 'cancelada' else s.estado end;
     if nuevo <> s.estado then
-      update public.cfx_mp_subs set estado = nuevo, updated_at = now() where id = s.id;
+      if nuevo in ('pausada', 'cancelada') and s.estado <> 'pendiente' then
+        -- G235 ¿Falló o la apagó la persona? Falló = el último cobro no pasó, Mercado Pago lo marca en rojo o ya se venció sin cobrar. Una pausa siempre se trata como falla.
+        c := public.cfx_mp_api(tk, 'GET', '/authorized_payments/search?preapproval_id=' || s.preapproval);
+        select max(m.hasta) into h from public.cfx_modulos_negocio m where s.producto is not null and m.negocio = public.cfx_negocio_cuenta(s.cuenta) and m.modulo = any(public.cfx_venta_modulos(s.producto));
+        falla := nuevo = 'pausada' or s.estado = 'pausada' or coalesce(r #>> '{body,summarized,semaphore}', '') in ('red', 'yellow') or coalesce(h < now(), false)
+          or coalesce((select x ->> 'status' = 'recycling' or coalesce(x #>> '{payment,status}', '') in ('rejected', 'cancelled') from jsonb_array_elements(coalesce(c #> '{body,results}', '[]'::jsonb)) x
+                       where coalesce(x ->> 'status', '') <> 'scheduled' order by coalesce(x ->> 'debit_date', x ->> 'date_created') desc nulls last limit 1), false);
+      end if;
+      update public.cfx_mp_subs set estado = nuevo, baja = case when nuevo in ('pausada', 'cancelada') and s.estado <> 'pendiente' then case when falla then 'falla' else 'persona' end end, updated_at = now()
+      where id = s.id returning falla_hasta into h;
       begin
         if nuevo = 'activa' and s.estado = 'pendiente' then
           perform public.cfx_avisar(s.cuenta, '🔁 Renovación automática activa', coalesce('🧩 ' || s.producto, '⭐ Premium') || ': se paga solo ' ||
             case s.periodo when 'anual' then 'cada año' else 'cada mes' end || ' ($' || s.monto || '). 1.er cobro el ' || to_char(s.inicio at time zone 'America/Santiago', 'DD/MM/YYYY') || '.');
           perform public.cfx_al_cm('🔁 Renovación automática nueva', coalesce(nullif(s.nombre, ''), s.email) || ' · ' || coalesce('🧩 ' || s.producto, '⭐ Premium') || ' · $' || s.monto || ' (' || s.periodo || ')', 'pago');
+        elsif falla and h > now() and s.falla_hasta is null then
+          perform public.cfx_avisar(s.cuenta, '⚠️ No pudimos cobrar tu renovación', '🧩 ' || s.producto || ': conservas el módulo y tu precio hasta el ' || to_char(h at time zone 'America/Santiago', 'DD/MM') ||
+            '. Entra a 🧩 Módulos → Renovar y vuelve a activar el pago automático o paga este mes.');
+          update public.cfx_modulos_negocio set aviso_falla = now() where negocio = public.cfx_negocio_cuenta(s.cuenta) and modulo = any(public.cfx_venta_modulos(s.producto)) and auto_falla;
         elsif nuevo = 'cancelada' and s.estado <> 'pendiente' then
           perform public.cfx_avisar(s.cuenta, '🔁 Renovación automática apagada', coalesce('🧩 ' || s.producto, '⭐ Premium') || ' ya no se paga solo. Lo que pagaste sigue activo hasta que venza.');
         end if;
       exception when others then null; end;
-      if nuevo = 'cancelada' then return n; end if;
+      if nuevo = 'cancelada' and s.estado = 'pendiente' then return n; end if;  -- G235: antes de cerrarla se recoge un último cobro que sí pasó
     end if;
   end if;
   r := public.cfx_mp_api(tk, 'GET', '/authorized_payments/search?preapproval_id=' || s.preapproval);
@@ -1179,7 +1218,7 @@ begin
       r := public.cfx_mp_api(tk, 'PUT', '/preapproval/' || s.preapproval, jsonb_build_object('status', 'cancelled'));
       if coalesce((r ->> 'status')::int, 0) not in (200, 201) and coalesce(r #>> '{body,status}', '') <> 'cancelled' then todo := false; continue; end if;
     end if;
-    update public.cfx_mp_subs set estado = 'cancelada', updated_at = now() where id = s.id;
+    update public.cfx_mp_subs set estado = 'cancelada', baja = case when s.estado <> 'pendiente' then 'persona' end, updated_at = now() where id = s.id;
   end loop;
   if not todo then return jsonb_build_object('ok', false, 'error', 'Mercado Pago no respondió. Intenta de nuevo en un rato.'); end if;
   return jsonb_build_object('ok', true);
@@ -1218,8 +1257,9 @@ begin
   perform <CHK>;
   return jsonb_build_object('activas', (select count(*) from public.cfx_mp_subs where estado = 'activa'),
     'items', (select coalesce(jsonb_agg(jsonb_build_object('email', email, 'nombre', nombre, 'producto', producto, 'periodo', periodo, 'monto', monto,
-      'estado', estado, 'cobros', cobros, 'ultimo', ultimo_at, 'inicio', inicio) order by created_at desc), '[]')
-      from (select * from public.cfx_mp_subs where estado <> 'cancelada' order by created_at desc limit 100) x));
+      'estado', estado, 'cobros', cobros, 'ultimo', ultimo_at, 'inicio', inicio, 'temporada', temp is not null, 'falla', baja = 'falla',
+      'normal', x.nor, 'cara', x.estado = 'activa' and x.monto > x.nor) order by created_at desc), '[]')  -- G235: cara = bajaste el precio y esta sigue cobrando el de antes
+      from (select z.*, public.cfx_mp_sub_normal(z) nor from public.cfx_mp_subs z where z.estado <> 'cancelada' order by z.created_at desc limit 100) x));
 end $$;
 
 revoke all on function public.cfx_mp_subs_de(uuid), public.cfx_mp_sub_cobro(uuid, text, text), public.cfx_mp_sub_revisar(uuid),

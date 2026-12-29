@@ -34,9 +34,19 @@
     try { const r = await rpc('cfx_modulo_probar', { p_item: clave }); aviso('🎁 ¡Listo! Gratis hasta el ' + fecha(r.hasta)); return true; }
     catch (x) { window.CFX_ERRORES && CFX_ERRORES.falla(x, 'modulos'); if (b) b.disabled = false; if (window.CFX_DIALOGO) window.CFX_DIALOGO.avisar((x && x.message) || String(x)); return false; }
   }
+  // G235 🎉 El trato del precio de temporada, con el total final (cargo por pago online incluido). La ventana de pago lo repite según cómo se paga.
+  const temporada = (x) => {
+    const t = x.temporada, plazo = x.falla ? 'Tu pago automático falló: hasta el ' + fecha(x.falla.hasta) + ' conservas tu precio de ' + pesos(x.falla.total) + (x.falla.periodo === 'anual' ? '/año' : '/mes') + '. Toca Renovar.' : '';
+    if (!t) return plazo;
+    const fin = ' Después pagas el precio normal, hoy ' + pesos(t.normal_total) + '.';
+    if (t.mia && t.auto) return 'Mantienes ' + pesos(t.total) + ' al mes mientras el pago automático esté activo.';
+    return 'Pagas ' + pesos(t.total) + ' al mes por ' + (t.mia ? (t.quedan === 1 ? '1 pago más' : t.quedan + ' pagos más') : '3 pagos') + ' (total con el cargo por pago online).' +
+      (t.puede_auto ? ' Con pago automático lo mantienes mientras esté activo.' : '') + fin + (t.mia ? ' Renueva antes del ' + fecha(t.limite) + ' para no perderlo.' : '');
+  };
   // G230 🔒 El trato del precio de lanzamiento, dicho antes de comprar y en el módulo que ya lo conserva ('' = no aplica).
   const trato = (x) => {
     if (!x || x.plan || x.siempre || x.apagado || x.nota) return '';
+    if (x.temporada || x.falla) return temporada(x);
     const no = ' Si se te pasa la fecha, pagas el normal: ';
     if (x.conserva) return x.renovacion ? 'Conservas tu precio de lanzamiento: con el pago automático se mantiene solo.'
       : 'Conservas tu precio de lanzamiento. Renueva antes del ' + fecha(new Date(x.conserva.hasta) > new Date() ? x.conserva.hasta : x.conserva.limite) + ' para no perderlo.' + no + pesos(x.conserva.normal) + '/mes.';
@@ -47,7 +57,7 @@
   // G230 🆕 7 días desde el lanzamiento (nuevo_hasta). Base vieja: el "nuevo" de 30 días de antes.
   const esNuevo = (x) => ('nuevo_hasta' in x ? !!x.nuevo_hasta && new Date(x.nuevo_hasta) > new Date() : !!x.nuevo);
   // Lo que recibe la ventana de pago. Con descuento Premium el monto no calza con el link fijo: paga con el link general o transferencia.
-  const producto = (D, x) => ({ clave: x.clave, nombre: x.nombre, mensual: x.precio, anual: x.precio * D.anual_meses, links: D.descuento ? null : x.links,
+  const producto = (D, x) => ({ clave: x.clave, nombre: x.nombre, mensual: x.precio, anual: (x.precio_anual || x.precio) * D.anual_meses, links: D.descuento ? null : x.links,
     trato: trato(x), normal: trato(x) && x.lista > x.precio ? x.lista : 0, hasta: !x.conserva && x.lanzamiento && x.lanzamiento.hasta ? fecha(x.lanzamiento.hasta) : '' });
   const diasDe = (D, x) => (x && x.prueba_dias != null ? x.prueba_dias : D.prueba_dias);  // G195: días de prueba de la ficha (o el general)
   const puedePrueba = (D, x, pack) => !!(D && D.dueno && diasDe(D, pack ? null : x) > 0 && !(x && x.nota) && (pack ? !D.prueba_pack : !x.prueba_usada && !x.plan && !x.regalo));
@@ -117,7 +127,7 @@
   function montar(el, o) {
     o = o || {};
     let D = null, anual = false;
-    const precio = (x) => anual ? x.precio * D.anual_meses : x.precio;
+    const precio = (x) => anual ? (x.precio_anual || x.precio) * D.anual_meses : x.precio;  // G235: el año no lleva precio de temporada
     const per = () => anual ? '/año' : '/mes';
     // G195: por qué lo tiene y hasta cuándo.
     const ORIGEN = { pago: ['✅', 'ok', 'Pagado'], prueba: ['🎁', 'regalo', 'Prueba gratis'], regalo: ['🎁', 'regalo', 'Regalo'], campana: ['📢', 'megafono', 'Oferta gratis'],
@@ -127,7 +137,7 @@
       if (!m.vende) return '<span class="cfxm-ok">' + IC('✓ ', 'check') + 'Incluido gratis</span>';
       if (!m.activo) return m.prueba_usada ? '<span class="cfxm-sub">' + IC('⌛ ', 'arena') + 'Tu prueba gratis terminó. Tus datos siguen guardados: cómpralo y sigues.</span>' : '';
       const o = ORIGEN[m.origen] || ORIGEN.pago;
-      return (m.gracia ? '<p class="cfxm-warn">' + IC('⚠️ ', 'alerta') + 'No pudimos cobrar tu renovación: revisa tu tarjeta en Mercado Pago (unos días de gracia).</p>' : '') +
+      return (m.gracia ? '<p class="cfxm-warn">' + IC('⚠️ ', 'alerta') + (m.renovacion ? 'No pudimos cobrar tu renovación: revisa tu tarjeta en Mercado Pago (unos días de gracia).' : 'No pudimos cobrar tu renovación. Toca Renovar y no pierdes nada.') + '</p>' : '') +
         '<span class="' + (m.origen === 'prueba' ? 'cfxm-prueba' : 'cfxm-ok') + '">' + IC(o[0] + ' ', o[1]) + o[2] + (m.siempre ? ' · para siempre' : ' hasta el ' + fecha(m.hasta)) + '</span>' +
         (m.renovacion ? '<br><span class="cfxm-por">' + IC('🔁 ', 'repetir') + 'Se renueva solo' + (m.congelado ? ' · conservas tu precio de ' + pesos(m.congelado) + '/mes' : '') + '</span>' : '') +
         (m.por_que && m.origen !== 'pago' ? '<br><span class="cfxm-por">' + esc(m.por_que) + '</span>' : '');
@@ -167,17 +177,18 @@
       const tags = (m) => {
         const t = [];
         if (m.regalo && m.regalo_meses && !m.nota) t.push('<span class="cfxm-t-of">' + IC('🎁 ', 'regalo') + 'GRATIS ' + m.regalo_meses + (m.regalo_meses === 1 ? ' mes' : ' meses') + '</span>');
-        if (m.oferta && m.oferta.pct) t.push('<span class="cfxm-t-of">' + IC('📢 ', 'megafono') + '−' + m.oferta.pct + '% · ' + esc(m.oferta.nombre || 'oferta') + ' hasta el ' + fecha(m.oferta.hasta) + '</span>');
+        if (m.temporada && !anual) t.push('<span class="cfxm-t-of">' + IC('🎉 ', 'chispa') + (m.temporada.mia ? 'Tu precio de ' + esc(m.temporada.nombre) : esc(m.temporada.nombre) + ' −' + m.temporada.pct + '% hasta el ' + fecha(m.temporada.hasta)) + '</span>');
+        else if (m.oferta && m.oferta.pct) t.push('<span class="cfxm-t-of">' + IC('📢 ', 'megafono') + '−' + m.oferta.pct + '% · ' + esc(m.oferta.nombre || 'oferta') + ' hasta el ' + fecha(m.oferta.hasta) + '</span>');
         else if (m.cantidad_pct) t.push('<span class="cfxm-t-of">' + IC('🧺 ', 'bolsa') + '−' + m.cantidad_pct + '% por llevar varios</span>');
-        if (m.lanzamiento) t.push('<span class="cfxm-t-of">' + IC('🚀 ', 'cohete') + 'Precio de lanzamiento' + (m.lanzamiento.hasta ? ' hasta el ' + fecha(m.lanzamiento.hasta) : '') + '</span>');
+        if (m.lanzamiento && !(m.temporada && !anual)) t.push('<span class="cfxm-t-of">' + IC('🚀 ', 'cohete') + 'Precio de lanzamiento' + (m.lanzamiento.hasta ? ' hasta el ' + fecha(m.lanzamiento.hasta) : '') + '</span>');
         if (m.top) t.push('<span class="cfxm-t-top">' + IC('⭐ ', 'estrella', 'oro') + 'Más vendido</span>');
         if (m.recomendado) t.push('<span class="cfxm-t-rec">' + IC('💡 ', 'ampolleta') + 'Recomendado para ti</span>');
         if (esNuevo(m)) t.unshift('<span class="cfxm-t-nv">🆕 Nuevo</span>');
         return t.length ? '<div class="cfxm-tags">' + t.join('') + '</div>' : '';
       };
       const tarjeta = (m) => '<div class="cfxm-mod" data-mod="' + esc(m.clave) + '"><div class="cfxm-fila"><h3>' + esc(m.nombre) + '</h3><b>' + pesos(precio(m)) + per() +
-        (m.precio < m.lista ? '<span class="cfxm-antes">' + pesos(anual ? m.lista * D.anual_meses : m.lista) + '</span>' : '') + '</b></div>' + tags(m) +
-        '<p class="cfxm-sub">' + esc(m.detalle) + '</p>' + estado(m) + TRATO(m) + (m.nota ? PRONTO(m) : '') +
+        (precio(m) < (anual ? m.lista * D.anual_meses : m.lista) ? '<span class="cfxm-antes">' + pesos(anual ? m.lista * D.anual_meses : m.lista) + '</span>' : '') + '</b></div>' + tags(m) +
+        '<p class="cfxm-sub">' + esc(m.detalle) + '</p>' + estado(m) + (anual && m.temporada ? '' : TRATO(m)) + (m.nota ? PRONTO(m) : '') +
         (D.dueno && !m.plan ? '<div class="cfxm-btns">' + (!m.activo ? '<button type="button" data-probar="' + esc(m.clave) + '">' + IC('▶️ ', 'play') + 'Ver demo</button>' + (puedePrueba(D, m) ? btnPrueba(D, m.clave, m) : '') : '') +
           (m.apagado ? '' : m.nota ? '<button type="button" class="si" disabled>' + IC('🔜 ', 'reloj') + 'Pronto</button>' : m.regalo && !m.activo ? '<button type="button" class="si" data-regalo="' + esc(m.clave) + '">' + IC('🎁 ', 'regalo') + 'Activar gratis</button>'
             : m.siempre || m.renovacion ? '' : '<button type="button" class="si" data-comprar="' + esc(m.clave) + '">' + (m.activo && m.origen === 'pago' ? IC('🔁 ', 'repetir') + 'Renovar' : 'Comprar') + '</button>') + '</div>' : '') + '</div>';
@@ -419,7 +430,7 @@
       '<div class="cfxd-esc" aria-live="polite"></div><p class="cfxd-ej">' + IC('▶️ ', 'play') + 'Ejemplo con datos inventados: no usa ni cambia nada de tu negocio. <a href="#" data-otra>Ver otra vez</a></p>' +
       // Ya lo tiene: se dice POR QUÉ (gratis por ahora, regalo, prueba…) en vez de mostrar solo el precio, que parecía sin candado.
       (activo && !pack ? '<p class="cfxd-esta">' + (sinPlan ? IC('🔒 ', 'candado') + 'Viene con la versión Pro' : porQue(D, mod)) + '</p>' : x.precio ? '<p class="cfxd-precio">' + pesos(x.precio) + '<small>/mes</small>' + (x.lista > x.precio ? '<span class="cfxm-antes">' + pesos(x.lista) + '</span>' : '') + '</p>' +
-        (!pack && mod.lanzamiento && mod.lanzamiento.hasta ? '<p class="cfxd-sub" style="text-align:center">' + IC('🚀 ', 'cohete') + 'Precio de lanzamiento hasta el ' + fecha(mod.lanzamiento.hasta) + '</p>' : '') : '') + (pack || !D.activo ? '' : TRATO(mod)) +
+        (!pack && mod.lanzamiento && mod.lanzamiento.hasta && !mod.temporada ? '<p class="cfxd-sub" style="text-align:center">' + IC('🚀 ', 'cohete') + 'Precio de lanzamiento hasta el ' + fecha(mod.lanzamiento.hasta) + '</p>' : '') : '') + (pack || !D.activo ? '' : TRATO(mod)) +
       (prox && prox.precio ? '<p class="cfxd-precio">' + PXPRE(prox) + '</p>' : '') + '<div class="cfxd-btns">' +
       (prox ? btnAvisame(prox) : x.nota && !activo ? PRONTO(x) + '<button type="button" class="si" disabled>' + IC('🔜 ', 'reloj') + 'Pronto</button>' : activo ? '' : D.dueno && !pack && mod.regalo && mod.regalo_meses ? '<button type="button" class="si" data-regalo>' + IC('🎁 ', 'regalo') + 'Activar gratis ' + mod.regalo_meses + (mod.regalo_meses === 1 ? ' mes' : ' meses') + '</button>'
         : D.dueno ? '<button type="button" class="' + (puedeProbar ? '' : 'si') + '" data-comprar>Comprar</button>' : '<p class="cfxd-sub" style="text-align:center">Pídele al dueño del negocio que lo active en ' + IC('🧩', 'apps', 'en') + ' Módulos.</p>') +

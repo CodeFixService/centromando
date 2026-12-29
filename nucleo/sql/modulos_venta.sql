@@ -22,7 +22,7 @@ create table if not exists public.cfx_modulos_pruebas (
 );
 -- G195 🧾 DERECHOS: cada módulo de cada negocio con su ORIGEN y su fecha (hasta = 'infinity' → para siempre, solo regalo).
 -- Al vencer un regalo, oferta o prueba el módulo se apaga solo (los datos quedan). Con 🔁 renovación automática: precio_congelado y
--- 3 días de gracia si el cobro falla. Cada alta, cambio o quita queda en cfx_modulos_historial (quién, cuándo, por qué).
+-- días de gracia si el cobro falla. Cada alta, cambio o quita queda en cfx_modulos_historial (quién, cuándo, por qué).
 alter table public.cfx_modulos_negocio drop constraint if exists cfx_modulos_negocio_origen_check;
 alter table public.cfx_modulos_negocio add constraint cfx_modulos_negocio_origen_check
   check (origen in ('prueba', 'pago', 'regalo', 'campana', 'cupon', 'transicion', 'referido'));
@@ -31,6 +31,36 @@ alter table public.cfx_modulos_negocio add column if not exists renovacion_auto 
 alter table public.cfx_modulos_negocio add column if not exists nota text;
 alter table public.cfx_modulos_negocio add column if not exists quien text;
 alter table public.cfx_modulos_negocio add column if not exists aviso_falla timestamptz;
+-- G235 💳 El automático falló (Mercado Pago lo pausó o lo canceló sin que la persona lo pidiera): conserva el módulo los días de gracia.
+alter table public.cfx_modulos_negocio add column if not exists auto_falla boolean not null default false;
+-- G235 🎉 Temporadas de venta (la parte 5 suma el calendario, los textos y el OK): pct = descuento (tope 30), items null = todos los módulos sueltos.
+create table if not exists public.cfx_temporadas (
+  id     bigserial primary key,
+  clave  text not null,
+  nombre text not null,
+  desde  date not null,
+  hasta  date not null,
+  pct    int check (pct between 1 and 30),
+  items  text[],
+  activa boolean not null default false,
+  creado timestamptz not null default now(),
+  check (hasta >= desde)
+);
+-- El precio de temporada que pidió cada negocio. Los pagos se cuentan en cfx_pagos.temp (aprobados y no devueltos): 0 = solo lo pidió. fin = lo perdió.
+create table if not exists public.cfx_modulos_temporada (
+  id        bigserial primary key,
+  negocio   uuid not null,
+  modulo    text not null,
+  temporada bigint not null,
+  nombre    text not null default '',
+  precio    int not null check (precio > 0),
+  fin       timestamptz,
+  creado    timestamptz not null default now(),
+  unique (negocio, modulo, temporada)
+);
+alter table public.cfx_temporadas enable row level security;
+alter table public.cfx_modulos_temporada enable row level security;
+revoke all on public.cfx_temporadas, public.cfx_modulos_temporada from anon, authenticated;
 create table if not exists public.cfx_modulos_historial (
   id      bigserial primary key,
   negocio uuid not null,
@@ -76,9 +106,9 @@ language plpgsql security definer set search_path = '' as $$
 begin
   if tg_op = 'INSERT' then new.obtenido := coalesce(new.obtenido, now());
   elsif new.hasta > now() and ((old.origen = 'prueba' and new.origen = 'pago')
-      or old.hasta < now() - make_interval(days => greatest(0, least(10, coalesce((public.cfx_venta() ->> 'gracia_dias')::int, 3))))) then new.obtenido := now();
+      or old.hasta < now() - make_interval(days => public.cfx_gracia())) then new.obtenido := now();
   end if;
-  if tg_op = 'UPDATE' and old.hasta < now() - make_interval(days => greatest(0, least(10, coalesce((public.cfx_venta() ->> 'gracia_dias')::int, 3)))) then
+  if tg_op = 'UPDATE' and old.hasta < now() - make_interval(days => public.cfx_gracia()) then
     new.precio_lanz := null;  -- G230 🔒 venció sin pagar a tiempo: vuelve al precio normal
   end if;
   return new;
@@ -222,6 +252,11 @@ create or replace function public.cfx_venta() returns jsonb
 language sql stable security definer set search_path = '' as $$
   select coalesce((select valor from public.cfx_config where clave = 'modulos_venta'), '{}'::jsonb)
 $$;
+-- 💳 Días para arreglar un cobro que falló (módulo y precio). G235: 7 para todos; quien tenía menos sube UNA vez (gracia_v), después manda lo que ponga el CM.
+create or replace function public.cfx_gracia() returns int
+language sql stable security definer set search_path = '' as $$ select greatest(0, least(10, coalesce((public.cfx_venta() ->> 'gracia_dias')::int, 7))) $$;
+revoke all on function public.cfx_gracia() from public, anon, authenticated;
+update public.cfx_config set valor = valor || jsonb_build_object('gracia_v', 7, 'gracia_dias', greatest(7, coalesce((valor ->> 'gracia_dias')::int, 7))) where clave = 'modulos_venta' and not valor ? 'gracia_v';
 -- G195: precio de LISTA al mes de un módulo (sin descuentos): 📅 programado ya vigente > el suyo > el general. Base sin registro: como antes.
 create or replace function public.cfx_modulo_lista(p_modulo text) returns int
 language plpgsql stable security definer set search_path = '' as $$
@@ -356,11 +391,11 @@ end $$;
 
 -- G195 · UNA sola regla de acceso: prendido y (venta apagada = como antes · 🎁 gratis para todos vigente · ⭐ incluido en Premium y el
 -- negocio es Premium · derecho vigente: pago, prueba, regalo, campaña, cupón, transición o referido; con 🔁 renovación automática,
--- 3 días de gracia si el cobro falló).
+-- días de gracia si el cobro falló).
 create or replace function public.cfx_modulo_derecho(p_modulo text, p_negocio uuid) returns boolean
 language sql stable security definer set search_path = '' as $$
   select exists (select 1 from public.cfx_modulos_negocio m where m.negocio = p_negocio and m.modulo = p_modulo
-    and (m.hasta > now() or (m.renovacion_auto and m.hasta > now() - make_interval(days => greatest(0, least(10, coalesce((public.cfx_venta() ->> 'gracia_dias')::int, 3)))))))
+    and (m.hasta > now() or ((m.renovacion_auto or m.auto_falla) and m.hasta > now() - make_interval(days => public.cfx_gracia()))))
 $$;
 -- G210 🚀 (parte 4) ¿Hay filas de este negocio en esta tabla? Barato (exists) y nunca lanza error: sin la tabla o la columna → false.
 -- Lo usan cfx_modulo_usado_nucleo y el gancho cfx_modulo_usado_app(clave, negocio) de cada app. p_col puede ser uuid o text (se compara como texto).
@@ -481,7 +516,7 @@ begin
         hasta = case when p_dias >= 36500 then 'infinity'::timestamptz else greatest(x.hasta, now()) + make_interval(days => p_dias) end;
       continue;
     end if;
-    -- G195: 🔁 si tiene renovación automática viva de este producto, queda marcada (precio congelado + 3 días de gracia).
+    -- G195: 🔁 si tiene renovación automática viva de este producto, queda marcada (precio congelado + días de gracia).
     insert into public.cfx_modulos_negocio as m (negocio, modulo, hasta, origen, renovacion_auto, precio_congelado)
     select p_negocio, k, case when p_dias >= 36500 then 'infinity'::timestamptz else now() + make_interval(days => p_dias) end, p_origen,
            s.id is not null, s.monto
@@ -490,6 +525,7 @@ begin
         and k = any(public.cfx_venta_modulos(x.producto)) order by x.created_at desc limit 1) s on true
     on conflict (negocio, modulo) do update set hasta = case when p_dias >= 36500 then 'infinity'::timestamptz else greatest(m.hasta, now()) + make_interval(days => p_dias) end,
       origen = case when excluded.origen = 'prueba' then m.origen else excluded.origen end, avisado = null, aviso_falla = null,
+      auto_falla = case when excluded.origen = 'pago' then false else m.auto_falla end,
       renovacion_auto = case when excluded.origen = 'pago' then excluded.renovacion_auto else m.renovacion_auto end,
       precio_congelado = case when excluded.origen = 'pago' then excluded.precio_congelado else m.precio_congelado end
     returning hasta into h;
@@ -544,7 +580,7 @@ begin
       from public.cfx_modulos_ofertas o where o.activo and public.cfx_modulos_hoy() between o.desde and o.hasta and public.cfx_modulo_segmento_ok(o.segmento, o.nuevos_dias, o.negocios, n)), '[]'),
     'modulos', coalesce((select jsonb_agg(jsonb_build_object('clave', k, 'nombre', coalesce(r.nombre, c.nombre, k), 'detalle', coalesce(r.detalle, c.detalle, ''), 'icono', r.icono,
         'precio', (q.pn ->> 'precio')::int, 'lista', (q.pn ->> 'lista')::int, 'base', (q.pn ->> 'base')::int, 'oferta', q.pn -> 'oferta', 'cantidad_pct', q.pn -> 'cantidad',
-        'lanzamiento', q.pn -> 'lanzamiento', 'conserva', q.pn -> 'conserva',  -- G230 🔒 {precio, normal, hasta, limite}: su precio de lanzamiento (null = no conserva)
+        'lanzamiento', q.pn -> 'lanzamiento', 'conserva', q.pn -> 'conserva', 'precio_anual', (q.pn ->> 'anual')::int, 'temporada', q.pn -> 'temporada', 'falla', q.pn -> 'falla',  -- G235 🎉 (al mes, si paga el año) · G230 🔒 {precio, normal, hasta, limite}: su precio de lanzamiento (null = no conserva)
         'vende', q.vende, 'apagado', not public.cfx_modulo(k), 'activo', q.activo, 'plan', q.plan, 'con_premium', coalesce(r.premium, false),
         'hasta', m.hasta, 'siempre', m.hasta = 'infinity'::timestamptz, 'origen', m.origen, 'renovacion', coalesce(m.renovacion_auto, false), 'congelado', m.precio_congelado,
         'por_que', m.nota, 'gracia', m.hasta <= now() and q.derecho,
@@ -571,7 +607,7 @@ begin
     'proximos', public.cfx_proximos_tienda(n, auth.uid()),  -- G235 🔜 lo que sale en los próximos días (avisos.sql)
     'packs', coalesce((select jsonb_agg(jsonb_build_object('clave', p.key, 'nombre', p.value ->> 'nombre', 'detalle', coalesce(p.value ->> 'detalle', ''),
         'destacado', coalesce((p.value ->> 'destacado')::boolean, false), 'modulos', to_jsonb(q.ms),
-        'precio', (public.cfx_modulo_precio_neg(p.key, n, null) ->> 'precio')::int, 'lista', coalesce((p.value ->> 'precio')::int, 0), 'oferta', public.cfx_modulo_precio_neg(p.key, n, null) -> 'oferta',
+        'precio', (public.cfx_modulo_precio_neg(p.key, n, null) ->> 'precio')::int, 'precio_anual', (public.cfx_modulo_precio_neg(p.key, n, null) ->> 'anual')::int, 'lista', coalesce((p.value ->> 'precio')::int, 0), 'oferta', public.cfx_modulo_precio_neg(p.key, n, null) -> 'oferta',
         'suelto', (select coalesce(sum(public.cfx_venta_precio(x)), 0) from unnest(q.ms) x),
         'links', v #> array['links', p.key], 'nota', public.cfx_modulo_pronto(p.key), 'premium', public.cfx_pack_premium(p.key),  -- G198 #6 💎 trae ⭐ Premium
         'pronto', (select coalesce(jsonb_agg(x), '[]') from unnest(q.ms) x where public.cfx_modulo_nota(x) is not null)) order by coalesce((p.value ->> 'precio')::int, 0))
@@ -642,15 +678,16 @@ begin
 end $$;
 
 -- G195 🔔 Avisos (cron diario): vence en 3 días (pago/prueba) o 7 días (regalo, campaña, cupón, transición, referido) · 💳 cobro automático
--- falló (3 días de gracia antes de apagarse) · 📅 precio programado: avisa N días antes a quien paga a mano y lo aplica el día que parte.
+-- falló (cfx_gracia días antes de apagarse) · 📅 precio programado: avisa N días antes a quien paga a mano y lo aplica el día que parte.
 create or replace function public.cfx_modulos_avisar() returns int
 language plpgsql security definer set search_path = '' as $$
-declare r record; q record; c int := 0; g int := greatest(0, least(10, coalesce((public.cfx_venta() ->> 'gracia_dias')::int, 3)));
+declare r record; q record; c int := 0; g int := public.cfx_gracia();
         ad int := greatest(1, least(60, coalesce((public.cfx_venta() ->> 'aviso_precio_dias')::int, 7)));
 begin
   for r in select m.negocio, min(m.hasta) hasta, bool_and(m.origen in ('pago', 'prueba')) pagados,
                   string_agg(coalesce(k.nombre, m.modulo), ', ' order by m.modulo) nombres,
-                  min(m.hasta) filter (where l.c is not null) lanz_hasta  -- G230 🔒 conserva un precio de lanzamiento
+                  min(m.hasta) filter (where l.c is not null) lanz_hasta,  -- G230 🔒 conserva un precio de lanzamiento
+                  min(m.hasta) filter (where m.origen = 'pago' and public.cfx_temporada_viva(m.modulo, m.negocio) is not null) temp_hasta  -- G235 🎉
            from public.cfx_modulos_negocio m left join public.cfx_modulos_registro k on k.clave = m.modulo
            cross join lateral (select case when m.precio_lanz is not null then public.cfx_modulo_conserva(m.modulo, m.negocio) end c) l
            where m.avisado is null and not m.renovacion_auto and m.hasta <> 'infinity'::timestamptz and m.modulo <> 'equipos'
@@ -660,7 +697,8 @@ begin
     begin
       perform public.cfx_avisar(r.negocio, case when r.pagados then '🧩 Tus módulos vencen pronto' else '🎁 Tu regalo de módulos termina pronto' end, left(r.nombres, 120) || ' · ' ||
         case when r.pagados then 'vence el ' else 'termina el ' end || to_char(r.hasta at time zone 'America/Santiago', 'DD/MM') ||
-        '. Después se apaga (tus datos quedan). ' || case when r.lanz_hasta is null then 'Renuévalo en 🧩 Módulos y no pierdes nada.'
+        '. Después se apaga (tus datos quedan). ' || case when r.lanz_hasta is null and r.temp_hasta is not null then 'Renueva en 🧩 Módulos para no perder tu precio de temporada.'
+          when r.lanz_hasta is null then 'Renuévalo en 🧩 Módulos y no pierdes nada.'
           else 'Renueva antes del ' || to_char(r.lanz_hasta at time zone 'America/Santiago', 'DD/MM') || ' en 🧩 Módulos para no perder tu precio de lanzamiento.' end);
     exception when foreign_key_violation then null;  -- G197: cuenta borrada → sin aviso (antes caía la tarea entera y nadie recibía el suyo)
     end;
@@ -670,14 +708,14 @@ begin
   end loop;
   for r in select m.negocio, string_agg(coalesce(k.nombre, m.modulo), ', ' order by m.modulo) nombres
            from public.cfx_modulos_negocio m left join public.cfx_modulos_registro k on k.clave = m.modulo
-           where m.renovacion_auto and m.aviso_falla is null and m.hasta < now() and m.hasta > now() - make_interval(days => g)
+           where (m.renovacion_auto or m.auto_falla) and m.aviso_falla is null and m.hasta < now() and m.hasta > now() - make_interval(days => g)
            group by m.negocio limit 500 loop
     begin
       perform public.cfx_avisar(r.negocio, '⚠️ No pudimos cobrar tu renovación', left(r.nombres, 120) || ': revisa tu tarjeta en Mercado Pago. Tienes ' || g ||
         ' días antes de que se apague (tus datos quedan).');
     exception when foreign_key_violation then null;
     end;
-    update public.cfx_modulos_negocio set aviso_falla = now() where negocio = r.negocio and renovacion_auto and aviso_falla is null and hasta < now();
+    update public.cfx_modulos_negocio set aviso_falla = now() where negocio = r.negocio and (renovacion_auto or auto_falla) and aviso_falla is null and hasta < now();
     c := c + 1;
   end loop;
   for r in select g2.clave, g2.nombre, g2.precio_prox, g2.precio_desde from public.cfx_modulos_registro g2
@@ -694,6 +732,7 @@ begin
     c := c + 1;
   end loop;
   update public.cfx_modulos_negocio set precio_lanz = null where precio_lanz is not null and hasta < now() - make_interval(days => g);  -- G230 🔒 vencido
+  perform public.cfx_temporada_diario();  -- G235 🎉 cierra los precios perdidos, busca pagos devueltos y avisa las 🔁 que quedaron más caras
   update public.cfx_modulos_registro set precio = precio_prox, precio_prox = null, precio_desde = null, precio_avisado = null, editado = now()
   where precio_prox is not null and precio_desde <= public.cfx_modulos_hoy();
   return c;
@@ -705,6 +744,7 @@ language sql security definer set search_path = '' as $$
   delete from public.cfx_modulos_negocio where negocio = p_negocio;
   delete from public.cfx_modulos_pruebas where negocio = p_negocio;
   delete from public.cfx_modulos_pendientes where negocio = p_negocio;
+  delete from public.cfx_modulos_temporada where negocio = p_negocio;
 $$;
 
 -- ---------- Centro de Mando ----------
@@ -758,7 +798,7 @@ begin
     raise exception 'Descuento por cantidad: desde 2 módulos y hasta 90 %%'; end if;
   if coalesce((v ->> 'retener_meses')::numeric, 0) not between 0 and 3 or coalesce((v ->> 'referido_dias')::numeric, 30) not between 0 and 365
      or coalesce((v ->> 'transicion_meses')::numeric, 3) not between 0 and 12 or coalesce((v ->> 'aviso_precio_dias')::numeric, 7) not between 1 and 60
-     or coalesce((v ->> 'gracia_dias')::numeric, 3) not between 0 and 10 then
+     or coalesce((v ->> 'gracia_dias')::numeric, 7) not between 0 and 10 then
     raise exception 'Revisa: oferta para quedarse 0-3 meses, referidos 0-365 días, transición 0-12 meses, aviso de precio 1-60 días, gracia 0-10 días';
   end if;
   if coalesce((v ->> 'precio')::numeric, 990) < 1 then raise exception 'El precio general nunca es 0 (para regalar usa 🎁 Gratis para todos en la ficha)'; end if;

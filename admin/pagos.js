@@ -67,11 +67,12 @@
     const out = await Promise.all(conectadas().map(async (a) => { try { return [a, await M().rpcDe(M().cliente(a), 'cfx_mp_subs_admin')]; } catch (x) { return [a, null]; } }));
     const it = [];
     out.forEach((r) => { if (r[1]) (r[1].items || []).forEach((x) => it.push(Object.assign({ app: r[0].nombre.split(' ·')[0] }, x))); });
-    const act = it.filter((x) => x.estado === 'activa').length;
+    const act = it.filter((x) => x.estado === 'activa').length, caras = it.filter((x) => x.cara), plata = (n) => '$' + (+n || 0).toLocaleString('es-CL');  // G235: cara = bajaste el precio y Mercado Pago sigue cobrando el de antes
     const fe = (f) => f ? new Date(f).toLocaleDateString('es-CL') : '';
-    z.innerHTML = '<details style="margin-top:8px"><summary>🔁 Renovaciones automáticas: ' + act + ' activa' + (act === 1 ? '' : 's') + '</summary>' +
+    z.innerHTML = '<details style="margin-top:8px"><summary>🔁 Renovaciones automáticas: ' + act + ' activa' + (act === 1 ? '' : 's') + (caras.length ? ' · ⚠️ ' + caras.length + ' más cara' + (caras.length === 1 ? '' : 's') : '') + '</summary>' +
+      (caras.length ? '<p class="sub">⚠️ Pagan más que el precio normal de hoy: en Mercado Pago el monto es fijo. Diles que quiten la renovación y la activen de nuevo.</p>' : '') +
       (it.length ? it.map((x) => '<div class="fila"><span class="grow">' + esc(x.app) + ' · ' + esc(x.nombre || x.email) + '<br><small class="sub">' + esc(x.producto ? '🧩 ' + x.producto : '⭐ Premium') + ' · $' + (+x.monto || 0).toLocaleString('es-CL') +
-        (x.periodo === 'anual' ? '/año' : '/mes') + ' · ' + (x.cobros ? x.cobros + ' cobro(s), último ' + fe(x.ultimo) : '1.er cobro ' + fe(x.inicio)) + '</small></span><span class="pill ' + (x.estado === 'activa' ? 'ok' : 'warn') + '">' + esc(x.estado) + '</span></div>').join('')
+        (x.periodo === 'anual' ? '/año' : '/mes') + ' · ' + (x.cobros ? x.cobros + ' cobro(s), último ' + fe(x.ultimo) : '1.er cobro ' + fe(x.inicio)) + (x.temporada ? ' · 🎉 temporada' : '') + (x.cara ? '<br>⚠️ Hoy el normal es ' + plata(x.normal) : '') + '</small></span><span class="pill ' + (x.estado === 'activa' ? 'ok' : 'warn') + '">' + esc(x.estado) + '</span></div>').join('')
         : '<p class="sub">Aún nadie. Aparece cuando alguien marca "🔁 Renovar solo" al pagar con Mercado Pago.</p>') + '</details>';
   }
   async function mpGuardar(tk, activo) {
@@ -152,6 +153,7 @@
         '<span class="pill ' + (g.estado === 'aprobado' ? 'ok' : g.estado === 'rechazado' ? 'bad' : 'warn') + '">' + g.estado + '</span></div>' +
         '<p class="sub">' + esc(g.email) + ' · ' + (g.rol === 'negocio' ? 'Negocio' : g.rol === 'cliente' ? 'Cliente' : 'Otro') + ' · ' + (PERIODO[g.periodo] || g.periodo) + (g.meses ? ' (' + g.meses + ')' : '') + (g.producto ? ' · 🧩 ' + esc(g.producto) : '') + ' · <b>' + pesos(g.monto) + '</b> por ' + (MEDIO[g.medio] || g.medio) +
         ' · ' + A.hace(g.creado) + (g.aprobados ? ' · ya pagó ' + g.aprobados + ' vez/veces' : ' · primer pago') + (g.cupon ? ' · 🏷️ ' + esc(g.cupon) : '') +
+        (g.temp_precio ? ' · 🎉 temporada ' + pesos(g.temp_precio) + '/mes' : '') + (g.devuelto ? ' · <b>↩️ devuelto</b>' : '') +
         (g.cupon_no ? '<br><b>⚠️ El cupón es solo para la primera compra y esta cuenta ya tiene un pago aprobado.</b> Por lo que pagó van ' + g.sugeridos + ' días.' : '') + (g.nota ? '<br>' + esc(g.nota) : '') + (g.motivo ? '<br>Motivo: ' + esc(g.motivo) : '') +
         (g.estado === 'aprobado' && g.dias ? '<br>' + g.dias + ' días de ' + (g.producto ? 'módulo' : 'Premium') + (g.hasta ? ' · activo hasta ' + esc(new Date(g.hasta).toLocaleDateString('es-CL')) : '') : '') +
         // G87 K: 🎁 regalo o 🔑 respaldo (no se pudo activar solo): la key de 1 uso, para reenviarla si la persona la pierde.
@@ -159,7 +161,8 @@
         (g.estado === 'pendiente' && (g.medio === 'mp' || g.medio === 'flow') ? '<p class="sub">⏳ Abrió ' + (g.medio === 'flow' ? 'Flow' : 'Mercado Pago') + ': se aprueba solo apenas pague (se revisa cada 1 min).</p><div class="btns-s"><button type="button" class="small ghost" data-mp="' + i + '">🔄 Revisar ahora</button><button type="button" class="small ghost" data-no="' + i + '">Cerrar</button></div>' :
         g.estado === 'pendiente' ? '<div class="btns-s">' + (g.con_comprobante ? '<button type="button" class="small ghost" data-v="' + i + '">Ver comprobante</button>' : '') +
           '<button type="button" class="small" data-ok="' + i + '">Aprobar</button><button type="button" class="small ghost" data-no="' + i + '">Rechazar</button></div>' :
-          g.estado === 'aprobado' ? boletaHtml(g, i) + (global.CFX_COMPROBANTE ? '<div class="btns-s"><button type="button" class="small ghost" data-cb="' + i + '">🧾 Comprobante</button></div>' : '') : '') + '</div>').join('') ||
+          g.estado === 'aprobado' ? boletaHtml(g, i) + (global.CFX_COMPROBANTE ? '<div class="btns-s"><button type="button" class="small ghost" data-cb="' + i + '">🧾 Comprobante</button></div>' : '') +
+            (g.producto && 'devuelto' in g ? '<div class="btns-s"><button type="button" class="small ghost" data-dev="' + i + '">' + (g.devuelto ? 'Quitar marca de devuelto' : '↩️ Marcar como devuelto') + '</button></div>' : '') : '') + '</div>').join('') ||
         '<p class="empty">' + (filtro === 'pendiente' ? 'No hay pagos por revisar 🎉' : 'Sin pagos') + '</p>');
     cont.onclick = async (ev) => {
       const bc = ev.target.closest('[data-bcop]');
@@ -171,7 +174,13 @@
         catch (x) { toast(nf(x)); }
         return;
       }
-      const b = ev.target.closest('[data-v],[data-ok],[data-no],[data-cb],[data-mp]'); if (!b) return;
+      const b = ev.target.closest('[data-v],[data-ok],[data-no],[data-cb],[data-mp],[data-dev]'); if (!b) return;
+      if (b.dataset.dev) {  // G235: un pago devuelto no cuenta entre los 3 de temporada
+        const g = filas[+b.dataset.dev], si = !g.devuelto;
+        if (si && global.CFX_DIALOGO && !await global.CFX_DIALOGO.confirmar('¿Ya devolviste los ' + pesos(g.monto) + '? Aquí solo se anota: la plata se devuelve en ' + (g.medio === 'mp' ? 'Mercado Pago' : g.medio === 'flow' ? 'Flow' : 'tu banco') + ' y los días del módulo no cambian.')) return;
+        try { await M().rpcDe(M().cliente(g.app), 'cfx_pago_devuelto', { p_id: g.id, p_si: si }); toast(si ? '↩️ Marcado como devuelto' : 'Listo'); lista(); } catch (x) { toast(nf(x)); }
+        return;
+      }
       if (b.dataset.cb) return comprobante(filas[+b.dataset.cb]);
       if (b.dataset.mp) { const g = filas[+b.dataset.mp]; try { const r = await M().rpcDe(M().cliente(g.app), 'cfx_mp_revisar_admin', { p_id: g.id }); toast(r === 'aprobado' ? '✅ Pagado: plan activado' : 'Aún no paga en ' + (g.medio === 'flow' ? 'Flow' : 'Mercado Pago')); lista(); } catch (x) { toast(nf(x)); } return; }
       const g = filas[+(b.dataset.v || b.dataset.ok || b.dataset.no)], c = M().cliente(g.app);

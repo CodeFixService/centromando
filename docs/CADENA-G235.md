@@ -104,10 +104,21 @@ m. A quien ya tiene un precio (congelado o de lanzamiento) no se le cambia nada.
 - La tienda trae `proximos` aparte: una app sin actualizar no los muestra ni los vende.
 - Probado: `node --check`, SQL 2 veces en la base del CM y `pruebas/g235_proximo.sql` completo (**parte 6: correrlo dentro de g235.js**). Vistos a 320 px: tienda, hoja, tarjeta y pop-ups. Sin ver: el panel del CM.
 
-### ⬜ 4/6 Precio de temporada y pago automático (la parte delicada)
+### ✅ 4/6 Precio de temporada y pago automático (la parte delicada)
 - Reglas a → m en el servidor, y los textos de `pagos.js` y `modulos.js`. Un solo lugar calcula el precio: lo que se ve = lo que se cobra (pago suelto, transferencia, Flow y automático).
 - Revisar el estado 'pausada'/'cancelada' por falla (regla g) y el aviso de suscripciones caras (regla j).
 - Escribir los casos en `pruebas/g235.js` para la parte 6, sin correr nada más.
+
+**Notas de la parte 4 (rama `claude/g235-parte4`):**
+- `nucleo/sql/temporadas.sql` (ya en la lista de `sincronizar.py`). Tablas en `modulos_venta.sql`: `cfx_temporadas` {clave, nombre, desde, hasta, pct ≤ 30, items (null = todos), activa} y `cfx_modulos_temporada` (el precio de cada negocio). **Parte 5: ampliar `cfx_temporadas`, no crear otra.** Interruptor general: `cfx_config` 'temporadas' {"descuentos": false}; apagarlo no le quita el precio a quien ya lo tiene.
+- Un solo lugar decide: `cfx_modulo_precio_neg` = el más bajo entre `cfx_modulo_precio_normal` (lo de antes, con el tope anunciado) y la temporada. Devuelve `precio`, `anual`, `normal`, `temporada` {total, pct, hasta, quedan, mia, auto…} y `falla`. La ventana usa `cfx_modulo_cotizar`; si el precio cambió mientras estaba abierta, pregunta antes de cobrar.
+- Los 3 pagos se cuentan en `cfx_pagos.temp` (aprobados, no regalo ni `devuelto`): sirve para los resultados de la parte 5, y `cfx_mp_subs.temp` para el automático. Compras de una temporada = `temp` unido a `cfx_modulos_temporada.temporada`.
+- Falló ≠ desactivó: `cfx_mp_subs.baja` ('persona' o 'falla') y `falla_hasta`. Una pausa siempre se trata como falla. Sirve también para el automático de siempre, sin temporada.
+- `cfx_gracia()` = 7. Quien tenía menos guardado sube a 7 UNA vez (`gracia_v`); después manda el CM. Solo módulos: Premium y equipos extra no tienen gracia, siguen igual.
+- Decidido: un regalo se cobra al precio normal · si gana la temporada, el cupón no se gasta · quien tiene pagado un año vigente no entra · si el camino normal sale más bajo, ese pago no cuenta entre los 3 · "devuelto" se marca en CM → Pagos (Mercado Pago se revisa solo cada día) y no quita días.
+- El aviso de caras (j) sale en CM → Pagos → 🔁 Renovaciones automáticas y una vez como aviso.
+- Pruebas: `node pruebas/g235.js` corre todos los `pruebas/g235_*.sql`. **Parte 6: falta `g235_turno.sql`** (máximo, prioridad, pausa y pago que siempre llega).
+- Probado: `node --check`, SQL 2 veces en la base del CM, 41 casos de precio y 30 de la parte 3. Vistas a 320 px la tienda y la ventana de pago. Sin probar: Mercado Pago real (en la prueba es simulado) y sin ver los cambios de CM → Pagos.
 
 ### ⬜ 5/6 Temporadas, teléfono y resultados
 - Calendario de temporadas (10, 11, 12) por app con texto y diseño listos, OK 10 días antes, descuento que parte y termina solo. **Los descuentos parten apagados**, con un interruptor general que recuerda hacer antes la compra real con Mercado Pago.

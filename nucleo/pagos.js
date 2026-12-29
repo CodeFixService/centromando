@@ -143,7 +143,14 @@
     cargando = false; capa.removeEventListener('cancel', alCancelar);
     // comoNegocio: la app pide el pago de negocio aunque la cuenta aún no lo sea (Estaciona: al publicar el primer estacionamiento).
     if (o.comoNegocio && e.yo && e.yo.rol === 'cliente') e.yo.rol = 'negocio';
-    const pr = o.producto || null;  // G19: módulo o pack (nunca obligatorio)
+    let pr = o.producto || null;  // G19: módulo o pack (nunca obligatorio)
+    // G235 💲 El precio de AHORA lo da la base (el mismo que se cobra): { sin, con (cupón), regalo, normal, temporada, falla }. Base antigua: el que trae la tienda.
+    let cot = null;
+    if (pr && !/^equipos_/.test(pr.clave || '')) {
+      try { cot = await o.rpc('cfx_modulo_cotizar', { p_item: pr.clave }); } catch (x) { cot = null; }
+      if (abierta !== capa) return;
+      if (cot && cot.sin) pr = Object.assign({}, pr, { mensual: cot.sin.mensual, anual: cot.sin.anual }); else cot = null;
+    }
     let obligatorio = !pr && !!(o.obligatorio || e.bloqueado || (o.comoNegocio && e.debe_inicio));
     const c = e.config || {}, t = c.transferencia || {};
     // G85: un solo pago general para las 7 apps: ⚡ Mercado Pago automático, 🔗 link general abierto y 🏦 transferencia.
@@ -167,7 +174,7 @@
     const subHtml = () => !miSub ? '' : miSub.estado === 'pendiente'
       ? '<div class="cp-ok cp-sub"><b>' + IC('⏳ ', 'arena') + 'Falta autorizar tu tarjeta</b><br><small>Renovación automática ' + cada(miSub.periodo) + ' · ' + pesos(miSub.monto) + '. Si ya la autorizaste en Mercado Pago, toca Revisar.</small>' +
         '<div class="cp-fila"><button type="button" class="cp-si" data-subrev>' + IC('🔄 ', 'refrescar') + 'Ya autoricé, revisar</button><button type="button" data-subq>Quitar</button></div><p class="cp-err" id="cpSubErr" style="margin:4px 0 0;min-height:0"></p></div>'
-      : '<div class="cp-ok cp-sub"><b>' + IC('🔁 ', 'repetir') + 'Se renueva solo ' + cada(miSub.periodo) + '</b> · ' + pesos(miSub.monto) + '<br><small>' + (miSub.estado === 'pausada' ? IC('⏸️ ', 'pausa') + 'Pausada en Mercado Pago. ' : '') +
+      : '<div class="cp-ok cp-sub"><b>' + IC('🔁 ', 'repetir') + 'Se renueva solo ' + cada(miSub.periodo) + '</b> · ' + pesos(miSub.monto) + '<br><small>' + (miSub.estado === 'pausada' ? IC('⏸️ ', 'pausa') + (cot && !obligatorio && e.mp ? 'Pausada en Mercado Pago: marca <b>Renovar solo</b> aquí abajo para activarla de nuevo. ' : 'Pausada en Mercado Pago. ') : '') +
         (miSub.cobros ? miSub.cobros + (miSub.cobros === 1 ? ' cobro' : ' cobros') + ' · último el ' + fechaL(miSub.ultimo) : '1.er cobro el ' + fechaL(miSub.inicio)) + '. Si la quitas, lo pagado sigue activo hasta que venza.</small>' +
         '<div class="cp-fila"><button type="button" data-subq>Quitar renovación automática</button></div><p class="cp-err" id="cpSubErr" style="margin:4px 0 0;min-height:0"></p></div>';
     // G87 K: 🔑 keys que compré (🎁 regalo o respaldo): siempre a la vista para copiarlas.
@@ -209,30 +216,51 @@
     } else {
       let cupon = null;  // { codigo, pct }: descuento sobre el precio del plan (no sobre "otro monto")
       const conCupon = (p) => cupon && !o._renovar ? Math.round(p * (100 - cupon.pct) / 100) : p;
-      const base = () => plan.k === 'otro' ? Math.round(Number((caja.querySelector('#cpOtro') || {}).value || o._otro || 0)) : conCupon(plan.k === 'meses' ? plan.p * plan.m : plan.p);
+      // Precio de un plan: en módulos, el que dio la base (regalo = sin temporada; 🔁 = sin cupón).
+      const esRegalo = () => !!o._regalo && !o._renovar && !!AUTO[medio];
+      const final = (x) => cot && cot.sin[x.k] != null ? (esRegalo() ? cot.regalo : cupon && cot.con && !o._renovar ? cot.con : cot.sin)[x.k] : conCupon(x.k === 'meses' ? x.p * x.m : x.p);
+      const conCargo = (p) => p + Math.ceil(p * PCT[medio] / 100);
+      // G235 🎉 El trato de la temporada antes de pagar, con el total según cómo paga. El automático es solo de Mercado Pago: con Webpay o transferencia no se ofrece.
+      const tratoTemp = () => {
+        const T = cot && cot.temporada, F = cot && cot.falla;
+        if (esRegalo() || !(T || F)) return '';
+        const caja = (t, d) => '<div class="cp-ok" data-temp><b>' + t + '</b><br><small>' + d + '</small></div>';
+        if (F && F.periodo === plan.k) return caja(IC('⚠️ ', 'alerta') + 'Tu pago automático falló', 'Hasta el ' + fechaL(F.hasta) + ' conservas tu precio de ' + pesos(conCargo(final(plan))) + (medio === 'mp' ? '. Vuelve a activarlo aquí para mantenerlo.' : '. Para mantenerlo, actívalo de nuevo con Mercado Pago.'));
+        if (!T || (cupon && !o._renovar && !cot.cupon_no)) return '';
+        if (plan.k !== 'mensual') return '<div class="cp-ayuda" data-temp>El precio de ' + esc(T.nombre) + ' es solo para el pago de 1 mes.</div>';
+        const X = pesos(conCargo(T.precio)), Y = pesos(conCargo(cot.normal)), n = T.mia ? T.quedan : 3;
+        const auto = medio === 'mp' ? ' Con pago automático mantienes ' + X + ' mientras esté activo. Si lo desactivas después del tercer pago, pagas el precio normal, hoy ' + Y + '.' : '';
+        return caja(IC('🎉 ', 'chispa') + (T.mia ? 'Tu precio de ' + esc(T.nombre) : esc(T.nombre) + ' −' + (+T.pct || 0) + '% hasta el ' + fechaL(T.hasta + 'T12:00:00')) + (T.normal > T.precio ? ' <s>' + Y + '</s>' : ''),
+          (n > 0 ? 'Pagas ' + X + ' al mes por ' + (n === 1 ? '1 pago' : n + ' pagos') + (T.mia ? ' más' : '') + '.' + (auto || ' Después pagas el precio normal, hoy ' + Y + '.')
+            : 'Este pago es a ' + X + '.' + (medio === 'mp' ? ' Activa el pago automático para mantenerlo. Sin él, el próximo es al precio normal, hoy ' + Y + '.' : ' El próximo es al precio normal, hoy ' + Y + '.')) +
+          (cot.cupon_no && cupon && !o._renovar ? ' Este precio ya es más bajo que con tu cupón, así que no lo gastas.' : ''));
+      };
+      // Lo que se vio = lo que se cobra: si cambió mientras la ventana estaba abierta, se pregunta antes de salir a pagar.
+      const mismo = async (r) => !(r.monto > monto()) || !window.CFX_DIALOGO || await window.CFX_DIALOGO.confirmar('El precio cambió: ahora el total es ' + pesos(r.monto) + '. ¿Seguir?', { si: 'Seguir' });
+      const base = () => plan.k === 'otro' ? Math.round(Number((caja.querySelector('#cpOtro') || {}).value || o._otro || 0)) : final(plan);
       const cargo = () => Math.ceil(base() * PCT[medio] / 100);
       const monto = () => base() + cargo();
       const linea = (a, b, cls) => '<div class="cp-linea' + (cls ? ' ' + cls : '') + '"><span>' + a + '</span><b>' + b + '</b></div>';
       const datos = [['Titular', t.titular], ['RUT', t.rut], ['Banco', t.banco], ['Tipo de cuenta', t.tipo], ['N° de cuenta', t.numero], ['Correo', t.correo]].filter((x) => x[1]);
       const pintar = () => {
         const pc = PCT[medio], url = medio === 'link' ? c.link : '', mp = !!AUTO[medio];
-        const ren = medio === 'mp' && (plan.k === 'mensual' || plan.k === 'anual') && !obligatorio && !miSub;
+        const ren = medio === 'mp' && (plan.k === 'mensual' || plan.k === 'anual') && !obligatorio && (!miSub || (miSub.estado === 'pausada' && !!cot));
         if (!ren) o._renovar = false;
         const precio = (x) => x.k === 'meses' ? x.p * x.m : x.p;
         // 🏷️ Cupón bien a la vista (Premium; G195: también módulos, con sus cupones de módulos del CM; equipos no).
         const cajaCupon = pr && /^equipos_/.test(pr.clave || '') ? '' : cupon
-          ? '<div class="cp-cupon on"><span>' + IC('🏷️', 'etiqueta', 'solo') + '</span><b>Cupón ' + esc(cupon.codigo) + ' · −' + cupon.pct + '%<small>Ya está descontado del total</small></b><button type="button" data-sincupon>Quitar</button></div>'
+          ? '<div class="cp-cupon on"><span>' + IC('🏷️', 'etiqueta', 'solo') + '</span><b>Cupón ' + esc(cupon.codigo) + ' · −' + cupon.pct + '%<small>' + (cot && cot.cupon_no && plan.k === 'mensual' ? 'No se usa: tu precio ya es más bajo' : 'Ya está descontado del total') + '</small></b><button type="button" data-sincupon>Quitar</button></div>'
           : '<div class="cp-cupon"><span>' + IC('🏷️', 'etiqueta', 'solo') + '</span><input id="cpCupon" placeholder="¿Tienes cupón?" autocapitalize="characters" autocomplete="off" aria-label="Cupón de descuento"><button type="button" data-cupon>Aplicar</button></div>';
         // G230 🔒 precio de lanzamiento: el normal, hasta cuándo y qué pasa si no paga a tiempo (lo arma modulos.js). Un regalo no lo conserva: se esconde.
-        const lanz = pr && pr.trato ? '<div class="cp-ok" data-trato' + (o._regalo ? ' hidden' : '') + '>' + (pr.normal ? '<b>' + IC('🚀 ', 'cohete') + 'Precio de lanzamiento' + (pr.hasta ? ' hasta el ' + esc(pr.hasta) : '') + '</b> <s>' + pesos(pr.normal) + '/mes</s><br>' : '') +
-          '<small>' + IC('🔒 ', 'candado') + esc(pr.trato) + '</small></div>' : '';
+        const temp = tratoTemp(), lanz = temp && plan.k === 'mensual' ? temp : temp + (pr && pr.trato && !(cot && (cot.temporada || cot.falla)) ? '<div class="cp-ok" data-trato' + (o._regalo ? ' hidden' : '') + '>' + (pr.normal ? '<b>' + IC('🚀 ', 'cohete') + 'Precio de lanzamiento' + (pr.hasta ? ' hasta el ' + esc(pr.hasta) : '') + '</b> <s>' + pesos(pr.normal) + '/mes</s><br>' : '') +
+          '<small>' + IC('🔒 ', 'candado') + esc(pr.trato) + '</small></div>' : '');
         caja.innerHTML = '<h2>' + (obligatorio ? IC('🚀 ', 'cohete') + 'Activa tu cuenta' : pr ? esc(pr.nombre) : IC('⭐ ', 'estrella', 'oro') + 'Hazte Premium') + '</h2>' + lib + lanz + subHtml() + prueba() +
           (obligatorio ? '<p>Para empezar a usar la app haz tu primer pago. Te da ' + esc(plan.d) + '; después puedes seguir en Premium o quedar en la versión gratis.</p>' : '') +
           (mp ? '<div class="cp-pasos tres"><div>Toca Pagar</div><div>Paga en ' + AUTO[medio] + '</div><div>Se activa solo</div></div>'
             : '<div class="cp-pasos"><div>Paga el total</div><div>Saca un pantallazo</div><div>Súbelo aquí</div><div>Espera 5–10 min</div></div>') +
           (u && u.estado === 'rechazado' && !AUTO[u.medio] ? '<div class="cp-err">Tu último comprobante fue rechazado: ' + esc(u.motivo || '') + '</div>' : '') +
           '<div class="cp-planes">' + L.map((x, i) => '<div class="cp-plan' + (x === plan ? ' on' : '') + '" data-p="' + i + '"><b>' + esc(x.t) + '<small>' + esc(x.d) + '</small></b><span class="cp-precio">' +
-            (x.p ? (cupon && x.k !== 'otro' ? '<s>' + pesos(precio(x)) + '</s>' + pesos(conCupon(precio(x))) : pesos(precio(x))) : '') + '</span></div>').join('') + '</div>' +
+            (x.p ? (cupon && x.k !== 'otro' && final(x) < precio(x) ? '<s>' + pesos(precio(x)) + '</s>' : '') + pesos(final(x)) : '') + '</span></div>').join('') + '</div>' +
           (plan.k === 'otro' ? '<label for="cpOtro">Monto a pagar</label><input id="cpOtro" type="number" inputmode="numeric" min="1" placeholder="Ej: 10000">' : '') +
           cajaCupon +
           (medios.length > 1 ? '<div class="cp-tabs">' + medios.map((m) => '<button type="button" data-m="' + m + '" class="' + (m === medio ? 'on' : '') + '">' + NOMBRE_MEDIO[m] + '</button>').join('') + '</div>' : '') +
@@ -260,9 +288,19 @@
         const pg = caja.querySelector('#cpPagado');
         if (pg) { if (o._pagado) pg.value = o._pagado; pg.oninput = (ev) => { o._pagado = ev.target.value; }; }
         const rgT = caja.querySelector('#cpRegalo'), trT = caja.querySelector('[data-trato]'); if (rgT && trT) rgT.onchange = () => { o._regalo = rgT.checked; trT.hidden = rgT.checked; };
+        if (rgT && cot) rgT.onchange = () => { o._regalo = rgT.checked; o._pagado = ''; pintar(); };  // un regalo no lleva precio de temporada
         const mc = caja.querySelector('#cpMpCorreo'); if (mc) mc.oninput = () => { o._mpCorreo = mc.value; };
         const ci = caja.querySelector('#cpCupon'); if (ci) ci.onkeydown = (ev) => { if (ev.key === 'Enter') { ev.preventDefault(); caja.querySelector('[data-cupon]').click(); } };
       };
+      // G235: antes de quitar la 🔁, qué precio pierde y desde cuándo.
+      async function avisoQuitar() {
+        let q = null; try { if (pr && miSub.estado !== 'pendiente') q = await o.rpc('cfx_modulo_quitar_ver', { p_item: pr.clave }); } catch (x) { q = null; }
+        const base = '¿Quitar la renovación automática? Lo que pagaste sigue activo hasta ' + (q && q.desde ? 'el ' + fechaL(q.desde) : 'que venza') + '.';
+        if (!q) return base;
+        const per = q.periodo === 'anual' ? ' al año' : ' al mes';
+        if (q.quedan > 0) return base + ' Te ' + (q.quedan === 1 ? 'queda 1 pago' : 'quedan ' + q.quedan + ' pagos') + ' a ' + pesos(q.despues) + '; después pagas el precio normal, hoy ' + pesos(q.normal) + '.';
+        return base + (q.despues > q.hoy ? ' Pierdes tu precio de ' + pesos(q.hoy) + per + ': desde ese día pagas el precio normal, hoy ' + pesos(q.despues) + '.' : '');
+      }
       function desglose() {
         const pc = PCT[medio];
         return (pc ? linea('Precio' + (plan.k === 'meses' ? ' (' + plan.m + ' meses)' : ''), pesos(base())) + linea('Cargo por pago online (' + String(pc).replace('.', ',') + ' %)', pesos(cargo())) : '') +
@@ -308,6 +346,7 @@
             if (pr) {  // G195: cupón de módulos (de % se descuenta aquí; el de meses gratis se activa en 🧩 Módulos)
               const c = await o.rpc('cfx_modulo_cupon_ver', { p_codigo: cod, p_item: pr.clave });
               if (c.tipo !== 'pct') throw new Error('Este cupón regala meses: actívalo en 🧩 Módulos → 🏷️ Tengo un cupón.');
+              if (cot) cot = Object.assign({}, cot, await o.rpc('cfx_modulo_cotizar', { p_item: pr.clave, p_cupon: cod }));
               cupon = { codigo: cod, pct: c.pct };
             } else cupon = { codigo: cod, pct: await o.rpc('cfx_cupon_ver', { p_codigo: cod }) };
             o._pagado = ''; pintar();
@@ -318,7 +357,7 @@
         else if ('subq' in b.dataset || 'subrev' in b.dataset) {
           // G108 🔁 quitar la renovación automática / revisar si ya autorizó.
           const err = caja.querySelector('#cpSubErr');
-          if ('subq' in b.dataset && window.CFX_DIALOGO && !await window.CFX_DIALOGO.confirmar('¿Quitar la renovación automática? Lo que pagaste sigue activo hasta que venza.')) return;
+          if ('subq' in b.dataset && window.CFX_DIALOGO && !await window.CFX_DIALOGO.confirmar(await avisoQuitar())) return;
           b.disabled = true;
           try {
             if ('subq' in b.dataset) { const r = await o.rpc('cfx_mp_sub_quitar', { p_producto: pr ? pr.clave : null }); if (!r || !r.ok) throw new Error((r && r.error) || 'Mercado Pago no respondió'); }
@@ -333,6 +372,7 @@
           try {
             const r = await o.rpc('cfx_mp_suscribir', { p_periodo: plan.k, p_producto: pr ? pr.clave : null, p_email: correo, p_volver: location.href.split('#')[0] });
             if (!r || !r.ok) throw new Error((r && r.error) || 'Mercado Pago no respondió');
+            if (!await mismo(r)) { await o.rpc('cfx_mp_sub_quitar', { p_producto: pr ? pr.clave : null }); return abrir(o); }
             mpMarca(true); location.href = r.url;
           } catch (x) { window.CFX_ERRORES && CFX_ERRORES.falla(x, 'pagos'); err.textContent = (x && x.message) || String(x); b.disabled = false; b.textContent = txt; }
         }
@@ -344,6 +384,7 @@
             const r = await o.rpc(medio === 'flow' ? 'cfx_flow_pagar' : 'cfx_mp_pagar', { p_periodo: plan.k, p_meses: plan.k === 'meses' ? plan.m : null, p_producto: pr ? pr.clave : null, p_cupon: cupon ? cupon.codigo : null, p_volver: location.href.split('#')[0], ...(o._regalo ? { p_regalo: true } : {}) });
             if (r && r.aprobado) { armarListo(caja, (await o.rpc('cfx_mp_revisar').catch(() => ({}))).pago); obligatorio = false; clearInterval(vigia); if (o.alPagar) o.alPagar(); return; }
             if (!r || !r.ok) throw new Error((r && r.error) || AUTO[medio] + ' no respondió');
+            if (!await mismo(r)) { await o.rpc('cfx_mp_cancelar'); return abrir(o); }
             mpMarca(true); location.href = r.url;
           } catch (x) { window.CFX_ERRORES && CFX_ERRORES.falla(x, 'pagos'); err.textContent = (x && x.message) || String(x); b.disabled = false; b.textContent = txt; }
         }

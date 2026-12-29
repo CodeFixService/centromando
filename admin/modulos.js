@@ -445,7 +445,7 @@
         num('pP', 'Precio general al mes', g.precio ?? 990) + num('pD', 'Premium paga −%', g.descuento_premium ?? 20) + num('pT', 'Días de prueba', g.prueba_dias ?? 7) + num('pA', 'El anual cobra (meses)', g.anual_meses ?? 10) + '</div>' +
         '<label>🧺 Descuento por cantidad (ej.: 2:10, 3:15 = 2 módulos −10 %, 3 o más −15 %)<input id="pC" value="' + esc((g.cantidad || []).map((x) => x.n + ':' + x.pct).join(', ')) + '"></label>' +
         '<div class="stats" style="grid-template-columns:repeat(2,minmax(0,1fr))">' + num('pR', '💔 Oferta para quedarse (meses, 0 = no)', g.retener_meses ?? 0) +
-        num('pG', '💳 Días de gracia si falla el cobro', g.gracia_dias ?? 3) + num('pV', '📅 Avisar cambio de precio (días antes)', g.aviso_precio_dias ?? 7) + '</div></div>' +
+        num('pG', '💳 Días de gracia si falla el cobro', g.gracia_dias ?? 7) + num('pV', '📅 Avisar cambio de precio (días antes)', g.aviso_precio_dias ?? 7) + '</div></div>' +
         '<div class="card"><h3>📦 Packs</h3>' + Object.entries(packs).map(([k, p]) => '<div class="fila" style="gap:8px;align-items:center;margin:6px 0"><span class="grow"><b>' + esc(p.nombre) + '</b><br><span class="sub">' +
           (p.modulos === '*' ? 'Todos (los que entran en packs)' : (p.modulos || []).length + ' módulos') + '</span>' +
           // G198 #6 💎 pagado trae ⭐ Premium gratis los mismos días (de fábrica: el pack con todos)
