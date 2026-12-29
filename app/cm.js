@@ -173,7 +173,7 @@
 
   /* ---------- Ficha de edición (sirve para todos los tipos) ---------- */
   const NOMBRE = { tarea: 'Tarea', proyecto: 'Proyecto', meta: 'Meta', resultado: 'Resultado clave', habito: 'Hábito', idea: 'Idea', problema: 'Problema',
-    solucion: 'Solución', nota: 'Nota', diario: 'Diario', logro: 'Logro', leccion: 'Lección', recordatorio: 'Recordatorio', falta: 'Lo que falta', pedido: 'Pedido' };
+    solucion: 'Solución', nota: 'Nota', diario: 'Diario', logro: 'Logro', leccion: 'Lección', recordatorio: 'Tarea', falta: 'Lo que falta', pedido: 'Pedido' };
   CM.nombre = NOMBRE;
   const CAMPOS = {
     tarea: ['titulo', 'cuerpo', 'fecha', 'hora', 'rep', 'prioridad', 'espacio', 'estado'], falta: ['titulo', 'lista', 'cant', 'para'], proyecto: ['titulo', 'cuerpo', 'fecha', 'espacio', 'estado', 'donde'],
@@ -217,7 +217,7 @@
     if (f.includes('donde')) h += '<label for="fDon">Dónde quedé (para retomar sin perderte)</label><input id="fDon" maxlength="200" value="' + esc(dt.donde || '') + '" placeholder="Ej: falta conectar el pago">';
     if (f.includes('periodo')) h += '<div class="row"><div><label for="fPer">Periodo</label>' + sel('fPer', [['semana', 'Semana'], ['mes', 'Mes'], ['trimestre', 'Trimestre'], ['anio', 'Año']], dt.periodo || 'mes') + '</div><div><label for="fFin">Fecha límite</label><input id="fFin" type="date" value="' + esc(dt.fin || '') + '"></div></div>';
     if (f.includes('objetivo')) h += '<div class="row"><div><label for="fObj">Objetivo (número)</label><input id="fObj" inputmode="decimal" value="' + esc(dt.objetivo == null ? '' : dt.objetivo) + '"></div><div><label for="fAct">Llevo</label><input id="fAct" inputmode="decimal" value="' + esc(dt.actual == null ? 0 : dt.actual) + '"></div><div><label for="fUni">Unidad</label><input id="fUni" maxlength="20" value="' + esc(dt.unidad || '') + '" placeholder="clientes, kg, h…"></div></div>';
-    if (f.includes('rep')) { const rp = dt.rep || []; h += '<label>Repetir</label><div class="chips" id="fRep2">' + [1, 2, 3, 4, 5, 6, 7].map((n) => '<button type="button" class="chip' + (rp.includes(n) ? ' on' : '') + '" data-d="' + n + '">' + ['L', 'M', 'X', 'J', 'V', 'S', 'D'][n - 1] + '</button>').join('') + '</div>'; }
+    if (f.includes('rep')) { const rp = dt.rep || []; h += '<label>Repetir</label><div class="chips" id="fRep2">' + [1, 2, 3, 4, 5, 6, 7].map((n) => '<button type="button" class="chip' + (rp.includes(n) ? ' on' : '') + '" data-d="' + n + '">' + ['L', 'M', 'X', 'J', 'V', 'S', 'D'][n - 1] + '</button>').join('') + '<button type="button" class="chip' + (dt.mes ? ' on' : '') + '" data-d="mes">Cada mes</button></div>'; }
     if (f.includes('dias')) { const dias = dt.dias || [1, 2, 3, 4, 5, 6, 7]; h += '<label>Días</label><div class="chips" id="fDias">' + [1, 2, 3, 4, 5, 6, 7].map((n) => '<button type="button" class="chip' + (dias.includes(n) ? ' on' : '') + '" data-d="' + n + '">' + A.DIAS[n % 7] + '</button>').join('') + '</div>'; }
     if (f.includes('impacto')) h += '<div class="row"><div><label for="fImp">Impacto (1-5)</label>' + escala('fImp', dt.impacto) + '</div><div><label for="fGan">Ganas (1-5)</label>' + escala('fGan', dt.ganas) + '</div><div><label for="fEsf">Esfuerzo (1-5)</label>' + escala('fEsf', dt.esfuerzo) + '</div></div>';
     if (f.includes('etiquetas')) h += '<label for="fEti">Etiquetas (separadas por coma)</label><input id="fEti" maxlength="120" value="' + esc((o.etiquetas || []).join(', ')) + '">';
@@ -230,7 +230,7 @@
     const d = modal(h, (dlg) => {
       const $$ = (x) => dlg.querySelector('#' + x);
       if (it && HIJOS[tipo]) pintarHijos(dlg, it);
-      const r2 = $$('fRep2'); if (r2) r2.onclick = (e) => { const b = e.target.closest('[data-d]'); if (b) b.classList.toggle('on'); };
+      const r2 = $$('fRep2'); if (r2) r2.onclick = (e) => { const b = e.target.closest('[data-d]'); if (!b) return; b.classList.toggle('on'); r2.querySelectorAll('[data-d]').forEach((x) => { if ((x.dataset.d === 'mes') !== (b.dataset.d === 'mes')) x.classList.remove('on'); }); };  // o días de la semana, o cada mes
       const ch = $$('fDias'); if (ch) ch.onclick = (e) => { const b = e.target.closest('[data-d]'); if (b) b.classList.toggle('on'); };
       if (it) CM.activarCompartir(dlg, it);
       if (it && $$('fDel')) $$('fDel').onclick = async () => { if (await A.confirmar('¿Borrar "' + (it.titulo || NOMBRE[tipo]) + '" y lo que depende de él?', 'Sí, borrar')) { dlg.close(); CM.del(it.id); } };
@@ -255,7 +255,13 @@
         if (v('fObj') !== undefined) { nd.objetivo = num(v('fObj')); nd.actual = num(v('fAct')); nd.unidad = v('fUni').trim(); }
         if (v('fImp') !== undefined) { nd.impacto = Number(v('fImp')); nd.ganas = Number(v('fGan')); nd.esfuerzo = Number(v('fEsf')); }
         if (ch) nd.dias = Array.from(ch.querySelectorAll('.on')).map((b) => Number(b.dataset.d));
-        if (r2) { const rp = Array.from(r2.querySelectorAll('.on')).map((b) => Number(b.dataset.d)); if (rp.length) nd.rep = rp; else delete nd.rep; }
+        if (r2) {
+          const on = Array.from(r2.querySelectorAll('.on')).map((b) => b.dataset.d), rp = on.filter((x) => x !== 'mes').map(Number);
+          if (rp.length) nd.rep = rp; else delete nd.rep;
+          // Una hora o repetición necesita un día (sin él no avisa). "Cada mes" conserva el 31 aunque febrero la haya corrido al 28.
+          if ((on.length || nd.hora) && !campos.fecha) campos.fecha = hoy();
+          if (on.includes('mes')) nd.mes = dt.mes && it && it.fecha === campos.fecha ? dt.mes : Number(campos.fecha.slice(8)); else delete nd.mes;
+        }
         campos.datos = nd;
         try {
           if (it) await CM.upd(it.id, campos); else await CM.add(tipo, Object.assign({}, ini || {}, campos));
@@ -499,7 +505,6 @@
   /* ---------- Completar: tacha y, si la tarea se repite, deja lista la siguiente ---------- */
   const FIN = { tarea: 'hecho', recordatorio: 'hecho', idea: 'elegida', problema: 'resuelto', pedido: 'hecho', proyecto: 'hecho', nota: 'hecho' };
   CM.FIN = FIN;
-  CM.proxRep = (desde, dias) => { for (let k = 1; k <= 7; k++) { const f = sumarDias(desde, k); if (dias.includes(fechaDe(f).getDay() || 7)) return f; } return null; };
   CM.completar = async (it) => {
     // Recordatorio que se repite: tacharlo lo deja para la próxima vez (no se apaga).
     if (it.tipo === 'recordatorio' && it.repite && it.aviso_at) {
@@ -509,149 +514,24 @@
       await CM.upd(it.id, { estado: 'abierto', aviso_at: t.toISOString() }); toast('Listo. Te lo recuerdo de nuevo el ' + A.fCorta(iso(t))); return;
     }
     await CM.upd(it.id, { estado: FIN[it.tipo] || 'hecho' });
-    const rep = it.tipo === 'tarea' && it.datos && it.datos.rep;
-    if (rep && rep.length) {
-      const f = CM.proxRep(it.fecha && it.fecha > hoy() ? it.fecha : hoy(), rep);
-      if (f && !CM.items.some((x) => x.tipo === 'tarea' && x.titulo === it.titulo && x.fecha === f && x.estado !== 'hecho')) {
-        await CM.add('tarea', { titulo: it.titulo, cuerpo: it.cuerpo || '', fecha: f, prioridad: it.prioridad, espacio_id: it.espacio_id, datos: { hora: it.datos.hora, rep } });
+    if (CM.seRepite(it)) {
+      const { hora, rep, mes } = it.datos, f = CM.proxima(it.datos, it.fecha && it.fecha > hoy() ? it.fecha : hoy());
+      if (!CM.items.some((x) => x.tipo === 'tarea' && x.titulo === it.titulo && x.fecha === f && x.estado !== 'hecho')) {
+        await CM.add('tarea', { titulo: it.titulo, cuerpo: it.cuerpo || '', fecha: f, prioridad: it.prioridad, espacio_id: it.espacio_id, datos: Object.assign({ hora }, mes ? { mes } : { rep }) });
         toast('Listo. La próxima: ' + A.fCorta(f));
       }
     }
   };
 
-  /* ---------- Anotar rápido (botón +): escribe o dicta; la app adivina qué es, el día y la hora ---------- */
-  const DSEM = { domingo: 7, lunes: 1, martes: 2, miercoles: 3, jueves: 4, viernes: 5, sabado: 6 };
-  const sinTilde = (t) => t.normalize('NFD').replace(/[̀-ͯ]/g, '').toLowerCase();
-  // "mañana a las 10:30 llamar a Maya" → { tipo: 'tarea', fecha: mañana, hora: '10:30', titulo: 'Llamar a Maya' }
-  CM.entender = function (texto) {
-    let t = ' ' + texto.trim() + ' ', n = sinTilde(t), r = {};
-    const quita = (re) => { const m = re.exec(n); if (!m) return null; t = t.slice(0, m.index) + ' ' + t.slice(m.index + m[0].length); n = sinTilde(t); return m; };
-    let m;
-    if ((m = quita(/^\s*(idea)\s*[:,-]?\s/))) r.tipo = 'idea';
-    else if ((m = quita(/^\s*(problema)\s*[:,-]?\s/))) r.tipo = 'problema';
-    else if ((m = quita(/^\s*(nota)\s*[:,-]?\s/))) r.tipo = 'nota';
-    else if ((m = quita(/^\s*(pedido|encargo)\s+(de|para)?\s*/))) r.tipo = 'pedido';
-    else if ((m = quita(/^\s*(recuerdame|recordar|recordatorio|acuerdate de|avisame)\s*(que|de)?\s*/))) r.tipo = 'recordatorio';
-    else if ((m = quita(/^\s*(tarea|tengo que|hay que|debo)\s*[:,-]?\s*/))) r.tipo = 'tarea';
-    if ((m = quita(/\s(pasado manana)\s/))) r.fecha = sumarDias(hoy(), 2);
-    else if ((m = quita(/\s(manana)\s/))) r.fecha = sumarDias(hoy(), 1);
-    else if ((m = quita(/\s(hoy)\s/))) r.fecha = hoy();
-    else if ((m = quita(/\s(el |este |proximo )?(lunes|martes|miercoles|jueves|viernes|sabado|domingo)\s/))) { const d = DSEM[m[2]]; for (let k = 1; k <= 7; k++) { const f = sumarDias(hoy(), k); if ((fechaDe(f).getDay() || 7) === d) { r.fecha = f; break; } } }
-    // Hora solo si viene con "a las", con minutos (10:30) o con am/pm/hrs: "2 manteles" no es una hora.
-    const reH = /\s(a las|a la|tipo|como a las)\s*(\d{1,2})(?:[:.h](\d{2}))?\s*(am|pm|hrs?|horas)?\s|\s()(\d{1,2})[:.h](\d{2})\s*(am|pm|hrs?|horas)?\s|\s()(\d{1,2})\s*(am|pm|hrs|horas)\s/;
-    if ((m = quita(reH))) {
-      const g = m[2] ? [m[2], m[3], m[4]] : m[6] ? [m[6], m[7], m[8]] : [m[10], '', m[11]];
-      let h = Number(g[0]); const mi = g[1] || '00';
-      if (g[2] === 'pm' && h < 12) h += 12; else if (!g[2] && h >= 1 && h <= 7) h += 12; // "a las 5" = 17:00
-      if (h < 24 && Number(mi) < 60) r.hora = pad(h) + ':' + mi;
-    }
-    if (!r.tipo) r.tipo = r.fecha || r.hora ? 'tarea' : '';
-    r.titulo = t.replace(/\s+/g, ' ').trim().replace(/^[:,-]\s*/, '');
-    if (r.titulo) r.titulo = r.titulo[0].toUpperCase() + r.titulo.slice(1);
-    return r;
-  };
-  const TIPOS_A = [['nota', 'Nota'], ['tarea', 'Tarea'], ['pedido', 'Pedido'], ['recordatorio', 'Recordar'], ['idea', 'Idea'], ['problema', 'Problema']];
-  const DIAS1 = ['L', 'M', 'X', 'J', 'V', 'S', 'D'];
-  const anot = { tipo: 'nota', auto: true };
-  const vozOk = !!(global.SpeechRecognition || global.webkitSpeechRecognition);
-  CM.anotar = function (tipo, ini) {
-    ini = ini || {};
-    if (tipo === 'pedido') return CM.pedido(null, ini);
-    anot.tipo = tipo || 'nota'; anot.auto = !tipo;
-    const mas1h = () => { const d = new Date(Date.now() + 3600e3); return pad(d.getHours()) + ':00'; };
-    const d = modal('<h2>¿Qué anotas?</h2><div class="chips" id="aTip"></div><div class="cap-voz" data-sin-voz><div id="aCue"></div>' + (vozOk ? '<button type="button" class="voz" id="aVoz" aria-label="Dictar">' + CM.ico('micro', 22) + '</button>' : '') + '</div>' +
-      '<div id="aExt"></div><p class="sub" id="aAyu"></p><p class="err" id="aErr"></p><div class="btns"><button class="ghost" data-cerrar type="button">Cerrar</button><button id="aOk" type="button">Guardar</button></div>');
-    d.classList.add('hoja-anotar');
-    const $$ = (x) => d.querySelector('#' + x);
-    let rep = [], fecha = ini.fecha || hoy(), hora = ini.hora || '';
-    function chips() { $$('aTip').innerHTML = TIPOS_A.map((x) => '<button type="button" class="chip' + (x[0] === anot.tipo ? ' on' : '') + '" data-t="' + x[0] + '">' + x[1] + '</button>').join(''); }
-    function extras() {
-      const t = anot.tipo; let h = '';
-      if (t === 'tarea' || t === 'recordatorio') {
-        if (t === 'recordatorio' && !hora) hora = mas1h();
-        h += '<div class="row"><div><label for="aFec">' + (t === 'tarea' ? 'Fecha' : 'Día') + '</label><input id="aFec" type="date" value="' + esc(fecha) + '"></div><div><label for="aHor">Hora' + (t === 'tarea' ? ' (opcional)' : '') + '</label><input id="aHor" type="time" value="' + esc(hora) + '"></div></div>' +
-          '<div class="chips" id="aDia"><button type="button" class="chip" data-f="0">Hoy</button><button type="button" class="chip" data-f="1">Mañana</button><button type="button" class="chip" data-f="2">Pasado</button></div>';
-        if (t === 'tarea') h += '<label>Repetir (opcional)</label><div class="chips" id="aRep">' + DIAS1.map((x, i) => '<button type="button" class="chip' + (rep.includes(i + 1) ? ' on' : '') + '" data-r="' + (i + 1) + '">' + x + '</button>').join('') + '</div>';
-      }
-      $$('aExt').innerHTML = h;
-      ['aFec', 'aHor'].forEach((k) => { const i = $$(k); if (i) { i.onchange = () => { if (k === 'aFec') fecha = i.value; else hora = i.value; }; i.onkeydown = (e) => { if (e.key === 'Enter') { e.preventDefault(); guardar(); } }; } });
-      $$('aAyu').textContent = t === 'nota' ? 'Tip: escribe "mañana a las 10 llamar a Maya" y la paso a Tarea con su hora. "Pedido de Juan…" abre un pedido.' : '';
-    }
-    function cuerpo(texto) {
-      const t = anot.tipo;
-      $$('aCue').innerHTML = t === 'nota' ? '<textarea id="aTxt" maxlength="4000" rows="3" placeholder="Escribe o dicta… (la app adivina si es tarea, idea o pedido)">' + esc(texto || '') + '</textarea>'
-        : '<input id="aTxt" maxlength="200" autocomplete="off" placeholder="' + ({ tarea: '¿Qué hay que hacer?', recordatorio: '¿Qué te recuerdo?', idea: 'Tu idea', problema: '¿Qué problema?' }[t]) + '" value="' + esc(texto || '') + '">';
-      const tx = $$('aTxt'); tx.focus(); tx.setSelectionRange(tx.value.length, tx.value.length);
-      tx.oninput = adivinar;
-      tx.onkeydown = (e) => { if (e.key === 'Enter' && (t !== 'nota' || !e.shiftKey && !tx.value.includes('\n') && tx.value.length < 120)) { e.preventDefault(); guardar(); } };
-    }
-    // Mientras escribes, sugiere la categoría, el día y la hora (sin cambiar lo que elegiste a mano).
-    function adivinar() {
-      if (!anot.auto) return;
-      const v = $$('aTxt').value, r = CM.entender(v);
-      if (r.tipo === 'pedido') { $$('aAyu').textContent = 'Al guardar se abre el pedido de "' + (r.titulo || '…') + '" para agregarle lo que pide.'; return; }
-      const nt = r.tipo || 'nota';
-      if (r.fecha) fecha = r.fecha; if (r.hora) hora = r.hora;
-      if (nt !== anot.tipo) { anot.tipo = nt; chips(); cuerpo(v); }
-      extras();
-      if (r.tipo) $$('aAyu').textContent = 'Lo guardo como ' + ({ tarea: 'tarea', recordatorio: 'recordatorio', idea: 'idea', problema: 'problema', nota: 'nota' }[nt]) + (r.fecha ? ' para el ' + A.fCorta(fecha) : '') + (r.hora ? ' a las ' + hora : '') + ': "' + (r.titulo || '…') + '"';
-    }
-    async function guardar() {
-      const t = anot.tipo, raw = ($$('aTxt').value || '').trim();
-      if (!raw) { $$('aErr').textContent = 'Escribe algo primero'; return; }
-      const r = anot.auto ? CM.entender(raw) : { titulo: raw }, txt = (r.titulo || raw).trim();
-      if (r.tipo === 'pedido') { d.close(); CM.pedido(null, { titulo: txt }); return; }
-      const v = (k) => ($$(k) ? $$(k).value.trim() : '');
-      $$('aErr').textContent = '';
-      try {
-        if (t === 'nota') { const l = raw.split('\n'); await CM.add('nota', { titulo: l[0].slice(0, 200), cuerpo: l.length > 1 || l[0].length > 200 ? raw : '' }); }
-        else if (t === 'tarea') { const dt = {}; if (v('aHor')) dt.hora = v('aHor'); if (rep.length) dt.rep = rep.slice().sort(); await CM.add('tarea', { titulo: txt, fecha: v('aFec') || null, datos: dt }); }
-        else if (t === 'recordatorio') { const f = v('aFec') || hoy(), hh = v('aHor') || mas1h(); await CM.add('recordatorio', { titulo: txt, aviso_at: new Date(f + 'T' + hh).toISOString() }); }
-        else await CM.add(t, { titulo: txt, datos: t === 'idea' ? { impacto: 3, ganas: 3, esfuerzo: 3 } : {} });
-        toast({ tarea: 'Tarea agregada', recordatorio: 'Te lo recuerdo', idea: 'Idea guardada', problema: 'Problema anotado' }[t] || 'Guardado'); d.close();
-      } catch (e) { window.CFX_ERRORES && CFX_ERRORES.falla(e, 'cm'); $$('aErr').textContent = e.message; }
-    }
-    // Dictado por voz (Chrome / Android): hablas y se escribe solo.
-    let rec = null;
-    function dictar() {
-      const b = $$('aVoz');
-      if (rec) { rec.stop(); return; }
-      const R = global.SpeechRecognition || global.webkitSpeechRecognition; rec = new R();
-      rec.lang = 'es-CL'; rec.interimResults = true; rec.continuous = false;
-      const base = $$('aTxt').value ? $$('aTxt').value.trim() + ' ' : '';
-      rec.onresult = (e) => { const tx = $$('aTxt'); tx.value = base + Array.from(e.results).map((x) => x[0].transcript).join(''); adivinar(); };
-      rec.onend = () => { rec = null; b.classList.remove('on'); const tx = $$('aTxt'); if (tx) tx.focus(); };
-      rec.onerror = (e) => { if (e.error === 'not-allowed') toast('Permite el micrófono para dictar'); };
-      b.classList.add('on'); rec.start();
-    }
-    d.onclick = (e) => {
-      const b = e.target.closest('[data-t],[data-f],[data-r],#aVoz'); if (!b) return;
-      if (b.id === 'aVoz') return dictar();
-      if (b.dataset.t) {
-        if (b.dataset.t === 'pedido') { const tx = $$('aTxt'); d.close(); CM.pedido(null, { titulo: tx ? tx.value.trim() : '' }); return; }
-        const tx = $$('aTxt'); anot.tipo = b.dataset.t; anot.auto = false; chips(); cuerpo(tx ? tx.value : ''); extras();
-      } else if (b.dataset.f) { fecha = sumarDias(hoy(), Number(b.dataset.f)); $$('aFec').value = fecha; $$('aTxt').focus(); }
-      else if (b.dataset.r) { const n = Number(b.dataset.r); rep = rep.includes(n) ? rep.filter((x) => x !== n) : rep.concat(n); b.classList.toggle('on'); }
-    };
-    d.addEventListener('close', () => { if (rec) rec.abort(); });
-    $$('aOk').onclick = guardar;
-    chips(); cuerpo(ini.titulo || ''); extras();
-    return d;
-  };
-
+  /* Anotar, entender y separar: app/anotar.js */
   /* ---------- G220 🧠 Asistente (núcleo CFX_IA): guarda en TUS tareas, recordatorios, notas e ideas de aquí (no en una lista aparte), siempre con un "Sí" ---------- */
   CM.conectarIA = async () => {
     if (!CM.cuenta || CM.cuenta.rol === 'usuario') return;
     if (!global.CFX_IA && document.readyState !== 'complete') await new Promise((ok) => global.addEventListener('load', ok, { once: true }));
     if (!global.CFX_IA || !global.CFX_IA.ejecutor) return;
-    // El id nace con la tarjeta: si la red se cortó pero igual quedó guardado, no se repite.
-    const crear = async (tipo, o) => {
-      if (CM.get(o.id)) return {};
-      try { await CM.add(tipo, o); } catch (e) { const r = await sb.from('items').select('*').eq('id', o.id).maybeSingle(); if (!r.data) throw e; if (!CM.get(o.id)) { CM.items.push(r.data); CM.emit(); } }
-      return {};
-    };
+    const crear = async (tipo, o) => { await CM.crear(tipo, o); return {}; };
     const quitar = async (id) => { const { error } = await sb.from('items').delete().eq('id', id); if (error) throw new Error(A.friendly(error)); CM.items = CM.items.filter((i) => i.id !== id); CM.emit(); };
-    const REP = { dia: 'diario', semana: 'semanal', mes: 'mensual' }, PER = { diario: 'dia', semanal: 'semana', mensual: 'mes' };
+    const PER = { diario: 'dia', semanal: 'semana', mensual: 'mes' };
     const cuando = (i) => (i.tipo === 'recordatorio' ? i.aviso_at : i.fecha ? new Date(i.fecha + 'T' + ((i.datos && i.datos.hora) || '09:00')).toISOString() : null);
     const abiertos = () => CM.items.filter((i) => !i.hecho_at && i.estado !== 'hecho' && !CM.ajeno(i)), hora = (i) => (i.tipo === 'recordatorio' ? pad(new Date(i.aviso_at).getHours()) + ':' + pad(new Date(i.aviso_at).getMinutes()) : (i.datos && i.datos.hora) || '');
     const diaI = (i) => (i.tipo === 'recordatorio' ? (i.aviso_at ? iso(new Date(i.aviso_at)) : '') : i.fecha || '');
@@ -659,10 +539,15 @@
       preguntas: [['¿Qué tengo hoy?', 'Tareas, pedidos y recordatorios'], ['¿Qué tengo esta semana?', 'Tu agenda'], ['mis notas', 'Lo que tienes anotado']],
       no: { venta: 'El Centro de Mando no lleva ventas: anótala en la app del negocio.', gasto: 'El Centro de Mando no lleva gastos: anótalo en la app del negocio.', fiado: 'El Centro de Mando no lleva fiados: anótalo en Billetera.', abono: 'El Centro de Mando no lleva fiados: anótalo en Billetera.' },
       notas: {
-        guardar: (o) => (o.cuando ? crear('recordatorio', { id: o.id, titulo: o.texto.slice(0, 200), cuerpo: o.texto.length > 200 ? o.texto : '', aviso_at: new Date(o.cuando).toISOString(), repite: REP[o.repite] || '' })
-          : crear(/^\s*(tengo que|hay que|no olvidar|pendiente)/i.test(o.dicho || '') ? 'tarea' : 'nota', { id: o.id, titulo: o.texto.slice(0, 200), cuerpo: o.texto.length > 200 ? o.texto : '' })),
+        // G234: lo que lleva hora es una tarea que avisa (ya no se crean "recordatorios" aparte).
+        guardar: async (o) => {
+          const c = o.cuando && new Date(o.cuando), f = c && iso(c);
+          await CM.guardarAnotado(Object.assign({ id: o.id, titulo: o.texto, tipo: c || /^\s*(tengo que|hay que|no olvidar|pendiente)/i.test(o.dicho || '') ? 'tarea' : 'nota' },
+            c ? { fecha: f, hora: pad(c.getHours()) + ':' + pad(c.getMinutes()), rep: o.repite === 'dia' ? [1, 2, 3, 4, 5, 6, 7] : o.repite === 'semana' ? [c.getDay() || 7] : [], mes: o.repite === 'mes' ? c.getDate() : 0 } : {}));
+          return {};
+        },
         borrar: (o) => quitar(o.id),
-        lista: async () => abiertos().filter((i) => ['tarea', 'recordatorio', 'nota'].includes(i.tipo)).map((i) => ({ id: i.id, texto: (i.tipo === 'nota' ? '📝 ' : '') + (i.titulo || i.cuerpo.slice(0, 80)), cuando: cuando(i), repite: i.tipo === 'recordatorio' ? PER[i.repite] : null, c: i.created_at, n: i.tipo === 'nota' }))
+        lista: async () => abiertos().filter((i) => ['tarea', 'recordatorio', 'nota'].includes(i.tipo)).map((i) => ({ id: i.id, texto: (i.tipo === 'nota' ? '📝 ' : '') + (i.titulo || i.cuerpo.slice(0, 80)), cuando: cuando(i), repite: i.tipo === 'recordatorio' ? PER[i.repite] : !CM.seRepite(i) ? null : i.datos.mes ? 'mes' : i.datos.rep.length === 7 ? 'dia' : i.datos.rep.length === 1 ? 'semana' : null, c: i.created_at, n: i.tipo === 'nota' }))
           .sort((a, b) => (a.n - b.n) || (a.cuando ? 0 : 1) - (b.cuando ? 0 : 1) || String(a.cuando || b.c).localeCompare(String(b.cuando || a.c))).slice(0, 40),
         hecha: async (id) => { const it = CM.get(id); if (it) await CM.completar(it); return { ok: true }; }
       },
@@ -680,15 +565,20 @@
       propias: [
         { k: 'tarea', ico: '✅', t: 'Tarea', ej: 'tarea: comprar tinta mañana',
           leer: (T) => {
-            const m = T.match(/^\s*(?:(?:nueva|crea(?:r|me)?|agrega(?:r|me)?|anota(?:r|me)?|pon(?:me)?)\s+)?(?:una?\s+)?(?:nueva\s+)?tarea\b[\s:,-]*(?:de\s+|para\s+)?(.*)$/i); if (!m || (!m[1] && !/^\s*(nueva|crea|agrega|anota|pon)/i.test(T))) return null;
-            const r = CM.entender('tarea ' + m[1]);
-            return { campos: [{ k: 'titulo', t: 'Qué hay que hacer', tipo: 'texto', max: 200, v: r.titulo, falta: 'Escribe la tarea' }, { k: 'fecha', t: 'Fecha', tipo: 'fecha', v: r.fecha || (r.hora ? hoy() : ''), opcional: true }, { k: 'hora', t: 'Hora', tipo: 'hora', v: r.hora || '', opcional: true }] };
+            if (/\?\s*$/.test(T)) return null;
+            const m = T.match(/^\s*(?:(?:nueva|crea(?:r|me)?|agrega(?:r|me)?|anota(?:r|me)?|pon(?:me)?)\s+)?(?:una?\s+)?(?:nueva\s+)?tarea\b[\s:,-]*(?:de\s+|para\s+)?(.*)$/i), pide = m && /^\s*(nueva|crea|agrega|anota|pon)/i.test(T);
+            const r = CM.entender(m ? 'tarea ' + m[1] : T); if (m ? !m[1] && !pide : r.tipo !== 'tarea' || !r.dicho) return null;
+            if (CM.separar(m ? m[1] : T).seguro) return { dice: 'Son varias cosas. Anótalas juntas con el ＋ y te las separo.' };
+            const ops = [['n', 'No'], ['d', 'Todos los días'], ['s', 'Cada semana'], ['m', 'Cada mes']], v = r.mes ? 'm' : !r.rep ? 'n' : r.rep.length === 7 ? 'd' : r.rep.length === 1 ? 's' : r.rep.join('');
+            if (v.length > 1) ops.push([v, CM.repTxt(r)]);
+            return { campos: [{ k: 'titulo', t: 'Qué hay que hacer', tipo: 'texto', max: 200, v: r.titulo, falta: 'Escribe la tarea' }, { k: 'fecha', t: 'Fecha', tipo: 'fecha', v: r.fecha || '', opcional: true }, { k: 'hora', t: 'Hora (te aviso)', tipo: 'hora', v: r.hora || '', opcional: true },
+              { k: 'rep', t: 'Se repite', tipo: 'lista', ops, v, opcional: true }] };
           },
           resumen: (v) => v.titulo + (v.fecha ? ' · ' + A.fCorta(v.fecha) : '') + (v.hora ? ' ' + v.hora : ''),
-          hacer: (v, o) => crear('tarea', { id: o.id, titulo: v.titulo.slice(0, 200), fecha: v.fecha || (v.hora ? hoy() : null), datos: v.hora ? { hora: v.hora } : {} }), deshacer: (v, r, o) => quitar(o.id) },
+          hacer: async (v, o) => { const f = v.fecha || hoy(); await CM.guardarAnotado({ id: o.id, tipo: 'tarea', titulo: v.titulo, fecha: v.fecha, hora: v.hora, mes: v.rep === 'm' ? Number(f.slice(8)) : 0, rep: v.rep === 'd' ? [1, 2, 3, 4, 5, 6, 7] : v.rep === 's' ? [fechaDe(f).getDay() || 7] : /^\d/.test(v.rep || '') ? v.rep.split('').map(Number) : [] }); return {}; }, deshacer: (v, r, o) => quitar(o.id) },
         { k: 'idea', ico: '💡', t: 'Idea', ej: 'idea: vender packs de verano',
           leer: (T) => { const m = T.match(/^\s*(?:(?:nueva|agrega(?:r|me)?|anota(?:r|me)?|guarda(?:r|me)?)\s+)?(?:una?\s+|esta\s+)?idea\b\s*[:,-]?\s*(?:de\s+)?(.*)$/i); return m && m[1] ? { campos: [{ k: 'titulo', t: 'Tu idea', tipo: 'texto', max: 200, v: m[1][0].toUpperCase() + m[1].slice(1), falta: 'Escribe la idea' }] } : null; },
-          resumen: (v) => v.titulo, hacer: (v, o) => crear('idea', { id: o.id, titulo: v.titulo.slice(0, 200), datos: { impacto: 3, ganas: 3, esfuerzo: 3 } }), deshacer: (v, r, o) => quitar(o.id) }
+          resumen: (v) => v.titulo, hacer: (v, o) => crear('nota', { id: o.id, titulo: v.titulo.slice(0, 200), etiquetas: ['Idea'] }), deshacer: (v, r, o) => quitar(o.id) }
       ] });
     if (global.CFX_MENU && global.CFX_MENU.asistente) global.CFX_MENU.asistente();
   };

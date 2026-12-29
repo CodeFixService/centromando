@@ -202,6 +202,7 @@
     const d = JSON.parse(JSON.stringify((p && p.datos) || {}));
     d.items = d.items || [];
     if (!p && Array.isArray(ini.items)) d.items = ini.items.slice(0, 60); // G196 CM #2: viene desde una checklist
+    if (!p && ini.hora) d.hora = ini.hora;
     if (!p && ini.nota) d.nota = String(ini.nota).slice(0, 300);
     let quien = p ? p.titulo : '', primero = '';
     if (!p && ini.titulo) { const w = ini.titulo.trim().split(/\s+/); quien = w.shift() || ''; primero = w.join(' '); }

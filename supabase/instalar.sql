@@ -1045,7 +1045,12 @@ begin
     loop
       if hm < e.h::time and hm >= greatest('00:00'::time, e.h::time - interval '1 hour') and e.h::time - hm <= interval '1 hour' then
         if public.marcar_aviso(r.id, hoy_l, 'h1' || e.id || e.h) then
-          perform public.avisar(r.id, case when e.tipo = 'pedido' then 'En 1 hora: entregar pedido de ' else 'En 1 hora: ' end || e.titulo, 'A las ' || e.h || '.', '/app/#hoy?item=' || e.id); avisos := avisos + 1;
+          perform public.avisar(r.id, case when e.h::time - hm > interval '50 minutes' then 'En 1 hora: ' else 'Pronto: ' end || case when e.tipo = 'pedido' then 'entregar pedido de ' else '' end || e.titulo, 'A las ' || e.h || '.', '/app/#hoy?item=' || e.id); avisos := avisos + 1;
+        end if;
+      -- G234: la tarea con hora reemplaza al recordatorio: también avisa justo a la hora.
+      elsif e.tipo = 'tarea' and hm >= e.h::time and hm - e.h::time < interval '15 minutes' then
+        if public.marcar_aviso(r.id, hoy_l, 'h0' || e.id || e.h) then
+          perform public.avisar(r.id, 'Ahora: ' || e.titulo, 'Son las ' || e.h || '.', '/app/#hoy?item=' || e.id); avisos := avisos + 1;
         end if;
       elsif coalesce(r.prefs ->> 'insistir', 'true') <> 'false' and hm >= e.h::time + interval '15 minutes' and hm < e.h::time + interval '1 hour' and e.h::time < '23:00' then
         if public.marcar_aviso(r.id, hoy_l, 'i1' || e.id || e.h) then

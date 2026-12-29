@@ -51,7 +51,15 @@ Barra: **Hoy · Pedidos · ＋ Anotar · Pendientes · Más**
 - Mirar primero con qué permiso crea negocios el socio en las otras bases, y si se guarda quién lo creó. Si hace falta tocar las apps, que sea lo mínimo por núcleo, y anotarlo aquí para que la 6 lo publique. Si no se guarda quién lo creó, se anota desde ahora; los negocios antiguos no se le muestran.
 - El admin no pierde nada: su Panel queda idéntico.
 
-### ⬜ 2/6 ＋ Anotar y entender bien
+### ✅ 2/6 ＋ Anotar y entender bien
+**Notas de la parte 2** (rama `claude/g234-parte2`; 59 frases bien y mirado a 320 px oscuro con base local):
+- Todo vive en `app/anotar.js` (nuevo): `CM.entender`, `CM.separar`, `CM.anotar({ texto, tipo, fecha, hora, voz })`, `CM.guardarAnotado`, `CM.crear` (id del teléfono, no duplica). La caja = `CM.cajaAnotar(tipo)`: ponerla igual en Pendientes (parte 3); cualquier botón con `data-anota` abre la ventana.
+- Repetir: `datos.rep` = días [1..7] o `datos.mes` = día del mes (31 = último). Usar siempre `CM.seRepite`, `CM.proxima` y `CM.repTxt` (partes 3 y 5).
+- Ya no se crean recordatorios, ideas ni problemas: "recuérdame" = tarea con hora; "idea: …" = nota con etiqueta `Idea` o `Problema`. Los viejos siguen igual.
+- Una tarea sin fecha queda SIN fecha (antes la caja la ponía para hoy): hoy se ve en el Tablero; la parte 3 la muestra en Pendientes.
+- SQL `tareas_periodicas`: la tarea con hora también avisa justo a la hora ("Ahora: …"); sin eso se perdía el aviso exacto del recordatorio. **La parte 4 debe conservarlo.**
+- Ojo 3: `CM.conectarIA` se salta las cuentas con rol `usuario` (viene de antes): decidir si se abre a todos. El texto de la guía (`CM.tour`) sigue siendo el antiguo.
+- Ojo 6: `node pruebas/g234.js` corre solo las frases; las cuentas de prueba necesitan antes su fila en `invitaciones (email, rol)`.
 - `CM.entender` (cm.js), errores conocidos: "hoy en la mañana llamar a Juan" queda para mañana · no entiende "el 15 de enero", "15/1", "en 2 horas", "en 3 días", "en la tarde/noche" · decidir bien am/pm.
 - **Función 1, varias de una:** "mañana llamar a Juan, el viernes entregar el pedido de Ana, comprar tinta" → lista de 3 tarjetas para revisar, corregir o quitar, y guardar todas. No partir una frase normal con coma ("comprar tinta, papel y clips"): ante la duda, una sola, con botón "Separar".
 - Una sola ventana de anotar para la caja de Hoy, el ＋ y Pendientes, con dictado. Tipos: Tarea · Nota · Pedido. Tarea con hora = avisa (reemplaza a "Recordar"). Repetir: días de la semana, cada mes.
