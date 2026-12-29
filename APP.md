@@ -129,3 +129,4 @@ admin/modulos.js (ModulosCM.render; G230): 🧩 Módulos · 🚀 Lanzar · 💲 
 
 - 🚪 G231 Portada universal: la primera página para quien no ha entrado viene del núcleo (`nucleo/portada.py` textos por negocio · `portada.css` · `portada-entrada.js`), entre las marcas `CFX portada` del index.html: no editar ahí. `#entrar` (Billetera `#ingresar`) = ingreso directo. Prueba: SaaS/pruebas/portada.js.
   El CM no la lleva: solo retoque visual de su ingreso (fondo y dos columnas en computador).
+- 💰 G233 Planes sin módulos (6.69 · bd 5.13 · núcleo 4.39): `admin/modulos.js` `vista()` = vista previa del 🧹 (usa `sugerida`, `precio_nuevo`, `combos` de `cfx_modulos_plan_propuesta`; pide base nueva si no trae `version`) · 💲 Precios: casilla 🛒 A la venta por combo.

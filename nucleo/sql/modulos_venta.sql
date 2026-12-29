@@ -281,11 +281,18 @@ begin
   end if;
   return array(select x from jsonb_array_elements_text(coalesce(p -> 'modulos', '[]')) x where x = any(public.cfx_modulos_de_app()));
 end $$;
+-- G233 📦 Combo RETIRADO de la venta ("venta": false en su config): no se ofrece, no se prueba y nadie nuevo lo compra. Sigue en la config a propósito:
+-- quien ya lo pagó (o lo tiene en revisión o con 🔁 renovación automática) conserva lo suyo tal cual.
+create or replace function public.cfx_pack_retirado(p_item text) returns boolean
+language sql stable security definer set search_path = '' as $$
+  select coalesce((public.cfx_venta() #>> array['packs', p_item, 'venta']) = 'false', false)
+$$;
+revoke all on function public.cfx_pack_retirado(text) from public, anon, authenticated;
 -- ¿Se puede pagar este producto? Módulo o pack con "Vender módulos" prendido, o 📱 equipos extra con su venta prendida (G164 b).
 create or replace function public.cfx_venta_item_ok(p_item text) returns boolean
 language sql stable security definer set search_path = '' as $$
   select case when public.cfx_equipos_n(p_item) is not null then public.cfx_equipos_venta_on() and cardinality(public.cfx_modulos_de_app()) > 0  -- CM: sin módulos
-    else public.cfx_venta_on() and cardinality(public.cfx_venta_modulos(p_item)) > 0 end
+    else public.cfx_venta_on() and cardinality(public.cfx_venta_modulos(p_item)) > 0 and not public.cfx_pack_retirado(p_item) end
 $$;
 
 -- G74 b · 🎁 Campaña de lanzamiento: {"modulos": [...], "meses": 3, "hasta": "AAAA-MM-DD"} en cfx_venta() -> 'campana'.
@@ -465,7 +472,9 @@ begin
   if p_negocio is null or cardinality(public.cfx_venta_modulos(p_item)) = 0 then raise exception 'Módulo no válido'; end if;
   foreach k in array public.cfx_venta_modulos(p_item) loop
     if coalesce(p_dias, 0) <= 0 then delete from public.cfx_modulos_negocio where negocio = p_negocio and modulo = k; delete from public.cfx_modulos_pendientes where negocio = p_negocio and modulo = k; continue; end if;
-    if k <> p_item and not (public.cfx_modulo(k) and public.cfx_modulo_ve(k, p_negocio)) then  -- G229 combo: lo apagado o en espera queda anotado y entra solo al prenderse (sin gastarle días)
+    if k <> p_item and not (public.cfx_modulo(k) and (public.cfx_modulo_ve(k, p_negocio)
+        or (p_origen = 'pago' and public.cfx_pack_retirado(p_item) and not public.cfx_modulo_oculto(k)))) then  -- G233: combo ya retirado que se paga o renueva: recibe lo que pagó aunque esté en espera
+       -- G229 combo: lo apagado o en espera queda anotado y entra solo al prenderse (sin gastarle días)
       insert into public.cfx_modulos_pendientes as x (negocio, modulo, hasta, origen)
       values (p_negocio, k, case when p_dias >= 36500 then 'infinity'::timestamptz else now() + make_interval(days => p_dias) end, p_origen)
       on conflict (negocio, modulo) do update set origen = excluded.origen,
@@ -568,7 +577,7 @@ begin
       from jsonb_each(coalesce(v -> 'packs', '{}')) p
       cross join lateral (select array(select x from unnest(public.cfx_venta_modulos(p.key)) with ordinality z(x, i)
         where public.cfx_modulo(x) and public.cfx_modulo_ve(x, n) order by i) ms) q  -- G229: el combo solo nombra lo prendido (ni apagado, ni en espera, ni oculto)
-      where cardinality(q.ms) > 0), '[]'));
+      where cardinality(q.ms) > 0 and not public.cfx_pack_retirado(p.key)), '[]'));
 end $$;
 
 -- Probar gratis: cada módulo una vez, y un solo pack por negocio. Solo el dueño. G95: también una vez por CORREO (cfx_pruebas_usadas, no se borra).
@@ -581,7 +590,7 @@ begin
   if n is null or public.cfx_negocio_dueno(n) is distinct from auth.uid() then raise exception 'Solo el dueño del negocio'; end if;
   if dias <= 0 then raise exception 'La prueba gratis no está disponible ahora'; end if;
   if public.cfx_equipos_n(p_item) is not null then raise exception 'Los equipos extra no tienen prueba gratis'; end if;  -- G164 b
-  if not coalesce((v ->> 'activo')::boolean, false) or cardinality(public.cfx_venta_modulos(p_item)) = 0 then raise exception 'Módulo no válido'; end if;
+  if not coalesce((v ->> 'activo')::boolean, false) or cardinality(public.cfx_venta_modulos(p_item)) = 0 or public.cfx_pack_retirado(p_item) then raise exception 'Módulo no válido'; end if;
   if pack and exists (select 1 from public.cfx_modulos_pruebas where negocio = n and item like 'pack:%') then raise exception 'Ya usaste la prueba gratis de un pack'; end if;
   if not pack and exists (select 1 from public.cfx_modulos_pruebas where negocio = n and item = p_item) then raise exception 'Ya usaste la prueba gratis de este módulo'; end if;
   if public.cfx_prueba_usada(auth.uid(), case when pack then 'pack' else p_item end) then

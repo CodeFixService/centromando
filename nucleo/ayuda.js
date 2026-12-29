@@ -1457,8 +1457,15 @@
     try { if (Date.now() - (+sessionStorage.getItem('cfx-lz') || 0) < LZ_H) return; } catch (e) { /* sin almacenamiento */ }
     if (document.querySelector('dialog[open], .cfx-hoja, .cfx-hoja-m')) { if ((intento || 0) < 24) setTimeout(() => lanzamiento((intento || 0) + 1), 5000); return; }
     let m; try { m = await R('cfx_lanzamientos_para_mi'); } catch (e) { return; }  // base sin lanzamientos: nada
+    if (!m || !m.clave) m = await crece();
     if (!m || !m.clave || document.querySelector('.cfx-lz, dialog[open]')) return;
     mas().then((x) => x.lanzar(m), () => {});
+  }
+  // G233 📈 Tu negocio crece: si no hay lanzamiento, el consejo de cfx_crece_para_mi() (Pro al llegar al 80 % del límite, o un módulo ya lanzado que le sirve).
+  // La base decide (máx. 1 cada 7 días); aquí solo se pregunta 1 vez al día. Misma ventana del pop-up de lanzamiento.
+  async function crece() {
+    try { if (Date.now() - (+localStorage.getItem('cfx-crece') || 0) < 24 * 36e5) return null; localStorage.setItem('cfx-crece', Date.now()); } catch (e) { return null; }
+    try { return await R('cfx_crece_para_mi'); } catch (e) { return null; }  // base sin G233: nada
   }
   const promos = pedir('promos');  // G96 b 📣 promos del negocio a sus clientes
   window.CFX_ANUNCIOS = { revisar: anuncios, promos };

@@ -95,6 +95,15 @@ Logo y nombre → WhatsApp → productos con foto → link de pago o ⚡ Mercado
 2. CM → Apps → 🚀 Liberar en las 6.
 3. En el teléfono: cierra la app, ábrela y mira que el botón ✨ aparezca sin tocar ☰ Más.
 
+## G233 💰 Planes sin módulos: se lanzan uno a uno (núcleo 4.39 · CM 6.69 bd 5.13 · Despega 7.103 bd 6.39 · Reservaki 4.59 bd 3.70 · Billetera 1.21.214 bd 119 · BiciTaller 3.139 bd 3.16 · Estaciona 2.128 bd 114; funciones Edge sin cambio)
+Incluye G230 a G232: con estos pasos basta. Nada cambia para los negocios hasta el paso 4.
+1. Cloudflare → espera **Listo** en las 6.
+2. CM → **Apps** → ⬆️ **Actualizar base** en las 6 → 🚀 **Liberar** en las 6.
+3. CM → **Control** → elige la app → 🧩 **Módulos** → 🚀 **Lanzar** → ⚙️ **Más opciones** → 👀 **Vista previa**. Mira ✋ **Decide tú**: es lo que regalas hoy fuera de la lista (queda igual si no lo cambias).
+4. 🧹 **Aplicar**. Repite 3 y 4 en las 5 apps. ¿Algo mal? ↩️ **Deshacer el último**, ahí mismo.
+5. Para vender uno: misma pantalla → 🚀 **Lanzar** → elige el módulo → precio → **Lanzar ahora**.
+Quedan gratis: Despega chat, calificaciones, contador · Reservaki portafolio, reseñas, contador · BiciTaller pasaporte, reseñas, contador · Billetera acuerdo, contador · Estaciona lista de espera, contador.
+
 ## G232 📖 Diccionario del buscador + Google (núcleo 4.38 · CM 6.68 · Despega 7.102 · Reservaki 4.58 · Billetera 1.21.213 · BiciTaller 3.138 · Estaciona 2.127; bases y funciones sin cambio)
 Incluye G231: con estos pasos basta.
 1. Cloudflare → espera **Listo** en las 6.

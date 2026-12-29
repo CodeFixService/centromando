@@ -112,7 +112,7 @@
     const per = () => anual ? '/año' : '/mes';
     // G195: por qué lo tiene y hasta cuándo.
     const ORIGEN = { pago: ['✅', 'ok', 'Pagado'], prueba: ['🎁', 'regalo', 'Prueba gratis'], regalo: ['🎁', 'regalo', 'Regalo'], campana: ['📢', 'megafono', 'Oferta gratis'],
-      cupon: ['🏷️', 'etiqueta', 'Cupón'], transicion: ['🎁', 'regalo', 'Regalo de bienvenida'], referido: ['🤝', 'mano', 'Por invitar'] };
+      cupon: ['🏷️', 'etiqueta', 'Cupón'], transicion: ['🎁', 'regalo', 'Gratis por ahora'], referido: ['🤝', 'mano', 'Por invitar'] };
     const estado = (m) => {
       if (m.plan) return '<span class="cfxm-ok">' + IC('✅ ', 'ok', 'verde') + 'Incluido en tu Premium</span>';
       if (!m.vende) return '<span class="cfxm-ok">' + IC('✓ ', 'check') + 'Incluido gratis</span>';
@@ -190,16 +190,17 @@
         (D.premium && D.descuento ? '<div class="cfxm-aviso">' + IC('⭐ ', 'estrella', 'oro') + 'Eres Premium: pagas ' + D.descuento + '% menos en los módulos' + (D.modulos.some((m) => m.plan) ? ' y algunos ya vienen incluidos' : '') + '.</div>'
           : D.descuento_pro && !pro ? '<div class="cfxm-aviso">' + IC('⭐ ', 'estrella', 'oro') + 'Con Premium pagas ' + D.descuento_pro + '% menos en todos los módulos.</div>' : '') +
         (D.dueno ? '' : '<p class="cfxm-sub">Solo el dueño del negocio puede comprar módulos.</p>') +
-        '<div class="cfxm-per" role="group" aria-label="Forma de pago"><button type="button" data-per="m" class="' + (anual ? '' : 'on') + '">Mensual</button>' +
-        '<button type="button" data-per="a" class="' + (anual ? 'on' : '') + '">Anual · ' + (12 - D.anual_meses) + ' meses gratis</button></div>' +
+        (!dispo.length && !packs && !tuyos.length ? '' : '<div class="cfxm-per" role="group" aria-label="Forma de pago"><button type="button" data-per="m" class="' + (anual ? '' : 'on') + '">Mensual</button>' +
+        '<button type="button" data-per="a" class="' + (anual ? 'on' : '') + '">Anual · ' + (12 - D.anual_meses) + ' meses gratis</button></div>') +
         (packs ? '<h3 style="margin:4px 0 0">Combos</h3><div class="cfxm-packs">' + packs + '</div>' : '') +
+        (dispo.length || packs || nReg ? '' : '<div class="cfxm-aviso" data-cfxm-vacia>' + IC('🚀 ', 'cohete') + '<b>Pronto habrá módulos nuevos.</b> Te avisamos apenas salga el primero. Lo que tu app trae sigue funcionando igual.</div>') +
         sueltos +
         (incluidos.length ? '<h3 class="cfxm-sec">' + IC('✅ ', 'ok', 'verde') + 'Incluidos</h3><div class="cfxm-inc">' + incluidos.map((m) => '<span title="' + (m.plan ? 'Incluido en tu Premium' : 'Gratis para todos') + '">' + esc(m.nombre) +
           (m.plan ? ' · ⭐' : '') + '</span>').join('') + '</div>' : '') +
         // G195: a quien no es Premium se le dice qué trae Premium (siguen en Disponibles para comprarlos sueltos).
         (!D.premium && !pro && D.modulos.some((m) => m.con_premium && m.vende) ? (incluidos.length ? '' : '<h3 class="cfxm-sec">' + IC('✅ ', 'ok', 'verde') + 'Incluidos</h3>') +
           '<p class="cfxm-sub">' + IC('⭐ ', 'estrella', 'oro') + 'Con Premium vienen incluidos: ' + D.modulos.filter((m) => m.con_premium && m.vende).map((m) => esc(m.nombre)).join(', ') + '.</p>' : '') +
-        '<p class="cfxm-sub">Se activan apenas revisamos tu pago. Si no renuevas, el módulo se apaga y tus datos quedan guardados: al volver a activarlo está todo.</p>' +
+        (!dispo.length && !packs && !tuyos.length ? '' : '<p class="cfxm-sub">Se activan apenas revisamos tu pago. Si no renuevas, el módulo se apaga y tus datos quedan guardados: al volver a activarlo está todo.</p>') +
         // G195 🏷️ cupón de módulos (meses gratis se activan aquí; los de % se pegan al pagar).
         (D.dueno && D.cupones ? '<details class="cfxm-key cfxm-cup"><summary>' + IC('🏷️ ', 'etiqueta') + 'Tengo un cupón</summary><div class="cfxm-fila"><input id="cfxmCup" placeholder="CÓDIGO" autocapitalize="characters" autocomplete="off" maxlength="20">' +
           '<button type="button" class="si" data-cup>Usar</button></div><div id="cfxmCupX"></div></details>' : '') +

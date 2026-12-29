@@ -103,8 +103,8 @@
       if (!conMods) return '';
       const d = T ? (T.premium ? T.descuento : T.descuento_pro) : 0, pk = T && (T.packs || []).some((p) => p.premium);
       const l = [IC('🌱 ', 'planta') + 'Todos parten en <b>' + esc(fr.nombre || 'Gratis') + '</b>: la app funciona completa, sin plazo.',
-        IC('⭐ ', 'estrella', 'oro') + '<b>' + esc(pr.nombre || nom) + '</b>: suma lo avanzado' + (d ? ' y pagas ' + d + '% menos en módulos' : '') + '.',
-        IC('🧩 ', 'apps') + '<b>Módulos</b>: ' + (T && T.activo ? 'pagas solo los que usas, al mes o al año (cada uno o en pack).' : 'por ahora son gratis. Más adelante se pagarán al mes; te avisamos antes.')];
+        IC('⭐ ', 'estrella', 'oro') + '<b>' + esc(pr.nombre || nom) + '</b>: más espacio y funciones' + (d ? ', y ' + d + '% menos en cada módulo que compres' : '') + '.',
+        IC('🧩 ', 'apps') + '<b>Módulos</b>: ' + (T && T.activo ? 'cada uno se compra aparte, al mes o al año. Pagas solo los que usas' + ((T.packs || []).length ? ' (cada uno o en pack)' : '') + '.' : 'por ahora son gratis. Más adelante se pagarán al mes; te avisamos antes.')];
       if (pk) l.push(IC('💎 ', 'diamante') + 'El <b>pack con todos los módulos</b> trae ' + esc(pr.nombre || nom) + ' gratis.');
       return '<section class="cfxp-caja" data-cfxp-como><h4 style="margin-top:0">' + IC('ℹ️ ', 'info') + 'Cómo funciona</h4><ul class="cfxp-como">' + l.map((x) => '<li>' + x + '</li>').join('') + '</ul></section>';
     }
@@ -154,7 +154,7 @@
     if (conMods) {
       const m = document.createElement('section');
       m.setAttribute('data-cfxp-mods', '');
-      m.innerHTML = '<h3 class="cfxp-sec">' + IC('🧩 ', 'apps') + 'Módulos</h3><p class="cfxp-sub">Packs y módulos sueltos: sumas solo lo que tu negocio usa.</p><div></div>';
+      m.innerHTML = '<h3 class="cfxp-sec">' + IC('🧩 ', 'apps') + 'Módulos</h3><p class="cfxp-sub">Sumas solo lo que tu negocio usa.</p><div></div>';
       caja.appendChild(m);
       const t = window.CFX_MODULOS_TIENDA.montar(m.lastChild, { rpc: o.rpc, alCambiar: (o.modulos && o.modulos.alCambiar) || (() => setTimeout(() => location.reload(), 1500)) });
       if (t && t.cargar) Promise.resolve(t.cargar()).then((D) => { if (D && caja.isConnected) { T = D; montar(null); } }).catch((e) => { window.CFX_ERRORES && CFX_ERRORES.falla(e, 'premium · tienda'); /* sin tienda: queda igual */ });

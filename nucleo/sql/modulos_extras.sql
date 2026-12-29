@@ -638,13 +638,64 @@ begin
 end $$;
 
 -- G210 🚀 CLASIFICACIÓN DE FÁBRICA (propuesta; NO aplica nada). Gancho de cada app en su instalar.sql: cfx_modulos_plan_app() → jsonb
--- {"free": [...], "premio": [...], "espera": [... en el orden de lanzamiento recomendado], "notas": {"clave": "texto para la ficha"}}.
--- free = 🎁 gratis para todos · premio = ⭐ incluido en Premium (prendido) · espera = 🚀 se lanza uno a uno. Lo que no está en ninguna lista: queda como está.
--- Devuelve por módulo la propuesta, cómo está hoy, si cambia algo y CUÁNTOS negocios lo conservan por la 🛡️ regla de oro (si pasa a espera).
--- La aplica el botón 🧹 de CM → 🧩 Módulos → 🚀 Lanzamientos (parte 2), que muestra la diferencia y respeta lo que Josué editó.
+-- {"free": [...], "premio": [...], "espera": [... en el orden de lanzamiento recomendado], "precios": {"clave": 1990}, "notas": {"clave": "texto"}}.
+-- free = 🎁 gratis para todos · espera = 🚀 apagado: se lanza uno a uno y se compra · premio = ⭐ incluido en Premium (G233: ya no se usa; la opción queda).
+-- Lo que no está en ninguna lista: queda como está.
+-- G233 💰 LA REGLA: nadie recibe módulos por su plan. Free = los gratis; lo demás se compra a precio normal; Premium/Pro = más límites + el descuento por módulo.
+-- 'sugerida' = lo que se aplica si Josué no elige otra cosa: la propuesta, salvo lo que él dejó 🎁 gratis fuera de la lista o ya lanzó después del último 🧹 (igual).
+-- La aplica el botón 🧹 de CM → 🧩 Módulos → 🚀 Lanzar, que muestra la diferencia antes.
+
+-- G233 ¿Ya rige la regla nueva? (hay un 🧹 de G233 aplicado y no deshecho). Lo miran las apps que regalan un módulo por los límites del plan.
+create or replace function public.cfx_plan_solo_limites() returns boolean
+language plpgsql stable security definer set search_path = '' as $$
+begin
+  return public.cfx_venta_on() and exists (select 1 from public.cfx_modulos_plan_respaldo where deshecho is null and combos is not null);  -- venta apagada = como siempre: es del plan
+end $$;
+revoke all on function public.cfx_plan_solo_limites() from public, anon, authenticated;
+-- G233 ¿Hasta cuándo es Premium este negocio? Gancho de la app cfx_premium_hasta_app(uuid) → timestamptz ('infinity' = sin vencimiento). No es Premium → null.
+create or replace function public.cfx_negocio_premium_hasta(p_negocio uuid) returns timestamptz
+language plpgsql stable security definer set search_path = '' as $$
+declare h timestamptz;
+begin
+  if not public.cfx_negocio_premium(p_negocio) then return null; end if;
+  if to_regprocedure('public.cfx_premium_hasta_app(uuid)') is not null then execute 'select public.cfx_premium_hasta_app($1)' into h using p_negocio; end if;
+  return greatest(coalesce(h, now() + interval '30 days'), now());
+end $$;
+-- G233 🛡️ Si este módulo deja de venir gratis o con el plan, ¿hasta cuándo lo conserva este negocio? {hasta, por: 'plan'|'gratis'} o null (no lo usa hoy, o ya tiene
+-- su propio derecho hasta después). Plan → hasta que vence su Premium · gratis → 30 días. Gancho opcional cfx_modulo_extra_app(text, uuid) → boolean: la app se lo
+-- da por su plan por otra vía (los límites de Reservaki, BiciTaller y Estaciona), aunque la ficha no diga ⭐.
+create or replace function public.cfx_modulo_transito(p_modulo text, p_negocio uuid) returns jsonb
+language plpgsql stable security definer set search_path = '' as $$
+declare h timestamptz; por text; ya timestamptz; de boolean := public.cfx_modulo_de(p_modulo, p_negocio); ex boolean := false;
+begin
+  if to_regprocedure('public.cfx_modulo_extra_app(text,uuid)') is not null then execute 'select public.cfx_modulo_extra_app($1, $2)' into ex using p_modulo, p_negocio; end if;
+  ex := coalesce(ex, false) and not public.cfx_plan_solo_limites();
+  if not (de or ex) then return null; end if;
+  if ex or public.cfx_modulo_plan(p_modulo, p_negocio) then h := public.cfx_negocio_premium_hasta(p_negocio); por := 'plan';
+  elsif not public.cfx_modulo_derecho(p_modulo, p_negocio) then h := now() + interval '30 days'; por := 'gratis';
+  else return null; end if;
+  select m.hasta into ya from public.cfx_modulos_negocio m where m.negocio = p_negocio and m.modulo = p_modulo;
+  if ya >= h then return null; end if;
+  return jsonb_build_object('hasta', h, 'por', por, 'extra', ex, 'prender', not de);
+end $$;
+revoke all on function public.cfx_negocio_premium_hasta(uuid), public.cfx_modulo_transito(text, uuid) from public, anon, authenticated;
+
+create table if not exists public.cfx_modulos_plan_respaldo (
+  id       bigserial primary key,
+  fichas   jsonb not null,            -- [{clave, estado, prendido, gratis_todos, gratis_hasta, premium, orden_lanzamiento, clasificacion, lanzar_el, lanzado_at, precio}]
+  cambios  int not null default 0,
+  quien    text not null default '',
+  creado   timestamptz not null default now(),
+  deshecho timestamptz
+);
+alter table public.cfx_modulos_plan_respaldo add column if not exists combos jsonb;  -- G233: combos que este 🧹 retiró de la venta (claves). null = 🧹 anterior a G233
+alter table public.cfx_modulos_plan_respaldo enable row level security;
+revoke all on public.cfx_modulos_plan_respaldo from anon, authenticated;
+
 create or replace function public.cfx_modulos_plan_propuesta() returns jsonb
 language plpgsql stable security definer set search_path = '' as $$
-declare pl jsonb; r record; out jsonb := '[]'; prop text; ol int; cons int; neg uuid[]; cam boolean; ok boolean := false;
+declare pl jsonb; r record; out jsonb := '[]'; prop text; ol int; cons int; neg uuid[]; cam boolean; ok boolean := false; gen int := coalesce((public.cfx_venta() ->> 'precio')::int, 990);
+        gra boolean; lan boolean; pp int; ult timestamptz; cb jsonb;
 begin
   perform <CHK>;
   if to_regprocedure('public.cfx_modulos_plan_app()') is not null then
@@ -652,20 +703,31 @@ begin
   end if;
   if not ok then return jsonb_build_object('gancho', false, 'modulos', '[]'::jsonb); end if;
   neg := array(select x from public.cfx_modulos_negocios() x limit 5000);
+  select max(creado) into ult from public.cfx_modulos_plan_respaldo where deshecho is null and combos is not null;
   for r in select g.* from public.cfx_modulos_registro g order by g.orden, g.clave loop
     prop := case when r.oculto then null when pl -> 'free' ? r.clave then 'free' when pl -> 'premio' ? r.clave then 'premio' when pl -> 'espera' ? r.clave then 'espera' end;
     ol := case when prop = 'espera' then (select o::int from jsonb_array_elements_text(pl -> 'espera') with ordinality e(k, o) where e.k = r.clave limit 1) end;
-    cons := case when prop = 'espera' then (select count(*) from unnest(neg) n where public.cfx_modulo_derecho(r.clave, n)
-                 or public.cfx_modulo_plan(r.clave, n) or public.cfx_modulo_usado(r.clave, n)) end;
-    cam := case prop when 'free' then not (r.gratis_todos and r.prendido and r.estado = 'activo')
+    -- G233: cuántos lo siguen usando = su propio derecho, o lo que se les deja por su plan / por usarlo gratis hoy
+    cons := case when prop = 'espera' then (select count(*) from unnest(neg) n where public.cfx_modulo_de(r.clave, n) or public.cfx_modulo_transito(r.clave, n) is not null) end;
+    pp := case when prop is not null and (r.precio is null or r.precio = gen) and coalesce(pl #>> array['precios', r.clave], '') ~ '^\d{1,7}$'
+               and (pl #>> array['precios', r.clave])::int <> coalesce(r.precio, gen) then (pl #>> array['precios', r.clave])::int end;  -- solo si sigue con el precio general
+    gra := r.gratis_todos and r.prendido and r.estado = 'activo' and (r.gratis_hasta is null or r.gratis_hasta > now());
+    lan := r.estado = 'activo' and r.prendido and ult is not null and r.lanzado_at > ult;  -- lanzado después del último 🧹: no se vuelve a apagar solo
+    cam := pp is not null or case prop when 'free' then not (r.gratis_todos and r.prendido and r.estado = 'activo' and not r.premium)
                      when 'premio' then not (r.premium and r.prendido and r.estado = 'activo' and not r.gratis_todos)
-                     when 'espera' then r.estado <> 'espera' else false end;
+                     when 'espera' then r.estado <> 'espera' or r.premium or r.gratis_todos else false end;
     out := out || jsonb_build_object('clave', r.clave, 'nombre', r.nombre, 'icono', r.icono, 'propuesta', prop, 'orden_lanzamiento', ol,
+      'sugerida', case when prop is null then 'igual' when prop = 'espera' and (gra or lan) then 'igual' else prop end, 'gratis_hoy', gra, 'lanzado', coalesce(lan, false),
+      'precio', coalesce(r.precio, gen), 'precio_nuevo', pp,
       'nota', pl #>> array['notas', r.clave], 'cambia', cam, 'conservan', cons, 'editado', r.editado is not null,
       'actual', jsonb_build_object('estado', r.estado, 'prendido', r.prendido, 'gratis_todos', r.gratis_todos, 'premium', r.premium,
                                    'clasificacion', r.clasificacion, 'orden_lanzamiento', r.orden_lanzamiento, 'lanzado_at', r.lanzado_at));
   end loop;
-  return jsonb_build_object('gancho', true, 'negocios', cardinality(neg), 'modulos', out,
+  cb := coalesce((select jsonb_agg(jsonb_build_object('clave', p.key, 'nombre', p.value ->> 'nombre', 'precio', p.value -> 'precio',
+          'tienen', (select count(distinct g.cuenta) from public.cfx_pagos g where g.producto = p.key and g.estado = 'aprobado' and g.hasta > now())) order by (p.value ->> 'precio')::int)
+        from jsonb_each(coalesce(public.cfx_venta() -> 'packs', '{}')) p where not public.cfx_pack_retirado(p.key)), '[]');
+  return jsonb_build_object('gancho', true, 'version', 233, 'negocios', cardinality(neg), 'premium', (select count(*) from unnest(neg) n where public.cfx_negocio_premium(n)),
+    'descuento', coalesce((public.cfx_venta() ->> 'descuento_premium')::int, 0), 'modulos', out, 'combos', cb,
     'resumen', jsonb_build_object('free', (select count(*) from jsonb_array_elements(out) x where x ->> 'propuesta' = 'free'),
       'premio', (select count(*) from jsonb_array_elements(out) x where x ->> 'propuesta' = 'premio'),
       'espera', (select count(*) from jsonb_array_elements(out) x where x ->> 'propuesta' = 'espera'),
@@ -675,47 +737,62 @@ revoke all on function public.cfx_modulos_plan_propuesta() from public, anon;
 grant execute on function public.cfx_modulos_plan_propuesta() to authenticated;
 
 -- G210 🚀 LANZAMIENTOS (parte 2): lo que hacen los botones de CM → Control → 🧩 Módulos → 🚀 Lanzamientos. Solo admin (<CHK>; el socio solo mira).
--- 🧹 cfx_modulos_plan_aplicar(elecciones): aplica la propuesta (o lo que Josué eligió por ficha: {"clave": "free"|"premio"|"espera"|"igual"})
---    free → 🎁 gratis para todos + prendido + activo · premio → ⭐ Premium + prendido + activo (sin gratis) · espera → 🚀 estado espera + orden
---    (prendido queda como estaba: 🛡️ quien tiene derecho o ya lo usó lo sigue viendo). Guarda cómo estaba cada ficha → ↩️ cfx_modulos_plan_deshacer().
+-- 🧹 cfx_modulos_plan_aplicar(elecciones): aplica lo sugerido (o lo que Josué eligió por ficha: {"clave": "free"|"premio"|"espera"|"igual"})
+--    free → 🎁 gratis para todos + prendido + activo · premio → ⭐ Premium + prendido + activo (sin gratis) · espera → 🚀 apagado hasta lanzarlo: ni gratis ni
+--    incluido en Premium (G233: antes esas marcas quedaban puestas y al lanzarlo salía regalado). G233: ANTES de cambiar nada, 🛡️ quien lo usa hoy recibe su derecho
+--    (Premium: hasta que vence su plan · gratis: 30 días) y un solo aviso; los 📦 combos salen de la venta (quien los pagó los conserva); y pone los precios de la app.
+--    Guarda cómo estaba todo → ↩️ cfx_modulos_plan_deshacer().
 -- 🚀 cfx_modulo_lanzar(k) · 📅 cfx_modulo_programar(k, cuándo | null) · ↩️ cfx_modulo_a_espera(k) · ↑↓ cfx_modulos_orden(claves[]).
 -- Al lanzar se llama al gancho opcional cfx_lanzamiento_aviso(text) (pop-up de la parte 3). El cron llama cfx_modulos_lanzar_programados().
-create table if not exists public.cfx_modulos_plan_respaldo (
-  id       bigserial primary key,
-  fichas   jsonb not null,            -- [{clave, estado, prendido, gratis_todos, gratis_hasta, premium, orden_lanzamiento, clasificacion, lanzar_el, lanzado_at}]
-  cambios  int not null default 0,
-  quien    text not null default '',
-  creado   timestamptz not null default now(),
-  deshecho timestamptz
-);
-alter table public.cfx_modulos_plan_respaldo enable row level security;
-revoke all on public.cfx_modulos_plan_respaldo from anon, authenticated;
-
 create or replace function public.cfx_modulos_plan_aplicar(p_elecciones jsonb default '{}') returns jsonb
 language plpgsql security definer set search_path = '' as $$
-declare P jsonb; m jsonb; k text; que text; resp jsonb := '[]'; n int := 0; ol int;
+declare P jsonb; m jsonb; k text; que text; resp jsonb := '[]'; n int := 0; ol int; pp int; ng uuid; tr jsonb; nom text; av jsonb := '{}'; a record; cb jsonb; gen int := coalesce((public.cfx_venta() ->> 'precio')::int, 990);
 begin
   perform <CHK>;
   if p_elecciones is not null and jsonb_typeof(p_elecciones) <> 'object' then raise exception 'Datos no válidos'; end if;
+  perform pg_advisory_xact_lock(hashtextextended('cfx-plan-aplicar', 0));  -- dos toques a la vez
   P := public.cfx_modulos_plan_propuesta();
   if not coalesce((P ->> 'gancho')::boolean, false) then raise exception 'Esta app aún no trae su clasificación de fábrica: actualiza la base (⬆️) y vuelve a intentar'; end if;
+  -- 1) 🛡️ Primero los derechos de quien ya lo usa (con las fichas como están hoy).
+  perform set_config('cfx.motivo', '🛡️ lo conserva al cambiar los planes', true);
   for m in select * from jsonb_array_elements(P -> 'modulos') loop
-    k := m ->> 'clave';
-    que := coalesce(nullif(p_elecciones ->> k, ''), m ->> 'propuesta', 'igual');
+    k := m ->> 'clave'; que := coalesce(nullif(p_elecciones ->> k, ''), m ->> 'sugerida', 'igual');
     if que not in ('free', 'premio', 'espera', 'igual') then raise exception 'Elección no válida para %', k; end if;
+    continue when que = 'free';
+    for ng in select x from public.cfx_modulos_negocios() x loop
+      tr := public.cfx_modulo_transito(k, ng);
+      continue when tr is null or (que = 'premio' and public.cfx_negocio_premium(ng)) or (que = 'igual' and not (tr ->> 'extra')::boolean);
+      if (tr ->> 'prender')::boolean then update public.cfx_modulos_registro set prendido = true where clave = k and not prendido and que = 'espera'; end if;  -- estaba apagado, pero su plan se lo daba
+      insert into public.cfx_modulos_negocio as d (negocio, modulo, hasta, origen, nota) values (ng, k, (tr ->> 'hasta')::timestamptz, 'transicion',
+        case tr ->> 'por' when 'plan' then '🛡️ Venía con tu plan' else '🛡️ Lo usabas gratis' end)
+      on conflict (negocio, modulo) do update set hasta = greatest(d.hasta, excluded.hasta), avisado = null,
+        origen = case when d.hasta > now() then d.origen else 'transicion' end, nota = case when d.hasta > now() then d.nota else excluded.nota end;
+      nom := coalesce(m ->> 'nombre', k);
+      if tr ->> 'hasta' <> 'infinity' then
+        av := jsonb_set(av, array[ng::text], coalesce(av -> ng::text, '{}') || jsonb_build_object('hasta', least((av #>> array[ng::text, 'hasta'])::timestamptz, (tr ->> 'hasta')::timestamptz),
+          'nombres', coalesce(av #> array[ng::text, 'nombres'], '[]') || to_jsonb(nom)));
+      end if;
+    end loop;
+  end loop;
+  -- 2) Las fichas.
+  for m in select * from jsonb_array_elements(P -> 'modulos') loop
+    k := m ->> 'clave'; que := coalesce(nullif(p_elecciones ->> k, ''), m ->> 'sugerida', 'igual');
     continue when que = 'igual';
     resp := resp || (select jsonb_build_object('clave', r.clave, 'estado', r.estado, 'prendido', r.prendido, 'gratis_todos', r.gratis_todos, 'gratis_hasta', r.gratis_hasta,
-        'premium', r.premium, 'orden_lanzamiento', r.orden_lanzamiento, 'clasificacion', r.clasificacion, 'lanzar_el', r.lanzar_el, 'lanzado_at', r.lanzado_at)
+        'premium', r.premium, 'orden_lanzamiento', r.orden_lanzamiento, 'clasificacion', r.clasificacion, 'lanzar_el', r.lanzar_el, 'lanzado_at', r.lanzado_at, 'precio', r.precio)
       from public.cfx_modulos_registro r where r.clave = k);
     ol := coalesce((m ->> 'orden_lanzamiento')::int, (select coalesce(max(orden_lanzamiento), 0) + 1 from public.cfx_modulos_registro where estado = 'espera'));
+    pp := (m ->> 'precio_nuevo')::int;
+    if pp > gen then  -- quien ya lo paga conserva su precio mientras pague a tiempo (como el de lanzamiento)
+      update public.cfx_modulos_negocio set precio_lanz = coalesce((m ->> 'precio')::int, gen) where modulo = k and origen = 'pago' and hasta > now() and hasta <> 'infinity'::timestamptz and precio_lanz is null;
+    end if;
     update public.cfx_modulos_registro set
       estado = case when que = 'espera' then 'espera' else 'activo' end,
       prendido = case when que = 'espera' then prendido else true end,
-      gratis_todos = case que when 'free' then true when 'premio' then false else gratis_todos end,
-      gratis_hasta = case when que = 'free' then null else gratis_hasta end,
-      premium = case when que = 'premio' then true else premium end,
+      gratis_todos = que = 'free', gratis_hasta = null, premium = que = 'premio',
       orden_lanzamiento = case when que = 'espera' then ol else orden_lanzamiento end,
       lanzar_el = case when que = 'espera' then lanzar_el end,
+      precio = coalesce(pp, precio),
       clasificacion = que, editado = now()
     where clave = k;
     if que <> 'espera' then  -- compatibilidad con el interruptor viejo
@@ -724,13 +801,26 @@ begin
     end if;
     n := n + 1;
   end loop;
-  if n = 0 then return public.cfx_modulos_cm() || jsonb_build_object('aplicados', 0); end if;
-  insert into public.cfx_modulos_plan_respaldo (fichas, cambios, quien) values (resp, n, coalesce((select email from auth.users where id = auth.uid()), 'sistema'));
-  perform public.cfx_anotar('módulo', '🧹 dejar solo free y premios: ' || n || ' ficha(s) (se puede deshacer)');
+  -- 3) 📦 Combos fuera de la venta (la config queda: quien los pagó no pierde nada).
+  cb := case when p_elecciones ->> '_combos' = 'igual' then '[]'::jsonb else coalesce((select jsonb_agg(x ->> 'clave') from jsonb_array_elements(P -> 'combos') x), '[]') end;
+  if jsonb_array_length(cb) > 0 then
+    update public.cfx_config set valor = jsonb_set(valor, '{packs}', (select jsonb_object_agg(p.key, case when cb ? p.key then p.value || '{"venta": false}' else p.value end) from jsonb_each(valor -> 'packs') p))
+    where clave = 'modulos_venta';
+  end if;
+  if n = 0 and jsonb_array_length(cb) = 0 then return public.cfx_modulos_cm() || jsonb_build_object('aplicados', 0); end if;
+  insert into public.cfx_modulos_plan_respaldo (fichas, cambios, quien, combos) values (resp, n, coalesce((select email from auth.users where id = auth.uid()), 'sistema'), cb);
+  -- 4) Un solo aviso por negocio.
+  for a in select key::uuid ng, value v from jsonb_each(av) loop
+    begin
+      perform public.cfx_avisar(public.cfx_negocio_dueno(a.ng), '🧩 Cambian los módulos', left('Sigues usando ' || (select string_agg(x, ', ') from jsonb_array_elements_text(a.v -> 'nombres') x), 180) ||
+        ' sin pagar hasta el ' || to_char((a.v ->> 'hasta')::timestamptz at time zone 'America/Santiago', 'DD/MM/YYYY') || '. Después eliges cuáles mantener en 🧩 Módulos. Tus datos no se borran.');
+    exception when others then perform public.cfx_error_sql('cfx_modulos_plan_aplicar · aviso', sqlerrm, sqlstate); end;
+  end loop;
+  perform public.cfx_anotar('módulo', '🧹 planes y módulos: ' || n || ' ficha(s), ' || jsonb_array_length(cb) || ' combo(s) fuera de la venta (se puede deshacer)');
   return public.cfx_modulos_cm() || jsonb_build_object('aplicados', n);
 end $$;
 
--- ↩️ Vuelve TODAS las fichas del último 🧹 a como estaban (los derechos de los negocios nunca se tocaron).
+-- ↩️ Vuelve TODAS las fichas (y combos) del último 🧹 a como estaban. Lo que se les dejó a los negocios se queda: nunca se quita un derecho.
 create or replace function public.cfx_modulos_plan_deshacer() returns jsonb
 language plpgsql security definer set search_path = '' as $$
 declare b public.cfx_modulos_plan_respaldo; f jsonb;
@@ -742,11 +832,16 @@ begin
     update public.cfx_modulos_registro set estado = coalesce(f ->> 'estado', 'activo'), prendido = coalesce((f ->> 'prendido')::boolean, prendido),
       gratis_todos = coalesce((f ->> 'gratis_todos')::boolean, false), gratis_hasta = (f ->> 'gratis_hasta')::timestamptz,
       premium = coalesce((f ->> 'premium')::boolean, premium), orden_lanzamiento = (f ->> 'orden_lanzamiento')::int,
+      precio = case when f ? 'precio' then (f ->> 'precio')::int else precio end,
       clasificacion = f ->> 'clasificacion', lanzar_el = (f ->> 'lanzar_el')::timestamptz, lanzado_at = (f ->> 'lanzado_at')::timestamptz, editado = now()
     where clave = f ->> 'clave';
     insert into public.cfx_config (clave, valor) values ('modulos', jsonb_build_object(f ->> 'clave', coalesce((f ->> 'prendido')::boolean, true)))
     on conflict (clave) do update set valor = public.cfx_config.valor || excluded.valor;
   end loop;
+  if jsonb_array_length(coalesce(b.combos, '[]')) > 0 then
+    update public.cfx_config set valor = jsonb_set(valor, '{packs}', (select jsonb_object_agg(p.key, case when b.combos ? p.key then p.value - 'venta' else p.value end) from jsonb_each(valor -> 'packs') p))
+    where clave = 'modulos_venta';
+  end if;
   update public.cfx_modulos_plan_respaldo set deshecho = now() where id = b.id;
   perform public.cfx_anotar('módulo', '↩️ deshecho el 🧹 del ' || to_char(b.creado at time zone 'America/Santiago', 'DD-MM HH24:MI') || ': ' || b.cambios || ' ficha(s)');
   return public.cfx_modulos_cm();

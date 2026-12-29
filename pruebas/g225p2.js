@@ -17,6 +17,7 @@ const BORRAR = {
   cfx_arriendos: ['negocio, item_id, codigo, desde, hasta', "$1, (select id from public.cfx_arr_items where negocio = $1), 'A'||$2, now(), now() + interval '1 day'"],
   cfx_ofertas: ['negocio, codigo, que, oferta, cliente_nombre', "$1, 'O'||$2, 'Bici', 1000, 'Pepe'"], cfx_claves: ['negocio, clave', "$1, 'CLAVE-'||$2"],
   cfx_giftcards: ['negocio, codigo, monto, saldo, vence', "$1, 'GC'||$2, 5000, 5000, current_date + 30"], cfx_notas: ['id, cuenta, texto', "gen_random_uuid(), $1, 'Llamar '||$2"],
+  cfx_crece_vistos: ['cuenta, clave', '$1, $2'],  // G233
   cfx_ia_frases: ['negocio, frase', "$1, 'vende un pan '||$2"], cfx_catalogo_propio: ['negocio, lista, valor', "$1, 'marcas', 'Marca '||$2"], cfx_tallas_cfg: ['negocio', '$1'],
   cfx_redes: ['negocio', '$1'], cfx_resenas: ['negocio', '$1'], cfx_estudio: ['negocio, tipo, titulo', "$1, 'idea', $2"], cfx_caja_turnos: ['negocio, nota', '$1, $2'],
   cfx_contador: ['negocio, token', "$1, rpad('tok'||$2, 24, 'x')"], cfx_equipos: ['sesion, usuario, dispositivo', "gen_random_uuid(), $1, 'aparato-'||$2"],
@@ -30,7 +31,7 @@ const QUEDA = {
   cfx_boleta_cuentas: ['negocio_id, rut, razon, giro, direccion, comuna, modo, apikey', "$1, '1-9', 'Ana', 'Venta', 'Calle 1', 'Talca', 'openfactura', 'llave'", 'negocio_id'],
   cfx_recurrentes: ['negocio, nombre, proxima', "$1, 'Pan '||$2, current_date + 9", 'negocio']
 };
-const col = (t) => ({ cfx_notas: 'cuenta', cfx_equipos: 'usuario', cfx_descuentos: 'owner_id', cfx_sellos_cfg: 'owner_id', cfx_calificaciones: 'negocio_id' })[t] || 'negocio';
+const col = (t) => ({ cfx_notas: 'cuenta', cfx_crece_vistos: 'cuenta', cfx_equipos: 'usuario', cfx_descuentos: 'owner_id', cfx_sellos_cfg: 'owner_id', cfx_calificaciones: 'negocio_id' })[t] || 'negocio';
 
 // Cada app: crea dos negocios (a borrar y otro) y dice cómo se elimina de verdad. ids = todos los id con que esa app guarda "negocio".
 const APPS = {

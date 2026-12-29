@@ -162,3 +162,72 @@ begin
 end $$;
 revoke all on function public.cfx_lanzamiento_revisado(bigint) from public, anon;
 grant execute on function public.cfx_lanzamiento_revisado(bigint) to authenticated;
+
+-- ═══════════ G233 📈 TU NEGOCIO CRECE: un consejo de compra cuando de verdad le sirve ═══════════
+-- Solo al dueño. Dos casos: ⭐ va llegando al límite de su plan Free (80 % o más) → Pro; 🧩 su movimiento pide un módulo YA LANZADO que no tiene → ese módulo.
+-- Lo apagado o en espera nunca se ofrece. Máx. 1 consejo cada 7 días, cada uno hasta 3 veces, nunca el mismo día que un 🚀 lanzamiento, y "No mostrar más" lo apaga.
+-- Gancho de la app: cfx_crece_app(negocio) → {"uso": [{"t": "clientes", "n": 45, "de": 50}], "senales": [{"modulo": "sellos", "motivo": "Ya tienes 30 clientes"}]}
+-- (uso solo importa en Free; señales en orden: la primera manda). Sin gancho: nada.
+create table if not exists public.cfx_crece_vistos (
+  cuenta  uuid not null,
+  clave   text not null,                 -- módulo, o 'plan'
+  veces   int not null default 0,
+  ultima  timestamptz,
+  clic    timestamptz,
+  no_mas  timestamptz,
+  primary key (cuenta, clave)
+);
+alter table public.cfx_crece_vistos enable row level security;
+revoke all on public.cfx_crece_vistos from anon, authenticated;
+
+create or replace function public.cfx_crece_para_mi() returns jsonb
+language plpgsql stable security definer set search_path = '' as $$
+declare u uuid := auth.uid(); n uuid; g jsonb; x jsonb; k text; p jsonb; m record; pct int; d int;
+begin
+  if u is null or to_regprocedure('public.cfx_crece_app(uuid)') is null then return null; end if;
+  n := public.cfx_negocio_cuenta(u);
+  if n is null or public.cfx_negocio_dueno(n) is distinct from u or not public.cfx_venta_on() then return null; end if;
+  if exists (select 1 from public.cfx_crece_vistos v where v.cuenta = u and v.ultima > now() - interval '7 days')
+     or exists (select 1 from public.cfx_lanzamiento_vistos w where w.cuenta = u and w.ultimo_dia = public.cfx_modulos_hoy()) then return null; end if;
+  execute 'select public.cfx_crece_app($1)' into g using n;
+  if jsonb_typeof(g) is distinct from 'object' then return null; end if;
+  d := greatest(0, least(90, coalesce((public.cfx_venta() ->> 'descuento_premium')::int, 0)));
+  if not public.cfx_negocio_premium(n) and not exists (select 1 from public.cfx_crece_vistos v where v.cuenta = u and v.clave = 'plan' and (v.no_mas is not null or v.veces >= 3)) then
+    select e, (100 * (e ->> 'n')::numeric / (e ->> 'de')::numeric)::int into x, pct from jsonb_array_elements(coalesce(g -> 'uso', '[]')) e
+      where coalesce((e ->> 'de')::numeric, 0) > 0 and (e ->> 'n')::numeric >= 0.8 * (e ->> 'de')::numeric
+      order by (e ->> 'n')::numeric / (e ->> 'de')::numeric desc limit 1;
+    if x is not null then
+      return jsonb_build_object('crece', true, 'clave', 'plan', 'motivo', 'Llevas ' || (x ->> 'n') || ' de ' || (x ->> 'de') || ' ' || (x ->> 't') || ' de tu plan gratis.', 'descuento', d);
+    end if;
+  end if;
+  for x in select e from jsonb_array_elements(coalesce(g -> 'senales', '[]')) e loop
+    k := x ->> 'modulo';
+    continue when k is null or not k = any (public.cfx_modulos_de_app()) or not public.cfx_modulo(k) or public.cfx_modulo_espera(k) or public.cfx_modulo_oculto(k)
+      or not public.cfx_venta_activa(k) or public.cfx_modulo_nota(k) is not null or public.cfx_modulo_de(k, n)
+      or exists (select 1 from public.cfx_crece_vistos v where v.cuenta = u and v.clave = k and (v.no_mas is not null or v.veces >= 3));
+    p := public.cfx_modulo_precio_neg(k, n, null);
+    continue when coalesce((p ->> 'precio')::int, 0) <= 0;
+    select coalesce(r.nombre, c.nombre, r.clave) nombre, coalesce(r.detalle, c.detalle, '') detalle, r.icono into m
+      from public.cfx_modulos_registro r left join public.cfx_modulos_catalogo() c on c.clave = r.clave where r.clave = k;
+    return jsonb_build_object('crece', true, 'clave', k, 'nombre', m.nombre, 'detalle', m.detalle, 'icono', m.icono, 'motivo', x ->> 'motivo', 'tiene', false,
+      'precio', jsonb_build_object('precio', p -> 'precio', 'lista', p -> 'lista', 'lanzamiento', jsonb_typeof(p -> 'lanzamiento') = 'object', 'hasta', nullif(p #>> '{lanzamiento,hasta}', '')));
+  end loop;
+  return null;
+exception when others then perform public.cfx_error_sql('cfx_crece_para_mi', sqlerrm, sqlstate); return null;
+end $$;
+
+create or replace function public.cfx_crece_marcar(p_clave text, p_que text) returns boolean
+language plpgsql security definer set search_path = '' as $$
+declare u uuid := auth.uid();
+begin
+  if u is null then raise exception 'Inicia sesión'; end if;
+  if p_que not in ('vista', 'clic', 'no_mas', 'ahora_no') then raise exception 'Acción no válida'; end if;
+  if p_clave is distinct from 'plan' and not coalesce(p_clave = any (public.cfx_modulos_de_app()), false) then return false; end if;
+  insert into public.cfx_crece_vistos as v (cuenta, clave, veces, ultima, clic, no_mas)
+  values (u, p_clave, 1, now(), case when p_que = 'clic' then now() end, case when p_que = 'no_mas' then now() end)
+  on conflict (cuenta, clave) do update set veces = v.veces + (p_que = 'vista')::int, ultima = now(),
+    clic = coalesce(v.clic, excluded.clic), no_mas = coalesce(v.no_mas, excluded.no_mas);
+  return true;
+end $$;
+revoke all on function public.cfx_crece_para_mi(), public.cfx_crece_marcar(text, text) from public, anon;
+grant execute on function public.cfx_crece_para_mi(), public.cfx_crece_marcar(text, text) to authenticated;

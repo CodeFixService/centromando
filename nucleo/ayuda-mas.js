@@ -394,7 +394,7 @@
   function lanzar(m) {
     if (document.querySelector('.cfx-lz, dialog[open]')) return;  // algo se abrió mientras cargaba
     try { sessionStorage.setItem('cfx-lz', Date.now()); } catch (e) { /* nada */ }
-    const marcar = (que) => Promise.resolve().then(() => N.R('cfx_lanzamiento_marcar', { p_clave: m.clave, p_que: que })).catch(() => {});
+    const marcar = (que) => Promise.resolve().then(() => N.R(m.crece ? 'cfx_crece_marcar' : 'cfx_lanzamiento_marcar', { p_clave: m.clave, p_que: que })).catch(() => {});
     marcar('vista');
     if (!document.getElementById('cfx-lz-css')) {
       const st = document.createElement('style'); st.id = 'cfx-lz-css';
@@ -409,10 +409,13 @@
         '.cfx-lz .cfx-lz-btns .si{background:var(--brand,#2563eb);border-color:var(--brand,#2563eb);color:var(--brand-ink,#fff)}.cfx-lz .cfx-lz-btns .cfx-lz-no{border:0;font-weight:600;color:var(--cfx-texto-2,#5b6472);min-height:36px}';
       document.head.appendChild(st);
     }
+    // G233 📈 m.crece = consejo de cfx_crece_para_mi(): un módulo, o el plan (clave 'plan').
+    const plan = m.crece && m.clave === 'plan', PL = /^(Despega Pyme|Billetera)/.test(NOMBRE[N.APP] || '') ? 'Pro' : 'Premium';
+    if (plan) m = Object.assign({ icono: '⭐', nombre: 'Pásate a ' + PL, detalle: 'Más espacio para seguir creciendo' + (m.descuento ? ' y ' + m.descuento + '% menos en cada módulo' : '') + '.' }, m);
     const d = document.createElement('dialog'); d.className = 'cfx-lz'; d.dataset.clave = m.clave;
-    d.innerHTML = '<div><span class="cfx-lz-tag">🚀 Nuevo' + (NOMBRE[N.APP] ? ' en ' + esc(NOMBRE[N.APP]) : '') + '</span><div class="cfx-lz-ico" aria-hidden="true">' + esc(m.icono || '🧩') + '</div>' +
-      '<h2>' + esc(m.icono && String(m.nombre).indexOf(m.icono + ' ') === 0 ? m.nombre.slice(m.icono.length + 1) : m.nombre) + '</h2>' + (m.detalle ? '<p>' + esc(m.detalle) + '</p>' : '') + '<div class="cfx-lz-demo cfxd-esc" aria-live="polite"></div>' + precioLz(m.precio) +
-      '<div class="cfx-lz-btns"><button type="button" class="si" data-lz="clic">' + (m.tiene ? '✅ Ver módulo' : '🧩 Ver módulo') + '</button>' +
+    d.innerHTML = '<div><span class="cfx-lz-tag">' + (m.crece ? '📈 Tu negocio crece' : '🚀 Nuevo' + (NOMBRE[N.APP] ? ' en ' + esc(NOMBRE[N.APP]) : '')) + '</span><div class="cfx-lz-ico" aria-hidden="true">' + esc(m.icono || '🧩') + '</div>' +
+      '<h2>' + esc(m.icono && String(m.nombre).indexOf(m.icono + ' ') === 0 ? m.nombre.slice(m.icono.length + 1) : m.nombre) + '</h2>' + (m.motivo ? '<p><b>' + esc(m.motivo) + '</b></p>' : '') + (m.detalle ? '<p>' + esc(m.detalle) + '</p>' : '') + '<div class="cfx-lz-demo cfxd-esc" aria-live="polite"></div>' + precioLz(m.precio) +
+      '<div class="cfx-lz-btns"><button type="button" class="si" data-lz="clic">' + (plan ? '⭐ Ver ' + PL : m.tiene ? '✅ Ver módulo' : '🧩 Ver módulo') + '</button>' +
       '<button type="button" data-lz="ahora_no">Ahora no</button><button type="button" class="cfx-lz-no" data-lz="no_mas">No mostrar más</button></div></div>';
     document.body.appendChild(d);
     let t = null;
@@ -424,9 +427,11 @@
       const que = b.dataset.lz;
       if (que !== 'ahora_no') marcar(que);
       cerrar();
+      if (que === 'clic' && plan) { if (window.CFX_PAGOS) window.CFX_PAGOS.abrir({ rpc: N.R, alPagar: () => location.reload() }); return; }
       if (que === 'clic') { const T = await tienda(); if (T && T.probar) T.probar(m.clave, { rpc: N.R, alCambiar: () => location.reload() }); }
     });
     try { d.showModal(); } catch (e) { d.setAttribute('open', ''); }
+    if (plan) return;
     // ▶️ demo de 🧩 Módulos (modulos.js) si existe para este módulo: se repite sola mientras el pop-up está abierto.
     tienda().then((T) => {
       if (!T || !T.demo || !d.isConnected) return;

@@ -162,7 +162,7 @@
         chk('fPrem', f.premium, '⭐ Incluido en Premium') +
         '<details class="mm-av"><summary><b>⚙️ Avanzado</b></summary>' +
         '<label>Días de prueba<input id="fPd" inputmode="numeric" placeholder="' + (D.config.prueba_dias ?? 7) + ' (general)" value="' + (f.prueba_dias ?? '') + '"></label>' +
-        chk('fPack', f.en_packs, '📦 Entra en el combo que trae todo (Pro)') + chk('fRec', f.recomendado, '💡 Recomendado para todos (con rubros: solo a esos)') +
+        chk('fPack', f.en_packs, '📦 Entra en el combo que trae todo (si lo vendes)') + chk('fRec', f.recomendado, '💡 Recomendado para todos (con rubros: solo a esos)') +
         chk('fGr', f.gratis_todos, '🎁 Gratis para todos') + '<label>…hasta el (vacío = sin fecha)<input id="fGrH" type="date" value="' + (f.gratis_hasta ? new Date(new Date(f.gratis_hasta) - 864e5).toISOString().slice(0, 10) : '') + '"></label>' +
         '<label>🧭 Rubros donde calza (coma; vacío = todos)<input id="fRub" placeholder="ej.: taller, ropa, barberia, estacionamiento" value="' + esc((f.rubros || []).join(', ')) + '"></label>' +
         '<h3>🚀 Precio de lanzamiento</h3><div class="stats" style="grid-template-columns:repeat(2,minmax(0,1fr))"><label>Precio<input id="fLp" inputmode="numeric" value="' + (la.precio || '') + '"></label>' +
@@ -189,8 +189,8 @@
 
     // ---------- 🚀 Lanzar (G230: 3 pasos) ----------
     // 1) elegir (solo apagados o en espera) → 2) precio, hasta cuándo y categoría → 3) resumen: Lanzar ahora / Programar, también en otras apps (o.otras).
-    // Debajo: En lanzamiento (días que quedan, ✕ cancelar lo programado, terminar el precio antes) · Ya lanzados · ⚙️ Más opciones (orden y 🧹 dejar solo free y premios).
-    const CLAS = { free: '🎁 Free', premio: '⭐ Premio', espera: '⏳ En espera', igual: 'Dejar como está' };
+    // Debajo: En lanzamiento (días que quedan, ✕ cancelar lo programado, terminar el precio antes) · Ya lanzados · ⚙️ Más opciones (orden y 🧹 dejar los planes listos).
+    const CLAS = { free: '🎁 Gratis para todos', premio: '⭐ Incluido en Premium', espera: '⏳ Apagado (lo lanzo yo)', igual: 'Dejar como está' };
     const hoyEs = (a) => a.gratis_todos && a.prendido && a.estado === 'activo' ? 'free' : a.estado === 'espera' ? 'espera' : a.premium && a.prendido ? 'premio' : a.prendido ? 'prendido' : 'apagado';
     const HOY = { free: '🎁 free', premio: '⭐ premio', espera: '⏳ en espera', prendido: '🟢 prendido (de pago)', apagado: '⚪ apagado' };
     const fh = (f) => f ? new Date(f).toLocaleString('es-CL', { day: '2-digit', month: '2-digit', year: 'numeric', hour: '2-digit', minute: '2-digit' }) : '';
@@ -253,7 +253,7 @@
         (socio ? '' : '<details class="card mm-lista" id="lzMas"><summary><b>⚙️ Más opciones</b></summary>' +
           (esp.length > 1 ? '<h3>↕️ Orden de los que están en espera</h3><p class="sub">El primero es el que te sugiero lanzar después.</p>' + esp.map((f, i) => '<div class="mm-fila"><span class="cfx-num" style="flex:none">' + (i + 1) + '</span><span class="grow" style="min-width:0;padding:10px 0"><b>' + esc(partes(f)[1]) + '</b>' + (nfab(f) ? '<br><span class="sub">📝 ' + esc(nfab(f)) + '</span>' : '') + '</span>' +
             '<button type="button" ' + RED + ' data-up="' + i + '"' + (i ? '' : ' disabled') + ' aria-label="Subir">↑</button><button type="button" ' + RED + ' data-dn="' + i + '"' + (i < esp.length - 1 ? '' : ' disabled') + ' aria-label="Bajar">↓</button></div>').join('') : '') +
-          '<h3>🧹 Dejar solo free y premios</h3><p class="sub">Free y ⭐ premios quedan prendidos; lo demás pasa a ⏳ espera y lo lanzas uno a uno. 🛡️ Quien ya lo tiene o ya lo usó lo sigue viendo. Nada cambia hasta que confirmas, y se puede deshacer.</p>' +
+          '<h3>🧹 Dejar los planes listos</h3><p class="sub">Gratis solo lo básico; el resto queda ⏳ apagado y lo lanzas uno a uno. 🛡️ Quien ya usa algo lo conserva. Nada cambia hasta que confirmas, y se puede deshacer.</p>' +
           (L.gancho === false ? '<p class="sub warn">Esta base aún no trae su clasificación de fábrica: ⬆️ actualiza la base.</p>' : '') +
           '<div class="btns"><button type="button" class="ghost" id="lzVer">👀 Vista previa</button>' + (r ? '<button type="button" class="ghost" id="lzUndo">↩️ Deshacer el último (' + esc(fh(r.creado)) + ' · ' + r.cambios + ')</button>' : '') + '</div><div id="lzPrev"></div></details>');
       const caja = c.querySelector('#lzL'), bus = c.querySelector('#lzBus');
@@ -397,28 +397,38 @@
         if (W === w && c.isConnected) resultado(c);
       };
     }
-    // 🧹 Vista previa: free · premios · pasan a espera (cuántos lo conservan) · fichas que editaste: eliges tú.
+    // 🧹 Vista previa (G233): gratis · apagados en orden (cuántos lo conservan, precio nuevo) · lo que hoy regalas · combos que salen. Todo se puede cambiar antes de aplicar.
     async function vista(r) {
       r.innerHTML = '<p class="sub">Cargando…</p>';
       let P; try { P = await rpc('cfx_modulos_plan_propuesta'); } catch (x) { r.innerHTML = '<p class="sub warn">' + esc(nf(x)) + '</p>'; return; }
       if (!P.gancho) { r.innerHTML = '<p class="sub warn">Esta base aún no trae su clasificación de fábrica: ⬆️ actualiza la base.</p>'; return; }
-      const M = P.modulos || [], ed = M.filter((m) => m.propuesta && m.cambia && m.editado), sin = M.filter((m) => !m.propuesta || !m.cambia);
+      if (!P.version) { r.innerHTML = '<p class="sub warn">⬆️ Actualiza la base de esta app para ver la propuesta nueva.</p>'; return; }
+      const M = (P.modulos || []).filter((m) => m.propuesta), cb = P.combos || [], sug = (m) => m.sugerida || m.propuesta;
+      const ord = (a, b) => (a.orden_lanzamiento || 999) - (b.orden_lanzamiento || 999);
+      const duda = M.filter((m) => m.cambia && sug(m) === 'igual').sort(ord), resto = M.filter((m) => m.cambia && sug(m) !== 'igual');
       const lista = (t, LL, extra) => LL.length ? '<p style="margin:10px 0 2px"><b>' + t + ' · ' + LL.length + '</b></p><p class="sub" style="margin:0">' + LL.map((m) => esc(conIco(m)) + (extra ? extra(m) : '')).join(' · ') + '</p>' : '';
-      const va = (p) => M.filter((m) => m.propuesta === p && m.cambia && !m.editado);
-      const esp = va('espera').sort((a, b) => (a.orden_lanzamiento || 999) - (b.orden_lanzamiento || 999));
-      r.innerHTML = lista('🎁 Quedan free', va('free')) + lista('⭐ Quedan premios (Premium)', va('premio')) +
-        lista('⏳ Pasan a espera (en este orden)', esp, (m) => (m.conservan ? ' <span class="pill ok">🛡️ ' + m.conservan + ' lo conservan</span>' : '') + (m.nota ? ' <span class="sub">(' + esc(m.nota) + ')</span>' : '')) +
-        (ed.length ? '<p style="margin:10px 0 2px"><b>✏️ Fichas que editaste · ' + ed.length + '</b></p><p class="sub" style="margin:0">Hoy están distinto a la propuesta: elige.</p>' +
-          ed.map((m) => '<label style="margin:6px 0">' + esc(conIco(m)) + ' <span class="sub">· hoy ' + esc(HOY[hoyEs(m.actual)]) + (m.conservan ? ' · 🛡️ ' + m.conservan + ' lo conservan' : '') + '</span>' +
-            '<select data-el="' + esc(m.clave) + '">' + ['igual', m.propuesta].concat(['free', 'premio', 'espera'].filter((x) => x !== m.propuesta)).map((x) => '<option value="' + x + '">' + (x === m.propuesta ? 'Propuesta: ' : '') + CLAS[x] + '</option>').join('') + '</select></label>').join('') : '') +
-        '<p class="sub" style="margin-top:10px">Sin cambios: ' + sin.length + ' · ' + P.negocios + ' negocio(s) en esta app.</p>' +
-        (M.some((m) => m.propuesta && m.cambia) ? '<div class="btns"><button type="button" id="lzOk">🧹 Aplicar</button></div>' : '<p class="sub">✅ Ya está todo como la propuesta.</p>');
+      const con = (m) => m.conservan ? ' <span class="pill ok">🛡️ ' + m.conservan + ' lo conserva' + (m.conservan > 1 ? 'n' : '') + '</span>' : '';
+      const sel = (m) => { const s = sug(m), op = [...new Set([s, 'espera', 'free', 'igual', 'premio'])];
+        return '<label style="margin:6px 0">' + esc(conIco(m)) + ' <span class="sub">· hoy ' + esc(HOY[hoyEs(m.actual)]) + '</span>' + con(m) +
+          '<select data-el="' + esc(m.clave) + '">' + op.map((x) => '<option value="' + x + '">' + CLAS[x] + '</option>').join('') + '</select></label>'; };
+      const hay = M.some((m) => m.cambia) || cb.length;
+      r.innerHTML = lista('🎁 Gratis para todos', M.filter((m) => sug(m) === 'free')) +
+        lista('⏳ Apagados: los lanzas uno a uno, en este orden', M.filter((m) => sug(m) === 'espera').sort(ord), (m) => (m.precio_nuevo ? ' <b>' + $(m.precio_nuevo) + '</b>' : '') + con(m)) +
+        lista('⭐ Incluidos en Premium', M.filter((m) => sug(m) === 'premio')) +
+        (duda.length ? '<p style="margin:12px 0 2px"><b>✋ Decide tú · ' + duda.length + '</b></p><p class="sub" style="margin:0">Los regalas hoy o los lanzaste hace poco: quedan igual, salvo que elijas otra cosa.</p>' + duda.map(sel).join('') : '') +
+        '<p style="margin:12px 0 2px"><b>⭐ Premium / Pro</b></p><p class="sub" style="margin:0">Sin módulos incluidos: más límites y −' + (P.descuento || 0) + '% en cada módulo.' + (P.premium ? ' ' + P.premium + ' negocio(s) con plan conservan lo suyo hasta que venza.' : '') + '</p>' +
+        (cb.length ? '<label class="fila" style="gap:8px;align-items:flex-start;margin:12px 0 2px"><input type="checkbox" id="lzCb" checked style="width:auto;margin-top:3px"><span><b>📦 Dejar de vender los combos</b><br><span class="sub">' +
+          cb.map((x) => esc(x.nombre) + ' ' + $(x.precio) + (x.tienen ? ' (' + x.tienen + ' lo pagó: lo conserva)' : '')).join(' · ') + '</span></span></label>' : '') +
+        (resto.length ? '<details style="margin-top:10px"><summary><b>✏️ Cambiar alguno</b></summary>' + resto.map(sel).join('') + '</details>' : '') +
+        (hay ? '<div class="btns"><button type="button" id="lzOk">🧹 Aplicar</button></div>' : '<p class="sub">✅ Ya está todo así.</p>');
       const ok = r.querySelector('#lzOk'); if (!ok) return;
       ok.onclick = async () => {
         const el = {}; r.querySelectorAll('[data-el]').forEach((s) => { el[s.dataset.el] = s.value; });
-        const n = M.filter((m) => m.propuesta && m.cambia && (!m.editado || el[m.clave] !== 'igual')).length;
-        if (!(await confirmar('¿Aplicar en ' + (o.nombre || 'esta app') + '? Cambian ' + n + ' ficha(s): ' + va('free').length + ' free, ' + va('premio').length + ' premios y ' + esp.length + ' a espera' +
-          (ed.length ? ' (+ las que editaste, según elegiste)' : '') + '.\n🛡️ Nadie pierde lo que tiene. Se puede deshacer.', '🧹 Aplicar'))) return;
+        const ck = r.querySelector('#lzCb'), sc = ck && ck.checked; if (ck && !sc) el._combos = 'igual';
+        const V = M.map((m) => el[m.clave] || sug(m)), n = (x) => V.filter((v) => v === x).length;
+        if (!M.some((m) => m.cambia && (el[m.clave] || sug(m)) !== 'igual') && !sc) return toast('No hay nada que cambiar');
+        if (!(await confirmar('¿Aplicar en ' + (o.nombre || 'esta app') + '? Quedan ' + n('free') + ' gratis y ' + n('espera') + ' apagados para lanzar.' + (sc ? ' Los combos salen de la venta.' : '') +
+          '\n🛡️ Quien ya usa algo lo conserva hasta que venza. Se puede deshacer.', '🧹 Aplicar'))) return;
         ok.disabled = true;
         try { D = await rpc('cfx_modulos_plan_aplicar', { p_elecciones: el }); toast('🧹 Listo: ' + (D.aplicados || 0) + ' ficha(s)'); pintar(); }
         catch (x) { ok.disabled = false; toast(nf(x)); }
@@ -436,7 +446,9 @@
         '<div class="card"><h3>📦 Packs</h3>' + Object.entries(packs).map(([k, p]) => '<div class="fila" style="gap:8px;align-items:center;margin:6px 0"><span class="grow"><b>' + esc(p.nombre) + '</b><br><span class="sub">' +
           (p.modulos === '*' ? 'Todos (los que entran en packs)' : (p.modulos || []).length + ' módulos') + '</span>' +
           // G198 #6 💎 pagado trae ⭐ Premium gratis los mismos días (de fábrica: el pack con todos)
-          '<br><label class="fila" style="gap:6px;align-items:center;margin:2px 0"><input type="checkbox" data-pprem="' + esc(k) + '" style="width:auto"' + ((p.premium ?? p.modulos === '*') ? ' checked' : '') + '><span class="sub">⭐ Trae Premium gratis</span></label></span>' +
+          '<br><label class="fila" style="gap:6px;align-items:center;margin:2px 0"><input type="checkbox" data-pprem="' + esc(k) + '" style="width:auto"' + ((p.premium ?? p.modulos === '*') ? ' checked' : '') + '><span class="sub">⭐ Trae Premium gratis</span></label>' +
+          // G233: combo retirado = venta false (quien lo pagó lo conserva y sus pagos pendientes se aprueban igual)
+          '<label class="fila" style="gap:6px;align-items:center;margin:2px 0"><input type="checkbox" data-pventa="' + esc(k) + '" style="width:auto"' + (p.venta === false ? '' : ' checked') + '><span class="sub">🛒 A la venta</span></label></span>' +
           '<input data-pack="' + esc(k) + '" inputmode="numeric" style="width:92px" aria-label="Precio de ' + esc(p.nombre) + '" value="' + esc(String(p.precio || '')) + '"></div>').join('') + '</div>' +
         '<p class="sub">🤝 Días de regalo por referido y 🏷️ cupones: en Control → 🎁 Referidos / 🏷️ Cupones.</p><p class="err" id="pErr"></p><div class="btns"><button type="button" id="pOk">💾 Guardar precios</button></div>';
       c.querySelector('#pOk').onclick = async () => {
@@ -444,6 +456,7 @@
         const cantidad = v('pC') ? v('pC').split(',').map((x) => x.split(':').map((y) => Math.round(Number(y)))).filter((x) => x.length === 2 && x[0] && x[1]).map(([a, b]) => ({ n: a, pct: b })) : [];
         const pk = JSON.parse(JSON.stringify(packs)); c.querySelectorAll('[data-pack]').forEach((x) => { pk[x.dataset.pack].precio = Math.round(Number(x.value) || 0); });
         c.querySelectorAll('[data-pprem]').forEach((x) => { pk[x.dataset.pprem].premium = x.checked; });
+        c.querySelectorAll('[data-pventa]').forEach((x) => { if (x.checked) delete pk[x.dataset.pventa].venta; else pk[x.dataset.pventa].venta = false; });
         const p = { precio: n('pP'), descuento_premium: n('pD'), prueba_dias: n('pT'), anual_meses: n('pA'), cantidad, retener_meses: n('pR'), gracia_dias: n('pG'), aviso_precio_dias: n('pV'), packs: pk };
         try { await rpc('cfx_venta_guardar', { p }); toast('💾 Precios guardados'); cargar(); } catch (x) { c.querySelector('#pErr').textContent = nf(x); }
       };
