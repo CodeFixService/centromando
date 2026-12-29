@@ -40,7 +40,7 @@
     'admin_oportunidades admin_pagos admin_por_vencer admin_reportes admin_resumen admin_secret_status admin_secretos_estado admin_socios admin_talleres admin_uso ' +
     'admin_usuarios admin_verificaciones ajustes_publicos aviso_vence_estado avisos_de_reserva avisos_enviados bar_caja_boleta_ver barberia_publica bodegas_lista ' +
     'boleta_estado caja_registros_desde catalog_of catalogo_codigos catalogo_publico catalogo_venta_negocio catalogo_venta_publica catalogo_venta_ver cfx_analisis_app ' +
-    'cfx_analisis_mio cfx_anuncios_admin cfx_anuncios_ver cfx_arriendo_cotizar cfx_arriendo_panel cfx_arriendo_ver cfx_arriendos_publico cfx_boleta_estado cfx_brechas_lista ' +
+    'cfx_analisis_mio cfx_anuncios_admin cfx_anuncios_ver cfx_arriendo_cotizar cfx_arriendo_panel cfx_arriendo_ver cfx_arriendos_publico cfx_avisos_admin cfx_avisos_para_mi cfx_avisos_pref cfx_boleta_estado cfx_brechas_lista ' +
     'cfx_caja_estado cfx_carritos_mios cfx_catalogo_mio cfx_cf_token_hay cfx_chat_bandeja cfx_clave_debo cfx_clave_lista cfx_cm_estado cfx_consent_estado ' +
     'cfx_contador_estado cfx_contador_ver cfx_cupon_ver cfx_cupones_lista cfx_derechos_lista cfx_derechos_mios cfx_desc_lista cfx_desc_validar cfx_dominio cfx_dominio_mio ' +
     'cfx_dominios_admin cfx_dominios_registro cfx_empresa cfx_encargo_lista cfx_encargo_ver cfx_encargos_abierto cfx_equipos_conf_admin cfx_equipos_venta cfx_error_conf ' +

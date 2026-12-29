@@ -42,9 +42,38 @@ revoke all on function public.cfx_lanzamiento_aviso(text) from public, anon, aut
 -- El pop-up que le toca a esta cuenta ahora (o null): solo dueños/equipo de un negocio de ESTA app (cfx_negocio_cuenta), solo lo lanzado
 -- hace ≤ 7 días que sigue activo y prendido, sin "Ver"/"No mostrar más". Primero el menos visto y, si empatan, el más nuevo.
 -- G230 'precio' {precio, lista, lanzamiento, hasta} = lo que paga ESTE negocio (hasta = fin del precio de lanzamiento, o null). Null si ya lo usa, es gratis o no se vende.
+-- G235: la lista completa (sin topes de cuántas al día) sirve a este pop-up y al turno único de avisos (avisos.sql).
+create or replace function public.cfx_lanzamientos_vivos(u uuid, n uuid, p_desde timestamptz)
+returns table (clave text, lanzado_at timestamptz, rubros text[], veces int, datos jsonb)
+language sql stable security definer set search_path = '' as $$
+  select g.clave, g.lanzado_at, g.rubros, coalesce(v.veces, 0),
+    jsonb_build_object('clave', g.clave, 'nombre', coalesce(g.nombre, c.nombre, g.clave), 'detalle', coalesce(g.detalle, c.detalle, ''),
+      'icono', g.icono, 'lanzado_at', g.lanzado_at, 'veces', coalesce(v.veces, 0), 'tiene', public.cfx_modulo_de(g.clave, n))
+  from public.cfx_modulos_registro g
+  left join public.cfx_modulos_catalogo() c on c.clave = g.clave
+  left join public.cfx_lanzamiento_vistos v on v.modulo = g.clave and v.lanzado_at = g.lanzado_at and v.cuenta = u
+  where g.estado = 'activo' and g.prendido and g.lanzado_at is not null and g.lanzado_at > p_desde
+    and g.clave = any (public.cfx_modulos_de_app()) and public.cfx_modulo(g.clave)
+    and (g.oculto is not true or public.cfx_modulo_ve(g.clave, n))  -- G216 🙈
+    and not public.cfx_modulo_derecho(g.clave, n) and not public.cfx_modulo_plan(g.clave, n)  -- G229: a quien ya lo tiene no se le promociona
+    and v.clic is null and v.no_mas is null
+$$;
+-- Lo que paga ESTE negocio por el módulo (o null: ya lo usa, es gratis o no se vende).
+create or replace function public.cfx_lanzamiento_precio(k text, n uuid) returns jsonb
+language plpgsql stable security definer set search_path = '' as $$
+declare p jsonb;
+begin
+  if public.cfx_modulo_de(k, n) or not public.cfx_venta_activa(k) or public.cfx_modulo_nota(k) is not null
+     or public.cfx_campana_puede(k, n) or public.cfx_modulo_oferta_meses(k, n) is not null then return null; end if;
+  p := public.cfx_modulo_precio_neg(k, n, null);
+  if coalesce((p ->> 'precio')::int, 0) <= 0 then return null; end if;
+  return jsonb_build_object('precio', p -> 'precio', 'lista', p -> 'lista', 'lanzamiento', jsonb_typeof(p -> 'lanzamiento') = 'object', 'hasta', nullif(p #>> '{lanzamiento,hasta}', ''));
+end $$;
+revoke all on function public.cfx_lanzamientos_vivos(uuid, uuid, timestamptz), public.cfx_lanzamiento_precio(text, uuid) from public, anon, authenticated;
+
 create or replace function public.cfx_lanzamientos_para_mi() returns jsonb
 language plpgsql stable security definer set search_path = '' as $$
-declare u uuid := auth.uid(); n uuid; hoy date := public.cfx_modulos_hoy(); r jsonb; k text; p jsonb;
+declare u uuid := auth.uid(); n uuid; hoy date := public.cfx_modulos_hoy(); r jsonb; p jsonb;
 begin
   if u is null then return null; end if;
   n := public.cfx_negocio_cuenta(u);
@@ -52,27 +81,9 @@ begin
   -- Entre TODOS los lanzamientos: máx. 2 al día y 4 horas desde el último (dos módulos lanzados juntos no salen uno tras otro: se turnan).
   if exists (select 1 from public.cfx_lanzamiento_vistos w where w.cuenta = u
              having max(w.ultima) > now() - interval '4 hours' or sum(w.veces_dia) filter (where w.ultimo_dia = hoy) >= 2) then return null; end if;
-  select jsonb_build_object('clave', g.clave, 'nombre', coalesce(g.nombre, c.nombre, g.clave), 'detalle', coalesce(g.detalle, c.detalle, ''),
-      'icono', g.icono, 'lanzado_at', g.lanzado_at, 'veces', coalesce(v.veces, 0), 'tiene', public.cfx_modulo_de(g.clave, n))
-    into r
-  from public.cfx_modulos_registro g
-  left join public.cfx_modulos_catalogo() c on c.clave = g.clave
-  left join public.cfx_lanzamiento_vistos v on v.modulo = g.clave and v.lanzado_at = g.lanzado_at and v.cuenta = u
-  where g.estado = 'activo' and g.prendido and g.lanzado_at is not null and g.lanzado_at > now() - interval '7 days'
-    and g.clave = any (public.cfx_modulos_de_app()) and public.cfx_modulo(g.clave)
-    and (g.oculto is not true or public.cfx_modulo_ve(g.clave, n))  -- G216 🙈
-    and not public.cfx_modulo_derecho(g.clave, n) and not public.cfx_modulo_plan(g.clave, n)  -- G229: a quien ya lo tiene no se le promociona
-    and v.clic is null and v.no_mas is null
-  order by coalesce(v.veces, 0), g.lanzado_at desc
-  limit 1;
-  k := r ->> 'clave';
-  if k is not null and not (r ->> 'tiene')::boolean and public.cfx_venta_activa(k) and public.cfx_modulo_nota(k) is null
-     and not public.cfx_campana_puede(k, n) and public.cfx_modulo_oferta_meses(k, n) is null then
-    p := public.cfx_modulo_precio_neg(k, n, null);
-    if (p ->> 'precio')::int > 0 then
-      r := r || jsonb_build_object('precio', jsonb_build_object('precio', p -> 'precio', 'lista', p -> 'lista', 'lanzamiento', jsonb_typeof(p -> 'lanzamiento') = 'object', 'hasta', nullif(p #>> '{lanzamiento,hasta}', '')));
-    end if;
-  end if;
+  select l.datos into r from public.cfx_lanzamientos_vivos(u, n, now() - interval '7 days') l order by l.veces, l.lanzado_at desc limit 1;
+  p := public.cfx_lanzamiento_precio(r ->> 'clave', n);
+  if r is not null and p is not null then r := r || jsonb_build_object('precio', p); end if;
   return r;
 end $$;
 
@@ -180,15 +191,14 @@ create table if not exists public.cfx_crece_vistos (
 alter table public.cfx_crece_vistos enable row level security;
 revoke all on public.cfx_crece_vistos from anon, authenticated;
 
-create or replace function public.cfx_crece_para_mi() returns jsonb
+-- G235: el consejo en sí (sin mirar cada cuánto) lo usan cfx_crece_para_mi y el turno único de avisos (avisos.sql).
+create or replace function public.cfx_crece_consejo(u uuid) returns jsonb
 language plpgsql stable security definer set search_path = '' as $$
-declare u uuid := auth.uid(); n uuid; g jsonb; x jsonb; k text; p jsonb; m record; pct int; d int;
+declare n uuid; g jsonb; x jsonb; k text; p jsonb; m record; pct int; d int;
 begin
   if u is null or to_regprocedure('public.cfx_crece_app(uuid)') is null then return null; end if;
   n := public.cfx_negocio_cuenta(u);
   if n is null or public.cfx_negocio_dueno(n) is distinct from u or not public.cfx_venta_on() then return null; end if;
-  if exists (select 1 from public.cfx_crece_vistos v where v.cuenta = u and v.ultima > now() - interval '7 days')
-     or exists (select 1 from public.cfx_lanzamiento_vistos w where w.cuenta = u and w.ultimo_dia = public.cfx_modulos_hoy()) then return null; end if;
   execute 'select public.cfx_crece_app($1)' into g using n;
   if jsonb_typeof(g) is distinct from 'object' then return null; end if;
   d := greatest(0, least(90, coalesce((public.cfx_venta() ->> 'descuento_premium')::int, 0)));
@@ -213,8 +223,15 @@ begin
       'precio', jsonb_build_object('precio', p -> 'precio', 'lista', p -> 'lista', 'lanzamiento', jsonb_typeof(p -> 'lanzamiento') = 'object', 'hasta', nullif(p #>> '{lanzamiento,hasta}', '')));
   end loop;
   return null;
-exception when others then perform public.cfx_error_sql('cfx_crece_para_mi', sqlerrm, sqlstate); return null;
+exception when others then perform public.cfx_error_sql('cfx_crece_consejo', sqlerrm, sqlstate); return null;
 end $$;
+revoke all on function public.cfx_crece_consejo(uuid) from public, anon, authenticated;
+create or replace function public.cfx_crece_para_mi() returns jsonb
+language sql stable security definer set search_path = '' as $$
+  select case when exists (select 1 from public.cfx_crece_vistos v where v.cuenta = auth.uid() and v.ultima > now() - interval '7 days')
+     or exists (select 1 from public.cfx_lanzamiento_vistos w where w.cuenta = auth.uid() and w.ultimo_dia = public.cfx_modulos_hoy()) then null
+    else public.cfx_crece_consejo(auth.uid()) end
+$$;
 
 create or replace function public.cfx_crece_marcar(p_clave text, p_que text) returns boolean
 language plpgsql security definer set search_path = '' as $$

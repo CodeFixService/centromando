@@ -139,20 +139,28 @@ revoke all on function public.cfx_promos_mias(), public.cfx_promo_guardar(jsonb)
 grant execute on function public.cfx_promos_mias(), public.cfx_promo_guardar(jsonb), public.cfx_promo_borrar(uuid) to authenticated;
 
 -- Lo que ve la persona: anuncios activos, vigentes, de su público y que no cerró (máx. 3). La app no los pide para admin/socio.
+-- G235: la lista completa la usan cfx_anuncios_ver y el turno único de avisos (avisos.sql).
+create or replace function public.cfx_anuncios_vivos(u uuid)
+returns table (id uuid, titulo text, texto text, imagen text, boton text, link text, de text, negocio uuid, hasta date, orden int, creado timestamptz)
+language sql stable security definer set search_path = '' as $$
+  -- G96 b: + 📣 promos de los negocios de los que es cliente (con el nombre del negocio en 'de'), después de las de CodeFix.
+  select a.id, a.titulo, a.texto, a.imagen, a.boton, a.link, (select x ->> 'nombre' from jsonb_array_elements(g.ng) x where x ->> 'n' = a.negocio::text limit 1),
+    a.negocio, a.hasta, a.orden, a.creado
+  from public.cfx_anuncios a, (select public.cfx_promo_negocios(u) ng) g
+  where a.activo and (a.desde is null or a.desde <= (now() at time zone 'America/Santiago')::date) and (a.hasta is null or a.hasta >= (now() at time zone 'America/Santiago')::date)
+    and not exists (select 1 from public.cfx_anuncio_vistos v where v.anuncio = a.id and v.cuenta = u and v.cerrado is not null)
+    and (case when a.negocio is null then a.publico = 'todos' or u in (select d from public.cfx_destinatarios(a.publico) d)
+              else exists (select 1 from jsonb_array_elements(g.ng) x where x ->> 'n' = a.negocio::text) and public.cfx_promos_puede(a.negocio) end)
+$$;
+revoke all on function public.cfx_anuncios_vivos(uuid) from public, anon, authenticated;
 create or replace function public.cfx_anuncios_ver() returns jsonb
 language plpgsql security definer set search_path = '' as $$
-declare u uuid := auth.uid(); hoy date := (now() at time zone 'America/Santiago')::date;
+declare u uuid := auth.uid();
 begin
   if u is null then return '[]'; end if;
-  -- G96 b: + 📣 promos de los negocios de los que es cliente (con el nombre del negocio en 'de'), después de las de CodeFix.
-  return coalesce((select jsonb_agg(jsonb_build_object('id', a.id, 'titulo', a.titulo, 'texto', a.texto, 'imagen', a.imagen, 'boton', a.boton, 'link', a.link, 'de', a.de) order by a.k, a.orden, a.creado)
-    from (select a.*, case when a.negocio is null then 0 else 1 end k, (select x ->> 'nombre' from jsonb_array_elements(ng) x where x ->> 'n' = a.negocio::text limit 1) de
-          from public.cfx_anuncios a, (select public.cfx_promo_negocios(u) ng) g
-          where a.activo and (a.desde is null or a.desde <= hoy) and (a.hasta is null or a.hasta >= hoy)
-            and not exists (select 1 from public.cfx_anuncio_vistos v where v.anuncio = a.id and v.cuenta = u and v.cerrado is not null)
-            and (case when a.negocio is null then a.publico = 'todos' or u in (select d from public.cfx_destinatarios(a.publico) d)
-                      else exists (select 1 from jsonb_array_elements(ng) x where x ->> 'n' = a.negocio::text) and public.cfx_promos_puede(a.negocio) end)
-          order by case when a.negocio is null then 0 else 1 end, a.orden, a.creado limit 3) a), '[]');
+  return coalesce((select jsonb_agg(jsonb_build_object('id', a.id, 'titulo', a.titulo, 'texto', a.texto, 'imagen', a.imagen, 'boton', a.boton, 'link', a.link, 'de', a.de)
+      order by a.negocio is not null, a.orden, a.creado)
+    from (select * from public.cfx_anuncios_vivos(u) x order by x.negocio is not null, x.orden, x.creado limit 3) a), '[]');
 end $$;
 
 -- Marca vista / clic / cierre (una fila por persona y anuncio: no se infla contando de nuevo).

@@ -62,10 +62,19 @@ m. A quien ya tiene un precio (congelado o de lanzamiento) no se le cambia nada.
 10. Con Josué: respuestas cortas, en español, pasos fáciles. Duda menor → decidir lo más simple y anotarlo aquí. Si una regla de pago no calza con el código → manda lo más seguro para el cliente y se anota.
 
 ## Partes
-### ⬜ 1/6 Motor único de avisos (núcleo)
+### ✅ 1/6 Motor único de avisos (núcleo)
 - SQL nuevo `nucleo/sql/avisos.sql`: configuración (punto 1), una sola función que decide **qué le toca a esta persona ahora y en qué formato** (pop-up o tarjeta) y otra que marca vista, después, no más y clic. Junta lanzamientos, crece y anuncios, con prioridad, máximo, horas, horario, pausa y silencio de promos.
 - `ayuda.js`: un solo turno en vez de tres llamadas; si la base es antigua, funciona como hoy. Interruptor "Promos y novedades" en los ajustes de la persona.
 - No perder lo que ya se marcó como visto o "No mostrar más". Las promos del negocio a sus clientes siguen funcionando.
+
+**Notas de la parte 1 (rama `claude/g235-parte1`):**
+- `nucleo/sql/avisos.sql` (ya en la lista de `sincronizar.py`; sin repartir). Config en `cfx_config` 'avisos': `cfx_avisos_admin()` / `cfx_avisos_guardar(p)` guarda solo lo que viene; excepciones en `tipos.{tipo}` y `avisos."tipo:id"` con {dias, horas, pausa}.
+- `cfx_avisos_para_mi(p_crece, p_modulos)` → {horas, crece, aviso: {clave, tipo, formato, dueno, datos}} · `cfx_aviso_marcar(clave, vista|despues|clic|no_mas)`, que también anota en las tablas viejas (métricas intactas).
+- Tipo nuevo = 3 lugares en avisos.sql (prioridad, ya reservada · candidatos · marcar) + `avisoTexto`/`avisoIr` en ayuda.js. El pop-up (`lanzar(m, o)`) y la `tarjeta(a, o)` sirven para cualquiera.
+- Decidido: el mismo aviso sale máx. 2 veces al día y primero va lo no visto hoy · anuncios de CodeFix van entre novedad y crece; sin fecha de término duran 7 días por persona · promo de un negocio = siempre tarjeta y con sus propias fechas · "Pausar todo" también las pausa.
+- El equipo no recibe precio ni botón de compra. Precio del dueño: `cfx_lanzamiento_precio(modulo, negocio)` (la parte 4 lo hereda).
+- Interruptor: ☰ Más → 📣 Promos y novedades (`cfx_avisos_pref`); el push de promos (parte 5) debe mirar `cfx_avisos_prefs` y `push_dia`.
+- Probado: `node --check`, SQL 2 veces en la base del CM y turno con anuncios. Sin probar (el CM no tiene módulos): lanzamiento y crece dentro del turno → caso en `pruebas/g235.js`. Pantalla no vista en navegador.
 
 ### ⬜ 2/6 Panel 🔔 Avisos y funcionalidades nuevas (CM)
 - CM → Control → 🔔 Avisos (ver primero qué hay hoy en 🔔 para no dejar dos lugares; 📣 Anuncios queda dentro): tiempos generales, por app y por aviso, Pausar todo, calendario con lo que sale cada día y alerta si chocan.

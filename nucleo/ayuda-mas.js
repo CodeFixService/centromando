@@ -390,11 +390,34 @@
       (p.lista > p.precio ? '<s aria-label="Precio normal ' + $(p.lista) + '">' + $(p.lista) + '</s>' : '') +
       (p.lanzamiento ? '<p>Conservas este precio mientras pagues a tiempo. Con pago automático se mantiene solo.</p>' : '') + '</div>';
   }
-  // G210 🚀 El pop-up en sí. m = lo que dijo cfx_lanzamientos_para_mi().
-  function lanzar(m) {
+  // G235 El mismo pop-up para cualquier aviso del turno. Precio y compra: solo el dueño (la base no manda el precio al equipo).
+  function cuerpoAviso(m) {
+    return '<div><span class="cfx-lz-tag">' + esc(m.tag) + '</span>' + (m.imagen ? '<img class="cfx-lz-img" alt="" src="' + esc(window.CFX_URL(m.imagen)) + '" style="display:block;max-width:100%;max-height:38vh;margin:12px auto 6px;border-radius:14px">'
+      : '<div class="cfx-lz-ico" aria-hidden="true">' + esc(m.icono) + '</div>') + '<h2>' + esc(m.titulo) + '</h2>' + (m.motivo ? '<p><b>' + esc(m.motivo) + '</b></p>' : '') + (m.texto ? '<p>' + esc(m.texto) + '</p>' : '') +
+      '<div class="cfx-lz-demo cfxd-esc" aria-live="polite"></div>' + precioLz(m.precio) + '<div class="cfx-lz-btns">' + (m.boton ? '<button type="button" class="si" data-lz="clic">' + esc(m.boton) + '</button>' : '') +
+      '<button type="button" data-lz="ahora_no">' + (m.boton ? 'Ahora no' : 'Cerrar') + '</button><button type="button" class="cfx-lz-no" data-lz="no_mas">No mostrar más</button></div></div>';
+  }
+  // G235 📣 Interruptor de la persona: apaga promos y novedades; los avisos de pago llegan igual.
+  async function novedades() {
+    const h = window.CFX_MENU.hoja('📣 Promos y novedades'), z = h.zona;
+    z.innerHTML = '<p class="muted">Cargando…</p>';
+    let v; try { v = await N.R('cfx_avisos_pref'); } catch (e) { window.CFX_ERRORES && CFX_ERRORES.falla(e, 'ayuda'); z.innerHTML = '<p class="muted">⚠️ No se pudo abrir. Revisa tu conexión y toca de nuevo.</p>'; return; }
+    z.innerHTML = '<label style="display:flex;gap:12px;align-items:center;min-height:48px;cursor:pointer"><input type="checkbox" style="width:24px;height:24px;flex:none;margin:0"' + (!v || v.promos !== false ? ' checked' : '') +
+      '><span><b>Mostrarme promos y novedades</b></span></label><p class="muted" style="margin:6px 0 0">Los avisos de tus pagos y de tu cuenta te llegan siempre.</p>';
+    const c = z.querySelector('input');
+    c.onchange = async () => {
+      c.disabled = true;
+      try { await N.R('cfx_avisos_pref_guardar', { p_promos: c.checked }); aviso(c.checked ? '✅ Verás promos y novedades' : '🔕 Promos y novedades apagadas'); }
+      catch (e) { c.checked = !c.checked; window.CFX_ERRORES && CFX_ERRORES.falla(e, 'ayuda'); aviso('⚠️ No se pudo guardar. Intenta de nuevo.'); }
+      c.disabled = false;
+    };
+  }
+  // G210 🚀 El pop-up en sí. m = lo que dijo cfx_lanzamientos_para_mi(). G235: con o = { marcar, ir, alMostrar } viene del turno único y m trae
+  //   además sus textos (avisoTexto de ayuda.js: tag, titulo, texto, boton, imagen, equipo); sin o = base antigua.
+  function lanzar(m, o) {
     if (document.querySelector('.cfx-lz, dialog[open]')) return;  // algo se abrió mientras cargaba
-    try { sessionStorage.setItem('cfx-lz', Date.now()); } catch (e) { /* nada */ }
-    const marcar = (que) => Promise.resolve().then(() => N.R(m.crece ? 'cfx_crece_marcar' : 'cfx_lanzamiento_marcar', { p_clave: m.clave, p_que: que })).catch(() => {});
+    if (o) o.alMostrar(); else try { sessionStorage.setItem('cfx-lz', Date.now()); } catch (e) { /* nada */ }
+    const marcar = o ? o.marcar : (que) => Promise.resolve().then(() => N.R(m.crece ? 'cfx_crece_marcar' : 'cfx_lanzamiento_marcar', { p_clave: m.clave, p_que: que })).catch(() => {});
     marcar('vista');
     if (!document.getElementById('cfx-lz-css')) {
       const st = document.createElement('style'); st.id = 'cfx-lz-css';
@@ -412,26 +435,29 @@
     // G233 📈 m.crece = consejo de cfx_crece_para_mi(): un módulo, o el plan (clave 'plan').
     const plan = m.crece && m.clave === 'plan', PL = /^(Despega Pyme|Billetera)/.test(NOMBRE[N.APP] || '') ? 'Pro' : 'Premium';
     if (plan) m = Object.assign({ icono: '⭐', nombre: 'Pásate a ' + PL, detalle: 'Más espacio para seguir creciendo' + (m.descuento ? ' y ' + m.descuento + '% menos en cada módulo' : '') + '.' }, m);
-    const d = document.createElement('dialog'); d.className = 'cfx-lz'; d.dataset.clave = m.clave;
-    d.innerHTML = '<div><span class="cfx-lz-tag">' + (m.crece ? '📈 Tu negocio crece' : '🚀 Nuevo' + (NOMBRE[N.APP] ? ' en ' + esc(NOMBRE[N.APP]) : '')) + '</span><div class="cfx-lz-ico" aria-hidden="true">' + esc(m.icono || '🧩') + '</div>' +
+    const d = document.createElement('dialog'); d.className = 'cfx-lz'; d.dataset.clave = m.clave || m.id || '';
+    d.innerHTML = o ? cuerpoAviso(m) : '<div><span class="cfx-lz-tag">' + (m.crece ? '📈 Tu negocio crece' : '🚀 Nuevo' + (NOMBRE[N.APP] ? ' en ' + esc(NOMBRE[N.APP]) : '')) + '</span><div class="cfx-lz-ico" aria-hidden="true">' + esc(m.icono || '🧩') + '</div>' +
       '<h2>' + esc(m.icono && String(m.nombre).indexOf(m.icono + ' ') === 0 ? m.nombre.slice(m.icono.length + 1) : m.nombre) + '</h2>' + (m.motivo ? '<p><b>' + esc(m.motivo) + '</b></p>' : '') + (m.detalle ? '<p>' + esc(m.detalle) + '</p>' : '') + '<div class="cfx-lz-demo cfxd-esc" aria-live="polite"></div>' + precioLz(m.precio) +
       '<div class="cfx-lz-btns"><button type="button" class="si" data-lz="clic">' + (plan ? '⭐ Ver ' + PL : m.tiene ? '✅ Ver módulo' : '🧩 Ver módulo') + '</button>' +
       '<button type="button" data-lz="ahora_no">Ahora no</button><button type="button" class="cfx-lz-no" data-lz="no_mas">No mostrar más</button></div></div>';
     document.body.appendChild(d);
     let t = null;
     const cerrar = () => { clearTimeout(t); try { d.close(); } catch (e) { /* ya cerrado */ } d.remove(); };
-    d.addEventListener('cancel', (ev) => { ev.preventDefault(); cerrar(); });
+    const despues = () => { if (o) marcar('despues'); cerrar(); };  // G235: a la segunda no sale más
+    d.addEventListener('cancel', (ev) => { ev.preventDefault(); despues(); });
+    const im = d.querySelector('.cfx-lz-img'); if (im) im.onerror = () => im.remove();
     d.addEventListener('click', async (ev) => {
       const b = ev.target.closest('[data-lz]');
-      if (!b) { if (ev.target === d) cerrar(); return; }
+      if (!b) { if (ev.target === d) despues(); return; }
       const que = b.dataset.lz;
+      if (o) { if (que === 'ahora_no') return despues(); const p = marcar(que); cerrar(); if (que === 'clic') { await p; o.ir(); } return; }
       if (que !== 'ahora_no') marcar(que);
       cerrar();
       if (que === 'clic' && plan) { if (window.CFX_PAGOS) window.CFX_PAGOS.abrir({ rpc: N.R, alPagar: () => location.reload() }); return; }
       if (que === 'clic') { const T = await tienda(); if (T && T.probar) T.probar(m.clave, { rpc: N.R, alCambiar: () => location.reload() }); }
     });
     try { d.showModal(); } catch (e) { d.setAttribute('open', ''); }
-    if (plan) return;
+    if (plan || (o && !m.demo)) return;
     // ▶️ demo de 🧩 Módulos (modulos.js) si existe para este módulo: se repite sola mientras el pop-up está abierto.
     tienda().then((T) => {
       if (!T || !T.demo || !d.isConnected) return;
@@ -690,5 +716,5 @@
     });
   }
 
-  window.CFX_AYUDA_MAS = { registro, guia, chat, falla, terminos, privacidad, misDatos, pedirLegal, legalHtml, qrLienzo, qrGuardar, invitar, lanzar, promos, servidores, rueda, rdRueda };
+  window.CFX_AYUDA_MAS = { registro, guia, chat, falla, terminos, privacidad, misDatos, pedirLegal, legalHtml, qrLienzo, qrGuardar, invitar, lanzar, novedades, promos, servidores, rueda, rdRueda };
 })();
