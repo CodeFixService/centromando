@@ -17,7 +17,7 @@ function crear(opts) {
 
   const usuario = (headers) => {
     const t = (headers.authorization || '').replace(/^Bearer\s+/i, '');
-    try { const p = JSON.parse(Buffer.from(t.split('.')[1], 'base64url').toString()); return p.sub ? p : null; } catch (e) { return null; }
+    try { const p = JSON.parse(Buffer.from(t.split('.')[1], 'base64url').toString()); return p.sub ? Object.assign(p, { cabeceras: headers }) : null; } catch (e) { return null; }
   };
 
   async function como(user, fn) {
@@ -27,6 +27,7 @@ function crear(opts) {
       const claims = user ? JSON.stringify({ sub: user.sub, email: user.email, role: 'authenticated', iat: user.iat, amr: user.amr, session_id: user.session_id }) : JSON.stringify({ role: 'anon' });
       await c.query("select set_config('request.jwt.claim.sub', $1, true), set_config('request.jwt.claims', $2, true), set_config('request.jwt.claim.role', $3, true)",
         [user ? user.sub : '', claims, user ? 'authenticated' : 'anon']);
+      await c.query("select set_config('request.headers', $1, true)", [JSON.stringify((user && user.cabeceras) || {})]);  // G239: como PostgREST
       await c.query('set local role ' + (user ? 'authenticated' : 'anon'));
       const r = await fn(c);
       await c.query('commit');
