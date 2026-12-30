@@ -30,7 +30,7 @@ const llenarBanco = async (p, raiz) => {
       const u = await t.sim.crearUsuario('dueno@x.cl', 'clave123', { tipo: 'negocio', empresa: 'Tienda Ana' });
       await su("update public.profiles set terms_at = now(), horario = 'Lun a Vie 9:00 a 19:00 · Sáb 10:00 a 14:00', datos_pago = 'Banco Estado, cuenta RUT 12.345.678-5, Ana Perez ana@x.cl' where id = $1", [u.id]);
       const { page: p } = await t.nuevo();
-      await entrar(p, t.base, '/', 'dueno@x.cl'); await t.sinModales(p);
+      await entrar(p, t.base, '/#entrar', 'dueno@x.cl'); await t.sinModales(p);
       const V = await p.evaluate(() => { const V = window.CodeFixVitrina || {}; if (!V.horarioTexto) return null;
         return { a: V.horarioTexto(V.horarioLeer('Lunes a viernes de 9 a 18 hrs')), b: V.horarioLeer('Atendemos siempre'), r1: V.rutOk('12.345.678-5'), r2: V.rutOk('12.345.678-4'),
           c: V.transfLeer(V.transfTexto({ banco: 'BCI', numero: '1', rut: '1-9' })) }; });
@@ -52,7 +52,8 @@ const llenarBanco = async (p, raiz) => {
       await p.uncheck('.fo-hor [data-ab="2"]'); await p.waitForTimeout(200);
       const hv = await p.inputValue('#tHorario');
       ok(hv === 'Lun 9:00–14:00 y 15:00–19:00 · Mar 9:00–19:00 · Mié cerrado · Jue y Vie 9:00–19:00 · Sáb 10:00–14:00 · Dom cerrado', 'despega: colación y día cerrado → texto (' + hv + ')');
-      // Banco con RUT malo: no se escribe
+      // Banco con RUT malo: no se escribe (G238: la transferencia está en Más → Pagos)
+      await p.goto(t.base + '/#links'); await p.waitForTimeout(1200); await t.sinModales(p);
       await llenarBanco(p, '');
       ok(/RUT no es válido/.test(await p.locator('.fo-tr .fo-err').innerText()) && !/12\.345\.678-4/.test(await p.inputValue('#tPago')), 'despega: ⚠️ RUT malo avisa y no pisa lo anterior');
       await p.fill('.fo-tr [data-t=rut]', '12345678-5'); await p.waitForTimeout(200);
@@ -61,7 +62,7 @@ const llenarBanco = async (p, raiz) => {
       ok(ancho, 'despega: cabe a ' + (process.env.ANCHO || 360) + ' px');
       await p.locator('.fo-hor').screenshot({ path: __dirname + '/capturas/g117-despega-horario.png' }).catch(() => {});
       await cap(p, 'despega-ajustes');
-      await p.click('#bTienda'); await p.waitForTimeout(2000);
+      await p.goto(t.base + '/#ajustes'); await p.waitForTimeout(600); await p.goto(t.base + '/#links'); await p.waitForTimeout(1200); await p.click('#bTransf'); await p.waitForTimeout(1200); await p.goto(t.base + '/#tienda'); await p.waitForTimeout(1200); await p.click('#bTienda'); await p.waitForTimeout(2000);
       const g = (await su('select horario, datos_pago from public.profiles where id = $1', [u.id]))[0];
       ok(g.horario === hv && /^Banco: BancoEstado\n/.test(g.datos_pago), 'despega: 💾 se guarda en la base (horario ' + g.horario.length + ' letras)');
       await p.reload(); await p.waitForTimeout(3500); await t.sinModales(p);
@@ -72,7 +73,7 @@ const llenarBanco = async (p, raiz) => {
       await su("update public.profiles set horario = 'Atendemos siempre, llama antes' where id = $1", [u.id]);
       await p.reload(); await p.waitForTimeout(3500); await t.sinModales(p);
       ok(/Atendemos siempre/.test(await p.locator('.fo-hor .fo-viejo').innerText()) && await p.locator('.fo-hor [data-pasar]').count() === 1, 'despega: horario escrito raro → se muestra + 📅 Pasar a días');
-      await p.click('#bTienda'); await p.waitForTimeout(1500);
+      await p.goto(t.base + '/#ajustes'); await p.waitForTimeout(600); await p.goto(t.base + '/#links'); await p.waitForTimeout(1200); await p.click('#bTransf'); await p.waitForTimeout(1200); await p.goto(t.base + '/#tienda'); await p.waitForTimeout(1200); await p.click('#bTienda'); await p.waitForTimeout(1500);
       ok((await su('select horario from public.profiles where id = $1', [u.id]))[0].horario === 'Atendemos siempre, llama antes', 'despega: 🛡️ guardar sin tocar no lo pierde');
       // Cliente: r/ (pedido) con 📋 Copiar todo existe en el html
       ok(/data-cfx-copiar/.test(require('fs').readFileSync('/home/user/Aplicaciones/r/index.html', 'utf8')), 'despega: el cliente tiene 📋 Copiar todo');
@@ -86,7 +87,7 @@ const llenarBanco = async (p, raiz) => {
       await t.sim.crearUsuario('dueno@x.cl', 'clave123', { rol: 'barberia', barberia: 'Barbería Juan', nombre: 'Juan', telefono: '+56912345671' });
       await su('update public.profiles set clave_temporal = false, tour_visto = true where true').catch(() => {});
       const { page: p } = await t.nuevo();
-      await entrar(p, t.base, '/', 'dueno@x.cl'); await t.sinModales(p);
+      await entrar(p, t.base, '/#entrar', 'dueno@x.cl'); await t.sinModales(p);
       await p.goto(t.base + '/equipo/#links'); await p.reload(); await p.waitForTimeout(3500); await t.sinModales(p);
       ok(await p.locator('.fo-tr [data-t=rut]').count() === 1, 'barbería: 💳 Links de pago → datos de banco por campos');
       await llenarBanco(p, ''); await p.fill('.fo-tr [data-t=rut]', '12.345.678-5'); await p.waitForTimeout(200);
