@@ -43,6 +43,7 @@ Es `CFX_FILTRO` del núcleo (`fxCj`, clave `bil-caja`): no se modifica. `contar(
 Entorno: `INDUCCION.md` §2 (nombres viejos: SaaS → centromando, Emprendedor → billetera; crear los enlaces). Modelo de prueba: `pruebas/g239.js` y `pruebas/g191.js`. g240.js cubre los 9 puntos y compara la suma de los días con el balance del mes. `g191.js` busca `#cjDias` (líneas 27 y 76): cambiarlo a la fila nueva. Correr solo g240.js y mirar fotos a 320 px, claro y oscuro.
 
 ### Parte 6
+0. `universales.js` revisa las 6 apps: agregar también, solo de lectura, los repos de Despega, Reservaki, BiciTaller y Estaciona, y enlazarlos con su nombre viejo (Aplicaciones, Barberia, Taller, Estacionamiento). Sin ellos se cae con ENOENT.
 1. Una sola pasada: `universales.js` + `g240.js`. Si algo falla: arreglar eso y repetir solo eso.
 2. Versión: `python3 nucleo/versiones.py --subir emprendedor` + notas de `version.json`.
 3. Documentos: APP.md de billetera; PROMPT.md y PLAN.md de centromando (quitar el "💬 POR CONVERSAR" de Movimientos).
