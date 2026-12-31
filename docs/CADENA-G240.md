@@ -25,7 +25,7 @@ Base: main con G239 (Billetera 1.21.218, bd 123). G239 no se rehace.
 | # | Qué | Estado |
 |---|---|---|
 | 1 | Revisar G239 contra el servidor real + este plan | ✅ 30/12 |
-| 2 | Filas por día: puntos 1, 2, 5, 6 y 7 | ⬜ |
+| 2 | Filas por día: puntos 1, 2, 5, 6 y 7 | ✅ 31/12 |
 | 3 | Chips 7 días · Todo el mes · Elegir día: punto 3 | ⬜ |
 | 4 | Buscador, Filtros y orden: punto 4 | ⬜ |
 | 5 | Diseño a 320 px y oscuro + `pruebas/g240.js`: punto 9 | ⬜ |
@@ -53,3 +53,6 @@ Entorno: `INDUCCION.md` §2 (nombres viejos: SaaS → centromando, Emprendedor �
 
 ## Notas
 - Parte 1 (30/12): preflight OPTIONS real a `rest/v1/rpc/mi_estado` → 200 y `Access-Control-Allow-Headers` incluye `x-billetera`. G239 no necesita cambios por esto.
+- Parte 2 (31/12): en `vCaja`, `pintarCj` llama a `porDias(filasV)` y `filaDia(x, abre, cerrado)`; lista `#cjMovs`, día `details.dia-mov[data-dia]`, anulados `details.dia-anul`, estilos en `css/app.css`. "Ver día" va al final del detalle.
+- `cjTocados` recuerda los días abiertos o cerrados a mano (por billetera y mes) y manda sobre `abre`: para forzar días abiertos (partes 3 y 4) hay que saltarlo.
+- Para la parte 4: con filtro, el total del día suma solo lo que coincide; "Antiguos" aún no invierte los días y "Mayor monto" aún agrupa. Sin probar en pantalla (solo `node --check`).
