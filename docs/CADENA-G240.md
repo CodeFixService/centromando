@@ -28,7 +28,7 @@ Base: main con G239 (Billetera 1.21.218, bd 123). G239 no se rehace.
 | 2 | Filas por día: puntos 1, 2, 5, 6 y 7 | ✅ 31/12 |
 | 3 | Chips 7 días · Todo el mes · Elegir día: punto 3 | ✅ 31/12 |
 | 4 | Buscador, Filtros y orden: punto 4 | ✅ 31/12 |
-| 5 | Diseño a 320 px y oscuro + `pruebas/g240.js`: punto 9 | ⬜ |
+| 5 | Diseño a 320 px y oscuro + `pruebas/g240.js`: punto 9 | ✅ 31/12 |
 | 6 | Pasada final, versión, documentos y publicar en main | ⬜ |
 
 ### Parte 2
@@ -61,3 +61,5 @@ Entorno: `INDUCCION.md` §2 (nombres viejos: SaaS → centromando, Emprendedor �
 - Parte 4 (31/12): `filtraCj()` = búsqueda o grupo activo (`contar()` suma el orden, por eso no se usa). Con filtro: todo el mes, días abiertos (hasta 500 filas) y chips/fecha `disabled` con "Todo el mes" marcado; lo que se abre o cierra ahí no se guarda.
 - "Mayor monto": lista plana (sin `.dia-mov`), respeta el chip si no hay filtro, anulados al final. "Antiguos" invierte los días; el más reciente sigue siendo el abierto (queda abajo).
 - Para la parte 5: el filtro queda en sessionStorage (`cfx-fx:bil-caja`): limpiarlo entre casos. El buscador espera 120 ms. Solo `node --check`, sin ver en pantalla.
+- Parte 5 (31/12): `g240.js` pasa completa (~50 s, siempre a 320 px; fotos claro y oscuro en `pruebas/capturas/emprendedor/g240-*`). Sirve cualquier día: usa el mes anterior.
+- Arreglado al mirar las fotos: 🔒 junto a la fecha (con montos grandes el total caía a otra línea), día abierto con fondo, fecha apagada al buscar, buscador dice "Buscar…". `g191.js` cambiado a la fila nueva, sin correrla.

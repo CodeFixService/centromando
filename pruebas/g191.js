@@ -1,5 +1,5 @@
 // G191 · 💰 Billetera: 📆 Caja por día (para quien trabaja por jornadas, p. ej. ferias). Ver un día, anotar en ese día y cerrarlo.
-// FALLA con el código viejo (sin #cjModo, #cjDias ni #caja/AAAA-MM-DD). Uso: node g191.js   (ANCHO=320 opcional)
+// FALLA con el código viejo (sin #cjModo ni #caja/AAAA-MM-DD). Uso: node g191.js   (ANCHO=320 opcional)
 const { abrir } = require('./h');
 const { execSync } = require('child_process');
 let f = 0; const ok = (c, m) => { console.log((c ? '✓ ' : '✗ ') + m); if (!c) f++; };
@@ -24,13 +24,14 @@ let f = 0; const ok = (c, m) => { console.log((c ? '✓ ' : '✗ ') + m); if (!c
     // 1) Mes: chips Mes/Día y lista día por día (si ayer fue el mes pasado, se mira el mes de ayer)
     await p.goto(t.base + '/app/#caja/' + ayer.slice(0, 7)); await p.reload(); await p.waitForTimeout(2000); await t.sinModales(p);
     ok(await p.locator('#cjModo .chip').count() === 2, '📅/📆 chips para elegir por mes o por día');
-    const dAyer = p.locator('#cjDias [data-dia="' + ayer + '"]');
+    const dAyer = p.locator('#cjMovs .dia-mov[data-dia="' + ayer + '"]');
     ok(await dAyer.count() === 1 && /25\.000/.test(await dAyer.innerText()), '📆 lista día por día: ayer balance 25.000');
     await t.foto('g191-mes');
 
     // 2) Ver el día de ayer: balance, entradas por medio y botón para cerrarlo
-    await dAyer.click(); await p.waitForTimeout(1500);
-    ok(p.url().endsWith('#caja/' + ayer), 'tocar el día abre #caja/' + ayer);
+    if (!(await dAyer.evaluate((x) => x.open))) await dAyer.locator('summary').first().click();
+    await dAyer.locator('a:has-text("Ver día")').click(); await p.waitForTimeout(1500);  // G240: el día es una fila plegable con "Ver día"
+    ok(p.url().endsWith('#caja/' + ayer), '"Ver día" abre #caja/' + ayer);
     const bal = await p.locator('#cjDiaBal').innerText();
     ok(/25\.000/.test(bal) && /30\.000/.test(bal) && /5\.000/.test(bal), 'balance del día 25.000 (entró 30.000 · salió 5.000)');
     ok(!/12\.000/.test(await p.locator('#cjDiaMovs').innerText()), 'lo de hoy no se mezcla con ayer');
@@ -73,7 +74,7 @@ let f = 0; const ok = (c, m) => { console.log((c ? '✓ ' : '✗ ') + m); if (!c
     ok(await p.locator('#cjDiaBal').count() === 0 && /Balance del mes/.test(await p.locator('.kpi.hero').innerText()), 'volver a "por mes" también se recuerda');
     // mes de hoy: el día con la caja cerrada lleva 🔒 (G198 #20: se cerró hoy)
     await p.goto(t.base + '/app/#caja/' + hoy.slice(0, 7)); await p.waitForTimeout(1500);
-    ok(await p.locator('#cjDias [data-dia="' + hoy + '"] .tag[title="Día cerrado"]').count() === 1, 'en el mes, el día cerrado lleva 🔒');
+    ok(await p.locator('#cjMovs .dia-mov[data-dia="' + hoy + '"] .tag[title="Día cerrado"]').count() === 1, 'en el mes, el día cerrado lleva 🔒');
     const err = t.errores.filter((e) => !/favicon|ERR_|turnstile/i.test(e));
     ok(!err.length, 'sin errores de consola ' + err.slice(0, 3).join(' | '));
   } catch (e) { console.log('✗ ERROR', e.message); f++; }
