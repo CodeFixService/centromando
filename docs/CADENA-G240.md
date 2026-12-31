@@ -26,7 +26,7 @@ Base: main con G239 (Billetera 1.21.218, bd 123). G239 no se rehace.
 |---|---|---|
 | 1 | Revisar G239 contra el servidor real + este plan | ✅ 30/12 |
 | 2 | Filas por día: puntos 1, 2, 5, 6 y 7 | ✅ 31/12 |
-| 3 | Chips 7 días · Todo el mes · Elegir día: punto 3 | ⬜ |
+| 3 | Chips 7 días · Todo el mes · Elegir día: punto 3 | ✅ 31/12 |
 | 4 | Buscador, Filtros y orden: punto 4 | ⬜ |
 | 5 | Diseño a 320 px y oscuro + `pruebas/g240.js`: punto 9 | ⬜ |
 | 6 | Pasada final, versión, documentos y publicar en main | ⬜ |
@@ -56,3 +56,5 @@ Entorno: `INDUCCION.md` §2 (nombres viejos: SaaS → centromando, Emprendedor �
 - Parte 2 (31/12): en `vCaja`, `pintarCj` llama a `porDias(filasV)` y `filaDia(x, abre, cerrado)`; lista `#cjMovs`, día `details.dia-mov[data-dia]`, anulados `details.dia-anul`, estilos en `css/app.css`. "Ver día" va al final del detalle.
 - `cjTocados` recuerda los días abiertos o cerrados a mano (por billetera y mes) y manda sobre `abre`: para forzar días abiertos (partes 3 y 4) hay que saltarlo.
 - Para la parte 4: con filtro, el total del día suma solo lo que coincide; "Antiguos" aún no invierte los días y "Mayor monto" aún agrupa. Sin probar en pantalla (solo `node --check`).
+- Parte 3 (31/12): chips `#cjRango` (`data-rango` 7·mes·dia), fecha `#cjElige`, aviso `#cjSinRango`; el chip y el día viven en `cjTocados.rango/.dia`. En meses anteriores no sale "7 días". "Elegir día" parte en el último día con movimientos.
+- Para la parte 4: el chip se aplica en `pintarCj` con `enRango(x.dia)` DESPUÉS del filtro: con búsqueda o filtro activo hay que saltarlo (hoy solo busca dentro del chip) y revisar el texto de `#cjSinRango`. Solo `node --check`, sin ver en pantalla.
