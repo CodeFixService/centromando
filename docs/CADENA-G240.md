@@ -1,13 +1,14 @@
 # 📋 CADENA G240 · Movimientos agrupados por día (Billetera, 6 partes, un chat por parte)
 
-Origen: Josué (30/12/2026). Él pega cada parte en un chat nuevo. Las partes 2 a 5 se guardan en la rama `g240` de los dos repos (así main nunca queda a medias); **la parte 6 publica directo a main**.
+Origen: Josué (30/12/2026). Un chat por parte: los abre, uno a uno, el chat de la parte 1. Las partes 2 a 5 se guardan en la rama `g240` de los dos repos (así main nunca queda a medias); **la parte 6 publica directo a main**.
 Base: main con G239 (Billetera 1.21.218, bd 123). G239 no se rehace.
 
 ## Cómo trabajar (cada chat)
 - Clonar centromando y billetera y pasar a la rama `g240` (si billetera aún no la tiene, crearla desde main). Leer SOLO este archivo, `CLAUDE.md` de billetera y el código que toca (`grep -n` / `sed -n`). PROMPT.md, PLAN.md y APP.md: solo en la parte 6.
 - Hacer SOLO la parte pedida. Al cerrar: marcarla ✅ en la tabla, anotar en "Notas" lo que el chat siguiente necesita (máx. 3 líneas), commit y push a `g240`. Nada a main antes de la parte 6.
 - Es solo pantalla: sin cambios en la base, la función ni el núcleo. Nada se borra ni se pierde.
-- Respuesta final a Josué: corta, en español, y con "pega la parte N+1 en un chat nuevo".
+- Respuesta final a Josué: corta, en español. NO abrir el chat siguiente (lo hace el de la parte 1).
+- 🧪 Pruebas (Josué, 31/12): nada exhaustivo. Partes 2 a 4: solo `node --check js/app.js`. En total 2 o 3 pruebas: g240.js (parte 5) y la pasada final universales.js + g240.js (parte 6).
 
 ## Qué se quiere (js/app.js, `vCaja`, Caja → Por mes)
 1. Cada día = fila plegable: fecha, cantidad de movimientos y total (entró menos salió, sin contar anulados). Al tocarla, el detalle con `filaCaja(k, true)` (sin repetir la fecha).
@@ -40,7 +41,7 @@ Ubicar con `grep -n "async function vCaja(\|function filaCaja\|cjDias\|pintarCj"
 Es `CFX_FILTRO` del núcleo (`fxCj`, clave `bil-caja`): no se modifica. `contar()` dice cuántos filtros + búsqueda hay activos; revisar si cuenta también el orden (el orden solo no es un filtro). "Antiguos" invierte los días. Al limpiar todo, vuelve el chip elegido.
 
 ### Parte 5
-Entorno: `INDUCCION.md` §2 (nombres viejos: SaaS → centromando, Emprendedor → billetera; crear los enlaces). Modelo de prueba: `pruebas/g239.js` y `pruebas/g191.js`. g240.js cubre los 9 puntos y compara la suma de los días con el balance del mes. `g191.js` busca `#cjDias` (líneas 27 y 76): cambiarlo a la fila nueva. Correr solo g240.js y mirar fotos a 320 px, claro y oscuro.
+Entorno: `INDUCCION.md` §2 (nombres viejos: SaaS → centromando, Emprendedor → billetera; crear los enlaces). Modelo de prueba: `pruebas/g239.js` y `pruebas/g191.js`. g240.js es corta: lo esencial (días plegados, chips, filtro, anulados) y que la suma de los días cuadre con el balance del mes. `g191.js` busca `#cjDias` (líneas 27 y 76): cambiarlo a la fila nueva, sin correrla. Correr solo g240.js y mirar fotos a 320 px, claro y oscuro.
 
 ### Parte 6
 0. `universales.js` revisa las 6 apps: agregar también, solo de lectura, los repos de Despega, Reservaki, BiciTaller y Estaciona, y enlazarlos con su nombre viejo (Aplicaciones, Barberia, Taller, Estacionamiento). Sin ellos se cae con ENOENT.
