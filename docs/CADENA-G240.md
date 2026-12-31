@@ -29,7 +29,7 @@ Base: main con G239 (Billetera 1.21.218, bd 123). G239 no se rehace.
 | 3 | Chips 7 días · Todo el mes · Elegir día: punto 3 | ✅ 31/12 |
 | 4 | Buscador, Filtros y orden: punto 4 | ✅ 31/12 |
 | 5 | Diseño a 320 px y oscuro + `pruebas/g240.js`: punto 9 | ✅ 31/12 |
-| 6 | Pasada final, versión, documentos y publicar en main | ⬜ |
+| 6 | Pasada final, versión, documentos y publicar en main | ✅ 31/12 |
 
 ### Parte 2
 Ubicar con `grep -n "async function vCaja(\|function filaCaja\|cjDias\|pintarCj" js/app.js`. La agrupación `porDia` y `diasCerrados()` ya existen dentro de `vCaja` (los usa `#cjDias`), pero se calculan después de `pintarCj()`: hay que adelantarlos. Cada fila lleva `data-dia="AAAA-MM-DD"` (lo usa la prueba). Un día que solo tiene anulados también aparece (total $0). Conviene pintar el detalle recién al abrir el día: así sobra el corte de 500 en la vista agrupada.
@@ -63,3 +63,4 @@ Entorno: `INDUCCION.md` §2 (nombres viejos: SaaS → centromando, Emprendedor �
 - Para la parte 5: el filtro queda en sessionStorage (`cfx-fx:bil-caja`): limpiarlo entre casos. El buscador espera 120 ms. Solo `node --check`, sin ver en pantalla.
 - Parte 5 (31/12): `g240.js` pasa completa (~50 s, siempre a 320 px; fotos claro y oscuro en `pruebas/capturas/emprendedor/g240-*`). Sirve cualquier día: usa el mes anterior.
 - Arreglado al mirar las fotos: 🔒 junto a la fecha (con montos grandes el total caía a otra línea), día abierto con fondo, fecha apagada al buscar, buscador dice "Buscar…". `g191.js` cambiado a la fila nueva, sin correrla.
+- Parte 6 (31/12): Billetera 1.21.219 (bd 123, sin cambio de base). Pasada universales.js + g240.js: U2 a U5 bien; U1 marcó un espacio sobrante en g240.js, arreglado y repetida solo U1. `g191.js` sigue sin correrse con la fila nueva.

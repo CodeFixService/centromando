@@ -58,7 +58,7 @@ let f = 0; const ok = (c, m) => { console.log((c ? '✓ ' : '✗ ') + m); if (!c
     await p.click('.cfx-fx-lim'); await p.waitForTimeout(300); ok(await activo() === 'dia' && !(await dias()).length, 'al limpiar vuelve el chip elegido');
     await chip('mes').click(); await p.click('.cfx-fx-btn'); await p.click('.cfx-fx-chip:has-text("Gasto")'); await p.waitForTimeout(300); d = await dias();
     ok(d.map((x) => num(x.total)).join() === '-5000,-12345678,0' && d.every((x) => x.abierto), 'filtro Gasto: totales solo de lo que coincide'); await fotos('filtro');
-    await p.click('.cfx-fx-lim'); await p.click('.cfx-fx-btn[aria-expanded=false]').catch(() => {}); 
+    await p.click('.cfx-fx-lim'); await p.click('.cfx-fx-btn[aria-expanded=false]').catch(() => {});
     const orden = async (n) => { if (!(await p.locator('.cfx-fx-chip:has-text("' + n + '")').isVisible())) await p.click('.cfx-fx-btn'); await p.click('.cfx-fx-chip:has-text("' + n + '")'); await p.waitForTimeout(300); };
     await orden('Antiguos'); ok((await dias())[0].dia === D('03'), '"Antiguos" invierte los días');
     await orden('Mayor monto'); ok(!(await dias()).length && /12\.345\.678/.test(await p.locator('#cjMovs > .item').first().innerText()), '"Mayor monto": lista plana'); await p.click('.cfx-fx-btn'); await fotos('monto');
