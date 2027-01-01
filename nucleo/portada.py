@@ -112,14 +112,15 @@ APPS = {
 
 
 # 🔎 Lo que leen Google y WhatsApp (título, texto, imagen al compartir, sitemap.xml y robots.txt). Vale para las 5 apps públicas; el CM no lleva.
+# REGLA G241: el título es SOLO el nombre de la app (sin eslogan); lo que hace va en la descripción.
 # ¿Dominio propio algún día? Cambiar SITIO y volver a sincronizar.
 SITIO = 'https://{}.codefixservice.workers.dev/'
 WEB = {
-    'emprendedor': ('billetera', 'Billetera', 'Billetera · Controla ventas, gastos y fiado en tu celular', 'App gratis para almacenes, ferias y emprendedores de Chile. Anota ventas, gastos y fiado, y cobra con un link por WhatsApp.', []),
-    'barberia': ('reservaki', 'Reservaki', 'Reservaki · Agenda online gratis para barberías y spas', 'Tus clientes reservan solos desde un link y dejan un abono. Agenda, caja y equipo en tu celular. Parte gratis, sin tarjeta.', ['registro/']),
-    'taller': ('bicitaller', 'BiciTaller', 'BiciTaller · App para talleres de bicicletas', 'Órdenes de trabajo, fotos y reservas con abono. Tu cliente ve el estado de su bici desde un link. Parte gratis, sin tarjeta.', ['n/', 'd/']),
-    'Aplicaciones': ('despegapyme', 'Despega Pyme', 'Despega Pyme · Crea tu tienda online gratis y vende por WhatsApp', 'Tienda con link y QR, pedidos, caja y stock en una sola app para pymes de Chile. Parte gratis, sin tarjeta.', ['n/']),
-    'estacionamiento': ('estacionamiento', 'Estaciona', 'Estaciona · Arrienda o publica estacionamientos', 'Arrienda o publica estacionamientos en Santiago. Personas verificadas, mapa interactivo y chat seguro.', ['conoce/']),
+    'emprendedor': ('billetera', 'Billetera', 'App gratis para almacenes, ferias y emprendedores de Chile. Anota ventas, gastos y fiado, y cobra con un link por WhatsApp.', []),
+    'barberia': ('reservaki', 'Reservaki', 'Tus clientes reservan solos desde un link y dejan un abono. Agenda, caja y equipo en tu celular. Parte gratis, sin tarjeta.', ['registro/']),
+    'taller': ('bicitaller', 'BiciTaller', 'Órdenes de trabajo, fotos y reservas con abono. Tu cliente ve el estado de su bici desde un link. Parte gratis, sin tarjeta.', ['n/', 'd/']),
+    'Aplicaciones': ('despegapyme', 'Despega Pyme', 'Tienda con link y QR, pedidos, caja y stock en una sola app para pymes de Chile. Parte gratis, sin tarjeta.', ['n/']),
+    'estacionamiento': ('estacionamiento', 'Estaciona', 'Arrienda o publica estacionamientos en Santiago. Personas verificadas, mapa interactivo y chat seguro.', ['conoce/']),
 }
 # 🔑 Código de Google Search Console de cada app (Search Console → Etiqueta HTML → lo que va en content="…"). Vacío = no se escribe. Despega ya lo tiene en su index.html.
 GOOGLE = {'emprendedor': '', 'barberia': '', 'taller': '', 'estacionamiento': ''}
@@ -130,7 +131,7 @@ def buscadores(r, repo):
     """Título, descripción y etiquetas del <head>, más robots.txt y sitemap.xml."""
     if repo not in WEB:
         return
-    sub, nombre, titulo, texto, otras = WEB[repo]
+    sub, nombre, texto, otras = WEB[repo]
     if repo == 'estacionamiento':
         conoce(r)
     u = SITIO.format(sub)
@@ -139,14 +140,14 @@ def buscadores(r, repo):
     if CAB in s:
         s = s[:s.index(CAB)] + s[s.index(CABF) + len(CABF) + 1:]
     s = re.sub(r'[ \t]*<meta (?:name="robots"|property="og:[^"]*")[^>]*>\n', '', s)
-    s = re.sub(r'<title>[^<]*</title>', '<title>' + titulo + '</title>', s, count=1)
+    s = re.sub(r'<title>[^<]*</title>', '<title>' + nombre + '</title>', s, count=1)
     s = re.sub(r'<meta name="description" content="[^"]*">', '<meta name="description" content="' + texto + '">', s, count=1)
     app = {'@type': 'SoftwareApplication', 'name': nombre, 'url': u, 'description': texto, 'applicationCategory': 'BusinessApplication', 'operatingSystem': 'Android, iOS, Web', 'inLanguage': 'es-CL',
            'offers': {'@type': 'Offer', 'price': '0', 'priceCurrency': 'CLP'}, 'publisher': {'@type': 'Organization', 'name': 'CodeFix'}}
     datos = [app]
     if repo in APPS:
         datos.append({'@type': 'FAQPage', 'mainEntity': [{'@type': 'Question', 'name': a, 'acceptedAnswer': {'@type': 'Answer', 'text': b}} for a, b in APPS[repo]['preg']]})
-    og = [('og:type', 'website'), ('og:locale', 'es_CL'), ('og:site_name', nombre), ('og:url', u), ('og:title', titulo), ('og:description', texto), ('og:image', u + 'icons/compartir.jpg'), ('og:image:width', '1200'), ('og:image:height', '630')]
+    og = [('og:type', 'website'), ('og:locale', 'es_CL'), ('og:site_name', nombre), ('og:url', u), ('og:title', nombre), ('og:description', texto), ('og:image', u + 'icons/compartir.jpg'), ('og:image:width', '1200'), ('og:image:height', '630')]
     b = '\n'.join([CAB] + (['<meta name="google-site-verification" content="' + GOOGLE[repo] + '">'] if GOOGLE.get(repo) else []) + ['<link rel="canonical" href="' + u + '">'] + ['<meta property="' + k + '" content="' + x + '">' for k, x in og]
                   + ['<meta name="twitter:card" content="summary_large_image">', '<script type="application/ld+json">' + json.dumps({'@context': 'https://schema.org', '@graph': datos}, ensure_ascii=False, separators=(',', ':')) + '</script>', CABF])
     s = s.replace('</head>', b + '\n</head>', 1)
