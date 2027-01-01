@@ -170,6 +170,7 @@ Regla: FREE = lo que hace que la usen todos los días y la recomienden (sin lím
 - ⛔ CM NO lleva módulos (es de Josué): todo incluido.
 
 ## ORDEN NUEVO (Josué 14/11/2026)
+- 📥 COLA 🌐 ECOSISTEMA (Josué 01/01/2027; SOLO análisis, nada programado): un correo = una cuenta con perfiles por app, cada app un módulo, un solo cobro, ventas y reservas conectadas a Billetera, y mejoras sacadas de KAME ERP (nota de crédito, tu plata real…). Qué sí, qué no, orden y lo que falta decidir: docs/ECOSISTEMA.md. Amplía G125.
 - ✅ 🩺 Estaciona: instalar sin fallas falsas (24/12; Estaciona 2.123, nada más cambia; prueba errores_sw.js; Salud #402 y #412). Venía de `claude/errores-centro-mando`, que nunca llegó a main.
 - ✅ G242 ⚡ (01/01; Billetera 1.21.222, sin bd, núcleo ni función) Falla de Josué "se puso lenta al cambiar la caja" · RENDIMIENTO: Caja pedía en dos tandas y todo de nuevo en cada toque, calculaba la fecha de cada movimiento desde cero (G240) y una billetera extra arrancaba sin adelanto (G239). Medido con 180 ms por consulta: entrar a Caja 1,1 → 0,5 s · volver a Por mes 1,0 → 0,2 s · abrir otra billetera 1,5 → 1,2 s. Prueba g242.js.
 - ✅ G241 🏷️ (01/01; CM 6.75, sin bd, núcleo ni función) Nombres limpios en la lista de apps del CM (admin/apps.js). Un primer intento quitó por error los eslóganes de las 5 apps: revertido, quedaron igual que antes con versión nueva (Despega 7.109, Reservaki 4.64, Billetera 1.21.221, BiciTaller 3.144, Estaciona 2.133). Prueba g241.js.
