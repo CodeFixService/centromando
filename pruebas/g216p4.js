@@ -36,7 +36,7 @@ process.env.ANCHO = '320';
   const mal = Object.entries(vistas).filter(([, v]) => VIEJO.test(v.t + v.x) || v.w > 320 || v.x.trim().length < 20).map(([n, v]) => n + ':' + v.w + ':' + ((v.t + ' ' + v.x).match(/.{0,30}libreta.{0,30}/i) || [''])[0]);
   const dice = ['portada', 'legal', 'inicio'].filter((n) => /Billetera/.test(vistas[n].t + vistas[n].x));
   const errs = t.errores.filter((e) => !/Failed to load resource|net::ERR_/.test(e));
-  ok(!mal.length && dice.length === 3 && /^Billetera$/.test(vistas.portada.t) && !errs.length, '2) pantallas ' + JSON.stringify(mal) + ' · dicen Billetera: ' + dice + ' ' + errs.slice(0, 2).join('|'));
+  ok(!mal.length && dice.length === 3 && /^Billetera · /.test(vistas.portada.t) && !errs.length, '2) pantallas ' + JSON.stringify(mal) + ' · dicen Billetera: ' + dice + ' ' + errs.slice(0, 2).join('|'));
 
   const ses = await p.evaluate(() => Object.keys(localStorage).filter((k) => /^lc-auth/.test(k)).length);
   await ver('sesion', '/app/', 3500);
